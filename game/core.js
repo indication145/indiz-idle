@@ -137,6 +137,8 @@ const DATA = {
     { id: 'gem2', name: 'เพชรถุงใหญ่', baht: 179, gems: 2000 },
     { id: 'gem3', name: 'เพชรหีบสมบัติ', baht: 349, gems: 4200 },
   ],
+  // ของขวัญสมัครสมาชิกช่วง CBT: ให้ครั้งเดียวต่อเซฟ (gems เพชร, pack แพ็กในร้านที่แถม) จบ CBT แล้วตั้งเป็น null
+  cbt: { gems: 88888, pack: 'premium' },
   // สิทธิ์ระหว่างเป็นพรีเมียม: เพชรรายวัน ทองเพิ่ม และเวลาเก็บทองออฟไลน์
   premium: { daily: 100, gold: .2, offlineCap: 12 * 3600 },
   // รูน: ฮีโร่ตัวละ 6 ช่อง สีละ 2 (แดง=โจมตี น้ำเงิน=ป้องกัน เขียว=ชีวิต) แต่ละเม็ดมีออปชันรอง 3 อย่าง
@@ -796,6 +798,9 @@ class Game {
     this.s.gems += p.gems; this.s.gold += gold;
     return { gems: p.gems, gold, days: p.days || 0 };
   }
+  // ของขวัญ CBT ใช้ใบเสร็จ 'cbt-gift' กันรับซ้ำ คืน null ถ้ารับแล้วหรือปิดแจก
+  canGift() { return !!DATA.cbt && !this.s.shop.receipts.includes('cbt-gift'); }
+  claimGift(now) { if (!this.canGift()) return null; const o = this.deliver(DATA.cbt.pack, 'cbt-gift', now); this.s.gems += DATA.cbt.gems; return Object.assign(o, { gems: o.gems + DATA.cbt.gems }); }
   canDaily(today, now) { return this.premium(now) && this.s.shop.day !== today; }
   claimDaily(today, now) { if (!this.canDaily(today, now)) return 0; this.s.shop.day = today; this.s.gems += DATA.premium.daily; return DATA.premium.daily; }
 

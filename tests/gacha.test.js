@@ -38,3 +38,8 @@ test('ภารกิจรายวัน: นับ รับได้คร�
   assert.equal(g.claimQuest('kill', 'a'), K.kill.gems); assert.equal(g.claimQuest('kill', 'a'), 0); assert.equal(g.s.gems, b + K.kill.gems);
   assert.equal(g.quest('b').kill, 0); assert.equal(g.claimQuest('kill', 'b'), 0);
 });
+test('ของขวัญสมัคร CBT: ได้ครบ ครั้งเดียว และจำได้หลังโหลดจากบัญชี', () => {
+  const { cleanSave } = require('../game/core.js'), g = new Game(), now = Date.now(), b = g.s.gems, p = DATA.shop.find(p => p.id === 'premium');
+  assert.equal(DATA.cbt.gems, 88888); const o = g.claimGift(now); assert.equal(g.s.gems, b + 88888 + p.gems); assert.equal(o.days, 30); assert.ok(g.premium(now + 29 * 864e5) && !g.premium(now + 31 * 864e5));
+  assert.equal(g.claimGift(now), null); assert.equal(new Game(cleanSave(JSON.parse(JSON.stringify(g.s)))).claimGift(now), null); assert.equal(g.s.gems, b + 88888 + p.gems);
+});
