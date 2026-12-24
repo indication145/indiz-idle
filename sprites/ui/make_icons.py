@@ -1,0 +1,25 @@
+# ตัดไอคอนเมนูจากแผ่น PixelLab (4x4 ช่องละ 64) -> game/assets/ic_<ชื่อ>.png แล้วเขียนรายการ #i-<ชื่อ> ลง game/index.html
+# รัน: py sprites/ui/make_icons.py   เปลี่ยนแบบ: แก้เลขช่อง (แผ่น, ช่อง 0-15 นับซ้ายไปขวา บนลงล่าง)
+# ตราชุดรูน (ic_s-<ชุด>.png) ตัดจาก sprites/runes/make_runes.py ต้องรันอันนั้นก่อนถ้าเพิ่มชุด
+# ui_coin.svg กับ ui_gem.svg เป็นภาพเวกเตอร์ แก้ที่ไฟล์ได้เลย (สคริปต์วาดเดิมอยู่ใน _archive/)
+import re
+from pathlib import Path
+from PIL import Image, ImageOps
+HERE = Path(__file__).resolve().parent; GAME = HERE.parents[1] / 'game'
+PICK = dict(hero=(1, 0), relic=(1, 1), battle=(1, 2), map=(1, 3), summon=(1, 4), gear=(1, 5), rune=(1, 6), skill=(1, 7),
+            form=(1, 8), info=(1, 9), key=(1, 10), stone=(1, 11), lock=(1, 12), atk=(1, 13), hp=(1, 14), time=(1, 15),
+            prev=(2, 0), next=(2, 0), back=(2, 1), close=(2, 2), fire=(2, 6), water=(2, 7), moon=(2, 8), wood=(2, 9),
+            up=(2, 10), auto=(2, 11), speed=(2, 12))
+FLIP = {'next'}
+sheet = {n: Image.open(HERE / f'pixellab_sheet{n}.png').convert('RGBA') for n in (1, 2)}
+for n, (s, i) in PICK.items():
+    t = sheet[s].crop((i % 4 * 64, i // 4 * 64, i % 4 * 64 + 64, i // 4 * 64 + 64))
+    if n in FLIP: t = ImageOps.mirror(t)
+    t = t.crop(t.getbbox()); w = max(t.size); o = Image.new('RGBA', (w, w)); o.paste(t, ((w - t.width) // 2, (w - t.height) // 2))
+    o.save(GAME / f'assets/ic_{n}.png', optimize=True)
+names = [*PICK, *sorted(p.stem[3:] for p in (GAME / 'assets').glob('ic_s-*.png'))]
+out = ('<!-- ไอคอนทั้งเกม (ภาพ assets/ic_<ชื่อ>.png) เรียกใช้ด้วย <use href="#i-ชื่อ">  สร้างจาก sprites/ui/make_icons.py -->\n<svg width="0" height="0" style="position:absolute" aria-hidden="true">\n'
+       + ''.join(f'  <symbol id="i-{n}" viewBox="0 0 64 64"><image href="assets/ic_{n}.png" width="64" height="64"/></symbol>\n' for n in names) + '</svg>\n')
+p = GAME / 'index.html'; b = p.read_bytes().decode()
+b, k = re.subn(r'<!-- ไอคอนทั้งเกม.*?</svg>\n(?=\n<div id="cover">)', lambda m: out, b, flags=re.S); assert k == 1
+p.write_bytes(b.encode())

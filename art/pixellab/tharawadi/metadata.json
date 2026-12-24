@@ -1,0 +1,94 @@
+{
+  "group_id": "77b73c25-49dd-42ac-9002-5b48d12c7955",
+  "states": [
+    {
+      "character": {
+        "id": "2d69a70e-42b8-4d0a-9d63-e878ae68483c",
+        "name": "Idle",
+        "prompt": "Chibi anime ocean knight girl, young woman, very long aqua hair with bangs, pink coral crown with pearls, big blue eyes, gentle smile, silver plate armor with gold trim, white seashells on the pauldrons, blue collar with a red gem brooch, silver gauntlets, blue skirt with white frill, silver boots, blue cape, holding a tall golden trident upright in one hand",
+        "size": {
+          "width": 128,
+          "height": 128
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "side",
+        "created_at": "2026-12-24T13:40:18.417216+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {
+          "facing_left_lowers_the_trident_so_its_three_prongs": {
+            "south-west": [
+              "Idle/animations/facing_left_lowers_the_trident_so_its_three_prongs/south-west/frame_000.png",
+              "Idle/animations/facing_left_lowers_the_trident_so_its_three_prongs/south-west/frame_001.png",
+              "Idle/animations/facing_left_lowers_the_trident_so_its_three_prongs/south-west/frame_002.png",
+              "Idle/animations/facing_left_lowers_the_trident_so_its_three_prongs/south-west/frame_003.png",
+              "Idle/animations/facing_left_lowers_the_trident_so_its_three_prongs/south-west/frame_004.png",
+              "Idle/animations/facing_left_lowers_the_trident_so_its_three_prongs/south-west/frame_005.png",
+              "Idle/animations/facing_left_lowers_the_trident_so_its_three_prongs/south-west/frame_006.png",
+              "Idle/animations/facing_left_lowers_the_trident_so_its_three_prongs/south-west/frame_007.png",
+              "Idle/animations/facing_left_lowers_the_trident_so_its_three_prongs/south-west/frame_008.png"
+            ]
+          },
+          "pulls_the_golden_trident_back_then_thrusts_it_forw": {
+            "south-west": [
+              "Idle/animations/pulls_the_golden_trident_back_then_thrusts_it_forw/south-west/frame_000.png",
+              "Idle/animations/pulls_the_golden_trident_back_then_thrusts_it_forw/south-west/frame_001.png",
+              "Idle/animations/pulls_the_golden_trident_back_then_thrusts_it_forw/south-west/frame_002.png",
+              "Idle/animations/pulls_the_golden_trident_back_then_thrusts_it_forw/south-west/frame_003.png",
+              "Idle/animations/pulls_the_golden_trident_back_then_thrusts_it_forw/south-west/frame_004.png",
+              "Idle/animations/pulls_the_golden_trident_back_then_thrusts_it_forw/south-west/frame_005.png",
+              "Idle/animations/pulls_the_golden_trident_back_then_thrusts_it_forw/south-west/frame_006.png",
+              "Idle/animations/pulls_the_golden_trident_back_then_thrusts_it_forw/south-west/frame_007.png",
+              "Idle/animations/pulls_the_golden_trident_back_then_thrusts_it_forw/south-west/frame_008.png"
+            ]
+          },
+          "Running": {
+            "south-west": [
+              "Idle/animations/Running/south-west/frame_000.png",
+              "Idle/animations/Running/south-west/frame_001.png",
+              "Idle/animations/Running/south-west/frame_002.png",
+              "Idle/animations/Running/south-west/frame_003.png",
+              "Idle/animations/Running/south-west/frame_004.png",
+              "Idle/animations/Running/south-west/frame_005.png"
+            ]
+          },
+          "running_in_place_facing_left_looping_run_cycle_leg": {
+            "south-west": [
+              "Idle/animations/running_in_place_facing_left_looping_run_cycle_leg/south-west/frame_000.png",
+              "Idle/animations/running_in_place_facing_left_looping_run_cycle_leg/south-west/frame_001.png",
+              "Idle/animations/running_in_place_facing_left_looping_run_cycle_leg/south-west/frame_002.png",
+              "Idle/animations/running_in_place_facing_left_looping_run_cycle_leg/south-west/frame_003.png",
+              "Idle/animations/running_in_place_facing_left_looping_run_cycle_leg/south-west/frame_004.png",
+              "Idle/animations/running_in_place_facing_left_looping_run_cycle_leg/south-west/frame_005.png",
+              "Idle/animations/running_in_place_facing_left_looping_run_cycle_leg/south-west/frame_006.png",
+              "Idle/animations/running_in_place_facing_left_looping_run_cycle_leg/south-west/frame_007.png",
+              "Idle/animations/running_in_place_facing_left_looping_run_cycle_leg/south-west/frame_008.png"
+            ]
+          },
+          "Breathing_Idle": {
+            "south-west": [
+              "Idle/animations/Breathing_Idle/south-west/frame_000.png",
+              "Idle/animations/Breathing_Idle/south-west/frame_001.png",
+              "Idle/animations/Breathing_Idle/south-west/frame_002.png",
+              "Idle/animations/Breathing_Idle/south-west/frame_003.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-24T13:48:59.983890"
+}

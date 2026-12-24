@@ -1,0 +1,16 @@
+# คีย์ลับและข้อมูลเซิร์ฟเวอร์
+.env
+.env.*
+!.env.example
+server/data/
+
+# ของที่ติดตั้งหรือสร้างใหม่ได้
+node_modules/
+__pycache__/
+
+# ตั้งค่าเฉพาะเครื่อง
+.claude/settings.local.json
+
+# เวอร์ชันเก่าและไฟล์ zip ที่โหลดมา
+_archive/
+*.zip

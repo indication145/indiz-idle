@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Indiz Idle</title>
+<meta name="claude:search" content="Indiz Idle is a Thai-language pixel art idle RPG played in the browser. Chibi heroes run and fight monsters by themselves while the player spends gold on levels, triggers skills, beats bosses, upgrades relics with gold, draws heroes from a gacha with gems, buys packs in a shop, and collects offline gold. Portrait mobile layout with dark violet frames, silver paper menus, hero cards, stage map and summon screen. Also: idle game, AFK RPG, gacha game prototype.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=Chonburi&family=Trirong:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- ไอคอนทั้งเกม (ภาพ assets/ic_<ชื่อ>.png) เรียกใช้ด้วย <use href="#i-ชื่อ">  สร้างจาก sprites/ui/make_icons.py -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-hero" viewBox="0 0 64 64"><image href="assets/ic_hero.png" width="64" height="64"/></symbol>
+  <symbol id="i-relic" viewBox="0 0 64 64"><image href="assets/ic_relic.png" width="64" height="64"/></symbol>
+  <symbol id="i-battle" viewBox="0 0 64 64"><image href="assets/ic_battle.png" width="64" height="64"/></symbol>
+  <symbol id="i-map" viewBox="0 0 64 64"><image href="assets/ic_map.png" width="64" height="64"/></symbol>
+  <symbol id="i-summon" viewBox="0 0 64 64"><image href="assets/ic_summon.png" width="64" height="64"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 64 64"><image href="assets/ic_gear.png" width="64" height="64"/></symbol>
+  <symbol id="i-rune" viewBox="0 0 64 64"><image href="assets/ic_rune.png" width="64" height="64"/></symbol>
+  <symbol id="i-skill" viewBox="0 0 64 64"><image href="assets/ic_skill.png" width="64" height="64"/></symbol>
+  <symbol id="i-form" viewBox="0 0 64 64"><image href="assets/ic_form.png" width="64" height="64"/></symbol>
+  <symbol id="i-info" viewBox="0 0 64 64"><image href="assets/ic_info.png" width="64" height="64"/></symbol>
+  <symbol id="i-key" viewBox="0 0 64 64"><image href="assets/ic_key.png" width="64" height="64"/></symbol>
+  <symbol id="i-stone" viewBox="0 0 64 64"><image href="assets/ic_stone.png" width="64" height="64"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 64 64"><image href="assets/ic_lock.png" width="64" height="64"/></symbol>
+  <symbol id="i-atk" viewBox="0 0 64 64"><image href="assets/ic_atk.png" width="64" height="64"/></symbol>
+  <symbol id="i-hp" viewBox="0 0 64 64"><image href="assets/ic_hp.png" width="64" height="64"/></symbol>
+  <symbol id="i-time" viewBox="0 0 64 64"><image href="assets/ic_time.png" width="64" height="64"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 64 64"><image href="assets/ic_prev.png" width="64" height="64"/></symbol>
+  <symbol id="i-next" viewBox="0 0 64 64"><image href="assets/ic_next.png" width="64" height="64"/></symbol>
+  <symbol id="i-back" viewBox="0 0 64 64"><image href="assets/ic_back.png" width="64" height="64"/></symbol>
+  <symbol id="i-close" viewBox="0 0 64 64"><image href="assets/ic_close.png" width="64" height="64"/></symbol>
+  <symbol id="i-fire" viewBox="0 0 64 64"><image href="assets/ic_fire.png" width="64" height="64"/></symbol>
+  <symbol id="i-water" viewBox="0 0 64 64"><image href="assets/ic_water.png" width="64" height="64"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 64 64"><image href="assets/ic_moon.png" width="64" height="64"/></symbol>
+  <symbol id="i-wood" viewBox="0 0 64 64"><image href="assets/ic_wood.png" width="64" height="64"/></symbol>
+  <symbol id="i-up" viewBox="0 0 64 64"><image href="assets/ic_up.png" width="64" height="64"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 64 64"><image href="assets/ic_auto.png" width="64" height="64"/></symbol>
+  <symbol id="i-speed" viewBox="0 0 64 64"><image href="assets/ic_speed.png" width="64" height="64"/></symbol>
+  <symbol id="i-s-agility" viewBox="0 0 64 64"><image href="assets/ic_s-agility.png" width="64" height="64"/></symbol>
+  <symbol id="i-s-assault" viewBox="0 0 64 64"><image href="assets/ic_s-assault.png" width="64" height="64"/></symbol>
+  <symbol id="i-s-life" viewBox="0 0 64 64"><image href="assets/ic_s-life.png" width="64" height="64"/></symbol>
+  <symbol id="i-s-protect" viewBox="0 0 64 64"><image href="assets/ic_s-protect.png" width="64" height="64"/></symbol>
+  <symbol id="i-s-rage" viewBox="0 0 64 64"><image href="assets/ic_s-rage.png" width="64" height="64"/></symbol>
+  <symbol id="i-s-revenge" viewBox="0 0 64 64"><image href="assets/ic_s-revenge.png" width="64" height="64"/></symbol>
+  <symbol id="i-s-ruin" viewBox="0 0 64 64"><image href="assets/ic_s-ruin.png" width="64" height="64"/></symbol>
+  <symbol id="i-s-speed" viewBox="0 0 64 64"><image href="assets/ic_s-speed.png" width="64" height="64"/></symbol>
+</svg>
+
+<div id="cover">
+  <div class="cast" aria-hidden="true">
+    <img class="c-tharawadi" src="assets/cover_tharawadi.webp" alt=""><img class="c-phana" src="assets/cover_phana.webp" alt="">
+    <img class="c-chandra" src="assets/cover_chandra.webp" alt=""><img class="c-suriyan" src="assets/cover_suriyan.webp" alt="">
+  </div>
+  <div class="logo"><h2>Indiz Idle</h2><p>สี่วีรชนแห่งอินดิซ</p></div>
+  <button id="start" disabled><span id="startText">กำลังโหลด...</span></button>
+</div>
+
+<div id="wings" aria-hidden="true"><img src="assets/cover_suriyan.webp" alt=""><img src="assets/cover_chandra.webp" alt=""></div>
+
+<div id="app" inert>
+  <header>
+    <button id="avatar" aria-label="เปลี่ยนรูปโปรไฟล์"><span id="avatarPic"></span><b id="plv">1</b></button>
+    <div class="me"><div class="purses">
+      <span class="purse" title="พลังทีม"><svg class="ico"><use href="#i-battle"/></svg><b id="pow">0</b></span>
+      <span class="purse" title="ทอง"><i class="coin"></i><b id="gold">0</b></span>
+      <button id="openShop" class="purse" data-tab="shop" title="เพชร" aria-label="เปิดร้านค้าเติมเพชร"><i class="gem"></i><b id="gems">0</b><span class="plus" aria-hidden="true">+</span></button>
+    </div>
+    <div class="exp" id="exp" role="progressbar" aria-label="EXP ผู้เล่น" aria-valuemin="0"><i id="expBar"></i><span id="expText"></span></div></div>
+    <button id="openSet" class="orb" aria-label="ตั้งค่า"><svg class="ico"><use href="#i-gear"/></svg></button>
+  </header>
+
+  <main>
+    <section id="battle" aria-label="สนามรบ">
+      <div class="field" id="field">
+        <canvas id="cv" width="480" height="330" role="img" aria-label="ทีมฮีโร่กำลังสู้กับมอนสเตอร์ แตะเพื่อช่วยโจมตี"></canvas>
+        <div class="stagebar">
+          <button id="prev" class="arrow" aria-label="ด่านก่อนหน้า"><svg class="ico"><use href="#i-prev"/></svg></button>
+          <div class="plaque"><strong id="stageName">ด่าน 1</strong><span id="biome"></span></div>
+          <button id="next" class="arrow" aria-label="ด่านถัดไป"><svg class="ico"><use href="#i-next"/></svg></button>
+          <div class="waves" id="waves" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="tray">
+        <div class="strip"><span><i class="coin"></i> <b id="rate">0</b>/วินาที</span><span id="goal"></span></div>
+        <div id="skills" class="lineup"></div>
+        <div class="actions">
+          <button id="auto" class="orb big" aria-pressed="true"><svg class="ico"><use href="#i-auto"/></svg><small>อัลติออโต้</small></button>
+          <button id="push" class="btn red"><svg class="ico"><use href="#i-battle"/></svg><span id="pushText">ลุยด่าน</span></button>
+          <button id="speed" class="orb big"><svg class="ico"><use href="#i-speed"/></svg><small id="speedText">เร็ว x1</small></button>
+          <button id="upAll" class="orb big"><svg class="ico"><use href="#i-up"/></svg><small>อัปทั้งทีม</small></button>
+        </div>
+      </div>
+    </section>
+    <section id="panel" role="tabpanel" tabindex="-1" hidden></section>
+  </main>
+
+  <nav id="nav" role="tablist" aria-label="เมนู">
+    <button role="tab" id="t-heroes" data-tab="heroes"><svg class="ico"><use href="#i-hero"/></svg>ฮีโร่</button>
+    <button role="tab" id="t-relics" data-tab="relics"><svg class="ico"><use href="#i-relic"/></svg>สมบัติ</button>
+    <button role="tab" id="t-battle" data-tab="battle"><svg class="ico"><use href="#i-battle"/></svg>ผจญภัย</button>
+    <button role="tab" id="t-map" data-tab="map"><svg class="ico"><use href="#i-map"/></svg>แผนที่</button>
+    <button role="tab" id="t-gacha" data-tab="gacha"><svg class="ico"><use href="#i-summon"/></svg>อัญเชิญ</button>
+  </nav>
+  <nav id="subnav" aria-label="ข้อมูลฮีโร่" hidden>
+    <button data-tab="heroes"><svg class="ico"><use href="#i-back"/></svg>กลับ</button>
+    <button data-sub="stat"><svg class="ico"><use href="#i-info"/></svg>ข้อมูล</button>
+    <button data-sub="skill"><svg class="ico"><use href="#i-skill"/></svg>สกิล</button>
+    <button data-sub="rune"><svg class="ico"><use href="#i-rune"/></svg>รูน</button>
+    <button data-sub="form"><svg class="ico"><use href="#i-form"/></svg>ร่าง</button>
+  </nav>
+</div>
+<dialog id="dlg"><div id="dlgBody"></div></dialog>
+<div id="toast" role="status"></div>
+<script src="core.js"></script>
+<script src="scene.js"></script>
+<script src="view.js"></script>
+<script src="pay.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+ภาพต้นฉบับของ Indiz Idle (เกมไม่ได้อ่านโฟลเดอร์นี้โดยตรง)
+
+novelai/    ภาพประกอบต้นฉบับ <id>_<base|purple|red>.png  prompt ฝังอยู่ในไฟล์
+            แปลงเข้าเกม: py sprites/forms/new_art.py <id> <purple|red> art/novelai/<id>_<purple|red>.png
+pixellab/   ไฟล์ export ตัวละครจาก PixelLab แยกตามฮีโร่ (suriyan_all_forms.zip มีทุกร่าง)
+poster/     โปสเตอร์เกม
+concept/    ภาพทดลองและสไปรต์ชีตรุ่นแรก
+
+สไปรต์ที่ใช้งานและสคริปต์สร้างภาพอยู่ใน sprites/  ภาพที่เกมใช้อยู่ใน game/assets/

@@ -1,0 +1,82 @@
+{
+  "group_id": "6566afba-6404-410c-87a3-b1824d382da3",
+  "states": [
+    {
+      "character": {
+        "id": "63e438be-5b2f-40c4-b219-596d6007a689",
+        "name": "Idle",
+        "prompt": "Chibi anime sun knight, young man, spiky orange hair, white headband with a red diamond gem, amber eyes, confident smile, ornate gold plate armor with a sun emblem and red gem on the breastplate, big gold pauldrons, gold gauntlets, gold boots, black trousers, brown belt, yellow scarf, long red cape, greatsword sheathed on his back with a gold hilt",
+        "size": {
+          "width": 128,
+          "height": 128
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "side",
+        "created_at": "2026-12-24T13:26:20.148905+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {
+          "draws_the_greatsword_from_his_back_and_slashes_it": {
+            "south-west": [
+              "Idle/animations/draws_the_greatsword_from_his_back_and_slashes_it/south-west/frame_000.png",
+              "Idle/animations/draws_the_greatsword_from_his_back_and_slashes_it/south-west/frame_001.png",
+              "Idle/animations/draws_the_greatsword_from_his_back_and_slashes_it/south-west/frame_002.png",
+              "Idle/animations/draws_the_greatsword_from_his_back_and_slashes_it/south-west/frame_003.png",
+              "Idle/animations/draws_the_greatsword_from_his_back_and_slashes_it/south-west/frame_004.png",
+              "Idle/animations/draws_the_greatsword_from_his_back_and_slashes_it/south-west/frame_005.png",
+              "Idle/animations/draws_the_greatsword_from_his_back_and_slashes_it/south-west/frame_006.png",
+              "Idle/animations/draws_the_greatsword_from_his_back_and_slashes_it/south-west/frame_007.png",
+              "Idle/animations/draws_the_greatsword_from_his_back_and_slashes_it/south-west/frame_008.png"
+            ]
+          },
+          "Running": {
+            "north-east": [
+              "Idle/animations/Running/north-east/frame_000.png",
+              "Idle/animations/Running/north-east/frame_001.png",
+              "Idle/animations/Running/north-east/frame_002.png",
+              "Idle/animations/Running/north-east/frame_003.png",
+              "Idle/animations/Running/north-east/frame_004.png",
+              "Idle/animations/Running/north-east/frame_005.png"
+            ],
+            "south-west": [
+              "Idle/animations/Running/south-west/frame_000.png",
+              "Idle/animations/Running/south-west/frame_001.png",
+              "Idle/animations/Running/south-west/frame_002.png",
+              "Idle/animations/Running/south-west/frame_003.png",
+              "Idle/animations/Running/south-west/frame_004.png",
+              "Idle/animations/Running/south-west/frame_005.png"
+            ]
+          },
+          "Breathing_Idle": {
+            "south-west": [
+              "Idle/animations/Breathing_Idle/south-west/frame_000.png",
+              "Idle/animations/Breathing_Idle/south-west/frame_001.png",
+              "Idle/animations/Breathing_Idle/south-west/frame_002.png",
+              "Idle/animations/Breathing_Idle/south-west/frame_003.png"
+            ],
+            "south-east": [
+              "Idle/animations/Breathing_Idle/south-east/frame_000.png",
+              "Idle/animations/Breathing_Idle/south-east/frame_001.png",
+              "Idle/animations/Breathing_Idle/south-east/frame_002.png",
+              "Idle/animations/Breathing_Idle/south-east/frame_003.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-24T13:39:36.495301"
+}
