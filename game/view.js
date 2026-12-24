@@ -17,6 +17,8 @@ const SHEET = {
   tharawadi: { idle: [0, 4, .18], run: [1, 8, .08], attack: [2, 9, .08] },
   chandra:   { idle: [0, 4, .2], run: [1, 8, .08], attack: [2, 9, .08] },
   phana:     { idle: [0, 8, .16], run: [1, 8, .08], attack: [2, 8, .08] },
+  pan:       { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .08] },
+  chloris:   { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 6, .08], h: 108 }, // h = ความสูงแถบเลือด (ไม่ใส่ = 136)
   // ร่างม่วง/แดงที่จำนวนเฟรมไม่เท่าร่างปกติ
   tharawadi_form: { idle: [0, 4, .18], run: [1, 6, .1], attack: [2, 9, .08] },
   chandra_form:   { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 9, .08] },
@@ -37,7 +39,7 @@ const MON = {
 };
 // ภาพฮีโร่ตามร่าง ถ้าไม่มีไฟล์ร่างนั้นใช้ร่างปกติ
 const heroImg = (id, form) => { const i = form && img[`h_${id}_${form}`]; return i && i.width ? i : img['h_' + id]; };
-const KIND = { fire: ['#ffd24a', '#ff7a2a', '#fff6c8'], water: ['#5fe0ff', '#2a8fe0', '#e6fbff'], moon: ['#c9a6ff', '#7a4fe0', '#fff1b8'], leaf: ['#b8ec6a', '#4fa050', '#f4ffd0'], tap: ['#ffffff', '#ffd24a', '#ffffff'] };
+const KIND = { fire: ['#ffd24a', '#ff7a2a', '#fff6c8'], water: ['#5fe0ff', '#2a8fe0', '#e6fbff'], moon: ['#c9a6ff', '#7a4fe0', '#fff1b8'], leaf: ['#b8ec6a', '#4fa050', '#f4ffd0'], petal: ['#ff9ec4', '#d9447f', '#fff0f6'], tap: ['#ffffff', '#ffd24a', '#ffffff'] };
 // ป้ายสถานะ: taunt ยั่วยุ, up โจมตีเพิ่ม, regen ฟื้นชีวิต, vuln เจ็บเพิ่ม, down โจมตีเบาลง
 const ARROW = ['...#...', '..###..', '.#####.', '#######', '..###..', '..###..', '..###..'];
 const MARK = {
@@ -86,6 +88,8 @@ class View {
         if (c === 'wave') this.add({ k: 'wave', x: e.x + 30, y: GY + 12, delay: .3, life: .85, kind });
         if (c === 'wave' && e.awake) this.add({ k: 'wave', x: e.x + 10, y: GY + 16, delay: .55, life: .85, kind });
         if (c === 'meteor') for (let i = 0; i < e.n; i++) this.add({ k: 'meteor', x: 270 + i % 4 * 48 + Math.random() * 20, y: GY, delay: .1 + i * .22, life: .36, kind });
+        if (c === 'vines') for (let i = 0; i < 9; i++) this.add({ k: 'vine', x: e.x - 56 + i * 14, y: GY + 4 + i % 3 * 3, delay: .1 + Math.abs(i - 4) * .05, life: 1.1, h: 34 + Math.abs(i - 4) * 9, kind });
+        if (c === 'bloom') for (const u of this.g.units) if (!u.dead) { this.add({ k: 'ring', x: u.x, y: GY + u.y - 4, delay: .3, life: .6, c: KIND.petal[0] }); for (let i = 0; i < (e.awake ? 16 : 10); i++) this.add({ k: 'petal', x: u.x + Math.random() * 60 - 30, y: GY + u.y - Math.random() * 20, vx: Math.random() * 20 - 10, vy: -50 - Math.random() * 50, delay: .25 + Math.random() * .4, life: .9 }); }
         if (c === 'rain') for (let i = 0; i < e.n * 1.4; i++) this.add({ k: 'rain', x: 270 + Math.random() * 190, y: GY + Math.random() * 14, delay: .2 + i * .075, life: .2, kind });
         break;
       }
@@ -103,6 +107,7 @@ class View {
   }
 
   bar(x, y, w, f, c, h = 4) { const k = this.c; x |= 0; y |= 0; k.fillStyle = '#1c0d16'; k.fillRect(x - 1, y - 1, w + 2, h + 2); k.fillStyle = '#55313f'; k.fillRect(x, y, w, h); k.fillStyle = c; k.fillRect(x, y, Math.max(0, Math.round(w * f)), h); k.fillStyle = 'rgba(255,255,255,.35)'; k.fillRect(x, y, Math.max(0, Math.round(w * f)), 1); }
+  petal(x, y, i) { const k = this.c, c = KIND.petal; x |= 0; y |= 0; k.fillStyle = c[1]; i % 2 ? k.fillRect(x - 3, y - 1, 6, 4) : k.fillRect(x - 2, y - 3, 4, 6); k.fillStyle = c[0]; i % 2 ? k.fillRect(x - 2, y - 1, 5, 3) : k.fillRect(x - 1, y - 3, 3, 5); k.fillStyle = c[2]; k.fillRect(x, y - 1, 1, 1); }
   shadow(x, y, r) { const k = this.c; k.fillStyle = 'rgba(20,8,24,.28)'; k.fillRect((x - r) | 0, y | 0, r * 2, 3); k.fillRect((x - r + 4) | 0, (y - 1) | 0, r * 2 - 8, 5); }
 
   // ภาพที่กำลังโดนตี: ระบายขาวผ่าน canvas สำรอง
@@ -115,7 +120,10 @@ class View {
     const k = this.c, i = heroImg(u.id, this.g.form(u.id)), sh = i !== img['h_' + u.id] && SHEET[u.id + '_form'] || SHEET[u.id]; if (!i.width) return;
     let a = u.act === 'attack' && sh.attack ? 'attack' : u.moving && sh.run ? 'run' : 'idle';
     const [row, n, spd] = sh[a], fr = a === 'attack' ? Math.min(n - 1, u.t / spd | 0) : (this.t / spd | 0) % n;
-    let x = Math.round(u.x), y = GY + u.y, ox = 0, oy = 0, rot = 0;
+    // ตัวตีใกล้ที่ยืนทับคนข้างหน้า: วาดถอยหลังให้เห็นทั้งคู่ (เฉพาะภาพ ไม่กระทบการสู้)
+    const us = this.g.units, melee = q => DATA.heroes[q.id].melee, stack = melee(u) && !u.dead && us.slice(0, us.indexOf(u)).some(q => !q.dead && melee(q) && Math.abs(q.x - u.x) < 24);
+    u.lag = (u.lag || 0) + ((stack ? 34 : 0) - (u.lag || 0)) * .15;
+    let x = Math.round(u.x - u.lag), y = GY + u.y, ox = 0, oy = 0, rot = 0;
     if (!sh.run && u.moving) oy = -Math.abs(Math.sin(this.t * 11)) * 5;
     if (!sh.attack && u.act === 'attack') { const p = Math.min(1, u.t / .4); ox = p < .5 ? -8 * p : -4 + 14 * (p - .5); oy = -Math.sin(p * Math.PI) * 6; }
     this.shadow(x, y - 1, 26);
@@ -124,9 +132,9 @@ class View {
     if (u.back) k.scale(-1, 1);
     if (u.hurt > 0 && !u.dead) k.drawImage(this.white(i, fr * CELL, row * CELL, CELL, CELL), -CELL / 2, -FOOT); else k.drawImage(i, fr * CELL, row * CELL, CELL, CELL, -CELL / 2, -FOOT, CELL, CELL);
     k.restore();
-    if (u.dead) return; const by = y - 136 + (u.y < 0 ? 4 : 0);
+    if (u.dead) return; const tall = sh.h || 136, by = y - tall + (u.y < 0 ? 4 : 0);
     this.bar(x - 20, by, 40, u.hp / u.max, u.hp / u.max > .35 ? '#7be07a' : '#ff7a5c');
-    if (u.shield > 0) { k.fillStyle = '#9beeff'; k.fillRect(x - 20, by - 4, Math.max(1, Math.round(40 * Math.min(1, u.shield / u.max))), 3); k.globalAlpha = .65 + Math.sin(this.t * 5) * .15; k.strokeStyle = '#9beeff'; k.lineWidth = 2; k.beginPath(); k.ellipse(x, y - 58, 46, 64, 0, 0, 7); k.stroke(); k.globalAlpha = .16; k.fillStyle = '#9beeff'; k.fill(); k.globalAlpha = 1; }
+    if (u.shield > 0) { k.fillStyle = '#9beeff'; k.fillRect(x - 20, by - 4, Math.max(1, Math.round(40 * Math.min(1, u.shield / u.max))), 3); k.globalAlpha = .65 + Math.sin(this.t * 5) * .15; k.strokeStyle = '#9beeff'; k.lineWidth = 2; k.beginPath(); k.ellipse(x, y - tall * .43, 46, tall * .47, 0, 0, 7); k.stroke(); k.globalAlpha = .16; k.fillStyle = '#9beeff'; k.fill(); k.globalAlpha = 1; }
     this.marks(x, by - 12, [u.tauntT > 0 && 'taunt', u.buffT > 0 && 'up', u.regenT > 0 && 'regen']);
   }
   // ป้ายสถานะ 7x7 เรียงเหนือแถบเลือด
@@ -160,6 +168,8 @@ class View {
     else if (p.k === 'guard') { k.globalAlpha = 1 - f; k.strokeStyle = '#9beeff'; k.lineWidth = 2; k.beginPath(); k.ellipse(p.x, p.y, 34 + f * 6, 50 + f * 6, 0, 0, 7); k.stroke(); k.globalAlpha = 1; }
     else if (p.k === 'ring') { k.strokeStyle = p.c; k.lineWidth = 3 * (1 - f) + 1; k.beginPath(); k.ellipse(p.x, p.y, 10 + f * 34, 4 + f * 10, 0, 0, 7); k.stroke(); }
     else if (p.k === 'slash') { k.save(); k.translate(p.x, p.y); k.globalAlpha = 1 - f * f; for (let j = 0; j < 3; j++) { k.strokeStyle = c[[1, 0, 2][j]]; k.lineWidth = (13 - j * 4.5) * (1 - f) + 1; k.beginPath(); k.arc(-34, 4, 58, -1.35 + f * .5, -1.35 + f * .5 + Math.min(1, f * 4) * 2.5); k.stroke(); } k.restore(); }
+    else if (p.k === 'petal') { k.globalAlpha = Math.min(1, (1 - f) * 2.5); this.petal(p.x + Math.sin(p.t * 7) * 4, p.y, p.t * 9 | 0); k.globalAlpha = 1; }
+    else if (p.k === 'vine') { const h = p.h * Math.min(1, f * 4) * (f > .8 ? (1 - f) * 5 : 1); for (let j = 0; j < h; j += 3) { const x = (p.x + Math.sin(j * .16 + p.x) * 4) | 0, y = (p.y - j) | 0; k.fillStyle = c[1]; k.fillRect(x - 2, y, 5, 3); k.fillStyle = c[0]; k.fillRect(x - 1, y, 2, 3); if (j % 12 === 6) { k.fillStyle = c[0]; k.fillRect(j % 24 === 6 ? x + 3 : x - 6, y - 1, 4, 3); } } }
     else if (p.k === 'wave') { const x = p.x + f * 240; for (let j = 0; j < 26; j++) { const h = Math.sin(j / 26 * Math.PI) * 78 * Math.sin(Math.min(1, f * 1.4) * Math.PI * .75), xx = (x - 60 + j * 5) | 0; k.fillStyle = c[1]; k.fillRect(xx, (p.y - h) | 0, 5, h | 0); k.fillStyle = c[0]; k.fillRect(xx, (p.y - h) | 0, 5, Math.min(h, 14) | 0); k.fillStyle = c[2]; k.fillRect(xx, (p.y - h - 2) | 0, 5, h > 8 ? 5 : 0); } }
     else if (p.k === 'meteor') { const x = p.x - (1 - f) * 130, y = p.y - 20 - (1 - f) * 210; for (let j = 7; j >= 0; j--) { k.fillStyle = c[j > 4 ? 1 : j > 1 ? 0 : 2]; const s = 17 - j * 1.8; k.fillRect((x - j * 7 - s / 2) | 0, (y - j * 11 - s / 2) | 0, s | 0, s | 0); } }
     else if (p.k === 'rain') { const y = p.y - (1 - f) * 200, x = p.x - (1 - f) * 60; k.fillStyle = c[1]; k.fillRect((x - 5) | 0, (y - 18) | 0, 2, 9); k.fillStyle = c[0]; k.fillRect((x - 3) | 0, (y - 12) | 0, 2, 9); k.fillStyle = c[2]; k.fillRect((x - 1) | 0, (y - 5) | 0, 3, 6); }
@@ -177,7 +187,8 @@ class View {
     for (const a of all) a[1]();
     for (const p of g.shots) {
       const f = p.t / p.dur, x = p.x + (p.m.x - p.x) * f, y = GY + p.y - 56 + (p.m.y + 24) * f - Math.sin(f * Math.PI) * 14, c = KIND[p.kind];
-      if (p.kind === 'leaf') { k.fillStyle = '#6b3d22'; k.fillRect((x - 16) | 0, y | 0, 16, 2); k.fillStyle = c[0]; k.fillRect((x - 19) | 0, (y - 2) | 0, 5, 6); k.fillStyle = '#fff'; k.fillRect(x | 0, (y - 1) | 0, 4, 4); }
+      if (DATA.heroes[p.id].skills.normal.look === 'petal') { for (let j = 0; j < 4; j++) this.petal(x - j * 7, y + Math.sin(p.t * 22 + j * 1.7) * 6, j + p.t * 14 | 0); if (Math.random() < .5) this.add({ k: 'petal', x, y, vx: -20, vy: 14, life: .35 }); }
+      else if (p.kind === 'leaf') { k.fillStyle = '#6b3d22'; k.fillRect((x - 16) | 0, y | 0, 16, 2); k.fillStyle = c[0]; k.fillRect((x - 19) | 0, (y - 2) | 0, 5, 6); k.fillStyle = '#fff'; k.fillRect(x | 0, (y - 1) | 0, 4, 4); }
       else { k.fillStyle = c[1]; k.fillRect((x - 8) | 0, (y - 8) | 0, 16, 16); k.fillStyle = c[0]; k.fillRect((x - 6) | 0, (y - 10) | 0, 12, 20); k.fillRect((x - 10) | 0, (y - 6) | 0, 20, 12); k.fillStyle = c[2]; k.fillRect((x - 4) | 0, (y - 4) | 0, 8, 8); if (Math.random() < .6) this.add({ k: 'dot', x, y, vx: -20, life: .3, c: c[0], r: 2 }); }
     }
     for (const p of this.fx) { if (p.delay > 0) { p.delay -= dt; continue; } p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.floor && p.y > p.floor) { p.y = p.floor; p.vy *= -.4; } this.effect(p); }

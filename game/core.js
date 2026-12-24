@@ -4,7 +4,7 @@
 
 const DATA = {
   // สกิลอัลติประกอบจาก do: รายชื่อผลใน EFFECT (อยู่ใต้ DATA) ค่าของแต่ละผลเขียนไว้ในสกิลตรงๆ วิธีเขียนทั้งหมดดูที่ EFFECT และ PASSIVE
-  // kind = สีเอฟเฟกต์ (fire water moon leaf), shot = วินาทีที่กระสุนบินถึงเป้า (ตัวตีไกล), look = ภาพเอฟเฟกต์ใน view.js (slash wave meteor rain)
+  // kind = สีเอฟเฟกต์ (fire water moon leaf), shot = วินาทีที่กระสุนบินถึงเป้า (ตัวตีไกล), look = ภาพเอฟเฟกต์ใน view.js (slash wave meteor rain vines bloom)
   // awake = ค่าที่เปลี่ยนเมื่อฮีโร่ถึงดาวแดง (สกิลอเวค) ทับค่าเดิมของสกิลนั้น
   // skills: normal = โจมตีปกติ, passive = ทำงานเอง, ult = อัลติ (รอ cd วินาที) ไอคอนคือ assets/sk_<id>_<ชนิด>.png
   // ทีมลงสนาม: จุดยืนเรียงจากหน้าสุดไปหลังสุด จำนวนจุด = จำนวนคนในทีม
@@ -36,6 +36,16 @@ const DATA = {
       normal:  { name: 'ศรใบไม้', text: 'ยิงธนูเร็วใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { text: 'แรงเป็น 1.4 เท่า', mul: 1.4 } },
       passive: { name: 'ตาเหยี่ยว', text: 'ธนูปกติมีโอกาส 25% ติดคริติคอล แรง 2.6 เท่า', crit: .25, critMul: 2.6, awake: { text: 'โอกาส 40% แรง 3 เท่า', crit: .4, critMul: 3 } },
       ult:     { name: 'ห่าธนู', text: 'ยิง 10 ดอก ดอกละ 1.1 เท่า', do: ['hitRandom'], look: 'rain', at: .4, gap: .09, chance: .25, n: 10, mul: 1.1, awake: { text: 'ยิง 16 ดอก ดอกละ 1.25 เท่า', n: 16, mul: 1.25 } },
+    } },
+    pan:       { name: 'แพน', cls: 'defense', role: 'ผู้พิทักษ์ป่า', element: 'ธาตุไม้', kind: 'leaf', atk: 7, hp: 230, every: 1.5, melee: true, reach: 60, cd: 13, skills: {
+      normal:  { name: 'กระแทกโล่ไม้', text: 'กระแทกศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { text: 'ฟื้นชีวิตตัวเอง 2% ทุกครั้งที่ตี', healSelf: .02 } },
+      passive: { name: 'รากมั่นคง', text: 'ชีวิตต่ำกว่าครึ่ง เจ็บน้อยลง 25%', lowAt: .5, lowGuard: .25, awake: { text: 'ชีวิตต่ำกว่าครึ่ง เจ็บน้อยลง 40%', lowGuard: .4 } },
+      ult:     { name: 'ป่าโอบล้อม', text: 'ยั่วยุ 5 วินาที และได้โล่ 30% ของชีวิตตัวเอง', do: ['taunt', 'shieldSelf'], look: 'vines', taunt: 5, shield: .3, shieldT: 5, awake: { text: 'ยั่วยุ 7 วินาที โล่ 50%', taunt: 7, shield: .5, shieldT: 7 } },
+    } },
+    chloris:   { name: 'คลอริส', cls: 'support', role: 'หมอดอกไม้', element: 'ธาตุไม้', kind: 'leaf', shot: .3, atk: 7, hp: 105, every: 1.4, melee: false, cd: 12, skills: {
+      normal:  { name: 'กลีบหอม', text: 'ส่งกลีบดอกไม้ใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', look: 'petal', mul: 1, awake: { text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
+      passive: { name: 'ละอองเกสร', text: 'ตีโดนทุกครั้งที่ 3 รักษาคนที่เจ็บหนักสุด 5%', healEvery: 3, healLow: .05, awake: { text: 'รักษา 9%', healLow: .09 } },
+      ult:     { name: 'สวนคลอริส', text: 'รักษาทั้งทีม 22%', do: ['heal'], look: 'bloom', need: .75, heal: .22, awake: { text: 'รักษา 35% และรักษาต่ออีกวินาทีละ 2% นาน 5 วินาที', do: ['heal', 'regen'], heal: .35, regen: .02, regenT: 5 } },
     } },
   },
   // สมบัติ: พาสซีฟทั้งทีม อัปด้วยทองอย่างเดียว  per = ผลต่อเลเวล, cost = ราคาเลเวลแรก, grow = ราคาคูณต่อเลเวล
