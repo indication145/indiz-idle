@@ -316,3 +316,7 @@ dialog.full #dlgBody{height:100%;max-height:none}
 #start:disabled #startText{opacity:.7;animation:none}
 @keyframes breathe{to{transform:scale(1.05)}}
 @media (max-aspect-ratio:1/1){#cover{--u:min(1vw,.55vh)}#cover .cast{bottom:24%}.c-tharawadi{--h:88;--x:-24;margin-bottom:calc(46*var(--u))}.c-phana{--h:88;--x:25;margin-bottom:calc(46*var(--u))}.c-chandra{--h:88;--x:22}.c-suriyan{--h:86;--x:-21}#cover .c-tharawadi,#cover .c-phana{-webkit-mask:linear-gradient(#000 62%,#0000 96%);mask:linear-gradient(#000 62%,#0000 96%)}#cover::after{height:48%;background:linear-gradient(#3a0c2000,#3a0c20e6 40%,#2a0818 52%)}}
+/* ธาตุและโบนัสทีม */
+.bonds{display:grid;gap:4px;margin:6px 0}.bond{display:flex;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:#2a1b50;color:#fff;font-size:13px;line-height:1.5}.bond b{color:#ffcf5a}.bond .ico{width:18px;height:18px;flex:none}.bond .el .ico,.foes .el .ico,.btab .el .ico{width:14px;height:14px}.bond.none{background:none;color:var(--pdim);padding-inline:0}
+.foes{display:inline-flex;gap:4px;vertical-align:middle}.foes .el,.bond .el,.btab .el,.zone h3 .el{width:18px;height:18px;display:inline-grid;vertical-align:middle}.zone .foes{position:absolute;right:12px;top:10px}
+.foes{margin-left:6px}.btab td:last-child .el{margin:0 6px}.foerow{margin-bottom:10px;font-size:14px}.btab td:first-child .ico{width:20px;height:20px;vertical-align:middle;margin-right:6px}.btab td:first-child .el{margin-right:8px}.btab td:first-child .el .ico{width:14px;height:14px;margin:0}.btab td{vertical-align:middle}

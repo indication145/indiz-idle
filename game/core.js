@@ -92,6 +92,17 @@ const DATA = {
     crown:   { name: 'มงกุฎอินดิซ',    text: 'โจมตีและชีวิตทั้งทีม', need: 1000, mul: 1.05, cost: 1e48, grow: 1.6, max: 100 },
   },
   monsters: { lotus: 'สไลม์บัว', shroom: 'เห็ดหน้ามุ่ย', bat: 'ค้างคาวราตรี', crab: 'ปูหินแดง', slime: 'สไลม์น้ำ', wisp: 'ผีไฟฟ้า' },
+  // ธาตุ: beats = ธาตุที่ชนะ (จันทร์เป็นกลาง)  adv = ตีธาตุที่ชนะแรงกี่เท่า, weak = ตีธาตุที่แพ้ ใช้ทั้งฮีโร่ตีมอนสเตอร์และมอนสเตอร์ตีฮีโร่
+  elements: { fire: { name: 'ไฟ', beats: 'leaf' }, water: { name: 'น้ำ', beats: 'fire' }, leaf: { name: 'ไม้', beats: 'water' }, moon: { name: 'จันทร์', beats: '' } },
+  elemMul: { adv: 1.25, weak: .8 },
+  monEl: { lotus: 'leaf', shroom: 'leaf', bat: 'moon', crab: 'fire', slime: 'water', wisp: 'fire', golem: 'leaf', reef: 'water', night: 'moon' },
+  // โบนัสทีม: มีผลกับทุกคนที่ลงสนาม  cls = สายเดียวกัน, same = ธาตุเดียวกัน  v = [ครบ 2 คน, ครบ 3 คน]  allCls/allEl = ครบทั้ง 4 แบบ
+  // stat: atk โจมตี, hp ชีวิต, crit โอกาสคริ, guard เจ็บน้อยลง, cd รออัลติสั้นลง
+  bonds: {
+    cls: { attack: { stat: 'atk', v: [.08, .15] }, defense: { stat: 'guard', v: [.08, .15] }, hybrid: { stat: 'crit', v: [.05, .1] }, support: { stat: 'cd', v: [.08, .15] } },
+    same: { stat: 'atk', v: [.05, .1] },
+    allCls: { atk: .1, hp: .1 }, allEl: { hp: .1 },
+  },
   // scenes = ฉากหลังในโซน แบ่งจำนวนด่านเท่ากัน (แสงและอากาศรายด่านอยู่ใน scene.js)
   biomes: [
     { id: 'day',   name: 'ทุ่งปรางค์ร้าง', mons: ['lotus', 'shroom', 'bat'],  boss: 'golem', bossName: 'ยักษ์ศิลาเฝ้าปรางค์', scenes: [{ id: 'meadow', name: 'ทุ่งปรางค์ร้าง' }, { id: 'forest', name: 'ป่าน้ำตกลืมเลือน' }] },
@@ -188,6 +199,10 @@ function sceneOf(st) {
   return b.scenes[Math.floor((st - 1) % DATA.perBiome / DATA.perBiome * b.scenes.length)];
 }
 
+// ธาตุ a ตีธาตุ b: 1 ได้เปรียบ, -1 เสียเปรียบ, 0 เท่ากัน
+const versus = (a, b) => DATA.elements[a].beats === b ? 1 : DATA.elements[b].beats === a ? -1 : 0;
+const elemMul = (a, b) => [DATA.elemMul.weak, 1, DATA.elemMul.adv][versus(a, b) + 1];
+
 // ผลของอัลติ: ใส่ชื่อใน do ของสกิล ทุกผลเริ่มที่วินาที at (ปกติ .5) ถ้าตีหลายครั้งเว้นทีละ gap (ปกติ .12)
 const EFFECT = {
   // ตี: mul แรงกี่เท่า, n กี่ครั้ง, chance โอกาสคริ, critMul แรงคริ
@@ -250,20 +265,38 @@ class Game {
   relicMul(id) { return Math.pow(DATA.relics[id].mul, this.s.relics[id] || 0); }
   topLv() { return Math.max(...Object.values(this.s.heroes).map(h => h.lv)); }
   relicOpen(id) { return !!this.s.relics[id] || this.topLv() >= (DATA.relics[id].need || 0); }
-  stat(id) {
+  // โบนัสทีมที่ได้จากรายชื่อฮีโร่ ids  { id, type: cls|same|allCls|allEl, key, n, add: { ค่า: เท่าไร } }
+  bonds(ids = this.s.team) {
+    const B = DATA.bonds, out = [], count = f => { const n = {}; for (const id of ids) { const k = DATA.heroes[id][f]; n[k] = (n[k] || 0) + 1; } return n; };
+    const put = (type, key, n, d) => { if (n >= 2) out.push({ type, key, n, add: { [d.stat]: d.v[Math.min(n - 2, d.v.length - 1)] } }); };
+    const c = count('cls'), e = count('kind');
+    for (const k of Object.keys(DATA.classes)) put('cls', k, c[k] || 0, B.cls[k]);
+    for (const k of Object.keys(DATA.elements)) put('same', k, e[k] || 0, B.same);
+    if (Object.keys(DATA.classes).every(k => c[k])) out.push({ type: 'allCls', n: 4, add: B.allCls });
+    if (Object.keys(DATA.elements).every(k => e[k])) out.push({ type: 'allEl', n: 4, add: B.allEl });
+    return out;
+  }
+  bondSum(ids = this.s.team) {
+    const k = ids.join(); if (this.bondKey === k) return this.bondVal;
+    const o = { atk: 0, hp: 0, crit: 0, guard: 0, cd: 0 }; for (const b of this.bonds(ids)) for (const s of Object.keys(b.add)) o[s] += b.add[s];
+    this.bondKey = k; return this.bondVal = o;
+  }
+  // team = ทีมที่ใช้คิดโบนัส (ฮีโร่ที่ไม่อยู่ในทีมไม่ได้โบนัส)
+  stat(id, team = this.s.team) {
+    const bo = this.bondSum(team.includes(id) ? team : []);
     const d = DATA.heroes[id], h = this.s.heroes[id] || { lv: 1, star: 1 };
     const st = (1 + (h.star - 1) * DATA.starMul) * this.relicMul('crown'), ru = this.runeStat(id);
     return {
-      atk: d.atk * Math.pow(DATA.lvAtk, h.lv - 1) * st * (1 + this.relic('sword')) * this.relicMul('fang') * (1 + ru.atk),
-      hp: d.hp * Math.pow(DATA.lvHp, h.lv - 1) * st * (1 + this.relic('lotus')) * this.relicMul('phoenix') * (1 + ru.hp),
-      cd: d.cd * (1 - this.relic('bell')),
+      atk: d.atk * Math.pow(DATA.lvAtk, h.lv - 1) * st * (1 + this.relic('sword')) * this.relicMul('fang') * (1 + ru.atk) * (1 + bo.atk),
+      hp: d.hp * Math.pow(DATA.lvHp, h.lv - 1) * st * (1 + this.relic('lotus')) * this.relicMul('phoenix') * (1 + ru.hp) * (1 + bo.hp),
+      cd: d.cd * (1 - this.relic('bell')) * (1 - bo.cd),
     };
   }
   // ร่างตามขั้นดาว: '' ปกติ, 'purple', 'red' (ใช้ต่อท้ายชื่อไฟล์ภาพ)
   form(id) { const h = this.s.heroes[id], i = starInfo(h ? h.star : 1); return i.tier ? i.id : ''; }
   awake(id) { return this.form(id) === 'red'; }
   sk(id, kind) { const k = DATA.heroes[id].skills[kind]; return this.awake(id) ? Object.assign({}, k, k.awake) : k; }
-  power(ids = this.s.team) { return ids.reduce((a, id) => { const t = this.stat(id), r = this.runeStat(id); return a + t.atk / DATA.heroes[id].every * 8 * (1 + r.aspd) * (1 + r.multi) * (1 + Math.min(1, r.crit) * (1 + r.cdmg)) + t.hp * (1 + r.def); }, 0); }
+  power(ids = this.s.team) { const bo = this.bondSum(ids); return ids.reduce((a, id) => { const t = this.stat(id, ids), r = this.runeStat(id); return a + t.atk / DATA.heroes[id].every * 8 * (1 + r.aspd) * (1 + r.multi) * (1 + Math.min(1, r.crit + bo.crit) * (1 + r.cdmg)) + t.hp * (1 + r.def) / (1 - bo.guard); }, 0); }
   cost(id, n = 1) {
     const g = DATA.costGrow, lv = this.s.heroes[id].lv;
     return Math.ceil(DATA.costBase * Math.pow(g, lv - 1) * (Math.pow(g, n) - 1) / (g - 1));
@@ -361,13 +394,13 @@ class Game {
     for (const u of this.up()) { const v = this.sk(u.id, 'passive').waveShield; if (v) { this.passive(u); this.up().forEach(w => this.shield(w, v)); } }
     if (last && this.isBossStage()) {
       this.boss = { kind: b.boss, boss: true, x: 620, tx: 372, y: 4, hp: hp * DATA.bossHp, max: hp * DATA.bossHp, atk: atk * DATA.bossAtk, cd: 2, every: 2.3, hurt: 0, t: 0, act: 0 };
-      this.mons.push(this.boss); this.bossT = DATA.bossTime;
+      this.boss.el = DATA.monEl[b.boss]; this.mons.push(this.boss); this.bossT = DATA.bossTime;
       this.emit('boss', { name: b.bossName });
     } else {
       const n = 2 + (st > 2 ? 1 : 0) - (this.wave === 0 && st > 2 && this.rnd() < .4 ? 1 : 0);
       for (let i = 0; i < n; i++) {
         const kind = b.mons[Math.floor(this.rnd() * b.mons.length)];
-        this.mons.push({ kind, x: 560 + i * 54, tx: 306 + i * 56, y: [2, 12, -6][i], hp, max: hp, atk, cd: 1.1 + this.rnd() * .9, every: 1.8, hurt: 0, t: this.rnd() * 9, act: 0 });
+        this.mons.push({ kind, el: DATA.monEl[kind], x: 560 + i * 54, tx: 306 + i * 56, y: [2, 12, -6][i], hp, max: hp, atk, cd: 1.1 + this.rnd() * .9, every: 1.8, hurt: 0, t: this.rnd() * 9, act: 0 });
       }
     }
   }
@@ -380,7 +413,7 @@ class Game {
     const crit = o.crit || false; if (crit) dmg *= o.critMul || 2;
     dmg *= .92 + this.rnd() * .16;
     m.hp -= dmg; m.hurt = .16;
-    this.emit('dmg', { x: m.x, y: m.y, v: dmg, crit, boss: m.boss, kind: o.kind });
+    this.emit('dmg', { x: m.x, y: m.y, v: dmg, crit, boss: m.boss, kind: o.kind, adv: o.adv || 0 });
     if (m.hp <= 0) {
       m.hp = 0; m.die = .45; this.s.kills++; this.s.quest.kill++; if (m.boss) this.s.quest.boss++; this.levelGems();
       const g = this.killGold() * (m.boss ? DATA.bossGold : 1);
@@ -391,8 +424,8 @@ class Game {
   // ฮีโร่ตี: รวมโอกาสคริ ความแรงคริ และแรงใส่บอสจากรูน
   strike(id, m, dmg, o = {}) {
     if (!m || m.hp <= 0) return false;
-    const r = this.runeStat(id), crit = this.rnd() < (o.chance || 0) + r.crit;
-    this.hit(m, dmg * (m.boss ? 1 + r.boss : 1), { kind: o.kind, crit, critMul: (o.critMul || 2) + r.cdmg }); return crit;
+    const r = this.runeStat(id), crit = this.rnd() < (o.chance || 0) + r.crit + this.bondSum().crit, el = DATA.heroes[id].kind;
+    this.hit(m, dmg * (m.boss ? 1 + r.boss : 1) * elemMul(el, m.el), { kind: o.kind, adv: versus(el, m.el), crit, critMul: (o.critMul || 2) + r.cdmg }); return crit;
   }
   later(t, fn) { this.jobs.push({ t, fn }); }
   // ---------- ชิ้นส่วนที่ EFFECT และพาสซีฟใช้
@@ -532,10 +565,10 @@ class Game {
       const bait = up.find(u => u.tauntT > 0), tg = bait ? [bait] : m.boss ? up.slice(0, 2) : [this.rnd() < .75 ? up[0] : up[Math.floor(this.rnd() * up.length)]];
       for (const u of tg) {
         const r = this.runeStat(u.id), ps = this.sk(u.id, 'passive'), low = ps.lowAt && u.hp / u.max < ps.lowAt ? 1 - ps.lowGuard : 1;
-        const g = this.guard() / (1 + r.def) * low * (m.weakT > 0 ? 1 - m.weak : 1), dmg = m.atk * g * (.9 + this.rnd() * .2), block = Math.min(u.shield || 0, dmg);
+        const el = DATA.heroes[u.id].kind, g = this.guard() * (1 - this.bondSum().guard) * elemMul(m.el, el) / (1 + r.def) * low * (m.weakT > 0 ? 1 - m.weak : 1), dmg = m.atk * g * (.9 + this.rnd() * .2), block = Math.min(u.shield || 0, dmg);
         if (block) u.shield -= block;
         u.hp -= dmg - block; u.hurt = .18;
-        if (block >= dmg) this.emit('block', { x: u.x, y: u.y, v: block }); else this.emit('ouch', { x: u.x, y: u.y, v: block ? dmg - block : m.atk * g, guard: this.guard() < 1 || low < 1 });
+        if (block >= dmg) this.emit('block', { x: u.x, y: u.y, v: block }); else this.emit('ouch', { x: u.x, y: u.y, v: block ? dmg - block : m.atk * g, guard: this.guard() < 1 || low < 1, adv: versus(m.el, el) });
         if (u.hp <= 0) { u.hp = 0; u.dead = true; u.act = null; u.moving = false; this.emit('down', { x: u.x, y: u.y, id: u.id }); }
         else if (r.counter && this.rnd() < r.counter) { this.emit('proc', { x: u.x, y: u.y, text: 'สวนกลับ!' }); this.strike(u.id, m, this.stat(u.id).atk, { kind: 'tap' }); }
         if (!u.dead && ps.counter && this.rnd() < ps.counter) { this.passive(u); this.strike(u.id, m, this.atk(u) * ps.counterMul, { kind: DATA.heroes[u.id].kind }); }
@@ -687,7 +720,7 @@ class Game {
     const how = this.canPull(n, today); if (!how) return null;
     if (how === 'free') this.s.freeDay = today; else this.s.gems -= n === 10 ? DATA.pull.cost10 : DATA.pull.cost1;
     const out = []; for (let i = 0; i < n; i++) out.push(this.grantHero());
-    this.syncUnits();
+    this.syncUnits(); this.runeChanged(); // คนใหม่เข้าทีมแล้วโบนัสทีมอาจเปลี่ยน
     return out;
   }
   // เหลืออีกกี่ครั้งจะได้ฮีโร่ใหม่แน่นอน (0 = มีครบทุกตัวแล้ว)
@@ -758,6 +791,6 @@ function fmt(n) {
   return (n < 9.995 ? n.toFixed(2) : n < 99.95 ? n.toFixed(1) : Math.floor(n)) + UNITS[i];
 }
 
-const api = { sceneOf, DATA, EFFECT, Game, starInfo, fmt, newSave };
+const api = { versus, sceneOf, DATA, EFFECT, Game, starInfo, fmt, newSave };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : globalThis);

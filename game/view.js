@@ -74,7 +74,7 @@ class View {
     switch (e.type) {
       case 'dmg': {
         const hy = y - (e.boss ? 66 : 30);
-        this.popup(e.x, hy - 14, fmt(e.v), e.crit ? '#ffd24a' : '#ffffff', e.crit ? 17 : e.boss ? 13 : 12);
+        this.popup(e.x, hy - 14, (e.adv > 0 ? '▲' : e.adv < 0 ? '▼' : '') + fmt(e.v), e.crit ? '#ffd24a' : e.adv > 0 ? '#9dff8a' : e.adv < 0 ? '#b9b2cc' : '#ffffff', e.crit ? 17 : e.boss ? 13 : 12);
         this.burst(e.x - 6, hy, e.kind, e.crit ? 9 : 5, 60); if (e.crit) this.shake = Math.max(this.shake, 2); break;
       }
       case 'kill':
@@ -85,7 +85,7 @@ class View {
         const h = DATA.heroes[e.id]; if (h.skills.passive.look === 'slash') this.add({ k: 'slash', x: e.x + 58, y: y - 44, life: .28, kind: h.kind });
         break;
       }
-      case 'ouch': if (e.guard) this.add({ k: 'guard', x: e.x, y: y - 48, life: .3 }); this.popup(e.x + 10, y - 96, '-' + fmt(e.v), '#ff8d7a', 11); break;
+      case 'ouch': if (e.guard) this.add({ k: 'guard', x: e.x, y: y - 48, life: .3 }); this.popup(e.x + 10, y - 96, '-' + fmt(e.v), e.adv > 0 ? '#ff4f3c' : e.adv < 0 ? '#ffc9bd' : '#ff8d7a', e.adv > 0 ? 13 : 11); break;
       case 'heal': this.popup(e.x, y - 110, '+' + fmt(e.v), '#8df0a0', 12); for (let i = 0; i < 7; i++) this.add({ k: 'dot', x: e.x + Math.random() * 50 - 25, y: y - Math.random() * 90, vy: -30, life: .7, c: '#a8ffd8', r: 2 }); break;
       case 'levelup': this.add({ k: 'ring', x: e.x, y: y - 4, life: .5, c: '#ffe07a' }); for (let i = 0; i < 9; i++) this.add({ k: 'dot', x: e.x + Math.random() * 50 - 25, y: y - 4, vy: -60 - Math.random() * 60, life: .6, c: '#ffe07a', r: 2 }); break;
       case 'skill': {
@@ -151,6 +151,8 @@ class View {
     if (u.shield > 0) { k.fillStyle = '#9beeff'; k.fillRect(x - 20, by - 4, Math.max(1, Math.round(40 * Math.min(1, u.shield / u.max))), 3); k.globalAlpha = .65 + Math.sin(this.t * 5) * .15; k.strokeStyle = '#9beeff'; k.lineWidth = 2; k.beginPath(); k.ellipse(x, y - tall * .43, 46, tall * .47, 0, 0, 7); k.stroke(); k.globalAlpha = .16; k.fillStyle = '#9beeff'; k.fill(); k.globalAlpha = 1; }
     this.marks(x, by - 12, [u.tauntT > 0 && 'taunt', u.buffT > 0 && 'up', u.regenT > 0 && 'regen']);
   }
+  // เม็ดสีบอกธาตุ (ข้างแถบเลือดมอนสเตอร์)
+  gem(x, y, el, r = 4) { const k = this.c, c = KIND[el]; x |= 0; y |= 0; for (const [q, f] of [[r + 1, '#1c0d16'], [r, c[1]], [r - 2, c[0]]]) { k.fillStyle = f; for (let j = -q; j <= q; j++) { const w = q - Math.abs(j); k.fillRect(x - w, y + j, w * 2 + 1, 1); } } }
   // ป้ายสถานะ 7x7 เรียงเหนือแถบเลือด
   marks(x, y, l) {
     l = l.filter(Boolean); const k = this.c; x = Math.round(x - l.length * 5);
@@ -171,7 +173,7 @@ class View {
     if (m.hp <= 0) { k.globalAlpha = m.die / .45; k.translate((.45 - m.die) * 60, -(.45 - m.die) * 40); }
     if (m.hurt > 0) k.drawImage(this.white(i, fr * c, row * c, c, c), -c / 2, -foot + 2); else k.drawImage(i, fr * c, row * c, c, c, -c / 2, -foot + 2, c, c);
     k.restore();
-    if (m.hp > 0 && !m.boss) this.bar(m.x - 18, y - fly - sh.h - 8, 36, m.hp / m.max, '#ff6f5c');
+    if (m.hp > 0 && !m.boss) { this.bar(m.x - 18, y - fly - sh.h - 8, 36, m.hp / m.max, '#ff6f5c'); this.gem(m.x - 21, y - fly - sh.h - 6, m.el); }
     if (m.hp > 0) this.marks(Math.round(m.x), Math.round(y - fly - sh.h - 20), [m.vulnT > 0 && 'vuln', m.weakT > 0 && 'down']);
   }
   effect(p) {
@@ -220,7 +222,7 @@ class View {
     for (const p of this.pop) { p.t += dt; k.globalAlpha = Math.min(1, (0.85 - p.t) * 4); if (p.t < .85) this.text(p.text, p.x, p.y - Math.min(1, p.t * 3) * 16, p.size, p.c); }
     k.globalAlpha = 1; this.pop = this.pop.filter(p => p.t < .85);
     k.setTransform(1, 0, 0, 1, 0, this.top);
-    if (g.boss && g.boss.hp > 0) { this.bar(120, 26, 240, g.boss.hp / g.boss.max, '#ff5f4c', 8); this.text(g.biome().bossName, 120, 20, 12, '#fff', 3, 'left'); this.text(Math.ceil(g.bossT) + ' วิ', 360, 20, 12, g.bossT < 10 ? '#ff8d7a' : '#ffe07a', 3, 'right'); }
+    if (g.boss && g.boss.hp > 0) { this.bar(120, 26, 240, g.boss.hp / g.boss.max, '#ff5f4c', 8); this.gem(110, 29, g.boss.el, 7); this.text(g.biome().bossName, 120, 20, 12, '#fff', 3, 'left'); this.text(Math.ceil(g.bossT) + ' วิ', 360, 20, 12, g.bossT < 10 ? '#ff8d7a' : '#ffe07a', 3, 'right'); }
     if (this.cut) { this.cut.t += dt; const t = this.cut.t; if (t < 1) { k.globalAlpha = Math.min(1, t * 8, (1 - t) * 5); k.fillStyle = 'rgba(28,13,22,.72)'; k.fillRect(0, 34, 210, 54); const ic = img[`sk_${this.cut.id}_ult`]; if (ic.width) k.drawImage(ic, 6, 37); this.text(this.cut.name, 64, 67, 16, '#ffe07a', 3, 'left'); k.globalAlpha = 1; } else this.cut = null; }
     if (this.banner) { const q = this.banner; q.t += dt; if (q.t < 1.7) { k.globalAlpha = Math.min(1, q.t * 5, (1.7 - q.t) * 4); const by = g.boss ? 92 : 72; this.text(q.text, W / 2, by, 24, q.c, 5); this.text(q.sub, W / 2, by + 20, 12, '#fff', 3); k.globalAlpha = 1; } else this.banner = null; }
   }

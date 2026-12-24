@@ -7,7 +7,7 @@ const rng = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
 function arena(ids, star = 1) {
   const g = new Game({ stage: 3, best: 3, auto: false, heroes: Object.fromEntries(ids.map(i => [i, { lv: 10, star }])), team: ids }, rng(7));
   for (let i = 0; g.phase !== 'fight'; i++) { assert.ok(i < 2000); g.tick(.02); }
-  for (const m of g.mons) { m.hp = m.max = 1e9; m.cd = 1e9; }
+  for (const m of g.mons) { m.hp = m.max = 1e9; m.cd = 1e9; m.el = 'moon'; } // ธาตุกลาง ไม่ให้แพ้ทางมาปนกับค่าสกิล
   for (const u of g.units) { u.sk = 0; u.cd = 1e9; }
   return g;
 }
