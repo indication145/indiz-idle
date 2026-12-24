@@ -5,9 +5,10 @@
 //            'off'  = อยู่บนเว็บแต่ยังไม่เปิดขาย ปุ่มซื้อปิด
 (function () {
 'use strict';
-const web = location.protocol.startsWith('http'), local = !web || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+const BASE = (document.querySelector('meta[name="indiz-api"]') || {}).content || ''; // ที่อยู่เซิร์ฟเวอร์ (ว่าง = เว็บเดียวกับเกม)
+const web = !!BASE || location.protocol.startsWith('http'), local = !web || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 async function call(name, body) {
-  const r = await fetch('/api/shop/' + name, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await fetch(BASE + '/api/shop/' + name, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json(); if (!r.ok) throw new Error(j.error); return j;
 }
 const Pay = window.Pay = {

@@ -245,6 +245,31 @@ const newSave = () => ({
   rate: 0, last: 0, auto: true, speed: 1, sound: false, kills: 0,
 });
 
+// ตรวจเซฟที่มาจากภายนอก (รหัสเซฟ หรือเซิร์ฟเวอร์สมาชิก): รับเฉพาะช่องและค่าที่รู้จัก เพราะค่าในเซฟถูกนำไปวาดหน้าจอ คืน null ถ้าใช้ไม่ได้
+// เพิ่มช่องใหม่ใน newSave ต้องเพิ่มที่นี่ด้วย ไม่งั้นค่าหายตอนโหลดจากบัญชี
+function cleanSave(j) {
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, arr = v => Array.isArray(v) ? v : [], has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
+  const num = (v, d = 0, min = 0, max = Number.MAX_VALUE) => typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d, int = (...a) => Math.floor(num(...a));
+  const day = v => typeof v === 'string' && /^[\d-]{1,10}$/.test(v) ? v : '', pick = (v, D, f) => Object.fromEntries(Object.keys(obj(v)).filter(k => has(D, k)).map(k => [k, f(v[k])]));
+  if (obj(j).v !== SAVE_VERSION) return null;
+  const s = newSave(), hero = k => has(DATA.heroes, k), R = DATA.runes;
+  const heroes = pick(j.heroes, DATA.heroes, h => ({ lv: int(obj(h).lv, 1, 1, 1e5), star: int(obj(h).star, 1, 1, DATA.maxStar) })); if (!Object.keys(heroes).length) return null;
+  s.heroes = heroes; s.team = arr(j.team).filter(k => has(heroes, k)); s.relics = pick(j.relics, DATA.relics, v => int(v, 0, 0, 1e5));
+  for (const k of ['gold', 'rate', 'last']) s[k] = num(j[k], s[k]);
+  for (const k of ['gems', 'pity', 'pulls', 'ssr', 'kills']) s[k] = int(j[k], s[k], 0, 1e12);
+  for (const k of ['stage', 'best', 'lvGem']) s[k] = int(j[k], 1, 1, 1e6); s.stage = Math.min(s.stage, s.best);
+  for (const k of ['push', 'auto', 'sound']) if (typeof j[k] === 'boolean') s[k] = j[k];
+  s.speed = j.speed === 2 ? 2 : 1; s.freeDay = day(j.freeDay); if (hero(j.icon)) s.icon = j.icon;
+  const q = obj(j.quest), w = obj(j.shop), r = obj(j.runes), ids = new Set(), at = new Set();
+  s.quest = { day: day(q.day), kill: int(q.kill), ult: int(q.ult), boss: int(q.boss), got: arr(q.got).filter(k => has(DATA.quests, k)) };
+  s.shop = { starter: w.starter === true, until: num(w.until), day: day(w.day), receipts: arr(w.receipts).filter(k => typeof k === 'string' && /^[\w-]{1,80}$/.test(k)), player: typeof w.player === 'string' && /^[0-9a-f]{32}$/.test(w.player) ? w.player : '' };
+  const list = arr(r.list).slice(0, R.bag + 50).map(obj).filter(x => has(R.sets, x.set) && has(R.colors, x.c) && Number.isInteger(x.id) && x.id > 0 && !ids.has(x.id) && ids.add(x.id)).map(x => {
+    const o = { id: x.id, set: x.set, c: x.c, star: int(x.star, 1, 1, R.maxStar), lv: int(x.lv, 0, 0, R.rate.length), sub: arr(x.sub).filter(p => Array.isArray(p) && has(R.stats, p[0])).slice(0, 3).map(p => [p[0], num(p[1], 0, 0, 1)]), by: '', at: 0, lock: x.lock === true }, slot = x.by + ':' + x.at;
+    if (has(heroes, x.by) && R.slots[x.at] === x.c && !at.has(slot)) { at.add(slot); o.by = x.by; o.at = x.at; } return o; });
+  s.runes = { list, next: Math.max(int(r.next, 1, 1, 1e12), ...list.map(x => x.id + 1)), stone: int(r.stone), keys: int(r.keys, 0, 0, DATA.dungeon.keyCap), keyT: num(r.keyT), floor: pick(r.floor, DATA.dungeons, v => int(v, 0, 0, DATA.dungeon.floors.length)) };
+  return s;
+}
+
 class Game {
   constructor(save, rnd) {
     this.s = Object.assign(newSave(), save || {});
@@ -791,6 +816,6 @@ function fmt(n) {
   return (n < 9.995 ? n.toFixed(2) : n < 99.95 ? n.toFixed(1) : Math.floor(n)) + UNITS[i];
 }
 
-const api = { versus, sceneOf, DATA, EFFECT, Game, starInfo, fmt, newSave };
+const api = { versus, sceneOf, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : globalThis);

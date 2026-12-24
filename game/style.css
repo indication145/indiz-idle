@@ -320,3 +320,6 @@ dialog.full #dlgBody{height:100%;max-height:none}
 .bonds{display:grid;gap:4px;margin:6px 0}.bond{display:flex;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:#2a1b50;color:#fff;font-size:13px;line-height:1.5}.bond b{color:#ffcf5a}.bond .ico{width:18px;height:18px;flex:none}.bond .el .ico,.foes .el .ico,.btab .el .ico{width:14px;height:14px}.bond.none{background:none;color:var(--pdim);padding-inline:0}
 .foes{display:inline-flex;gap:4px;vertical-align:middle}.foes .el,.bond .el,.btab .el,.zone h3 .el{width:18px;height:18px;display:inline-grid;vertical-align:middle}.zone .foes{position:absolute;right:12px;top:10px}
 .foes{margin-left:6px}.btab td:last-child .el{margin:0 6px}.foerow{margin-bottom:10px;font-size:14px}.btab td:first-child .ico{width:20px;height:20px;vertical-align:middle;margin-right:6px}.btab td:first-child .el{margin-right:8px}.btab td:first-child .el .ico{width:14px;height:14px;margin:0}.btab td{vertical-align:middle}
+/* สมาชิก */
+#email{width:100%;box-sizing:border-box;min-height:48px;margin-top:4px;padding:8px 12px;font:500 17px/1.3 sans-serif;color:#1c1230;background:#fff;border:2px solid var(--violet2);border-radius:6px}#email:focus{outline:3px solid var(--gold)}
+#dlgBody .paper .acc{margin:0 0 8px;overflow-wrap:anywhere}.btn.pick{flex-direction:column;gap:2px;min-height:62px}

@@ -1,18 +1,18 @@
-// เซิร์ฟเวอร์ของ Indiz Idle: เสิร์ฟไฟล์เกม + ขายแพ็กผ่านพร้อมเพย์ (Stripe Checkout)
+// เซิร์ฟเวอร์ของ Indiz Idle: เสิร์ฟไฟล์เกม + สมาชิก CBT (อีเมลอย่างเดียว เก็บเซฟ) + ขายแพ็กผ่านพร้อมเพย์ (Stripe Checkout)
 // ไม่ต้องติดตั้งแพ็กเกจเพิ่ม ใช้ Node 22.13 ขึ้นไป   วิธีตั้งค่าอยู่ใน README.md
 //
 // หลักการ: ราคามาจาก DATA.shop ฝั่งนี้เท่านั้น และให้ของเฉพาะรายการที่ถาม Stripe แล้วว่าจ่ายครบจริง
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
-const SHOP = require('../game/core.js').DATA.shop;
+const { DATA: { shop: SHOP }, cleanSave } = require('../game/core.js');
 
 const GAME = path.resolve(__dirname, '../game');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 class Bad extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
-function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.stripe.com' }) {
+function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.stripe.com', origin = '', trustProxy = false }) {
   if (key && !/^(sk|rk)_(test|live)_/.test(key)) throw new Error('STRIPE_SECRET_KEY ไม่ถูกต้อง ต้องขึ้นต้นด้วย sk_test_ หรือ sk_live_');
   const live = /_live_/.test(key); publicUrl = publicUrl.replace(/\/+$/, '');
   if (key && !/^https?:\/\//.test(publicUrl)) throw new Error('ต้องตั้ง PUBLIC_URL เป็นที่อยู่เว็บเกม');
@@ -24,6 +24,38 @@ function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.str
     id TEXT PRIMARY KEY, player TEXT NOT NULL, item TEXT NOT NULL, satang INTEGER NOT NULL,
     session TEXT, state TEXT NOT NULL, created INTEGER NOT NULL, paid INTEGER, checked INTEGER NOT NULL DEFAULT 0);
     CREATE INDEX IF NOT EXISTS orders_player ON orders (player, state);`);
+  // สมาชิก: token เก็บเป็นแฮช มีได้ทีละเครื่อง   backups = เซฟเก่าไม่เกิน 5 ชุดต่อคน ใช้กู้เมื่อโดนคนอื่นเข้า
+  db.exec(`CREATE TABLE IF NOT EXISTS members (email TEXT PRIMARY KEY, token TEXT UNIQUE, save TEXT, best INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, seen INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS backups (id INTEGER PRIMARY KEY, email TEXT NOT NULL, save TEXT NOT NULL, at INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS backups_email ON backups (email);`);
+  const m = {
+    get: db.prepare('SELECT * FROM members WHERE email = ?'), by: db.prepare('SELECT * FROM members WHERE token = ?'),
+    add: db.prepare('INSERT INTO members (email, token, created, seen) VALUES (?, ?, ?, ?)'),
+    token: db.prepare('UPDATE members SET token = ?, seen = ? WHERE email = ?'),
+    save: db.prepare('UPDATE members SET save = ?, best = ?, seen = ? WHERE email = ?'),
+    keep: db.prepare('INSERT INTO backups (email, save, at) VALUES (?, ?, ?)'),
+    trim: db.prepare('DELETE FROM backups WHERE email = ? AND id NOT IN (SELECT id FROM backups WHERE email = ? ORDER BY id DESC LIMIT 5)'),
+    last: db.prepare('SELECT save FROM backups WHERE email = ? ORDER BY id DESC LIMIT 1'),
+  };
+  const backup = u => { const l = m.last.get(u.email); if (!u.save || l && l.save === u.save) return; m.keep.run(u.email, u.save, Date.now()); m.trim.run(u.email, u.email); };
+  const auth = body => { const u = /^[0-9a-f]{64}$/.test(body.token || '') && m.by.get(sha(body.token)); if (!u) throw new Bad(401, 'บัญชีนี้ถูกเปิดที่เครื่องอื่น'); return u; };
+  const MEMBER = {
+    async join(body, ip) {
+      const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+      if (email.length > 254 || !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(email)) throw new Bad(400, 'รูปแบบอีเมลไม่ถูกต้อง');
+      limit('ip:' + ip, 60); limit('mail:' + email, 10);
+      const u = m.get.get(email), token = crypto.randomBytes(32).toString('hex'), now = Date.now();
+      if (u) { backup(u); m.token.run(sha(token), now, email); } else m.add.run(email, sha(token), now, now);
+      return { email, token, isNew: !u, save: u && u.save ? JSON.parse(u.save) : null };
+    },
+    async save(body) {
+      const u = auth(body); limit('save:' + u.email, 200);
+      const s = cleanSave(body.save); if (!s) throw new Bad(400, 'เซฟไม่ถูกต้อง'); s.shop.player = '';
+      if (s.best < u.best) backup(u); // เริ่มใหม่หรือใช้เซฟที่ด้อยกว่า: เก็บของเดิมไว้ก่อน
+      m.save.run(JSON.stringify(s), s.best, Date.now(), u.email); return { ok: true };
+    },
+    async leave(body) { m.token.run(null, Date.now(), auth(body).email); return { ok: true }; },
+  };
   const q = {
     add: db.prepare("INSERT INTO orders (id, player, item, satang, state, created) VALUES (?, ?, ?, ?, 'pending', ?)"),
     session: db.prepare('UPDATE orders SET session = ? WHERE id = ?'),
@@ -85,15 +117,22 @@ function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.str
     async ack(player, body) { for (const id of Array.isArray(body.ids) ? body.ids.slice(0, 100) : []) q.done.run(String(id), player); return { ok: true }; },
   };
 
-  // จำกัดการสร้างรายการ: 10 ครั้งต่อ 10 นาทีต่อผู้เล่น
+  // จำกัดจำนวนครั้งต่อ 10 นาที
   const hits = new Map(); setInterval(() => hits.clear(), 600e3).unref();
-  const limit = player => { const n = (hits.get(player) || 0) + 1; hits.set(player, n); if (n > 10) throw new Bad(429, 'ลองบ่อยเกินไป รอสักครู่'); };
+  const limit = (k, max = 10) => { const n = (hits.get(k) || 0) + 1; hits.set(k, n); if (n > max) throw new Bad(429, 'ลองบ่อยเกินไป รอสักครู่'); };
 
-  const readBody = req => new Promise((ok, no) => {
+  const readBody = (req, max = 10000) => new Promise((ok, no) => {
     let s = ''; req.setEncoding('utf8'); req.on('error', no);
-    req.on('data', d => { s += d; if (s.length > 10000) { no(new Bad(413, 'ข้อมูลใหญ่เกินไป')); req.pause(); } });
+    req.on('data', d => { s += d; if (s.length > max) { no(new Bad(413, 'ข้อมูลใหญ่เกินไป')); req.pause(); } });
     req.on('end', () => { try { const j = JSON.parse(s || '{}'); ok(j && typeof j === 'object' ? j : {}); } catch (e) { no(new Bad(400, 'ข้อมูลไม่ถูกต้อง')); } });
   });
+  async function handleMember(name, req) {
+    if (name === 'config') return { open: true };
+    if (!Object.hasOwn(MEMBER, name)) throw new Bad(404, 'ไม่พบ');
+    if (req.method !== 'POST' || !/^application\/json/.test(req.headers['content-type'] || '')) throw new Bad(405, 'เรียกไม่ถูกวิธี');
+    const fwd = trustProxy && String(req.headers['x-forwarded-for'] || '').split(',').pop().trim();
+    return MEMBER[name](await readBody(req, 300000), fwd || req.socket.remoteAddress);
+  }
   async function handleApi(name, req) {
     if (!Object.hasOwn(API, name)) throw new Bad(404, 'ไม่พบ');
     if (name === 'config') return API.config();
@@ -106,10 +145,12 @@ function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.str
   }
 
   const server = http.createServer(async (req, res) => {
-    const send = (code, type, data) => { res.writeHead(code, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': type.startsWith('application/json') ? 'no-store' : 'no-cache' }); res.end(req.method === 'HEAD' ? undefined : data); };
-    let url; try { url = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { return send(400, 'text/plain', 'bad request'); }
-    if (url.startsWith('/api/shop/')) {
-      try { return send(200, 'application/json', JSON.stringify(await handleApi(url.slice(10), req))); }
+    let cors = {}; const send = (code, type, data) => { res.writeHead(code, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': type.startsWith('application/json') ? 'no-store' : 'no-cache', ...cors });  res.end(req.method === 'HEAD' ? undefined : data); };
+    let url; if (origin && req.url.startsWith('/api/')) { cors = { Vary: 'Origin' }; if (req.headers.origin === origin) Object.assign(cors, { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Max-Age': '600' }); if (req.method === 'OPTIONS') return send(204, 'text/plain'); }
+    try { url = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { return send(400, 'text/plain', 'bad request'); }
+    const part = /^\/api\/(shop|member)\/(.*)$/.exec(url);
+    if (part) {
+      try { return send(200, 'application/json', JSON.stringify(await (part[1] === 'shop' ? handleApi : handleMember)(part[2], req))); }
       catch (e) { if (!(e instanceof Bad)) console.error(e); return send(e.code > 99 ? e.code : 500, 'application/json', JSON.stringify({ error: e instanceof Bad ? e.message : 'เซิร์ฟเวอร์ขัดข้อง' })); }
     }
     const file = path.resolve(GAME, '.' + (url === '/' ? '/index.html' : url)), type = MIME[path.extname(file)];
@@ -124,6 +165,7 @@ module.exports = { createApp };
 if (require.main === module) {
   const e = process.env, dir = e.DATA_DIR || path.join(__dirname, 'data'); fs.mkdirSync(dir, { recursive: true });
   const port = +e.PORT || 8080;
-  createApp({ key: e.STRIPE_SECRET_KEY, publicUrl: e.PUBLIC_URL, dbFile: path.join(dir, 'orders.db') })
+  if (/_live_/.test(e.STRIPE_SECRET_KEY)) console.warn('คำเตือน: กำลังรับเงินจริงขณะที่บัญชีสมาชิกยังไม่มีรหัสผ่านหรือยืนยันอีเมล');
+  createApp({ key: e.STRIPE_SECRET_KEY, publicUrl: e.PUBLIC_URL, origin: (e.GAME_ORIGIN || '').replace(/\/+$/, ''), trustProxy: e.TRUST_PROXY === '1', dbFile: path.join(dir, 'orders.db') })
     .listen(port, () => console.log(`เปิดเกมที่ http://localhost:${port}  ร้านค้า: ${!e.STRIPE_SECRET_KEY ? 'ปิด (ยังไม่ใส่คีย์)' : /_live_/.test(e.STRIPE_SECRET_KEY) ? 'รับเงินจริง' : 'โหมดทดสอบของ Stripe'}`));
 }

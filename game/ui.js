@@ -260,7 +260,7 @@ const open = (h, full) => { dlg.className = full ? 'full' : ''; $('dlgBody').inn
 const show = (title, body) => open(`<div class="plaque"><h2>${title}</h2></div><button class="orb x" data-close aria-label="ปิด">${ico('close')}</button><div class="paper">${body}</div>`);
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 const OK = t => `<button class="btn gold" data-close>${t}</button>`;
-let queue = []; dlg.addEventListener('close', () => { queue = []; }); // ปิดกลางคันแล้วเกมต้องเดินต่อ
+let queue = [], closed = null; dlg.addEventListener('close', () => { queue = []; const f = closed; closed = null; if (f) f(); }); // ปิดกลางคันแล้วเกมต้องเดินต่อ
 // หน้าต่างรูน: at = ช่องของฮีโร่ hid ที่กำลังเลือกให้ (null = เปิดจากคลัง)
 let at = null;
 const after = () => { store(); redraw(); };
@@ -333,11 +333,46 @@ const rates = () => show('อัตราอัญเชิญ', `${RARE.map(k =
     <p class="note">ได้ฮีโร่ทุกครั้ง ใช้เพชรจากการผ่านด่านหรือร้านค้า ครั้งแรกได้ตัวใหม่เสมอ และถ้ายังไม่ครบทุกตัว จะได้ตัวใหม่แน่นอนภายใน ${DATA.pull.pity} ครั้ง</p><p class="note">ฮีโร่ซ้ำเพิ่ม 1 ดาว ครบ ${DATA.starsPerTier} ดาวเหลืองแล้วขึ้นดาวม่วง (ชุดใหม่) และดาวแดง (ร่างใหม่และสกิลอเวค) ถ้าดาวแดงเต็มแล้วได้เพชรคืน ${DATA.pull.overflowGems} เม็ด</p>${OK('ปิด')}`);
 function info(id) { if (tab !== 'hero') sub = 'stat'; hid = id; openTab('hero'); }
 function settings(msg = '') {
-  show('ตั้งค่า', `<button class="plain" data-act="sound">เสียง: ${game.s.sound ? 'เปิด' : 'ปิด'}</button>
-    <p class="note">เกมบันทึกในเบราว์เซอร์เครื่องนี้${saveOk ? 'ให้อัตโนมัติ' : 'ไม่ได้ กรุณาคัดลอกรหัสเซฟเก็บไว้'} ถ้าย้ายเครื่องให้ใช้รหัสเซฟ</p>
+  show('ตั้งค่า', `${account()}<button class="plain" data-act="sound">เสียง: ${game.s.sound ? 'เปิด' : 'ปิด'}</button>
+    <p class="note">${Member.email ? 'เซฟเก็บทั้งในบัญชีและ' : 'เกมบันทึก'}ในเบราว์เซอร์เครื่องนี้${saveOk ? 'ให้อัตโนมัติ' : 'ไม่ได้ กรุณาคัดลอกรหัสเซฟเก็บไว้'} ถ้าย้ายเครื่องให้ใช้${Member.email ? 'อีเมลเดิม' : 'รหัสเซฟ'}</p>
     <label for="code" class="note">รหัสเซฟ</label><textarea id="code" spellcheck="false"></textarea>
     <button class="plain" data-act="export">สร้างและคัดลอกรหัสเซฟ</button><button class="plain" data-act="import">โหลดจากรหัสในช่อง</button>
     <button class="plain warn" data-act="reset">เริ่มเกมใหม่ทั้งหมด</button><p class="note" id="setMsg">${msg}</p>${OK('ปิด')}`);
+}
+// ---------- สมาชิก (CBT: อีเมลอย่างเดียว)
+const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+function account() {
+  if (!Member.open) return '';
+  return Member.email ? `<p class="note acc">บัญชี <b>${esc(Member.email)}</b><br>${Member.savedAt ? 'บันทึกขึ้นบัญชีล่าสุด ' + new Date(Member.savedAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.' : 'กำลังบันทึกขึ้นบัญชี'}</p><button class="plain" data-act="leave">ออกจากบัญชี</button>` : '<button class="btn gold" data-act="signup">สมัครสมาชิก / เข้าบัญชี</button>';
+}
+const signup = (msg = '', email = '') => show('สมาชิก CBT', `<form id="joinForm" novalidate><p style="margin:0">ใส่อีเมลเพื่อสมัครหรือเข้าบัญชีเดิม ไม่ต้องตั้งรหัสผ่าน เซฟจะเก็บไว้ในบัญชี เล่นต่อจากเครื่องอื่นได้</p>
+    <label for="email" class="note">อีเมล</label><input id="email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="name@example.com" value="${esc(email)}">
+    <p class="rmsg" role="status">${msg ? `<b class="bad">${esc(msg)}</b>` : ''}</p><button class="btn gold" id="joinGo">สมัคร / เข้าเล่น</button></form>
+    <button class="btn quiet" data-close>เล่นก่อน ไว้สมัครทีหลัง</button>
+    <p class="note">ช่วง CBT ยังไม่มีรหัสผ่าน ใครรู้อีเมลนี้ก็เข้าบัญชีได้ อย่าบอกอีเมลที่ใช้เล่นกับคนอื่น เราเก็บอีเมลเพื่อบันทึกเกมและติดต่อเรื่อง CBT เท่านั้น ขอลบบัญชีได้กับทีมงาน</p>`);
+// เอาเซฟจากบัญชีมาเล่น (ล้างค่าแปลกปลอมก่อนเสมอ) เก็บรหัสรับของร้านค้าของเครื่องนี้ไว้
+function useCloud(s) { const me = game.s.shop.player; swap(s); game.s.shop.player = me; store(); return s; }
+const lineOf = s => `ด่าน ${s.best} · ฮีโร่ ${Object.keys(s.heroes).length} ตัว · <i class="gem"></i> ${fmt(s.gems)}`;
+let joining = false;
+async function join() {
+  const email = $('email').value.trim(); if (joining) return;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return signup('รูปแบบอีเมลไม่ถูกต้อง', email);
+  joining = true; $('joinGo').disabled = true; $('joinGo').textContent = 'กำลังเข้าบัญชี...'; Member.hold = true; let r;
+  try { r = await Member.join(email); } catch (e) { Member.hold = false; if (dlg.open && $('joinForm')) signup(e.code ? e.message : 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง', email); return; } finally { joining = false; }
+  const cloud = r.save && Core.cleanSave(r.save), mine = game.s, fresh = mine.best === 1 && !mine.pulls;
+  const done = (s, m) => { Member.hold = false; if (s) { const l = useCloud(s).last; if (closed) back = s; else if (l) away = l; } sync(); toast(m); dlg.close(); if (away) { const l = away; away = 0; welcome((Date.now() - l) / 1000); } };
+  if (!cloud) return done(null, r.isNew ? 'สมัครสำเร็จ ยินดีต้อนรับ' : 'เข้าบัญชีแล้ว');
+  if (fresh) return done(cloud, 'เข้าบัญชีแล้ว เล่นต่อจากเซฟเดิม');
+  // มีเซฟทั้งสองที่: ให้เลือก ปิดหน้าต่างโดยไม่เลือก = ไม่เข้าบัญชี ไม่มีเซฟไหนถูกทับ
+  const next = closed; closed = () => { Member.leave(); toast('ยังไม่ได้เข้าบัญชี'); if (next) next(); };
+  choose = k => { closed = next; choose = null; done(k === 'cloud' ? cloud : null, k === 'cloud' ? 'ใช้เซฟในบัญชีแล้ว' : 'ใช้เซฟเครื่องนี้แล้ว'); };
+  show('เลือกเซฟที่จะเล่นต่อ', `<p style="margin:0">อีเมลนี้มีเซฟอยู่แล้ว เซฟที่ไม่ได้เลือกจะถูกแทนที่</p><button class="btn gold pick" data-keep="cloud">เซฟในบัญชี<small>${lineOf(cloud)}</small></button><button class="btn blue pick" data-keep="local">เซฟเครื่องนี้<small>${lineOf(mine)}</small></button>`);
+}
+let choose = null, away = 0;
+// ส่งเซฟขึ้นบัญชี ถ้าเครื่องอื่นเข้าบัญชีนี้ไปแล้วจะหยุดส่งและแจ้ง
+async function sync(leaving) {
+  if (await Member.save(game.s, leaving)) return;
+  const m = 'บัญชีนี้ถูกเปิดที่เครื่องอื่น เครื่องนี้หยุดบันทึกขึ้นบัญชีแล้ว ถ้าจะเล่นเครื่องนี้ต่อ ใส่อีเมลอีกครั้ง'; dlg.open ? toast('บัญชีถูกเปิดที่เครื่องอื่น') : signup(m);
 }
 // ซื้อของ: ยืนยันราคา -> เก็บเงินผ่าน pay.js -> ให้ของ
 const confirmBuy = p => show('ยืนยันการซื้อ', `<p style="margin:0;text-align:center">${p.name}</p><div class="bigsum">฿${p.baht}</div>${p.days ? `<p class="note">ใช้ได้ ${p.days} วัน ไม่ต่ออายุหรือตัดเงินเอง</p>` : ''}${Pay.mode === 'test' ? '<p class="note">โหมดทดสอบ: ไม่ตัดเงินจริง</p>' : '<p class="note">จะพาไปหน้าสแกน QR ของ Stripe จ่ายแล้วกลับมาที่เกมเอง ของเข้าทันทีที่ยอดเข้า</p>'}<button class="btn gold" data-pay="${p.id}">${Pay.mode === 'test' ? 'ยืนยัน (ทดสอบ)' : 'จ่ายด้วยพร้อมเพย์'}</button><button class="btn quiet" data-close>ยกเลิก</button>`);
@@ -382,11 +417,12 @@ const ACT = {
   team() { draft = game.s.team.slice(); teamEdit(); },
   bondInfo: () => bondInfo(), teamBack: () => teamEdit(),
   teamUse() { if (!game.setTeam(draft)) return teamEdit(); store(); drawSkills(); redraw(); dlg.close(); SND.first(); toast('เปลี่ยนทีมแล้ว'); },
+  signup: () => signup(), async leave() { await Member.save(game.s); await Member.leave(); settings('ออกจากบัญชีแล้ว เซฟยังอยู่ในเครื่องนี้'); },
   rates, quest: questShow, runeBulk: () => runeBulk(), setInfo: () => setInfo(),
   daily() { const n = game.claimDaily(today()); if (n) { store(); SND.first(); toast(`ได้เพชร ${n}`); } redraw(); },
   sound(b) { game.s.sound = !game.s.sound; b.textContent = 'เสียง: ' + (game.s.sound ? 'เปิด' : 'ปิด'); SND.first(); store(); },
   export() { store(); const t = $('code'); t.value = btoa(unescape(encodeURIComponent(JSON.stringify(game.s)))); t.select(); const p = navigator.clipboard && navigator.clipboard.writeText(t.value); p ? p.then(() => set('setMsg', 'คัดลอกแล้ว'), () => set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย')) : set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย'); },
-  import() { try { const j = JSON.parse(decodeURIComponent(escape(atob($('code').value.trim())))); if (j.v !== 1 || !j.heroes || Object.keys(j.heroes).some(k => !H[k])) throw 0; const me = game.s.shop.player; swap(j); game.s.shop.player = game.s.shop.player || me; store(); set('setMsg', 'โหลดเซฟแล้ว'); } catch (e) { set('setMsg', 'รหัสไม่ถูกต้อง ลองคัดลอกใหม่ทั้งหมด'); } },
+  import() { try { const j = Core.cleanSave(JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))))); if (!j) throw 0; const me = game.s.shop.player; swap(j); game.s.shop.player = game.s.shop.player || me; store(); set('setMsg', 'โหลดเซฟแล้ว'); } catch (e) { set('setMsg', 'รหัสไม่ถูกต้อง ลองคัดลอกใหม่ทั้งหมด'); } },
   reset(b) { if (Date.now() - armed > 4000) { armed = Date.now(); b.textContent = 'กดอีกครั้งเพื่อลบความคืบหน้าทั้งหมด'; return; } armed = 0; const shop = game.s.shop; swap(null); game.s.shop = shop; store(); redraw(); // สิทธิ์ที่ซื้อไว้ไม่หาย
     dlg.close(); toast('เริ่มเกมใหม่แล้ว'); },
 };
@@ -426,6 +462,7 @@ document.addEventListener('click', e => {
   else if (d.quest) { const n = game.claimQuest(d.quest, today()); if (n) { store(); SND.first(); toast(`ได้เพชร ${n}`); refresh(); questShow(); } }
   else if (d.pull) doPull(+d.pull);
   else if (d.skill) { if (!game.cast(d.skill)) toast(game.phase === 'fight' ? 'อัลติยังไม่พร้อม' : 'รอเจอศัตรูก่อน'); }
+  else if (d.keep) choose && choose(d.keep);
   else if ('close' in d) dlg.close();
   else if ('next' in d) nextReveal();
   else if (d.act) ACT[d.act](b);
@@ -441,6 +478,7 @@ document.addEventListener('click', e => {
   else if (b.id === 'speed') { game.s.speed = game.s.speed === 1 ? 2 : 1; refresh(); }
   else if (b.id === 'push') { if (game.dg) game.leaveDungeon(); else game.setPush(!game.s.push); refresh(); }
 });
+document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'joinForm') join(); });
 $('cv').addEventListener('pointerdown', () => { if (game.tap()) beep(900, .04, 'square', .02); });
 $('nav').addEventListener('keydown', e => { const l = ['heroes', 'relics', 'battle', 'map', 'gacha'], i = l.indexOf(tab), n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -9; if (n > -9) { openTab(l[(n + 5) % 5]); $('t-' + tab).focus(); } });
 
@@ -450,7 +488,7 @@ function welcome(sec) {
   const m = Math.floor(o.sec / 60), h = Math.floor(m / 60);
   show('ยินดีต้อนรับกลับ', `ทีมของคุณสู้ต่ออีก ${h ? h + ' ชั่วโมง ' : ''}${m % 60} นาที${sec > o.cap ? ` (เก็บได้สูงสุด ${o.cap / 3600} ชั่วโมง)` : ''}<div class="bigsum"><i class="coin" style="width:28px;height:28px"></i> +${fmt(o.gold)}</div>${OK('รับทอง')}`); store();
 }
-let last = performance.now(), ui = 0, sv = 0;
+let last = performance.now(), ui = 0, sv = 0, cl = 0; // cl = เวลาตั้งแต่ส่งเซฟขึ้นบัญชีครั้งล่าสุด
 function frame(now) {
   requestAnimationFrame(frame); let real = (now - last) / 1000; last = now;
   if (real > 5) { welcome(real); real = 0; }
@@ -463,9 +501,9 @@ function frame(now) {
     if (e.type === 'loot') { SND.first(); store(); if (tab === 'battle' && !dlg.open) lootShow(e); else { toast(`ชนะ${DG[e.id].name} ได้รูน ${e.runes.length} เม็ด`); if (tab === 'dungeon' || tab === 'runes') redraw(); } }
   }
   game.ev.length = 0; if (tab === 'battle') { view.draw(real * (game.s.speed > 1 ? 1.5 : 1)); coolers(); }
-  if ((ui += real) > .2) { ui = 0; refresh(); } if ((sv += real) > 5) { sv = 0; store(); }
+  if ((ui += real) > .2) { ui = 0; refresh(); } if ((sv += real) > 5) { sv = 0; store(); } if ((cl += real) > 60) { cl = 0; sync(); }
 }
-document.addEventListener('visibilitychange', () => { if (started && document.hidden) store(); }); addEventListener('pagehide', () => { if (started && !document.hidden) store(); }); // ปิดแท็บที่ซ่อนอยู่: คงเวลาเดิมไว้ ทองออฟไลน์จะได้ไม่หาย
+document.addEventListener('visibilitychange', () => { if (started && document.hidden) { store(); sync(true); } }); addEventListener('pagehide', () => { if (started && !document.hidden) store(); }); // ปิดแท็บที่ซ่อนอยู่: คงเวลาเดิมไว้ ทองออฟไลน์จะได้ไม่หาย
 // หน้าปก: เกมเริ่มเดินเมื่อกดเริ่มเท่านั้น เวลาที่ค้างหน้าปกนับเป็นทองออฟไลน์
 let started = false;
 viewReady.then(() => { $('startText').textContent = old ? 'เล่นต่อ ด่าน ' + old.stage : 'แตะเพื่อเริ่มเกม'; $('start').disabled = false; $('start').focus({ focusVisible: false }); });
@@ -475,7 +513,11 @@ function start() {
   const back = new URLSearchParams(location.search).get('paid'); // กลับมาจากหน้าจ่ายเงิน
   if (back !== null) { history.replaceState(null, '', location.pathname); openTab('shop'); }
   Pay.ready.then(() => collect(back === '1' ? 20 : 1));
-  if (old && old.last) welcome((Date.now() - old.last) / 1000);
+  Member.ready.then(() => { if (Member.open && !Member.email && !dlg.open) { closed = intro; signup(); } else { sync(); if (!dlg.open) intro(); } });
+}
+let back = old; // เซฟที่ใช้คิดทองออฟไลน์ตอนเปิดเกม
+function intro() {
+  if (back && back.last) welcome((Date.now() - back.last) / 1000);
   else show('เริ่มผจญภัย', `<p style="margin:0">เฮลิออสพร้อมออกศึก ทีมจะเดินหน้าสู้เอง คุณมีหน้าที่อัปเลเวล หาเพื่อนร่วมทีม และแตะการ์ดฮีโร่เพื่อใช้อัลติ แตะที่สนามรบเพื่อช่วยตีได้ด้วย</p><p class="note">เริ่มต้นด้วยเพชร 900 เม็ด พอสำหรับอัญเชิญ 3 ครั้ง ครั้งแรกได้ฮีโร่ใหม่แน่นอน</p><button class="btn red" data-go="gacha">ไปอัญเชิญฮีโร่</button><button class="btn quiet" data-close>ดูสนามรบก่อน</button>`);
 }
 window.__game = () => game;
