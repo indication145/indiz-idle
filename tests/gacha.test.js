@@ -1,0 +1,40 @@
+// ทดสอบกาชาแบบมีระดับ ภารกิจ และเพชร: รัน  node --test tests/gacha.test.js
+const test = require('node:test'), assert = require('node:assert');
+const { DATA, Game } = require('../game/core.js');
+const rng = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647, IDS = Object.keys(DATA.heroes), rare = id => DATA.heroes[id].rare;
+const full = () => Object.fromEntries(IDS.map(i => [i, { lv: 1, star: 1 }]));
+
+test('อัตราที่แสดงรวมได้ 100% และฮีโร่ทุกตัวมีระดับ', () => {
+  assert.equal(Object.values(DATA.pull.rates).reduce((a, b) => a + b), 100); assert.ok(IDS.every(i => DATA.pull.rates[rare(i)]));
+  const o = new Game().odds(); assert.ok(Math.abs(Object.values(o).reduce((a, b) => a + b) - 100) < 1e-9);
+  for (const [k, p] of Object.entries(DATA.pull.rates)) assert.ok(Math.abs(IDS.filter(i => rare(i) === k).reduce((a, i) => a + o[i], 0) - p) < 1e-9, k);
+});
+test('ผลสุ่มจริงตรงกับอัตราที่แสดง (ไม่นับครั้งที่การันตี)', () => {
+  const g = new Game({ heroes: full() }, rng(11)), n = {}, N = 60000, o = g.odds();
+  for (let i = 0; i < N; i++) { g.s.ssr = 0; const r = g.grantHero(); n[r.id] = (n[r.id] || 0) + 1; }
+  for (const id of IDS) assert.ok(Math.abs(n[id] / N * 100 - o[id]) < .6, `${id} ${n[id] / N * 100} ควรเป็น ${o[id]}`);
+});
+test('การันตีตัวใหม่และ SSR ทำงานครบพร้อมกันเสมอ', () => {
+  const P = DATA.pull;
+  for (let k = 1; k <= 4000; k++) {
+    // ครึ่งหนึ่งเริ่มจากมี SSR ครบแล้ว ซึ่งเป็นกรณีที่การันตีสองแบบชนกันได้
+    const g = new Game({ heroes: Object.fromEntries(IDS.filter(i => k % 2 ? i === 'suriyan' : rare(i) === 'SSR').map(i => [i, { lv: 1, star: 1 }])) }, rng(k * 97)); let nw = 0, sr = 0;
+    for (let i = 0; i < 90; i++) {
+      const more = g.pityLeft() > 0, left = g.ssrLeft(), r = g.grantHero(); nw = r.isNew ? 0 : nw + 1; sr = rare(r.id) === 'SSR' ? 0 : sr + 1;
+      if (!i) assert.ok(r.isNew, 'ครั้งแรกต้องได้ตัวใหม่'); if (more) assert.ok(nw < P.pity, 'ตัวใหม่ช้าเกิน'); assert.ok(sr < P.ssr, 'SSR ช้าเกิน'); if (left === 1) assert.equal(rare(r.id), 'SSR');
+    }
+  }
+});
+test('เซฟเก่าเล่นต่อได้ และได้เพชรเลเวลผู้เล่นย้อนหลังครั้งเดียว', () => {
+  const old = { v: 1, gold: 5, gems: 100, stage: 7, best: 7, heroes: { suriyan: { lv: 20, star: 3 }, pan: { lv: 9, star: 1 } }, team: ['suriyan', 'pan'], relics: {}, pity: 4, pulls: 9, kills: 700 };
+  const g = new Game(JSON.parse(JSON.stringify(old)), rng(3)); assert.equal(g.ssrLeft(), DATA.pull.ssr); assert.equal(g.pityLeft(), 1);
+  const lv = g.playerExp().lv; g.levelGems(); assert.equal(g.s.gems, 100 + (lv - 1) * DATA.gemLevel); g.levelGems(); assert.equal(g.s.gems, 100 + (lv - 1) * DATA.gemLevel);
+  assert.ok(g.pull(1, 'x')[0].isNew);
+});
+test('ภารกิจรายวัน: นับ รับได้ครั้งเดียว และเริ่มใหม่ทุกวัน', () => {
+  const g = new Game(null, rng(5)), K = DATA.quests; g.quest('a'); assert.equal(g.claimQuest('kill', 'a'), 0);
+  for (let i = 0; i < 20 * 60 * 20; i++) { g.tick(.05); g.ev.length = 0; if (i % 20 === 0) g.levelUp('suriyan', 1); }
+  assert.ok(g.s.quest.kill > 0 && g.s.quest.ult > 0); g.s.quest.kill = K.kill.n; const b = g.s.gems;
+  assert.equal(g.claimQuest('kill', 'a'), K.kill.gems); assert.equal(g.claimQuest('kill', 'a'), 0); assert.equal(g.s.gems, b + K.kill.gems);
+  assert.equal(g.quest('b').kill, 0); assert.equal(g.claimQuest('kill', 'b'), 0);
+});

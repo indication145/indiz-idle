@@ -1,44 +1,6 @@
 // ทดสอบระบบสกิล: รัน  node --test tests/skills.test.js
-// DRAFT คือสกิลของฮีโร่ใหม่ 8 ตัวตาม ROADMAP.md เขียนด้วยชิ้นส่วนใน core.js คัดลอกไปใส่ DATA.heroes ได้เมื่อภาพพร้อม
 const test = require('node:test'), assert = require('node:assert');
 const { DATA, EFFECT, Game } = require('../game/core.js');
-
-const DRAFT = {
-  triton: { name: 'ไทรทัน', cls: 'attack', role: 'นักดาบคู่', element: 'ธาตุน้ำ', kind: 'water', atk: 8, hp: 125, every: .95, melee: true, reach: 54, cd: 8, skills: {
-    normal: { mul: 1, awake: { mul: 1.3 } },
-    passive: { execAt: .3, execMul: 1.5, awake: { execAt: .4, execMul: 2 } },
-    ult: { do: ['hitFront'], look: 'slash', n: 6, mul: 1, awake: { n: 9 } } } },
-  hephaestus: { name: 'เฮเฟสตัส', cls: 'defense', role: 'อัศวินค้อน', element: 'ธาตุไฟ', kind: 'fire', atk: 9, hp: 225, every: 1.6, melee: true, reach: 60, cd: 12, skills: {
-    normal: { awake: { splash: .4 } },
-    passive: { counter: .25, counterMul: 1.2, awake: { counter: .4, counterMul: 1.6 } },
-    ult: { do: ['hitAll', 'taunt'], look: 'slash', mul: 2.5, taunt: 4, awake: { mul: 3.5, taunt: 6 } } } },
-  pan: { name: 'แพน', cls: 'defense', role: 'ผู้พิทักษ์ป่า', element: 'ธาตุไม้', kind: 'leaf', atk: 7, hp: 230, every: 1.5, melee: true, reach: 60, cd: 13, skills: {
-    normal: { awake: { healSelf: .02 } },
-    passive: { lowAt: .5, lowGuard: .25, awake: { lowGuard: .4 } },
-    ult: { do: ['taunt', 'shieldSelf'], taunt: 5, shield: .3, shieldT: 5, awake: { taunt: 7, shield: .5, shieldT: 7 } } } },
-  nyx: { name: 'นิกซ์', cls: 'hybrid', role: 'นักเคียว', element: 'ธาตุจันทร์', kind: 'moon', atk: 9, hp: 125, every: 1.1, melee: true, reach: 66, cd: 11, skills: {
-    normal: { mul: 1, awake: { mul: 1.3 } },
-    passive: { crit: .2, critMul: 2.4, on: 'crit', vuln: .12, vulnT: 4, awake: { crit: .35, vuln: .2 } },
-    ult: { do: ['hitFront', 'buff'], look: 'slash', mul: 4, buff: .2, buffT: 6, awake: { mul: 6, buff: .35 } } } },
-  hestia: { name: 'เฮสเทีย', cls: 'hybrid', role: 'นักปรุงระเบิด', element: 'ธาตุไฟ', kind: 'fire', shot: .38, atk: 9, hp: 100, every: 1.3, melee: false, cd: 11, skills: {
-    normal: { splash: .3, awake: { splash: .55 } },
-    passive: { odds: .2, weak: .15, weakT: 4, awake: { odds: .35, weak: .25 } },
-    ult: { do: ['hitAll', 'debuff'], look: 'meteor', n: 1, mul: 2, vuln: .1, vulnT: 5, awake: { mul: 3, vuln: .18 } } } },
-  selene: { name: 'เซเลเน่', cls: 'support', role: 'นักบวชจันทร์', element: 'ธาตุจันทร์', kind: 'moon', shot: .38, atk: 9, hp: 115, every: 1.6, melee: false, cd: 16, skills: {
-    normal: { awake: { healLow: .02 } },
-    passive: { allyUlt: .06, awake: { allyUlt: .1 } },
-    ult: { do: ['revive', 'heal'], need: .6, revive: .4, reviveN: 1, heal: .2, awake: { reviveN: 9, heal: .35 } } } },
-  thetis: { name: 'เธทิส', cls: 'support', role: 'นักพิณมุก', element: 'ธาตุน้ำ', kind: 'water', shot: .38, atk: 8, hp: 120, every: 1.5, melee: false, cd: 13, skills: {
-    normal: { awake: { splash: .4 } },
-    passive: { waveShield: .06, awake: { waveShield: .12 } },
-    ult: { do: ['shield'], shield: .22, shieldT: 6, awake: { shield: .35 } } } },
-  chloris: { name: 'คลอริส', cls: 'support', role: 'หมอดอกไม้', element: 'ธาตุไม้', kind: 'leaf', shot: .3, atk: 7, hp: 105, every: 1.4, melee: false, cd: 12, skills: {
-    normal: { mul: 1, awake: { mul: 1.3 } },
-    passive: { healEvery: 3, healLow: .05, awake: { healLow: .09 } },
-    ult: { do: ['heal'], need: .75, heal: .22, awake: { do: ['heal', 'regen'], heal: .35, regen: .02, regenT: 5 } } } },
-};
-for (const d of Object.values(DRAFT)) for (const k of ['normal', 'passive', 'ult']) d.skills[k].name = d.skills[k].name || k;
-for (const [id, d] of Object.entries(DRAFT)) if (!DATA.heroes[id]) DATA.heroes[id] = d;
 
 const rng = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
 // สนามทดสอบ: ศัตรูอึดมากและไม่ตีเอง ฮีโร่ไม่ตีเอง อัลติพร้อมใช้

@@ -4,7 +4,8 @@
 
 const DATA = {
   // สกิลอัลติประกอบจาก do: รายชื่อผลใน EFFECT (อยู่ใต้ DATA) ค่าของแต่ละผลเขียนไว้ในสกิลตรงๆ วิธีเขียนทั้งหมดดูที่ EFFECT และ PASSIVE
-  // kind = สีเอฟเฟกต์ (fire water moon leaf), shot = วินาทีที่กระสุนบินถึงเป้า (ตัวตีไกล), look = ภาพเอฟเฟกต์ใน view.js (slash wave meteor rain vines bloom dance firework)
+  // kind = สีเอฟเฟกต์ (fire water moon leaf), shot = วินาทีที่กระสุนบินถึงเป้า (ตัวตีไกล), look = ภาพเอฟเฟกต์ใน view.js (slash wave meteor rain vines bloom dance firework song eclipse quake moonbeam)
+  // rare = ความหายาก (N R SR SSR) มีผลกับอัตราออกของกาชาเท่านั้น
   // awake = ค่าที่เปลี่ยนเมื่อฮีโร่ถึงดาวแดง (สกิลอเวค) ทับค่าเดิมของสกิลนั้น
   // skills: normal = โจมตีปกติ, passive = ทำงานเอง, ult = อัลติ (รอ cd วินาที) ไอคอนคือ assets/sk_<id>_<ชนิด>.png
   // ทีมลงสนาม: จุดยืนเรียงจากหน้าสุดไปหลังสุด จำนวนจุด = จำนวนคนในทีม
@@ -17,45 +18,65 @@ const DATA = {
     support: { name: 'สนับสนุน', text: 'รักษาและคุ้มกันทีม' },
   },
   heroes: {
-    suriyan:   { name: 'เฮลิออส', cls: 'attack',   role: 'นักดาบใหญ่', element: 'ธาตุไฟ', kind: 'fire',     atk: 12, hp: 150, every: 1.25, melee: true,  reach: 54,  cd: 9, skills: {
+    suriyan:   { name: 'เฮลิออส', rare: 'SSR', cls: 'attack',   role: 'นักดาบใหญ่', element: 'ธาตุไฟ', kind: 'fire',     atk: 12, hp: 150, every: 1.25, melee: true,  reach: 54,  cd: 9, skills: {
       normal:  { name: 'ฟันเพลิง', text: 'ฟันศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { text: 'เปลวไฟลามใส่ตัวอื่น 40%', splash: .4 } },
       passive: { name: 'ใจตะวัน', text: 'โจมตีปกติทุกครั้งที่ 4 แรงเป็น 2 เท่า', every: 4, mul: 2, look: 'slash', awake: { text: 'ทุกครั้งที่ 3 แรงเป็น 2.5 เท่า', every: 3, mul: 2.5 } },
       ult:     { name: 'ดาบตะวัน', text: 'ฟันศัตรูทุกตัว แรง 4.5 เท่า', do: ['hitAll'], look: 'slash', mul: 4.5, awake: { text: 'แรงเป็น 6.5 เท่า', mul: 6.5 } },
     } },
-    tharawadi: { name: 'แอมฟิไทรต์', cls: 'defense', role: 'นักหอก',     element: 'ธาตุน้ำ', kind: 'water',    atk: 9,  hp: 210, every: 1.35, melee: true,  reach: 88, cd: 12, skills: {
+    tharawadi: { name: 'แอมฟิไทรต์', rare: 'SSR', cls: 'defense', role: 'นักหอก',     element: 'ธาตุน้ำ', kind: 'water',    atk: 9,  hp: 210, every: 1.35, melee: true,  reach: 88, cd: 12, skills: {
       normal:  { name: 'แทงวารี', text: 'แทงศัตรูตัวหน้าสุดจากระยะไกลกว่าดาบ แรง 1 เท่า', awake: { text: 'แทงทะลุใส่ตัวอื่น 50%', splash: .5 } },
       passive: { name: 'โล่สมุทร', text: 'ขณะแอมฟิไทรต์ยังยืนอยู่ ทั้งทีมเจ็บน้อยลง 10%', guard: .1, awake: { text: 'ทั้งทีมเจ็บน้อยลง 20%', guard: .2 } },
       ult:     { name: 'คลื่นสมุทร', text: 'รักษาทีม 25% และตีทุกตัว แรง 2 เท่า', do: ['hitAll', 'heal'], look: 'wave', mul: 2, heal: .25, awake: { text: 'รักษา 40% และแรง 3.5 เท่า', mul: 3.5, heal: .4 } },
     } },
-    chandra:   { name: 'เฮคาตี', cls: 'attack',  role: 'จอมเวท',     element: 'ธาตุจันทร์', kind: 'moon', shot: .38, atk: 15, hp: 95,  every: 1.9,  melee: false, cd: 13, skills: {
+    chandra:   { name: 'เฮคาตี', rare: 'SSR', cls: 'attack',  role: 'จอมเวท',     element: 'ธาตุจันทร์', kind: 'moon', shot: .38, atk: 15, hp: 95,  every: 1.9,  melee: false, cd: 13, skills: {
       normal:  { name: 'ลูกแก้วจันทร์', text: 'ยิงศัตรูตัวหน้าสุด แรง 1 เท่า และกระจายใส่ตัวอื่น 45%', splash: .45, awake: { text: 'กระจายใส่ตัวอื่น 80%', splash: .8 } },
       passive: { name: 'จันทร์นำทาง', text: 'โจมตีปกติโดนเป้า ลดเวลารออัลติของตัวเอง 0.6 วินาที', haste: .6, awake: { text: 'ลดเวลารอ 1 วินาที', haste: 1 } },
       ult:     { name: 'ฝนดาวตก', text: 'ดาวตก 4 ลูก ลูกละ 1.6 เท่าใส่ทุกตัว', do: ['hitAll'], look: 'meteor', at: .45, gap: .22, n: 4, mul: 1.6, awake: { text: 'ดาวตก 6 ลูก ลูกละ 1.8 เท่า', n: 6, mul: 1.8 } },
     } },
-    phana:     { name: 'โอไรออน', cls: 'hybrid',     role: 'นักธนู',     element: 'ธาตุไม้', kind: 'leaf', shot: .22,    atk: 8,  hp: 110, every: .85,  melee: false, cd: 10, skills: {
+    phana:     { name: 'โอไรออน', rare: 'SSR', cls: 'hybrid',     role: 'นักธนู',     element: 'ธาตุไม้', kind: 'leaf', shot: .22,    atk: 8,  hp: 110, every: .85,  melee: false, cd: 10, skills: {
       normal:  { name: 'ศรใบไม้', text: 'ยิงธนูเร็วใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { text: 'แรงเป็น 1.4 เท่า', mul: 1.4 } },
       passive: { name: 'ตาเหยี่ยว', text: 'ธนูปกติมีโอกาส 25% ติดคริติคอล แรง 2.6 เท่า', crit: .25, critMul: 2.6, awake: { text: 'โอกาส 40% แรง 3 เท่า', crit: .4, critMul: 3 } },
       ult:     { name: 'ห่าธนู', text: 'ยิง 10 ดอก ดอกละ 1.1 เท่า', do: ['hitRandom'], look: 'rain', at: .4, gap: .09, chance: .25, n: 10, mul: 1.1, awake: { text: 'ยิง 16 ดอก ดอกละ 1.25 เท่า', n: 16, mul: 1.25 } },
     } },
-    pan:       { name: 'แพน', cls: 'defense', role: 'ผู้พิทักษ์ป่า', element: 'ธาตุไม้', kind: 'leaf', atk: 7, hp: 230, every: 1.5, melee: true, reach: 60, cd: 13, skills: {
+    pan:       { name: 'แพน', rare: 'R', cls: 'defense', role: 'ผู้พิทักษ์ป่า', element: 'ธาตุไม้', kind: 'leaf', atk: 8, hp: 230, every: 1.5, melee: true, reach: 60, cd: 13, skills: {
       normal:  { name: 'กระแทกโล่ไม้', text: 'กระแทกศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { text: 'ฟื้นชีวิตตัวเอง 2% ทุกครั้งที่ตี', healSelf: .02 } },
       passive: { name: 'รากมั่นคง', text: 'ชีวิตต่ำกว่าครึ่ง เจ็บน้อยลง 25%', lowAt: .5, lowGuard: .25, awake: { text: 'ชีวิตต่ำกว่าครึ่ง เจ็บน้อยลง 40%', lowGuard: .4 } },
       ult:     { name: 'ป่าโอบล้อม', text: 'ยั่วยุ 5 วินาที และได้โล่ 30% ของชีวิตตัวเอง', do: ['taunt', 'shieldSelf'], look: 'vines', taunt: 5, shield: .3, shieldT: 5, awake: { text: 'ยั่วยุ 7 วินาที โล่ 50%', taunt: 7, shield: .5, shieldT: 7 } },
     } },
-    chloris:   { name: 'คลอริส', cls: 'support', role: 'หมอดอกไม้', element: 'ธาตุไม้', kind: 'leaf', shot: .3, atk: 7, hp: 105, every: 1.4, melee: false, cd: 12, skills: {
+    chloris:   { name: 'คลอริส', rare: 'R', cls: 'support', role: 'หมอดอกไม้', element: 'ธาตุไม้', kind: 'leaf', shot: .3, atk: 8, hp: 105, every: 1.4, melee: false, cd: 12, skills: {
       normal:  { name: 'กลีบหอม', text: 'ส่งกลีบดอกไม้ใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', look: 'petal', mul: 1, awake: { text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
       passive: { name: 'ละอองเกสร', text: 'ตีโดนทุกครั้งที่ 3 รักษาคนที่เจ็บหนักสุด 5%', healEvery: 3, healLow: .05, awake: { text: 'รักษา 9%', healLow: .09 } },
       ult:     { name: 'สวนคลอริส', text: 'รักษาทั้งทีม 22%', do: ['heal'], look: 'bloom', need: .75, heal: .22, awake: { text: 'รักษา 35% และรักษาต่ออีกวินาทีละ 2% นาน 5 วินาที', do: ['heal', 'regen'], heal: .35, regen: .02, regenT: 5 } },
     } },
-    triton:    { name: 'ไทรทัน', cls: 'attack', role: 'นักดาบคู่', element: 'ธาตุน้ำ', kind: 'water', atk: 8, hp: 125, every: .95, melee: true, reach: 54, cd: 8, skills: {
+    triton:    { name: 'ไทรทัน', rare: 'N', cls: 'attack', role: 'นักดาบคู่', element: 'ธาตุน้ำ', kind: 'water', atk: 8, hp: 125, every: .95, melee: true, reach: 54, cd: 8, skills: {
       normal:  { name: 'ดาบสายธาร', text: 'ฟันศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
       passive: { name: 'กระแสสังหาร', text: 'ศัตรูที่ชีวิตต่ำกว่า 30% โดนแรงขึ้น 1.5 เท่า', execAt: .3, execMul: 1.5, awake: { text: 'ชีวิตต่ำกว่า 40% โดนแรงขึ้น 2 เท่า', execAt: .4, execMul: 2 } },
       ult:     { name: 'ระบำคู่วารี', text: 'ฟันศัตรูตัวหน้าสุด 6 ครั้ง ครั้งละ 1 เท่า', do: ['hitFront'], look: 'dance', n: 6, mul: 1, awake: { text: 'ฟัน 9 ครั้ง', n: 9 } },
     } },
-    hestia:    { name: 'เฮสเทีย', cls: 'hybrid', role: 'นักปรุงระเบิด', element: 'ธาตุไฟ', kind: 'fire', shot: .38, atk: 9, hp: 100, every: 1.3, melee: false, cd: 11, skills: {
+    hestia:    { name: 'เฮสเทีย', rare: 'N', cls: 'hybrid', role: 'นักปรุงระเบิด', element: 'ธาตุไฟ', kind: 'fire', shot: .38, atk: 9, hp: 100, every: 1.3, melee: false, cd: 11, skills: {
       normal:  { name: 'ขวดเพลิง', text: 'ขว้างขวดใส่ศัตรูตัวหน้าสุด แรง 1 เท่า และกระจายใส่ตัวอื่น 30%', look: 'flask', splash: .3, awake: { text: 'กระจาย 55%', splash: .55 } },
       passive: { name: 'ควันแสบตา', text: 'โดนเป้ามีโอกาส 20% ทำให้เป้าโจมตีเบาลง 15% นาน 4 วินาที', odds: .2, weak: .15, weakT: 4, awake: { text: 'โอกาส 35% เบาลง 25%', odds: .35, weak: .25 } },
       ult:     { name: 'ดอกไม้ไฟ', text: 'ตีศัตรูทุกตัว แรง 2 เท่า และทุกตัวเจ็บเพิ่ม 10% นาน 5 วินาที', do: ['hitAll', 'debuff'], look: 'firework', n: 1, mul: 2, vuln: .1, vulnT: 5, awake: { text: 'แรงเป็น 3 เท่า เจ็บเพิ่ม 18%', mul: 3, vuln: .18 } },
+    } },
+    thetis:    { name: 'เธทิส', rare: 'SR', cls: 'support', role: 'นักพิณมุก', element: 'ธาตุน้ำ', kind: 'water', shot: .38, atk: 10, hp: 120, every: 1.5, melee: false, cd: 13, skills: {
+      normal:  { name: 'คลื่นเสียงมุก', text: 'ดีดพิณใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', look: 'note', awake: { text: 'กระจายใส่ตัวอื่น 40%', splash: .4 } },
+      passive: { name: 'ฟองมุก', text: 'เริ่มคลื่นศัตรูใหม่ ทั้งทีมได้โล่ 6% ของชีวิต', waveShield: .06, awake: { text: 'โล่ 12%', waveShield: .12 } },
+      ult:     { name: 'เพลงสมุทร', text: 'ทั้งทีมได้โล่ 22% ของชีวิต นาน 6 วินาที', do: ['shield'], look: 'song', shield: .22, shieldT: 6, awake: { text: 'โล่ 35%', shield: .35 } },
+    } },
+    nyx:       { name: 'นิกซ์', rare: 'SR', cls: 'hybrid', role: 'นักเคียว', element: 'ธาตุจันทร์', kind: 'moon', atk: 9, hp: 125, every: 1.1, melee: true, reach: 66, cd: 11, skills: {
+      normal:  { name: 'เคียวเงา', text: 'เกี่ยวศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
+      passive: { name: 'ตรานิกซ์', text: 'โอกาส 20% ติดคริติคอล แรง 2.4 เท่า คริแล้วเป้าเจ็บเพิ่ม 12% นาน 4 วินาที', crit: .2, critMul: 2.4, on: 'crit', vuln: .12, vulnT: 4, awake: { text: 'โอกาส 35% เจ็บเพิ่ม 20%', crit: .35, vuln: .2 } },
+      ult:     { name: 'คืนเดือนดับ', text: 'ฟันศัตรูตัวหน้าสุด แรง 4 เท่า และทั้งทีมโจมตี +20% นาน 6 วินาที', do: ['hitFront', 'buff'], look: 'eclipse', mul: 4, buff: .2, buffT: 6, awake: { text: 'แรงเป็น 6 เท่า โจมตี +35%', mul: 6, buff: .35 } },
+    } },
+    hephaestus: { name: 'เฮเฟสตัส', rare: 'SR', cls: 'defense', role: 'อัศวินค้อน', element: 'ธาตุไฟ', kind: 'fire', atk: 9, hp: 225, every: 1.6, melee: true, reach: 60, cd: 12, skills: {
+      normal:  { name: 'ค้อนลาวา', text: 'ทุบศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { text: 'ลาวาลามใส่ตัวอื่น 40%', splash: .4 } },
+      passive: { name: 'เกราะระอุ', text: 'โดนตีมีโอกาส 25% สวนกลับ แรง 1.2 เท่า', counter: .25, counterMul: 1.2, awake: { text: 'โอกาส 40% แรง 1.6 เท่า', counter: .4, counterMul: 1.6 } },
+      ult:     { name: 'ภูผาเพลิง', text: 'ตีศัตรูทุกตัว แรง 2.5 เท่า และยั่วยุ 4 วินาที', do: ['hitAll', 'taunt'], look: 'quake', mul: 2.5, taunt: 4, awake: { text: 'แรงเป็น 3.5 เท่า ยั่วยุ 6 วินาที', mul: 3.5, taunt: 6 } },
+    } },
+    selene:    { name: 'เซเลเน่', rare: 'SSR', cls: 'support', role: 'นักบวชจันทร์', element: 'ธาตุจันทร์', kind: 'moon', shot: .38, atk: 12, hp: 115, every: 1.6, melee: false, cd: 16, skills: {
+      normal:  { name: 'แสงเพ็ญ', text: 'ส่งแสงจันทร์ใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { text: 'ทุกครั้งที่ตีโดน ฟื้นชีวิตคนที่เจ็บหนักสุด 2%', healLow: .02 } },
+      passive: { name: 'พรแห่งจันทร์', text: 'เพื่อนใช้อัลติ จะรักษาคนที่เจ็บหนักสุด 6%', allyUlt: .06, awake: { text: 'รักษา 10%', allyUlt: .1 } },
+      ult:     { name: 'คืนชีพใต้แสงจันทร์', text: 'ชุบเพื่อนที่ล้ม 1 คน ด้วยชีวิต 40% และรักษาทั้งทีม 20%', do: ['revive', 'heal'], look: 'moonbeam', need: .6, revive: .4, reviveN: 1, heal: .2, awake: { text: 'ชุบทุกคนที่ล้ม และรักษา 35%', reviveN: 9, heal: .35 } },
     } },
   },
   // สมบัติ: พาสซีฟทั้งทีม อัปด้วยทองอย่างเดียว  per = ผลต่อเลเวล, cost = ราคาเลเวลแรก, grow = ราคาคูณต่อเลเวล
@@ -86,7 +107,15 @@ const DATA = {
   gold: 5, goldGrow: 1.14, bossGold: 12,
   gemStage: 15, gemBoss: 100,
   // กาชาออกฮีโร่ทุกครั้ง  pity = ถ้ายังไม่ครบทุกตัว ได้ตัวใหม่แน่นอนภายในกี่ครั้ง (ครั้งแรกสุดได้ตัวใหม่เสมอ)
-  pull: { cost1: 300, cost10: 2700, pity: 5, overflowGems: 100 },
+  // rates = โอกาสออกของแต่ละระดับ (%) รวมกันต้องได้ 100 ในระดับเดียวกันทุกตัวออกเท่ากัน  ssr = ได้ SSR แน่นอนภายในกี่ครั้ง
+  pull: { cost1: 300, cost10: 2700, pity: 5, ssr: 20, rates: { SSR: 20, SR: 30, R: 25, N: 25 }, overflowGems: 100 },
+  // ภารกิจรายวัน: ทำครบ n แล้วกดรับเพชร เริ่มนับใหม่ทุกวัน
+  quests: {
+    kill: { text: 'กำจัดมอนสเตอร์', n: 300, gems: 50 },
+    ult:  { text: 'ใช้อัลติ', n: 30, gems: 50 },
+    boss: { text: 'ชนะบอส (ด่านหรือดันเจี้ยน)', n: 3, gems: 50 },
+  },
+  gemLevel: 30, // เพชรต่อเลเวลผู้เล่นที่เพิ่ม 1
   expBase: 10, expStep: 5,
   offlineCap: 8 * 3600, offlineRate: .6,
   // ร้านค้า (ราคาเป็นบาท)  once = ซื้อได้ครั้งเดียว, goldMin = ทองเท่ากับที่ทีมหาได้กี่นาที, days = จำนวนวันพรีเมียม
@@ -194,7 +223,8 @@ const EFFECT = {
 const SAVE_VERSION = 1;
 const newSave = () => ({
   v: SAVE_VERSION, gold: 0, gems: 900, stage: 1, best: 1, push: true,
-  heroes: { suriyan: { lv: 1, star: 1 } }, team: [], relics: {}, pity: 0, pulls: 0, freeDay: '',
+  heroes: { suriyan: { lv: 1, star: 1 } }, team: [], relics: {}, pity: 0, pulls: 0, ssr: 0, freeDay: '', // pity = สุ่มมากี่ครั้งแล้วตั้งแต่ได้ตัวใหม่, ssr = ตั้งแต่ได้ SSR
+  quest: { day: '', kill: 0, ult: 0, boss: 0, got: [] }, lvGem: 1, // lvGem = เลเวลผู้เล่นที่รับเพชรไปแล้ว
   shop: { starter: false, until: 0, day: '', receipts: [], player: '' },
   runes: { list: [], next: 1, stone: 0, keys: DATA.dungeon.keyCap, keyT: 0, floor: {} }, // floor = ชั้นสูงสุดที่ผ่านแล้วของแต่ละดันเจี้ยน
   rate: 0, last: 0, auto: true, speed: 1, sound: false, kills: 0,
@@ -274,6 +304,15 @@ class Game {
     const a = DATA.expStep / 2, b = DATA.expBase - a, n = Math.floor((-b + Math.sqrt(b * b + 4 * a * k)) / (2 * a) + 1e-9);
     return { lv: n + 1, now: k - (a * n * n + b * n), need: DATA.expBase + DATA.expStep * n };
   }
+  // เลเวลผู้เล่นเพิ่ม = ได้เพชร (เซฟเก่าได้ย้อนหลังครั้งเดียว)
+  levelGems() {
+    const lv = this.playerExp().lv, n = lv - this.s.lvGem; if (n <= 0) return;
+    this.s.lvGem = lv; this.s.gems += n * DATA.gemLevel; this.emit('plevel', { lv, gems: n * DATA.gemLevel });
+  }
+  // ---------- ภารกิจรายวัน
+  quest(today) { if (this.s.quest.day !== today) this.s.quest = { day: today, kill: 0, ult: 0, boss: 0, got: [] }; return this.s.quest; }
+  canQuest(k, today) { const q = this.quest(today), d = DATA.quests[k]; return !!d && q[k] >= d.n && !q.got.includes(k); }
+  claimQuest(k, today) { if (!this.canQuest(k, today)) return 0; this.s.quest.got.push(k); this.s.gems += DATA.quests[k].gems; return DATA.quests[k].gems; }
   level() { return this.dg ? DATA.dungeon.floors[this.dg.f - 1].lv : this.s.stage; }
   sceneStage() { return this.dg ? DATA.dungeons[this.dg.id].scene : this.s.stage; }
   biome(st) { if (st === undefined) { if (this.dg) return DATA.biomes.find(b => b.boss === this.dg.id); st = this.s.stage; } return DATA.biomes[Math.floor((st - 1) / DATA.perBiome) % DATA.biomes.length]; }
@@ -343,7 +382,7 @@ class Game {
     m.hp -= dmg; m.hurt = .16;
     this.emit('dmg', { x: m.x, y: m.y, v: dmg, crit, boss: m.boss, kind: o.kind });
     if (m.hp <= 0) {
-      m.hp = 0; m.die = .45; this.s.kills++;
+      m.hp = 0; m.die = .45; this.s.kills++; this.s.quest.kill++; if (m.boss) this.s.quest.boss++; this.levelGems();
       const g = this.killGold() * (m.boss ? DATA.bossGold : 1);
       this.s.gold += g; this.stageGold = (this.stageGold || 0) + g;
       this.emit('kill', { x: m.x, y: m.y, g, boss: m.boss });
@@ -394,7 +433,7 @@ class Game {
     const u = this.units.find(u => u.id === id);
     if (!u || u.dead || u.sk > 0 || this.phase !== 'fight' || !this.alive().length) return false;
     const q = this.sk(id, 'ult'), a = this.atk(u);
-    u.sk = this.stat(id).cd; u.act = 'attack'; u.t = 0; u.pending = false; u.cd = Math.max(u.cd, .9);
+    this.s.quest.ult++; u.sk = this.stat(id).cd; u.act = 'attack'; u.t = 0; u.pending = false; u.cd = Math.max(u.cd, .9);
     this.emit('skill', { id, x: u.x, y: u.y, name: q.name + (this.awake(id) ? ' +' : ''), awake: this.awake(id), n: q.n, look: q.look });
     for (const k of q.do) EFFECT[k](this, u, q, a);
     for (const w of this.up()) { const h = w !== u && this.sk(w.id, 'passive').allyUlt; if (h && this.healLow(h)) this.passive(w); }
@@ -656,9 +695,26 @@ class Game {
     if (Object.keys(DATA.heroes).every(i => this.s.heroes[i])) return 0;
     return this.s.pulls ? Math.max(1, DATA.pull.pity - this.s.pity) : 1;
   }
+  // เหลืออีกกี่ครั้งจะได้ SSR แน่นอน
+  ssrLeft() { return Math.max(1, DATA.pull.ssr - this.s.ssr); }
+  // โอกาสออก (%) ของฮีโร่แต่ละตัวในรายชื่อ ids: แบ่งตามระดับก่อน แล้วเฉลี่ยในระดับ (ระดับที่ไม่มีตัวให้ออกถูกตัดออก)
+  odds(ids = Object.keys(DATA.heroes)) {
+    const n = {}; for (const id of ids) n[DATA.heroes[id].rare] = (n[DATA.heroes[id].rare] || 0) + 1;
+    const all = Object.keys(n).reduce((a, k) => a + DATA.pull.rates[k], 0);
+    return Object.fromEntries(ids.map(id => [id, DATA.pull.rates[DATA.heroes[id].rare] / n[DATA.heroes[id].rare] / all * 100]));
+  }
+  // รายชื่อที่ออกได้ในครั้งถัดไป ตามการันตีตัวใหม่และการันตี SSR
+  pullPool() {
+    const ids = Object.keys(DATA.heroes), ssr = id => DATA.heroes[id].rare === 'SSR', fresh = ids.filter(id => !this.s.heroes[id]), nw = this.pityLeft(), sr = this.ssrLeft();
+    // การันตีสองแบบจะมาชนกันแต่ไม่มี SSR ตัวใหม่เหลือแล้ว: ออก SSR ก่อน 1 ครั้ง ครั้งถัดไปจึงเป็นตัวใหม่ ได้ครบทั้งสองอย่างตามสัญญา
+    if (sr === 2 && nw === 2 && !fresh.some(ssr)) return ids.filter(ssr);
+    if (nw === 1) return sr === 1 && fresh.some(ssr) ? fresh.filter(ssr) : fresh;
+    return sr === 1 ? ids.filter(ssr) : ids;
+  }
   grantHero() {
-    const ids = Object.keys(DATA.heroes), fresh = ids.filter(i => !this.s.heroes[i]), pool = this.pityLeft() === 1 ? fresh : ids;
-    const id = pool[Math.floor(this.rnd() * pool.length)], h = this.s.heroes[id];
+    const odds = Object.entries(this.odds(this.pullPool())); let x = this.rnd() * 100, id = odds[odds.length - 1][0];
+    for (const [k, p] of odds) if ((x -= p) < 0) { id = k; break; }
+    const h = this.s.heroes[id]; this.s.ssr = DATA.heroes[id].rare === 'SSR' ? 0 : this.s.ssr + 1;
     this.s.pulls++; this.s.pity++;
     if (!h) {
       this.s.pity = 0; const lv = Math.max(1, Math.floor(Math.max(...Object.values(this.s.heroes).map(h => h.lv)) * .7));

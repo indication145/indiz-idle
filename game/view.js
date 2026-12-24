@@ -21,6 +21,10 @@ const SHEET = {
   chloris:   { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 6, .08], h: 108 }, // h = ความสูงแถบเลือด (ไม่ใส่ = 136)
   triton:    { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .08] },
   hestia:    { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 6, .08], h: 124 },
+  thetis:    { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 9, .08], h: 117 },
+  nyx:       { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .08], h: 124 },
+  hephaestus: { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 9, .08], h: 118 },
+  selene:    { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 6, .08], h: 118 },
   // ร่างม่วง/แดงที่จำนวนเฟรมไม่เท่าร่างปกติ
   tharawadi_form: { idle: [0, 4, .18], run: [1, 6, .1], attack: [2, 9, .08] },
   chandra_form:   { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 9, .08] },
@@ -94,6 +98,10 @@ class View {
         if (c === 'bloom') for (const u of this.g.units) if (!u.dead) { this.add({ k: 'ring', x: u.x, y: GY + u.y - 4, delay: .3, life: .6, c: KIND.petal[0] }); for (let i = 0; i < (e.awake ? 16 : 10); i++) this.add({ k: 'petal', x: u.x + Math.random() * 60 - 30, y: GY + u.y - Math.random() * 20, vx: Math.random() * 20 - 10, vy: -50 - Math.random() * 50, delay: .25 + Math.random() * .4, life: .9 }); }
         if (c === 'dance') { const t = this.g.nearest(), x = t ? t.x : e.x + 80, ty = GY + (t ? t.y : 0) - 30; for (let i = 0; i < e.n; i++) this.add({ k: 'cross', x: x + Math.random() * 16 - 8, y: ty + Math.random() * 16 - 8, a: (i % 2 ? .7 : -.7) + Math.random() * .5 - .25, delay: .45 + i * .12, life: .26, kind }); }
         if (c === 'firework') for (let i = 0; i < (e.awake ? 7 : 4); i++) { const x = 270 + i * (e.awake ? 28 : 50) + Math.random() * 16, y = GY - 60 - Math.random() * 50, d = .5 + i * .07, col = [KIND.fire, KIND.petal, KIND.water, KIND.leaf][i % 4]; this.add({ k: 'flask', x, y, x0: e.x + 20, y0: GY - 60, delay: .2 + i * .07, life: .3 }); for (let j = 0; j < 20; j++) { const a = j * .314, s = j % 2 ? 95 : 55; this.add({ k: 'dot', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 70, delay: d, life: .55 + Math.random() * .2, c: col[j % 3], r: 3 }); } }
+        if (c === 'song') for (const u of this.g.units) if (!u.dead) { this.add({ k: 'ring', x: u.x, y: GY + u.y - 4, delay: .35, life: .6, c: KIND.water[0] }); for (let i = 0; i < (e.awake ? 9 : 6); i++) this.add({ k: i % 2 ? 'bubble' : 'note', x: u.x + Math.random() * 64 - 32, y: GY + u.y - Math.random() * 30, vy: -45 - Math.random() * 40, delay: .15 + Math.random() * .5, life: 1.1, r: 3 + Math.random() * 4 | 0, c: i % 4 ? KIND.water[0] : KIND.petal[0] }); }
+        if (c === 'eclipse') { const t = this.g.nearest(), x = t ? t.x : e.x + 80; this.add({ k: 'eclipse', x, y: GY - 118, life: 1.1, r: e.awake ? 34 : 26 }); for (let i = 0; i < (e.awake ? 3 : 2); i++) this.add({ k: 'cross', x, y: GY - 34, a: i * 1.1 - .7, delay: .46 + i * .07, life: .34, kind, r: 66 }); }
+        if (c === 'quake') { this.shake = Math.max(this.shake, 4); for (let i = 0; i < (e.awake ? 10 : 7); i++) { const x = e.x + 46 + i * (e.awake ? 27 : 38), d = .4 + i * .04; this.add({ k: 'lava', x, y: GY + 6 + i % 3 * 4, delay: d, life: .7, h: 36 + (i * 37 % 34) + (e.awake ? 16 : 0) }); for (let j = 0; j < 3; j++) this.add({ k: 'dot', x, y: GY - 10, vx: Math.random() * 80 - 40, vy: -120 - Math.random() * 80, g: 320, delay: d, life: .7, c: KIND.fire[j], r: 3 }); } }
+        if (c === 'moonbeam') for (const u of this.g.units) { this.add({ k: 'beam', x: u.x, y: GY + u.y, delay: .2, life: 1 }); for (let i = 0; i < 8; i++) this.add({ k: 'dot', x: u.x + Math.random() * 44 - 22, y: GY + u.y - Math.random() * 60, vy: -30 - Math.random() * 30, delay: .3 + Math.random() * .4, life: .8, c: KIND.moon[i % 2 * 2], r: 2 }); }
         if (c === 'rain') for (let i = 0; i < e.n * 1.4; i++) this.add({ k: 'rain', x: 270 + Math.random() * 190, y: GY + Math.random() * 14, delay: .2 + i * .075, life: .2, kind });
         break;
       }
@@ -112,6 +120,7 @@ class View {
 
   bar(x, y, w, f, c, h = 4) { const k = this.c; x |= 0; y |= 0; k.fillStyle = '#1c0d16'; k.fillRect(x - 1, y - 1, w + 2, h + 2); k.fillStyle = '#55313f'; k.fillRect(x, y, w, h); k.fillStyle = c; k.fillRect(x, y, Math.max(0, Math.round(w * f)), h); k.fillStyle = 'rgba(255,255,255,.35)'; k.fillRect(x, y, Math.max(0, Math.round(w * f)), 1); }
   petal(x, y, i) { const k = this.c, c = KIND.petal; x |= 0; y |= 0; k.fillStyle = c[1]; i % 2 ? k.fillRect(x - 3, y - 1, 6, 4) : k.fillRect(x - 2, y - 3, 4, 6); k.fillStyle = c[0]; i % 2 ? k.fillRect(x - 2, y - 1, 5, 3) : k.fillRect(x - 1, y - 3, 3, 5); k.fillStyle = c[2]; k.fillRect(x, y - 1, 1, 1); }
+  note(x, y, c) { const k = this.c; x |= 0; y |= 0; for (const [d, f] of [[1, '#1c0d16'], [0, c]]) { k.fillStyle = f; k.fillRect(x - 4 - d, y - d, 6 + d * 2, 5 + d * 2); k.fillRect(x + 1 - d, y - 10 - d, 2 + d * 2, 11 + d * 2); k.fillRect(x + 1 - d, y - 10 - d, 6 + d * 2, 4 + d * 2); } }
   flask(x, y, t) { const k = this.c, c = KIND.fire; k.save(); k.translate(x | 0, y | 0); k.rotate((t * 14 | 0) * Math.PI / 4); k.fillStyle = '#5a2a1a'; k.fillRect(-7, -6, 14, 13); k.fillRect(-3, -12, 6, 7); k.fillStyle = '#d8f2ff'; k.fillRect(-6, -5, 12, 11); k.fillRect(-2, -9, 4, 5); k.fillStyle = c[1]; k.fillRect(-6, -1, 12, 7); k.fillStyle = c[0]; k.fillRect(-4, 0, 7, 4); k.fillStyle = '#8a5a2a'; k.fillRect(-2, -12, 4, 3); k.restore(); }
   shadow(x, y, r) { const k = this.c; k.fillStyle = 'rgba(20,8,24,.28)'; k.fillRect((x - r) | 0, y | 0, r * 2, 3); k.fillRect((x - r + 4) | 0, (y - 1) | 0, r * 2 - 8, 5); }
 
@@ -168,12 +177,17 @@ class View {
   effect(p) {
     const k = this.c; if (p.t < 0) return; const f = p.t / p.life, c = KIND[p.kind] || KIND.tap;
     if (p.k === 'dot') { k.fillStyle = p.c; k.fillRect(p.x | 0, p.y | 0, p.r, p.r); }
+    else if (p.k === 'note') { k.globalAlpha = Math.min(1, (1 - f) * 2.5); this.note(p.x + Math.sin(p.t * 6) * 4, p.y, p.c); k.globalAlpha = 1; }
+    else if (p.k === 'bubble') { k.globalAlpha = Math.min(1, (1 - f) * 2.5); k.strokeStyle = KIND.water[2]; k.lineWidth = 1.5; k.beginPath(); k.arc(p.x, p.y, p.r, 0, 7); k.stroke(); k.fillStyle = '#fff'; k.fillRect((p.x - p.r / 2) | 0, (p.y - p.r / 2) | 0, 2, 2); k.globalAlpha = 1; }
+    else if (p.k === 'eclipse') { const r = p.r * Math.min(1, f * 4); k.globalAlpha = Math.min(1, (1 - f) * 4); for (const [d, q] of [[7, '#7a4fe055'], [3, '#c9a6ff'], [0, '#150a26']]) { k.fillStyle = q; k.beginPath(); k.arc(p.x, p.y, r + d, 0, 7); k.fill(); } k.globalAlpha = 1; }
+    else if (p.k === 'lava') { const h = p.h * Math.sin(Math.min(1, f * 1.5) * Math.PI * .75); for (let j = 0; j < 3; j++) { const w = 18 - j * 6, q = h * (1 - j * .22); k.fillStyle = KIND.fire[[1, 0, 2][j]]; k.fillRect((p.x - w / 2) | 0, (p.y - q) | 0, w, q | 0); k.fillRect((p.x - w / 2 - 4) | 0, (p.y - q * .45) | 0, w + 8, (q * .45) | 0); } k.fillStyle = '#4a1a14'; k.fillRect((p.x - 16) | 0, p.y - 2 | 0, 32, 4); }
+    else if (p.k === 'beam') { k.globalAlpha = Math.sin(Math.min(1, f * 1.1) * Math.PI) * .5; k.fillStyle = KIND.moon[0]; k.fillRect((p.x - 24) | 0, -this.top, 48, p.y + this.top); k.fillStyle = KIND.moon[2]; k.fillRect((p.x - 13) | 0, -this.top, 26, p.y + this.top); k.beginPath(); k.ellipse(p.x, p.y, 30, 8, 0, 0, 7); k.fill(); k.globalAlpha = 1; }
     else if (p.k === 'coin') { const w = [5, 3, 1, 3][(p.t * 14 | 0) % 4]; k.fillStyle = '#8a4a12'; k.fillRect((p.x - w / 2 - 1) | 0, (p.y - 1) | 0, w + 2, 7); k.fillStyle = '#ffd24a'; k.fillRect((p.x - w / 2) | 0, p.y | 0, w, 5); }
     else if (p.k === 'icon') { const i = img[`sk_${p.id}_passive`]; if (i.width) { k.globalAlpha = Math.min(1, (1 - f) * 3); k.fillStyle = '#f5c95c'; k.fillRect((p.x | 0) - 13, (p.y | 0) - 13, 26, 26); k.drawImage(i, (p.x | 0) - 12, (p.y | 0) - 12, 24, 24); k.globalAlpha = 1; } }
     else if (p.k === 'guard') { k.globalAlpha = 1 - f; k.strokeStyle = '#9beeff'; k.lineWidth = 2; k.beginPath(); k.ellipse(p.x, p.y, 34 + f * 6, 50 + f * 6, 0, 0, 7); k.stroke(); k.globalAlpha = 1; }
     else if (p.k === 'ring') { k.strokeStyle = p.c; k.lineWidth = 3 * (1 - f) + 1; k.beginPath(); k.ellipse(p.x, p.y, 10 + f * 34, 4 + f * 10, 0, 0, 7); k.stroke(); }
     else if (p.k === 'slash') { k.save(); k.translate(p.x, p.y); k.globalAlpha = 1 - f * f; for (let j = 0; j < 3; j++) { k.strokeStyle = c[[1, 0, 2][j]]; k.lineWidth = (13 - j * 4.5) * (1 - f) + 1; k.beginPath(); k.arc(-34, 4, 58, -1.35 + f * .5, -1.35 + f * .5 + Math.min(1, f * 4) * 2.5); k.stroke(); } k.restore(); }
-    else if (p.k === 'cross') { const r = 40 * Math.min(1, f * 3); k.save(); k.translate(p.x, p.y); k.rotate(p.a); k.globalAlpha = 1 - f * f; for (let j = 0; j < 3; j++) { const h = (9 - j * 3) * (1 - f) + 1; k.fillStyle = c[[1, 0, 2][j]]; k.beginPath(); k.moveTo(-r, 0); k.lineTo(0, -h); k.lineTo(r, 0); k.lineTo(0, h); k.fill(); } k.restore(); }
+    else if (p.k === 'cross') { const r = (p.r || 40) * Math.min(1, f * 3); k.save(); k.translate(p.x, p.y); k.rotate(p.a); k.globalAlpha = 1 - f * f; for (let j = 0; j < 3; j++) { const h = (9 - j * 3) * (1 - f) + 1; k.fillStyle = c[[1, 0, 2][j]]; k.beginPath(); k.moveTo(-r, 0); k.lineTo(0, -h); k.lineTo(r, 0); k.lineTo(0, h); k.fill(); } k.restore(); }
     else if (p.k === 'flask') this.flask(p.x0 + (p.x - p.x0) * f, p.y0 + (p.y - p.y0) * f - Math.sin(f * Math.PI) * 26, p.t);
     else if (p.k === 'petal') { k.globalAlpha = Math.min(1, (1 - f) * 2.5); this.petal(p.x + Math.sin(p.t * 7) * 4, p.y, p.t * 9 | 0); k.globalAlpha = 1; }
     else if (p.k === 'vine') { const h = p.h * Math.min(1, f * 4) * (f > .8 ? (1 - f) * 5 : 1); for (let j = 0; j < h; j += 3) { const x = (p.x + Math.sin(j * .16 + p.x) * 4) | 0, y = (p.y - j) | 0; k.fillStyle = c[1]; k.fillRect(x - 2, y, 5, 3); k.fillStyle = c[0]; k.fillRect(x - 1, y, 2, 3); if (j % 12 === 6) { k.fillStyle = c[0]; k.fillRect(j % 24 === 6 ? x + 3 : x - 6, y - 1, 4, 3); } } }
@@ -196,6 +210,7 @@ class View {
       const f = p.t / p.dur, x = p.x + (p.m.x - p.x) * f, y = GY + p.y - 56 + (p.m.y + 24) * f - Math.sin(f * Math.PI) * 14, c = KIND[p.kind];
       if (DATA.heroes[p.id].skills.normal.look === 'petal') { for (let j = 0; j < 4; j++) this.petal(x - j * 7, y + Math.sin(p.t * 22 + j * 1.7) * 6, j + p.t * 14 | 0); if (Math.random() < .5) this.add({ k: 'petal', x, y, vx: -20, vy: 14, life: .35 }); }
       else if (DATA.heroes[p.id].skills.normal.look === 'flask') { this.flask(x, y - Math.sin(f * Math.PI) * 22, p.t); if (Math.random() < .5) this.add({ k: 'dot', x, y, vx: -20, life: .3, c: c[0], r: 2 }); }
+      else if (DATA.heroes[p.id].skills.normal.look === 'note') { for (let j = 0; j < 3; j++) this.note(x - j * 13, y + Math.sin(p.t * 18 + j * 1.5) * 6, j % 2 ? KIND.petal[0] : c[j]); }
       else if (p.kind === 'leaf') { k.fillStyle = '#6b3d22'; k.fillRect((x - 16) | 0, y | 0, 16, 2); k.fillStyle = c[0]; k.fillRect((x - 19) | 0, (y - 2) | 0, 5, 6); k.fillStyle = '#fff'; k.fillRect(x | 0, (y - 1) | 0, 4, 4); }
       else { k.fillStyle = c[1]; k.fillRect((x - 8) | 0, (y - 8) | 0, 16, 16); k.fillStyle = c[0]; k.fillRect((x - 6) | 0, (y - 10) | 0, 12, 20); k.fillRect((x - 10) | 0, (y - 6) | 0, 20, 12); k.fillStyle = c[2]; k.fillRect((x - 4) | 0, (y - 4) | 0, 8, 8); if (Math.random() < .6) this.add({ k: 'dot', x, y, vx: -20, life: .3, c: c[0], r: 2 }); }
     }
