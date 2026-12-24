@@ -19,6 +19,8 @@ const SHEET = {
   phana:     { idle: [0, 8, .16], run: [1, 8, .08], attack: [2, 8, .08] },
   pan:       { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .08] },
   chloris:   { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 6, .08], h: 108 }, // h = ความสูงแถบเลือด (ไม่ใส่ = 136)
+  triton:    { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .08] },
+  hestia:    { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .08], h: 124 },
   // ร่างม่วง/แดงที่จำนวนเฟรมไม่เท่าร่างปกติ
   tharawadi_form: { idle: [0, 4, .18], run: [1, 6, .1], attack: [2, 9, .08] },
   chandra_form:   { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 9, .08] },
@@ -90,6 +92,8 @@ class View {
         if (c === 'meteor') for (let i = 0; i < e.n; i++) this.add({ k: 'meteor', x: 270 + i % 4 * 48 + Math.random() * 20, y: GY, delay: .1 + i * .22, life: .36, kind });
         if (c === 'vines') for (let i = 0; i < 9; i++) this.add({ k: 'vine', x: e.x - 56 + i * 14, y: GY + 4 + i % 3 * 3, delay: .1 + Math.abs(i - 4) * .05, life: 1.1, h: 34 + Math.abs(i - 4) * 9, kind });
         if (c === 'bloom') for (const u of this.g.units) if (!u.dead) { this.add({ k: 'ring', x: u.x, y: GY + u.y - 4, delay: .3, life: .6, c: KIND.petal[0] }); for (let i = 0; i < (e.awake ? 16 : 10); i++) this.add({ k: 'petal', x: u.x + Math.random() * 60 - 30, y: GY + u.y - Math.random() * 20, vx: Math.random() * 20 - 10, vy: -50 - Math.random() * 50, delay: .25 + Math.random() * .4, life: .9 }); }
+        if (c === 'dance') { const t = this.g.nearest(), x = t ? t.x : e.x + 80, ty = GY + (t ? t.y : 0) - 30; for (let i = 0; i < e.n; i++) this.add({ k: 'cross', x: x + Math.random() * 16 - 8, y: ty + Math.random() * 16 - 8, a: (i % 2 ? .7 : -.7) + Math.random() * .5 - .25, delay: .45 + i * .12, life: .26, kind }); }
+        if (c === 'firework') for (let i = 0; i < (e.awake ? 7 : 4); i++) { const x = 270 + i * (e.awake ? 28 : 50) + Math.random() * 16, y = GY - 60 - Math.random() * 50, d = .5 + i * .07, col = [KIND.fire, KIND.petal, KIND.water, KIND.leaf][i % 4]; this.add({ k: 'flask', x, y, x0: e.x + 20, y0: GY - 60, delay: .2 + i * .07, life: .3 }); for (let j = 0; j < 20; j++) { const a = j * .314, s = j % 2 ? 95 : 55; this.add({ k: 'dot', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 70, delay: d, life: .55 + Math.random() * .2, c: col[j % 3], r: 3 }); } }
         if (c === 'rain') for (let i = 0; i < e.n * 1.4; i++) this.add({ k: 'rain', x: 270 + Math.random() * 190, y: GY + Math.random() * 14, delay: .2 + i * .075, life: .2, kind });
         break;
       }
@@ -108,6 +112,7 @@ class View {
 
   bar(x, y, w, f, c, h = 4) { const k = this.c; x |= 0; y |= 0; k.fillStyle = '#1c0d16'; k.fillRect(x - 1, y - 1, w + 2, h + 2); k.fillStyle = '#55313f'; k.fillRect(x, y, w, h); k.fillStyle = c; k.fillRect(x, y, Math.max(0, Math.round(w * f)), h); k.fillStyle = 'rgba(255,255,255,.35)'; k.fillRect(x, y, Math.max(0, Math.round(w * f)), 1); }
   petal(x, y, i) { const k = this.c, c = KIND.petal; x |= 0; y |= 0; k.fillStyle = c[1]; i % 2 ? k.fillRect(x - 3, y - 1, 6, 4) : k.fillRect(x - 2, y - 3, 4, 6); k.fillStyle = c[0]; i % 2 ? k.fillRect(x - 2, y - 1, 5, 3) : k.fillRect(x - 1, y - 3, 3, 5); k.fillStyle = c[2]; k.fillRect(x, y - 1, 1, 1); }
+  flask(x, y, t) { const k = this.c, c = KIND.fire; k.save(); k.translate(x | 0, y | 0); k.rotate((t * 14 | 0) * Math.PI / 4); k.fillStyle = '#5a2a1a'; k.fillRect(-7, -6, 14, 13); k.fillRect(-3, -12, 6, 7); k.fillStyle = '#d8f2ff'; k.fillRect(-6, -5, 12, 11); k.fillRect(-2, -9, 4, 5); k.fillStyle = c[1]; k.fillRect(-6, -1, 12, 7); k.fillStyle = c[0]; k.fillRect(-4, 0, 7, 4); k.fillStyle = '#8a5a2a'; k.fillRect(-2, -12, 4, 3); k.restore(); }
   shadow(x, y, r) { const k = this.c; k.fillStyle = 'rgba(20,8,24,.28)'; k.fillRect((x - r) | 0, y | 0, r * 2, 3); k.fillRect((x - r + 4) | 0, (y - 1) | 0, r * 2 - 8, 5); }
 
   // ภาพที่กำลังโดนตี: ระบายขาวผ่าน canvas สำรอง
@@ -168,6 +173,8 @@ class View {
     else if (p.k === 'guard') { k.globalAlpha = 1 - f; k.strokeStyle = '#9beeff'; k.lineWidth = 2; k.beginPath(); k.ellipse(p.x, p.y, 34 + f * 6, 50 + f * 6, 0, 0, 7); k.stroke(); k.globalAlpha = 1; }
     else if (p.k === 'ring') { k.strokeStyle = p.c; k.lineWidth = 3 * (1 - f) + 1; k.beginPath(); k.ellipse(p.x, p.y, 10 + f * 34, 4 + f * 10, 0, 0, 7); k.stroke(); }
     else if (p.k === 'slash') { k.save(); k.translate(p.x, p.y); k.globalAlpha = 1 - f * f; for (let j = 0; j < 3; j++) { k.strokeStyle = c[[1, 0, 2][j]]; k.lineWidth = (13 - j * 4.5) * (1 - f) + 1; k.beginPath(); k.arc(-34, 4, 58, -1.35 + f * .5, -1.35 + f * .5 + Math.min(1, f * 4) * 2.5); k.stroke(); } k.restore(); }
+    else if (p.k === 'cross') { const r = 40 * Math.min(1, f * 3); k.save(); k.translate(p.x, p.y); k.rotate(p.a); k.globalAlpha = 1 - f * f; for (let j = 0; j < 3; j++) { const h = (9 - j * 3) * (1 - f) + 1; k.fillStyle = c[[1, 0, 2][j]]; k.beginPath(); k.moveTo(-r, 0); k.lineTo(0, -h); k.lineTo(r, 0); k.lineTo(0, h); k.fill(); } k.restore(); }
+    else if (p.k === 'flask') this.flask(p.x0 + (p.x - p.x0) * f, p.y0 + (p.y - p.y0) * f - Math.sin(f * Math.PI) * 26, p.t);
     else if (p.k === 'petal') { k.globalAlpha = Math.min(1, (1 - f) * 2.5); this.petal(p.x + Math.sin(p.t * 7) * 4, p.y, p.t * 9 | 0); k.globalAlpha = 1; }
     else if (p.k === 'vine') { const h = p.h * Math.min(1, f * 4) * (f > .8 ? (1 - f) * 5 : 1); for (let j = 0; j < h; j += 3) { const x = (p.x + Math.sin(j * .16 + p.x) * 4) | 0, y = (p.y - j) | 0; k.fillStyle = c[1]; k.fillRect(x - 2, y, 5, 3); k.fillStyle = c[0]; k.fillRect(x - 1, y, 2, 3); if (j % 12 === 6) { k.fillStyle = c[0]; k.fillRect(j % 24 === 6 ? x + 3 : x - 6, y - 1, 4, 3); } } }
     else if (p.k === 'wave') { const x = p.x + f * 240; for (let j = 0; j < 26; j++) { const h = Math.sin(j / 26 * Math.PI) * 78 * Math.sin(Math.min(1, f * 1.4) * Math.PI * .75), xx = (x - 60 + j * 5) | 0; k.fillStyle = c[1]; k.fillRect(xx, (p.y - h) | 0, 5, h | 0); k.fillStyle = c[0]; k.fillRect(xx, (p.y - h) | 0, 5, Math.min(h, 14) | 0); k.fillStyle = c[2]; k.fillRect(xx, (p.y - h - 2) | 0, 5, h > 8 ? 5 : 0); } }
@@ -188,6 +195,7 @@ class View {
     for (const p of g.shots) {
       const f = p.t / p.dur, x = p.x + (p.m.x - p.x) * f, y = GY + p.y - 56 + (p.m.y + 24) * f - Math.sin(f * Math.PI) * 14, c = KIND[p.kind];
       if (DATA.heroes[p.id].skills.normal.look === 'petal') { for (let j = 0; j < 4; j++) this.petal(x - j * 7, y + Math.sin(p.t * 22 + j * 1.7) * 6, j + p.t * 14 | 0); if (Math.random() < .5) this.add({ k: 'petal', x, y, vx: -20, vy: 14, life: .35 }); }
+      else if (DATA.heroes[p.id].skills.normal.look === 'flask') { this.flask(x, y - Math.sin(f * Math.PI) * 22, p.t); if (Math.random() < .5) this.add({ k: 'dot', x, y, vx: -20, life: .3, c: c[0], r: 2 }); }
       else if (p.kind === 'leaf') { k.fillStyle = '#6b3d22'; k.fillRect((x - 16) | 0, y | 0, 16, 2); k.fillStyle = c[0]; k.fillRect((x - 19) | 0, (y - 2) | 0, 5, 6); k.fillStyle = '#fff'; k.fillRect(x | 0, (y - 1) | 0, 4, 4); }
       else { k.fillStyle = c[1]; k.fillRect((x - 8) | 0, (y - 8) | 0, 16, 16); k.fillStyle = c[0]; k.fillRect((x - 6) | 0, (y - 10) | 0, 12, 20); k.fillRect((x - 10) | 0, (y - 6) | 0, 20, 12); k.fillStyle = c[2]; k.fillRect((x - 4) | 0, (y - 4) | 0, 8, 8); if (Math.random() < .6) this.add({ k: 'dot', x, y, vx: -20, life: .3, c: c[0], r: 2 }); }
     }

@@ -4,7 +4,7 @@
 
 const DATA = {
   // สกิลอัลติประกอบจาก do: รายชื่อผลใน EFFECT (อยู่ใต้ DATA) ค่าของแต่ละผลเขียนไว้ในสกิลตรงๆ วิธีเขียนทั้งหมดดูที่ EFFECT และ PASSIVE
-  // kind = สีเอฟเฟกต์ (fire water moon leaf), shot = วินาทีที่กระสุนบินถึงเป้า (ตัวตีไกล), look = ภาพเอฟเฟกต์ใน view.js (slash wave meteor rain vines bloom)
+  // kind = สีเอฟเฟกต์ (fire water moon leaf), shot = วินาทีที่กระสุนบินถึงเป้า (ตัวตีไกล), look = ภาพเอฟเฟกต์ใน view.js (slash wave meteor rain vines bloom dance firework)
   // awake = ค่าที่เปลี่ยนเมื่อฮีโร่ถึงดาวแดง (สกิลอเวค) ทับค่าเดิมของสกิลนั้น
   // skills: normal = โจมตีปกติ, passive = ทำงานเอง, ult = อัลติ (รอ cd วินาที) ไอคอนคือ assets/sk_<id>_<ชนิด>.png
   // ทีมลงสนาม: จุดยืนเรียงจากหน้าสุดไปหลังสุด จำนวนจุด = จำนวนคนในทีม
@@ -46,6 +46,16 @@ const DATA = {
       normal:  { name: 'กลีบหอม', text: 'ส่งกลีบดอกไม้ใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', look: 'petal', mul: 1, awake: { text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
       passive: { name: 'ละอองเกสร', text: 'ตีโดนทุกครั้งที่ 3 รักษาคนที่เจ็บหนักสุด 5%', healEvery: 3, healLow: .05, awake: { text: 'รักษา 9%', healLow: .09 } },
       ult:     { name: 'สวนคลอริส', text: 'รักษาทั้งทีม 22%', do: ['heal'], look: 'bloom', need: .75, heal: .22, awake: { text: 'รักษา 35% และรักษาต่ออีกวินาทีละ 2% นาน 5 วินาที', do: ['heal', 'regen'], heal: .35, regen: .02, regenT: 5 } },
+    } },
+    triton:    { name: 'ไทรทัน', cls: 'attack', role: 'นักดาบคู่', element: 'ธาตุน้ำ', kind: 'water', atk: 8, hp: 125, every: .95, melee: true, reach: 54, cd: 8, skills: {
+      normal:  { name: 'ดาบสายธาร', text: 'ฟันศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
+      passive: { name: 'กระแสสังหาร', text: 'ศัตรูที่ชีวิตต่ำกว่า 30% โดนแรงขึ้น 1.5 เท่า', execAt: .3, execMul: 1.5, awake: { text: 'ชีวิตต่ำกว่า 40% โดนแรงขึ้น 2 เท่า', execAt: .4, execMul: 2 } },
+      ult:     { name: 'ระบำคู่วารี', text: 'ฟันศัตรูตัวหน้าสุด 6 ครั้ง ครั้งละ 1 เท่า', do: ['hitFront'], look: 'dance', n: 6, mul: 1, awake: { text: 'ฟัน 9 ครั้ง', n: 9 } },
+    } },
+    hestia:    { name: 'เฮสเทีย', cls: 'hybrid', role: 'นักปรุงระเบิด', element: 'ธาตุไฟ', kind: 'fire', shot: .38, atk: 9, hp: 100, every: 1.3, melee: false, cd: 11, skills: {
+      normal:  { name: 'ขวดเพลิง', text: 'ขว้างขวดใส่ศัตรูตัวหน้าสุด แรง 1 เท่า และกระจายใส่ตัวอื่น 30%', look: 'flask', splash: .3, awake: { text: 'กระจาย 55%', splash: .55 } },
+      passive: { name: 'ควันแสบตา', text: 'โดนเป้ามีโอกาส 20% ทำให้เป้าโจมตีเบาลง 15% นาน 4 วินาที', odds: .2, weak: .15, weakT: 4, awake: { text: 'โอกาส 35% เบาลง 25%', odds: .35, weak: .25 } },
+      ult:     { name: 'ดอกไม้ไฟ', text: 'ตีศัตรูทุกตัว แรง 2 เท่า และทุกตัวเจ็บเพิ่ม 10% นาน 5 วินาที', do: ['hitAll', 'debuff'], look: 'firework', n: 1, mul: 2, vuln: .1, vulnT: 5, awake: { text: 'แรงเป็น 3 เท่า เจ็บเพิ่ม 18%', mul: 3, vuln: .18 } },
     } },
   },
   // สมบัติ: พาสซีฟทั้งทีม อัปด้วยทองอย่างเดียว  per = ผลต่อเลเวล, cost = ราคาเลเวลแรก, grow = ราคาคูณต่อเลเวล

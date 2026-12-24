@@ -116,7 +116,7 @@ def sprites(i, form):
             cell.alpha_composite(body.crop(box)); out.paste(cell, box[:2])
     out.save(A / f'h_{i}_{form}.png', optimize=True)
 
-def backdrop(im, a, form):  # im = ภาพพื้นขาว, a = พิกเซลที่จะใช้จริง
+def backdrop(im, a, form, holes=()):  # im = ภาพพื้นขาว, a = พิกเซลที่จะใช้จริง
     W, H = im.size
     # พื้นขาวนอกตัวละคร: ไล่จากขอบภาพ
     white = Image.fromarray(((np.array(im).min(-1) > 244) * 255).astype(np.uint8)); pad = Image.new('L', (W + 2, H + 2), 255); pad.paste(white, (1, 1))
@@ -125,6 +125,10 @@ def backdrop(im, a, form):  # im = ภาพพื้นขาว, a = พิก
     for yy in range(4, H, 7):
         for xx in range(4, W, 7):
             if pure[yy - 3:yy + 4, xx - 3:xx + 4].all() and pad.getpixel((xx + 1, yy + 1)) == 255: ImageDraw.floodfill(pad, (xx + 1, yy + 1), 128)
+    for q in holes:  # จุดเดียวอาจตกบนเส้นขอบ จึงหาพิกเซลขาวรอบๆ
+        for dy in range(-6, 7):
+            for dx in range(-6, 7):
+                if pad.getpixel((q[0] + dx + 1, q[1] + dy + 1)) == 255: ImageDraw.floodfill(pad, (q[0] + dx + 1, q[1] + dy + 1), 128)
     bg = pad.crop((1, 1, W + 1, H + 1)).point(lambda v: 255 if v == 128 else 0)
     m = np.array(bg.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(.8))).astype(float)[..., None] / 255
     y, x = np.mgrid[0:H, 0:W]; cx, cy = W / 2, H * .36; ang = np.arctan2(y - cy, x - cx); dist = np.hypot(x - cx, y - cy) / H
@@ -134,7 +138,7 @@ def backdrop(im, a, form):  # im = ภาพพื้นขาว, a = พิก
     # คูณสีพื้นเข้ากับขอบภาพ จะได้ไม่มีเส้นขาวรอบตัว
     return Image.fromarray(np.clip(a * (1 - m) + B * m * np.clip(a / 255, .0, 1), 0, 255).astype(np.uint8))
 
-REAL = {(h, f) for h in ('suriyan', 'tharawadi', 'chandra', 'phana', 'pan', 'chloris') for f in ('purple', 'red')}  # ร่างที่ใช้ภาพวาดชุดจริงแล้ว ห้ามสร้างทับ
+REAL = {(h, f) for h in ('suriyan', 'tharawadi', 'chandra', 'phana', 'pan', 'chloris', 'triton', 'hestia') for f in ('purple', 'red')}  # ร่างที่ใช้ภาพวาดชุดจริงแล้ว ห้ามสร้างทับ
 def art(i, form):
     im = Image.open(A / f'art_{i}.webp').convert('RGB')
     backdrop(im, dye(np.array(im).astype(float), ART[i], COLOR[i][form], 1, True).astype(float), form).save(A / f'art_{i}_{form}.webp', quality=86, method=6)
