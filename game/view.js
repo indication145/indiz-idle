@@ -20,7 +20,7 @@ const SHEET = {
   pan:       { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .08] },
   chloris:   { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 6, .08], h: 108 }, // h = ความสูงแถบเลือด (ไม่ใส่ = 136)
   triton:    { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .08] },
-  hestia:    { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .08], h: 124 },
+  hestia:    { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 6, .08], h: 124 },
   // ร่างม่วง/แดงที่จำนวนเฟรมไม่เท่าร่างปกติ
   tharawadi_form: { idle: [0, 4, .18], run: [1, 6, .1], attack: [2, 9, .08] },
   chandra_form:   { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 9, .08] },
