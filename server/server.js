@@ -12,7 +12,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 class Bad extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
-function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.stripe.com', origin = '', trustProxy = false }) {
+function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.stripe.com', origin = '', trustProxy = false, ipHeader = '' }) {
   if (key && !/^(sk|rk)_(test|live)_/.test(key)) throw new Error('STRIPE_SECRET_KEY ไม่ถูกต้อง ต้องขึ้นต้นด้วย sk_test_ หรือ sk_live_');
   const live = /_live_/.test(key); publicUrl = publicUrl.replace(/\/+$/, '');
   if (key && !/^https?:\/\//.test(publicUrl)) throw new Error('ต้องตั้ง PUBLIC_URL เป็นที่อยู่เว็บเกม');
@@ -130,7 +130,7 @@ function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.str
     if (name === 'config') return { open: true };
     if (!Object.hasOwn(MEMBER, name)) throw new Bad(404, 'ไม่พบ');
     if (req.method !== 'POST' || !/^application\/json/.test(req.headers['content-type'] || '')) throw new Bad(405, 'เรียกไม่ถูกวิธี');
-    const fwd = trustProxy && String(req.headers['x-forwarded-for'] || '').split(',').pop().trim();
+    const fwd = trustProxy && String(ipHeader && req.headers[ipHeader] || req.headers['x-forwarded-for'] || '').split(',').pop().trim();
     return MEMBER[name](await readBody(req, 300000), fwd || req.socket.remoteAddress);
   }
   async function handleApi(name, req) {
@@ -166,6 +166,6 @@ if (require.main === module) {
   const e = process.env, dir = e.DATA_DIR || path.join(__dirname, 'data'); fs.mkdirSync(dir, { recursive: true });
   const port = +e.PORT || 8080;
   if (/_live_/.test(e.STRIPE_SECRET_KEY)) console.warn('คำเตือน: กำลังรับเงินจริงขณะที่บัญชีสมาชิกยังไม่มีรหัสผ่านหรือยืนยันอีเมล');
-  createApp({ key: e.STRIPE_SECRET_KEY, publicUrl: e.PUBLIC_URL, origin: (e.GAME_ORIGIN || '').replace(/\/+$/, ''), trustProxy: e.TRUST_PROXY === '1', dbFile: path.join(dir, 'orders.db') })
+  createApp({ key: e.STRIPE_SECRET_KEY, publicUrl: e.PUBLIC_URL, origin: (e.GAME_ORIGIN || '').replace(/\/+$/, ''), trustProxy: e.TRUST_PROXY === '1', ipHeader: (e.IP_HEADER || '').toLowerCase(), dbFile: path.join(dir, 'orders.db') })
     .listen(port, () => console.log(`เปิดเกมที่ http://localhost:${port}  ร้านค้า: ${!e.STRIPE_SECRET_KEY ? 'ปิด (ยังไม่ใส่คีย์)' : /_live_/.test(e.STRIPE_SECRET_KEY) ? 'รับเงินจริง' : 'โหมดทดสอบของ Stripe'}`));
 }
