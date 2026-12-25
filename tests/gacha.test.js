@@ -16,6 +16,7 @@ test('ผลสุ่มจริงตรงกับอัตราที่�
 });
 test('ตู้ละ 1 SSR: ทุก SSR มีตู้ของตัวเอง และไม่มี SSR ตู้อื่นหลุดออกมา', () => {
   assert.deepEqual(Object.keys(DATA.banners).sort(), IDS.filter(i => rare(i) === 'SSR').sort());
+  for (const b of Object.keys(DATA.banners)) assert.ok(require('fs').existsSync(`${__dirname}/../game/assets/bg_gacha_${b}.webp`), 'ไม่มีฉากหลังตู้ ' + b);
   for (const b of Object.keys(DATA.banners)) for (const heroes of [full(), { suriyan: { lv: 1, star: 1 } }]) {
     const g = new Game({ heroes, gems: 1e9 }, rng(b.length * 31)); g.setBanner(b); assert.deepEqual(g.bannerIds().filter(i => rare(i) === 'SSR'), [b]);
     assert.ok(Math.abs(g.odds()[b] - DATA.pull.rates.SSR) < 1e-9); for (const r of Array.from({ length: 300 }, () => g.pull(10, 'x')).flat()) assert.ok(rare(r.id) !== 'SSR' || r.id === b, r.id);
