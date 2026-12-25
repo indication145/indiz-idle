@@ -51,3 +51,4 @@ test('เซฟเก่าใช้ได้ และของใหม่ไ�
   g.s.heroes.suriyan.dup = 2; g.s.mats.fire = 9; const s = cleanSave(JSON.parse(JSON.stringify(Object.assign(g.s, { hack: 1 })))); assert.equal(s.heroes.suriyan.dup, 2); assert.deepEqual(s.mats, { fire: 9 });
   assert.deepEqual(cleanSave({ ...g.s, mats: { fire: '<b>', bad: 3 } }).mats, { fire: 0 });
 });
+test('ดันเจี้ยนวัตถุดิบ: ชั้นสูงกว่าได้ของมากกว่าเสมอ', () => { const D = DATA.dungeon; for (const k of ['seal', 'soul']) D.floors.forEach((_, i) => assert.ok(D[k](i + 1) > (i ? D[k](i) : 0), k + ' ชั้น ' + (i + 1))); });
