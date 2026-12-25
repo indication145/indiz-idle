@@ -40,6 +40,7 @@
 - `m_<id>.png` ช่อง 96x96 เท้า y=86, `b_<id>.png` ช่อง 192x192 เท้า y=178 หันซ้าย แถว 0 idle แถว 1 attack
 - จำนวนเฟรม ความเร็ว และเฟรมที่โดนเป้า อยู่ในตาราง `MON` ใน `game/view.js`
 - ต้นฉบับจาก PixelLab อยู่ใน `sprites/monsters/raw/` เลือกเฟรมใน `sprites/monsters/make_monsters.py` แล้วรัน `py sprites/monsters/make_monsters.py`
+- บอสดันเจี้ยน: `cyclops` `hydra` `medusa` (รูน) `cerberus` `kraken` `ladon` `sphinx` `typhon` (วัตถุดิบ) ภาพตั้งต้น `<id>_base.png` ตัดจาก `dungeon_bosses_raw1-2.png` ด้วย `cut_dungeon.py`
 
 ## ฮีโร่
 - มี 12 ตัว ชื่อที่แสดงเป็นเทพกรีก แต่ id และชื่อไฟล์ของ 4 ตัวแรกยังเป็นชื่อไทยเดิม (เซฟผู้เล่นผูกกับ id) ห้ามเปลี่ยน
@@ -81,9 +82,9 @@
 - ทดสอบ: `node --test tests/gacha.test.js` จำลองรายได้เพชร: `node tests/gems.js [นาทีต่อวัน] [จำนวนวัน]`
 
 ## รูนและดันเจี้ยน
-- ต้นแบบคือระบบรูนของ Knights Chronicle ตัวเลขอยู่ใน `DATA.runes` (ชุด ออปชัน โอกาสตีบวก แปลง), `DATA.dungeons` (รูน 3 แห่ง มี `sets` ใช้บอสและฉากเดิม, วัตถุดิบอัพดาว 5 แห่ง มี `mat`), `DATA.dungeon` (กุญแจ ความยากและโอกาสดาวของ 10 ชั้น)
+- ต้นแบบคือระบบรูนของ Knights Chronicle ตัวเลขอยู่ใน `DATA.runes` (ชุด ออปชัน โอกาสตีบวก แปลง), `DATA.dungeons` (รูน 3 แห่ง มี `sets` ใช้ฉากเดิม, วัตถุดิบอัพดาว 5 แห่ง มี `mat`), `DATA.dungeon` (กุญแจ ความยากและโอกาสดาวของ 10 ชั้น)
 - เซฟอยู่ใน `s.runes` ผลรวมรูนของฮีโร่อ่านผ่าน `game.runeStat(id)` (มีแคช: แก้รูนที่ใส่อยู่แล้วต้องเรียก `runeChanged()`) ดาเมจจากฮีโร่ต้องผ่าน `game.strike()` ไม่ใช่ `hit()` ไม่งั้นคริจากรูนไม่ทำงาน
-- สองแบบแยกแท็บและแยกกุญแจ: `game.keys('rune'|'mat')` เก็บใน `s.runes` และ `s.matKeys` ชั้นที่ผ่านแล้วเก็บรวมใน `s.runes.floor` บอส `b_magma` `b_doom` สร้างด้วย `py sprites/monsters/make_variants.py`
+- สองแบบแยกแท็บและแยกกุญแจ: `game.keys('rune'|'mat')` เก็บใน `s.runes` และ `s.matKeys` ชั้นที่ผ่านแล้วเก็บรวมใน `s.runes.floor` บอสมีเฉพาะของตัวเองทั้ง 8 แห่ง ตั้งที่ `boss` `bossName` `mons` (id ดันเจี้ยนห้ามเปลี่ยน เซฟผูกไว้)
 - ระหว่างสู้ดันเจี้ยน `game.dg = { id, f }` ความยากอ่านจาก `game.level()` ไม่ใช่ `s.stage`
 - หน้าจอ: `PANEL.dungeon`, `PANEL.mats` (วาดด้วย `dgPanel`), `PANEL.runes`, `SUB.rune` ตราชุดคือไอคอน `i-s-<ชุด>` ตัดจากรูปรูนใน `make_runes.py` แล้วรัน `make_icons.py` ต่อ
 - รูปรูน `game/assets/rune_<ชุด>_<สี>.png` 60x60 ต้นฉบับ PixelLab (แดง) อยู่ใน `sprites/runes/` ตัดและย้อมสีด้วย `py sprites/runes/make_runes.py`
@@ -105,9 +106,9 @@
 
 ## ดาวและร่าง
 - `h.star` นับ 1-15: เหลือง 1-5, ม่วง 6-10, แดง 11-15 (`Core.starInfo`) กดอัพเองที่แท็บอัพดาว (`starBox` `starShow` ใน `ui.js`)
-- อัพดาว: `game.starUp(id, 'dup'|'mat')` ใช้ตัวซ้ำ (`h.dup` ดาวเหลือง 1 ตัว ม่วงและแดงหลายตัว) หรือวัตถุดิบ `s.mats` กับทอง ดาวม่วงใช้ตราธาตุ ดาวแดงใช้แก่นอเวค ราคาอยู่ใน `DATA.starUp` ดรอปอยู่ใน `DATA.dungeon.seal/soul` และ `DATA.dungeons.<id>.mat` สำเร็จเสมอ ไม่รีเซ็ตเลเวล
+- อัพดาว: `game.starUp(id, 'dup'|'mat')` ใช้ตัวซ้ำ (`h.dup` ดาวเหลือง 1 ตัว ม่วงและแดงหลายตัว) หรือวัตถุดิบ `s.mats` กับทอง ดาวม่วงใช้หินธาตุ ดาวแดงใช้หินอเวค ราคาอยู่ใน `DATA.starUp` ดรอปอยู่ใน `DATA.dungeon.seal/soul` และ `DATA.dungeons.<id>.mat` สำเร็จเสมอ ไม่รีเซ็ตเลเวล
 - **เป้าหมายสมดุล: ช่วงต้นง่าย แต่ดาวแดงดวงแรกต้อง 30 วันขึ้นไปถ้าไม่เติมเงิน** แก้ราคาอัพดาว อัตราดรอป กุญแจ (`matKeyEvery`) หรือรายได้เพชร ต้องรัน `node tests/red.js` ทุกครั้ง
-- รูปวัตถุดิบ `mat_<ชื่อ>.png` สร้างด้วย `py sprites/ui/make_mats.py` ทดสอบ: `node --test tests/star.test.js`
+- รูปวัตถุดิบ `mat_<ชื่อ>.png` (หินธาตุ 4 ก้อน + หินอเวค) ตัดจาก `sprites/mats/pixellab_sheet.png` เลือกช่องที่ `PICK` แล้วรัน `py sprites/ui/make_mats.py` ทดสอบ: `node --test tests/star.test.js`
 - ร่างม่วง/แดง: `h_<id>_<purple|red>.png` (ช่องเท่าร่างปกติ จำนวนเฟรมอยู่ที่ `<id>_form` ใน `SHEET`) และ `art_<id>_<purple|red>.webp` ทั้ง 4 ตัวเป็นภาพวาดชุดจริงแล้ว ต้นฉบับอยู่ใน `sprites/<id>/<purple|red>/`
 - เปลี่ยนภาพใหญ่ของร่าง: `py sprites/forms/new_art.py <id> <purple|red> art/novelai/<id>_<form>.png`
 - สกิลอเวคที่ดาวแดง: ค่า `awake` ในแต่ละสกิล อ่านผ่าน `game.sk(id, kind)`

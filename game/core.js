@@ -95,7 +95,7 @@ const DATA = {
   // ธาตุ: beats = ธาตุที่ชนะ (จันทร์เป็นกลาง)  adv = ตีธาตุที่ชนะแรงกี่เท่า, weak = ตีธาตุที่แพ้ ใช้ทั้งฮีโร่ตีมอนสเตอร์และมอนสเตอร์ตีฮีโร่
   elements: { fire: { name: 'ไฟ', beats: 'leaf' }, water: { name: 'น้ำ', beats: 'fire' }, leaf: { name: 'ไม้', beats: 'water' }, moon: { name: 'จันทร์', beats: '' } },
   elemMul: { adv: 1.25, weak: .8 },
-  monEl: { lotus: 'leaf', shroom: 'leaf', bat: 'moon', crab: 'fire', slime: 'water', wisp: 'fire', golem: 'leaf', reef: 'water', night: 'moon', magma: 'fire', doom: 'moon' },
+  monEl: { lotus: 'leaf', shroom: 'leaf', bat: 'moon', crab: 'fire', slime: 'water', wisp: 'fire', golem: 'leaf', reef: 'water', night: 'moon', cyclops: 'leaf', hydra: 'water', medusa: 'moon', cerberus: 'fire', kraken: 'water', ladon: 'leaf', sphinx: 'moon', typhon: 'moon' },
   // โบนัสทีม: มีผลกับทุกคนที่ลงสนาม  cls = สายเดียวกัน, same = ธาตุเดียวกัน  v = [ครบ 2 คน, ครบ 3 คน]  allCls/allEl = ครบทั้ง 4 แบบ
   // stat: atk โจมตี, hp ชีวิต, crit โอกาสคริ, guard เจ็บน้อยลง, cd รออัลติสั้นลง
   bonds: {
@@ -113,9 +113,9 @@ const DATA = {
   lvAtk: 1.075, lvHp: 1.075, starMul: .3,
   // ดาวฮีโร่: กดอัพเอง ใช้ตัวซ้ำหรือวัตถุดิบตาม starUp ครบ 5 แล้วขึ้นสีถัดไป (h.star นับต่อเนื่อง 1-15) maxStar คำนวณให้เองด้านล่าง
   starsPerTier: 5, starTiers: [{ id: 'gold', name: 'ดาวเหลือง' }, { id: 'purple', name: 'ดาวม่วง' }, { id: 'red', name: 'ดาวแดง' }],
-  // ราคาต่อดาวที่ 1-5 ของสีนั้น  dup = ตัวซ้ำที่ใช้ (เหลือง 1 ตัวเสมอ) หรือใช้วัตถุดิบ n จากดันเจี้ยนแทน  seal = ตราธาตุเดียวกับฮีโร่, soul = แก่นอเวค  gold = ทองเท่ากับมอนสเตอร์กี่ตัวในด่านสูงสุด
+  // ราคาต่อดาวที่ 1-5 ของสีนั้น  dup = ตัวซ้ำที่ใช้ (เหลือง 1 ตัวเสมอ) หรือใช้วัตถุดิบ n จากดันเจี้ยนแทน  seal = หินธาตุเดียวกับฮีโร่, soul = หินอเวค  gold = ทองเท่ากับมอนสเตอร์กี่ตัวในด่านสูงสุด
   starUp: { purple: { mat: 'seal', dup: [2, 3, 5, 8, 11], n: [300, 700, 1300, 2500, 4000], gold: [300, 400, 500, 600, 700] }, red: { mat: 'soul', dup: [15, 15, 16, 16, 17], n: [5500, 5700, 5900, 6200, 6500], gold: [800, 1000, 1200, 1400, 1600] } },
-  mats: { fire: 'ตราไฟ', water: 'ตราน้ำ', leaf: 'ตราไม้', moon: 'ตราจันทร์', soul: 'แก่นอเวค' },
+  mats: { fire: 'หินธาตุไฟ', water: 'หินธาตุน้ำ', leaf: 'หินธาตุไม้', moon: 'หินธาตุจันทร์', soul: 'หินอเวค' },
   costBase: 9, costGrow: 1.115,
   monHp: 26, monHpGrow: 1.155, monAtk: 5, monAtkGrow: 1.125, bossHp: 9, bossAtk: 2.2,
   gold: 5, goldGrow: 1.14, bossGold: 12,
@@ -175,17 +175,17 @@ const DATA = {
     // แปลงรูน: ดาวเท่ากัน fuse เม็ด -> ดาวสูงขึ้น 1 (ได้ไม่เกิน fuseMax ดาว 6 ต้องหาจากดันเจี้ยน)
     fuse: 3, fuseMax: 5,
   },
-  // ดันเจี้ยน 2 แบบ กุญแจแยกกัน: รูน (มี sets = ชุดที่ดรอป บอสชื่อเดียวกับ id) และวัตถุดิบอัพดาว (มี mat = ของที่ดรอป)
+  // ดันเจี้ยน 2 แบบ กุญแจแยกกัน: รูน (มี sets = ชุดที่ดรอป) และวัตถุดิบอัพดาว (มี mat = ของที่ดรอป)
   // scene = เลขด่านที่ยืมฉากมาใช้
   dungeons: {
-    golem: { name: 'ถ้ำศิลา',     scene: 10, sets: ['protect', 'life', 'revenge'] },
-    reef:  { name: 'วิหารปะการัง', scene: 20, sets: ['assault', 'agility', 'speed'] },
-    night: { name: 'หอรัตติกาล',   scene: 30, sets: ['rage', 'ruin', 'assault'] },
-    m_fire:  { name: 'ปล่องเพลิง',  scene: 14, mat: 'fire',  boss: 'magma', bossName: 'ยักษ์ลาวา',       mons: ['crab', 'wisp'] },
-    m_water: { name: 'วังวนคราม',   scene: 18, mat: 'water', boss: 'reef',  bossName: 'ยักษ์ปะการัง',     mons: ['slime'] },
-    m_leaf:  { name: 'สวนโบราณ',   scene: 3,  mat: 'leaf',  boss: 'golem', bossName: 'ยักษ์ศิลาเฝ้าปรางค์', mons: ['lotus', 'shroom'] },
-    m_moon:  { name: 'ลานจันทรา',   scene: 23, mat: 'moon',  boss: 'night', bossName: 'ยักษ์รัตติกาล',     mons: ['bat'] },
-    m_soul:  { name: 'แท่นอเวค',    scene: 28, mat: 'soul',  boss: 'doom',  bossName: 'จอมมารอเวค',     mons: ['bat', 'wisp'] },
+    golem: { name: 'ถ้ำศิลา',     scene: 10, sets: ['protect', 'life', 'revenge'],  boss: 'cyclops', bossName: 'ไซคลอปส์ ยักษ์ตาเดียว', mons: ['lotus', 'shroom', 'bat'] },
+    reef:  { name: 'วิหารปะการัง', scene: 20, sets: ['assault', 'agility', 'speed'], boss: 'hydra',   bossName: 'ไฮดรา อสรพิษห้าเศียร',  mons: ['crab', 'slime', 'bat'] },
+    night: { name: 'หอรัตติกาล',   scene: 30, sets: ['rage', 'ruin', 'assault'],     boss: 'medusa',  bossName: 'เมดูซ่า ราชินีกอร์กอน', mons: ['wisp', 'bat', 'shroom'] },
+    m_fire:  { name: 'ปล่องเพลิง',  scene: 14, mat: 'fire',  boss: 'cerberus', bossName: 'เซอร์เบอรัส สุนัขสามหัว',  mons: ['crab', 'wisp'] },
+    m_water: { name: 'วังวนคราม',   scene: 18, mat: 'water', boss: 'kraken',   bossName: 'คราเคน อสูรใต้สมุทร',     mons: ['slime'] },
+    m_leaf:  { name: 'สวนโบราณ',   scene: 3,  mat: 'leaf',  boss: 'ladon',    bossName: 'ลาดอน มังกรเฝ้าสวน',      mons: ['lotus', 'shroom'] },
+    m_moon:  { name: 'ลานจันทรา',   scene: 23, mat: 'moon',  boss: 'sphinx',   bossName: 'สฟิงซ์แห่งจันทรา',        mons: ['bat'] },
+    m_soul:  { name: 'แท่นอเวค',    scene: 28, mat: 'soul',  boss: 'typhon',   bossName: 'ไทฟอน ราชาแห่งอสูร',      mons: ['bat', 'wisp'] },
   },
   // lv = ความยากเทียบเท่าด่านนั้น, stars = โอกาสได้ดาวต่างๆ (%)  กุญแจเสียเมื่อชนะเท่านั้น
   dungeon: {
@@ -408,7 +408,7 @@ class Game {
   claimQuest(k, today) { if (!this.canQuest(k, today)) return 0; this.s.quest.got.push(k); this.s.gems += DATA.quests[k].gems; return DATA.quests[k].gems; }
   level() { return this.dg ? DATA.dungeon.floors[this.dg.f - 1].lv : this.s.stage; }
   sceneStage() { return this.dg ? DATA.dungeons[this.dg.id].scene : this.s.stage; }
-  biome(st) { if (st === undefined) { if (this.dg) { const d = DATA.dungeons[this.dg.id]; return d.mat ? d : DATA.biomes.find(b => b.boss === this.dg.id); } st = this.s.stage; } return DATA.biomes[Math.floor((st - 1) / DATA.perBiome) % DATA.biomes.length]; }
+  biome(st) { if (st === undefined) { if (this.dg) return DATA.dungeons[this.dg.id]; st = this.s.stage; } return DATA.biomes[Math.floor((st - 1) / DATA.perBiome) % DATA.biomes.length]; }
   isBossStage(st) { if (st === undefined) { if (this.dg) return true; st = this.s.stage; } return st % DATA.bossEvery === 0; }
   goldMul() { return (1 + this.relic('purse') + (this.premium() ? DATA.premium.gold : 0)) * this.relicMul('hourglass'); }
   killGold(st = this.level()) { return DATA.gold * Math.pow(DATA.goldGrow, st - 1) * this.goldMul(); }
