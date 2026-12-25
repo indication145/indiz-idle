@@ -71,7 +71,7 @@ let drawn = '';
 function drawSkills() {
   drawn = game.s.team.join();
   $('skills').innerHTML = DATA.slots.map((_, i) => game.s.team[i]).map(id => id
-    ? `<button class="hc ${ELEM[id]} ${game.form(id)}" data-skill="${id}" aria-label="ใช้อัลติ ${H[id].skills.ult.name} ของ${H[id].name}">${pic(id)}<i class="cool"></i>${elem(id)}<b class="lv" id="tl-${id}"></b><span class="foot"><img class="ultic" src="assets/sk_${id}_ult.png" alt="">${H[id].skills.ult.name}<span class="hpb"><i></i></span></span></button>`
+    ? `<button class="hc ${ELEM[id]} ${game.form(id)}" data-skill="${id}" aria-label="ใช้อัลติ ${H[id].skills.ult.name} ของ${H[id].name}">${pic(id)}<i class="cool"></i>${rim(id)}${elem(id)}<b class="lv" id="tl-${id}"></b><span class="foot"><img class="ultic" src="assets/sk_${id}_ult.png" alt="">${H[id].skills.ult.name}<span class="hpb"><i></i></span></span></button>`
     : game.bench().length ? `<button class="hc empty" data-act="team">${ico('hero')}จัดทีม</button>`
     : `<button class="hc empty" data-go="gacha">${ico('summon')}หาฮีโร่<br>เพิ่ม</button>`).join('');
 }
