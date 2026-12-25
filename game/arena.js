@@ -22,7 +22,7 @@ class Side extends Game {
     super({ v: 1, guide: 0, best: 1, stage: 1, name: snap.name, auto: true, heroes: Object.fromEntries(snap.team.map(id => [id, { lv: 1, star: snap.heroes[id].star, dup: 0 }])), team: snap.team, teams: [snap.team, [], []], teamNo: 0, runes: { list: snap.runes, next: 1e9, stone: 0, keys: 0, keyT: 0, floor: {} } }, rnd);
     this.arena = arena; this.snap = snap; this.phase = 'run'; this.ev = []; this.mons = [];
   }
-  stat(id, team) { const o = super.stat(id, team); o.hp *= A.hp; return o; }
+  stat(id, team) { const o = super.stat(id, team), k = (A.tune[id] || [1, 1])[+this.awake(id)]; o.atk *= k; o.hp *= A.hp * k; return o; }
   meet(foe) { this.foe = foe; this.mons = foe.units.map(mirror); }
   begin() { this.phase = 'fight'; for (const u of this.up()) { const v = this.sk(u.id, 'passive').waveShield; if (v) { this.passive(u); this.up().forEach(w => this.shield(w, v)); } } }
   // เป้าหมาย: คนที่ยั่วยุ ไม่งั้นคนแรกตามลำดับทีมที่ยังไม่ล้ม
@@ -87,7 +87,7 @@ const NAMES = ['อคิลลีส', 'อาเรียดเน', 'แพ�
 function bot(pts, seed) {
   const rnd = seeded(seed), any = l => l[Math.floor(rnd() * l.length)], ids = Object.keys(DATA.heroes), by = c => ids.filter(id => DATA.heroes[id].cls === c), d = Math.max(0, pts - A.floor), lv = d / 50, base = 1 + d / 200 + (d / 300) ** 2;
   const team = []; for (const c of ['defense', 'support', 'attack', 'hybrid']) team.push(any(by(c)));
-  if (rnd() < .4) team[3] = any(by('attack').filter(id => !team.includes(id))); if (pts < 900) team.splice(1, 1);
+  if (rnd() < .4) team[3] = any(by('attack').filter(id => !team.includes(id))); if (pts < 950) team.splice(1, 1); // ช่วงต้นคู่ซ้อมมี 3 คน
   const g = new Game({ heroes: Object.fromEntries(team.map(id => [id, { lv: 1, star: Math.max(1, Math.min(DATA.maxStar, Math.round(base + rnd() * 1.4 - .7))), dup: 0 }])), best: 1 }, rnd), rs = Math.min(6, Math.floor(d / 130)), sets = Object.keys(DATA.runes.sets);
   if (rs) for (const id of team) { const set = any(sets); DATA.runes.slots.forEach((c, at) => { if (at < Math.min(6, 2 + lv / 2)) { const r = g.newRune(rs, set); g.s.runes.list.push(Object.assign(r, { c, by: id, at, lv: Math.min(15, Math.floor(lv)) })); } }); }
   const name = any(NAMES); return Object.assign(snapOf(Object.assign(g.s, { name, icon: team[0], arena: { pts } }), g.lineUp(team)), { bot: true, seed });

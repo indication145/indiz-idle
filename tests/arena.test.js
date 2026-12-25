@@ -21,6 +21,10 @@ test('ยั่วยุดึงเป้า และอัลติไม่�
   const f = new Arena(snap(T), snap(T), 5); while (f.t < 1) f.step(); f.foe.units[2].tauntT = 3; A.equal(f.me.nearest().id, f.foe.units[2].id); f.foe.units[2].tauntT = 0; A.equal(f.me.nearest().id, f.foe.units[0].id);
   const at = []; while (!f.result) { f.step(); for (const s of [f.me, f.foe]) { for (const e of s.ev) if (e.type === 'skill') at.push(f.t); s.ev.length = 0; } } A.ok(at.length > 3); for (let i = 1; i < at.length; i++) A.ok(at[i] - at[i - 1] > D.ultGap - .05);
 });
+test('ปรับสมดุลรายตัว: มีค่าครบทุกฮีโร่ เปลี่ยนตามอเวค และไม่กระทบนอกอารีน่า', () => {
+  A.deepEqual(Object.keys(D.tune).sort(), ids.slice().sort()); for (const v of Object.values(D.tune)) A.ok(v.length === 2 && v.every(k => k >= .5 && k <= 2));
+  for (const [star, z] of [[9, 0], [10, 1]]) { const f = new Arena(snap(T, star), snap(T, star), 1).me, g = new Game({ heroes: Object.fromEntries(T.map(id => [id, hero(star)])), team: T }); for (const id of T) { A.ok(Math.abs(f.stat(id).atk / g.stat(id).atk - D.tune[id][z]) < 1e-9); A.ok(Math.abs(f.stat(id).hp / g.stat(id).hp - D.hp * D.tune[id][z]) < 1e-9); } }
+});
 test('ข้อมูลทีมจากคนอื่นถูกล้างก่อนใช้', () => {
   for (const o of [null, 5, {}, { team: 'x' }, { team: ['zzz', '__proto__'] }]) A.equal(cleanSnap(o), null);
   const s = cleanSnap({ name: '<img src=x>', team: ['pan', 'pan', 'x', 'nyx'], heroes: { pan: { star: 999 }, nyx: null }, runes: [{ id: 1, set: 'x' }, { id: 2, set: 'rage', c: 'red', star: 99, lv: 99, by: 'pan', at: 0 }], pts: 'a', id: 'u1' });

@@ -1,0 +1,10 @@
+// หาค่า DATA.arena.tune: node tests/arena-tune.js (ราว 1 นาที ใช้ 4 คอร์) ปรับต่อจากค่าปัจจุบันจนอัตราชนะเข้าเป้าตามความหายาก (T) แล้วพิมพ์ค่าให้วางใน core.js
+const {fork}=require('child_process'),{DATA,Game}=require('../game/core.js'),{Arena}=require('../game/arena.js');const ids=Object.keys(DATA.heroes),g=new Game(null);
+if(process.argv[2]==='w'){process.on('message',({tune,star,seed,ms})=>{Object.assign(DATA.arena.tune,tune);let x=seed;const rnd=()=>(x=x*16807%2147483647)/2147483647,w={},n={};
+const pick=()=>{const l=[];while(l.length<4){const i=ids[Math.floor(rnd()*ids.length)];if(!l.includes(i))l.push(i)}return g.lineUp(l)},snap=t=>({name:'x',pts:1000,team:t,heroes:Object.fromEntries(t.map(i=>[i,{star}])),runes:[]});
+const e=Date.now()+ms;for(let i=0;Date.now()<e;i++){const a=pick(),b=pick(),r=new Arena(snap(a),snap(b),i*31+seed).run();for(const[t,v]of[[a,r],[b,!r]])for(const k of t){n[k]=(n[k]||0)+1;w[k]=(w[k]||0)+v}}process.send({star,w,n})})}
+else(async()=>{const T={SSR:.53,SR:.505,R:.485,N:.475};let tune=Object.fromEntries(ids.map(i=>[i,(DATA.arena.tune[i]||[1,1]).slice()]));const stars=[1,1,12,12],ws=stars.map(()=>fork(__filename,['w']));
+const round=(k,ms)=>Promise.all(ws.map((w,j)=>new Promise(r=>{w.once('message',r);w.send({tune,star:stars[j],seed:1000+k*97+j*13,ms})})));
+const rate=(rs,i,s)=>{let a=0,b=0;for(const r of rs)if(!s||r.star===s){a+=r.w[i];b+=r.n[i]}return a/b};let tg=ids.reduce((a,i)=>a+T[DATA.heroes[i].rare],0)/ids.length-.5;
+for(let k=0;k<9;k++){const rs=await round(k,4200);for(const z of [0,1]){for(const i of ids)tune[i][z]*=Math.exp((T[DATA.heroes[i].rare]-tg-rate(rs,i,z?12:1))*(k<4?1:.5));const m=Math.exp(ids.reduce((a,i)=>a+Math.log(tune[i][z]),0)/ids.length);for(const i of ids)tune[i][z]/=m}}
+for(const i of ids)tune[i]=tune[i].map(v=>+v.toFixed(2));const rs=await round(50,12000);console.log(JSON.stringify(tune),'ครั้ง',rs.map(r=>Object.values(r.n).reduce((a,b)=>a+b)/8|0).join(' '));for(const i of ids)console.log(i,DATA.heroes[i].rare,DATA.heroes[i].cls,'ปกติ',(rate(rs,i,1)*100).toFixed(1),'อเวค',(rate(rs,i,12)*100).toFixed(1));ws.forEach(w=>w.kill())})()

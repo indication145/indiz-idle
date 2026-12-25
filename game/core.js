@@ -234,6 +234,12 @@ const DATA = {
   // pts/floor = คะแนนตั้งต้น/ต่ำสุด ใช้ค่าเดียวกันใน supabase/arena.sql  หินใน shop มีผลกับวันได้ดาวแดง แก้แล้วรัน node tests/red.js
   arena: {
     need: 10, daily: 5, hp: 3, rage: 25, rageUp: .06, limit: 90, ultGap: .9, // hp = ชีวิตคูณกี่เท่า, หลัง rage วินาทีดาเมจเพิ่มวินาทีละ rageUp, เกิน limit วินาทีฝ่ายรับชนะ, ultGap = อัลติเว้นกันกี่วินาที
+    // tune = ตัวคูณพลังโจมตีและชีวิตรายตัว [ก่อนอเวค, หลังอเวค] ใช้เฉพาะอารีน่า ให้ทุกตัวอัตราชนะใกล้กัน (SSR สูงกว่าเล็กน้อย)
+    // เพิ่มฮีโร่หรือแก้สกิล: รัน node tests/arena-tune.js แล้ววางค่าที่ได้ที่นี่
+    tune: {
+      suriyan: [.93, .91], tharawadi: [.69, .63], chandra: [.79, .7], phana: [1.24, 1.17], pan: [.75, .78], chloris: [1.18, .97], triton: [1.21, 1.36],
+      hestia: [1.53, 1.51], thetis: [1.56, 1.4], nyx: [1.14, 1.11], hephaestus: [.91, .99], selene: [.66, .68], lycaon: [.94, 1.18], hypnos: [.97, 1.1],
+    },
     pts: 900, floor: 800, win: 30, lose: 10, // win/lose = เหรียญอารีน่าต่อครั้ง
     tiers: [ // from = คะแนนขั้นต่ำ, coin = รางวัลจบสัปดาห์
       { id: 'bronze', name: 'บรอนซ์', from: 0, coin: 100 }, { id: 'silver', name: 'ซิลเวอร์', from: 1000, coin: 200 }, { id: 'gold', name: 'โกลด์', from: 1150, coin: 300 },
