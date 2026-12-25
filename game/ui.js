@@ -121,13 +121,14 @@ function setPeek(f) {
 const matIco = k => `<img class="mat" src="assets/mat_${k}.png" alt="">`;
 const matFrom = k => Object.values(DG).find(d => d.mat === k).name;
 const helpBtn = act => `<button class="orb help" data-act="${act}" aria-label="วิธีอัพดาว">${ico('info')}</button>`;
+const resetBtn = id => game.resetGain(id) ? '<button class="btn quiet" data-act="reset1">รีเซ็ตดาว</button>' : '';
 function starBox(id) {
-  const h = game.s.heroes[id], c = game.starCost(id); if (!c) return `<div class="starup">${helpBtn('starHelp')}<p class="skt"><b>ดาวเต็มแล้ว</b> ${stars(h.star)}</p></div>`;
+  const h = game.s.heroes[id], c = game.starCost(id); if (!c) return `<div class="starup">${helpBtn('starHelp')}<p class="skt"><b>ดาวเต็มแล้ว</b> ${stars(h.star)}</p>${resetBtn(id)}</div>`;
   const a = game.stat(id), up = (1 + h.star * DATA.starMul) / (1 + (h.star - 1) * DATA.starMul), t = Core.starInfo(h.star + 1), tier = t.n === 1;
   return `<div class="starup">${helpBtn('starHelp')}<div class="next">${stars(h.star)}<b>→</b>${stars(h.star + 1)}</div><div class="gain"><span>${ico('atk')}${fmt(a.atk)} → <b>${fmt(a.atk * up)}</b></span><span>${ico('hp')}${fmt(a.hp)} → <b>${fmt(a.hp * up)}</b></span></div>
     ${tier ? `<p class="skt"><b>${t.id === 'red' ? 'ได้ร่างแดง และสกิลทั้ง 3 อเวค' : 'ได้ร่างม่วง ชุดใหม่'}</b></p>` : ''}
     <p class="needs">${c.mat ? `<span class="${c.have < c.n ? 'low' : ''}">${matIco(c.mat)}${fmt(c.have)}/${fmt(c.n)}</span><b>+</b>` : ''}<span class="${game.feedHave(id) < c.slot ? 'low' : ''}">${ico('hero')}${c.mat ? 'ตัวละคร' : 'ตัวซ้ำ'} ${game.feedHave(id)}/${c.slot}</span></p>
-    <button class="btn gold" data-star="open">อัพดาว</button></div>`;
+    <div class="${resetBtn(id) ? 'two' : ''}">${resetBtn(id)}<button class="btn gold" data-star="open">อัพดาว</button></div></div>`;
 }
 const DTYPE = { dungeon: 'rune', mats: 'mat', golds: 'gold' }, DNAME = { rune: 'ดันเจี้ยนรูน', mat: 'ดันเจี้ยนวัตถุดิบ', gold: 'ดันเจี้ยนทอง' }, keyIco = t => t === 'gold' ? '<i class="coin"></i>' : `<span class="k-${t}">${ico('key')}</span>`, keyCost = t => t === 'gold' ? 'ใช้ 1 ครั้ง' : keyIco(t) + '1';
 const mapSeg = () => `<div class="seg wide" role="group" aria-label="ประเภทแผนที่">${[['map', 'ด่าน'], ['dungeon', 'รูน'], ['mats', 'วัตถุดิบ'], ['golds', 'ทอง']].map(([t, n]) => `<button data-tab="${t}" aria-pressed="${tab === t}" id="seg-${t}">${n}</button>`).join('')}</div>`;
@@ -482,13 +483,26 @@ const dupReady = () => game.owned().filter(id => { const c = game.starCost(id); 
 // หน้าต่างอัพดาวแบบ Knights Chronicle: การ์ดก่อน > หลัง, หิน + ช่องตัวละคร, รายชื่อตัวที่ใส่ได้
 let feed = []; // ตัวที่ใส่ในช่องแล้ว
 const card = (id, star) => `<span class="hc ${ELEM[id]} ${formOf(star)}">${pic(id, formOf(star))}${rim(id)}${elem(id)}<span class="foot">${stars(star)}<b>Lv. ${game.s.heroes[id].lv}</b></span></span>`;
+// รูปและชื่อของที่ใส่ช่อง: ฮีโร่ หรือการ์ดธาตุ (id = card_<ธาตุ>)
+const cardKind = id => id.startsWith('card_') ? id.slice(5) : '', feedName = id => cardKind(id) ? DATA.cards[cardKind(id)] : H[id].name;
+const cardPic = k => `<span class="ecard ${k === 'leaf' ? 'wood' : k}">${ico(k === 'leaf' ? 'wood' : k)}</span>`;
+const feedPic = id => cardKind(id) ? cardPic(cardKind(id)) : portrait(id, '') + rim(id, 1);
+// หน้าต่างรีเซ็ตดาว
+function resetShow() {
+  const id = hid, h = game.s.heroes[id], o = game.resetGain(id); if (!o) return dlg.close(); const red = game.awake(id);
+  show('รีเซ็ตดาว', `<div class="kc"><div class="kcv rs">${card(id, h.star)}<b class="arr">➜</b>${card(id, o.star)}</div></div>
+    <h3 class="shead">ได้คืน</h3><div class="rgain"><div><span class="tile">${cardPic(o.card)}</span><b>${DATA.cards[o.card]}</b><span>x${o.n}</span></div>${Object.entries(o.mats).map(([k, v]) => `<div><span class="tile">${matIco(k)}</span><b>${DATA.mats[k]}</b><span>x${fmt(v)}</span></div>`).join('')}</div>
+    <p class="note">การ์ดธาตุใส่ช่องอัพดาวม่วงและแดงของฮีโร่${H[id].element}ได้ทุกตัว ใช้อย่างอื่นไม่ได้ เลเวล รูน และตัวซ้ำที่มีอยู่เหมือนเดิม</p>
+    <p class="note warnt">กลับไปเป็น${starName(o.star)} พลังลดลง และเสีย${red ? 'ร่างแดง ร่างม่วง และสกิลอเวค' : 'ร่างม่วง'}</p>
+    <div class="go two"><button class="btn quiet" data-close>ยกเลิก</button><button class="btn red" data-act="resetGo">รีเซ็ต</button></div>`);
+}
 function feedShow(auto) {
   const id = hid, h = game.s.heroes[id], c = game.starCost(id); if (!c) return dlg.close(); if (auto) feed = game.feedPlan(id);
   const l = game.feedList(id), a = game.stat(id), up = (1 + h.star * DATA.starMul) / (1 + (h.star - 1) * DATA.starMul), t = Core.starInfo(h.star + 1), left = x => x.have - feed.filter(k => k === x.id).length, any = l.some(x => x.have);
   show('อัพดาว', `<div class="kc"><div class="kcv">${card(id, h.star)}<b class="arr">➜</b>${card(id, h.star + 1)}<div class="kcb"><b>พลังเพิ่ม</b><span>${ico('atk')}+${fmt(a.atk * (up - 1))}</span><span>${ico('hp')}+${fmt(a.hp * (up - 1))}</span>${t.n === 1 ? `<b>โบนัสอัพดาว</b><span>${t.id === 'red' ? 'ร่างแดง<br>สกิลอเวค' : 'ร่างม่วง<br>ชุดใหม่'}</span>` : ''}</div></div>
-    <div class="kcn">${c.mat ? `<button class="kcm ${c.have < c.n ? 'low' : ''}" data-go="mats" aria-label="${DATA.mats[c.mat]} ${c.have}/${c.n} ไปฟาร์ม">${matIco(c.mat)}<b>${fmt(c.have)}/${fmt(c.n)}</b></button><b class="kcp">+</b>` : ''}<div class="kcs"><b>${c.mat ? 'ตัวละครที่ใช้' : 'ตัวซ้ำที่ใช้'} ${feed.length}/${c.slot}</b><div>${Array.from({ length: c.slot }, (_, i) => feed[i] ? `<button class="tile" data-fout="${i}" aria-label="เอา${H[feed[i]].name}ออก">${portrait(feed[i], '')}${rim(feed[i], 1)}</button>` : `<span class="tile no">${i + 1}</span>`).join('')}</div></div></div></div>
-    <h3 class="shead">เลือกฮีโร่ที่จะใช้</h3>${any ? `<div class="kcl">${l.filter(x => x.have).map(x => `<button data-fput="${x.id}" ${left(x) && feed.length < c.slot ? '' : 'disabled'} aria-label="ใส่${H[x.id].name} เหลือ ${left(x)}"><span class="tile">${portrait(x.id, '')}${rim(x.id, 1)}${rar(x.id)}<b class="cnt">x${left(x)}</b></span>${H[x.id].name}</button>`).join('')}</div>` : '<p class="kce">ไม่มีฮีโร่ที่ใช้อัพดาวได้</p>'}
-    <p class="note">${c.mat ? `ใช้ตัวซ้ำของ${H[id].name} หรือตัวซ้ำของ N R SR ${H[id].element}` : `ดาวเหลืองใช้ตัวซ้ำของ${H[id].name}เท่านั้น`} ฮีโร่ที่เล่นอยู่ไม่หาย${c.mat ? ` ${DATA.mats[c.mat]}ได้จาก${matFrom(c.mat)}` : ''}</p>
+    <div class="kcn">${c.mat ? `<button class="kcm ${c.have < c.n ? 'low' : ''}" data-go="mats" aria-label="${DATA.mats[c.mat]} ${c.have}/${c.n} ไปฟาร์ม">${matIco(c.mat)}<b>${fmt(c.have)}/${fmt(c.n)}</b></button><b class="kcp">+</b>` : ''}<div class="kcs"><b>${c.mat ? 'ตัวละครที่ใช้' : 'ตัวซ้ำที่ใช้'} ${feed.length}/${c.slot}</b><div>${Array.from({ length: c.slot }, (_, i) => feed[i] ? `<button class="tile" data-fout="${i}" aria-label="เอา${feedName(feed[i])}ออก">${feedPic(feed[i])}</button>` : `<span class="tile no">${i + 1}</span>`).join('')}</div></div></div></div>
+    <h3 class="shead">เลือกฮีโร่ที่จะใช้</h3>${any ? `<div class="kcl">${l.filter(x => x.have).map(x => `<button data-fput="${x.id}" ${left(x) && feed.length < c.slot ? '' : 'disabled'} aria-label="ใส่${feedName(x.id)} เหลือ ${left(x)}"><span class="tile">${feedPic(x.id)}${x.card ? '' : rar(x.id)}<b class="cnt">x${left(x)}</b></span>${feedName(x.id)}</button>`).join('')}</div>` : '<p class="kce">ไม่มีฮีโร่ที่ใช้อัพดาวได้</p>'}
+    <p class="note">${c.mat ? `ใช้ตัวซ้ำของ${H[id].name} ตัวซ้ำของ N R SR ${H[id].element} หรือ${DATA.cards[H[id].kind]}` : `ดาวเหลืองใช้ตัวซ้ำของ${H[id].name}เท่านั้น`} ฮีโร่ที่เล่นอยู่ไม่หาย${c.mat ? ` ${DATA.mats[c.mat]}ได้จาก${matFrom(c.mat)}` : ''}</p>
     <div class="go two"><button class="btn blue" data-act="feedAuto" ${any ? '' : 'disabled'}>เลือกให้</button><button class="btn gold" data-act="feedGo" ${feed.length === c.slot && game.matReady(id) ? '' : 'disabled'}>อัพดาว</button></div>`);
   $('dlgBody').insertAdjacentHTML('beforeend', helpBtn('starHelpIn'));
 }
@@ -504,6 +518,7 @@ function starHelp(back) {
     ${step(3, `ดาวแดง 1 ถึง ${P}`, 'ใช้หินอเวคกับตัวละคร ดวงแรกได้ร่างแดง และสกิลทั้ง 3 แรงขึ้น')}
     <h3 class="shead">ตัวละครที่ใช้ได้</h3><p class="note" style="margin:0">ตัวซ้ำของฮีโร่ตัวนั้น หรือตัวซ้ำของ ${R} ธาตุเดียวกัน (ม่วงและแดงเท่านั้น) ตัวละ 1 ช่อง ฮีโร่ที่เล่นอยู่ไม่หาย</p>
     <p class="note" style="margin:4px 0 8px">ตัวช่วยของ${H[hid].name} (${el}): <b>${help.map(k => H[k].name).join(' ') || 'ยังไม่มี'}</b></p>
+    <h3 class="shead">รีเซ็ตดาว</h3><p class="note" style="margin:0 0 8px">ฮีโร่ดาวม่วงและแดงรีเซ็ตกลับไปเหลือง ${P} ได้ ตัวละครที่เคยใช้คืนมาเป็นการ์ดธาตุ เอาไปอัพดาวตัวอื่นธาตุเดียวกันต่อได้${DATA.reset.mat ? ' และได้หินคืน' : ''}</p>
     <h3 class="shead">หินหาได้จากไหน</h3><p class="note" style="margin:0 0 8px">ดันเจี้ยนวัตถุดิบ: ${DATA.mats[H[hid].kind]}จาก${matFrom(H[hid].kind)} หินอเวคจาก${matFrom('soul')} หรือย่อยตัวซ้ำ (N R SR ได้หินธาตุ SSR ได้หินอเวค) <button class="plain mini" data-act="melt">ย่อยฮีโร่</button></p>
     <h3 class="shead">ใช้เท่าไรต่อดาว</h3>${price('purple', 'ม่วง', 'หินธาตุ')}${price('red', 'แดง', 'หินอเวค')}${nx && nx.id !== 'gold' ? `<p class="note">ช่องสีทองคือดาวถัดไปของ${H[hid].name}</p>` : ''}
     <div class="go two"><button class="btn blue" data-go="mats">ไปหาหิน</button>${back ? '<button class="btn gold" data-act="feedBack">กลับ</button>' : '<button class="btn gold" data-close>เข้าใจแล้ว</button>'}</div>`);
@@ -666,6 +681,8 @@ const ACT = {
   rates, quest: questShow, runeBulk: () => runeBulk(), starAll, setInfo: () => setInfo(),
   melt: () => { melt = {}; meltShow(); }, meltAll: () => { melt = Object.keys(melt).length ? {} : Object.fromEntries(game.meltList().filter(x => x.spare).map(x => [x.id, x.spare])); meltShow(); },
   meltGo(b) { if (!game.meltGain(melt) || !twice(b, 'กดอีกครั้ง')) return; const o = game.meltHeroes(melt); melt = {}; after(); drawSkills(); meltShow(`ได้ ${Object.entries(o).map(([k, v]) => `${DATA.mats[k]} ${fmt(v)}`).join(' · ')}`); },
+  reset1: () => resetShow(),
+  resetGo(b) { if (!twice(b, 'กดอีกครั้ง')) return; const o = game.resetStar(hid); if (!o) return; peek = null; after(); drawSkills(); dlg.close(); openTab('hero'); toast(`รีเซ็ตแล้ว ได้${DATA.cards[o.card]} ${o.n} ใบ`); },
   starHelp: () => starHelp(), starHelpIn: () => starHelp(true), feedBack: () => feedShow(),
   feedAuto: () => { feed = game.feedPlan(hid); feedDraw('[data-act=feedGo]'); }, feedGo: () => starUp(feed),
   daily() { const n = game.claimDaily(today()); if (n) { store(); SND.first(); toast(`ได้เพชร ${n}`); } redraw(); },

@@ -61,3 +61,18 @@ test('ย่อยฮีโร่: เฉพาะตัวซ้ำ N R SR ไ�
   assert.deepEqual([g.s.mats.soul, g.s.heroes.suriyan.dup, g.s.heroes.hestia, g.s.heroes.hephaestus.dup, g.s.mats.fire, g.s.mats.water], [2 * M.SSR, 3, { lv: 9, star: 1, dup: 1 }, 1, 3 + 4 * M.N + M.SR, M.N]);
 });
 test('หน้าย่อย: เรียง N ไป SSR แล้วตามธาตุ', () => { const g = make(1); for (const id of Object.keys(DATA.heroes)) g.s.heroes[id] = { lv: 1, star: 1, dup: 1 }; const l = g.meltList().map(x => DATA.heroes[x.id]), R = ['N', 'R', 'SR', 'SSR'], E = Object.keys(DATA.elements), k = h => R.indexOf(h.rare) * 10 + E.indexOf(h.kind); assert.equal(l.length, Object.keys(DATA.heroes).length); assert.ok(l.every((h, i) => !i || k(l[i - 1]) <= k(h))); });
+test('รีเซ็ตดาว: กลับเหลือง 6 ได้การ์ดธาตุเท่าตัวละครที่เคยใช้และหินคืน', () => {
+  for (const star of [1, 3]) { const g = make(star); assert.equal(g.resetGain('suriyan'), null); assert.equal(g.resetStar('suriyan'), null); }
+  const sum = (l, n = 6) => l.slice(0, n).reduce((a, x) => a + x, 0), g = make(1, { heroes: { suriyan: { lv: 9, star: 3, dup: 99 } }, mats: { ...ALL } }), hp = g.stat('suriyan').hp, was = { ...g.s.mats };
+  while (g.s.heroes.suriyan.star < 11) assert.ok(g.starUp('suriyan')); const used = 99 - g.s.heroes.suriyan.dup; // แดง 2
+  assert.equal(used, sum(U.purple.slot) + sum(U.red.slot, 2)); const o = g.resetStar('suriyan'); assert.deepEqual([o.n, o.card, g.s.cards.fire], [used, 'fire', used]);
+  assert.deepEqual(g.s.heroes.suriyan, { lv: 9, star: 3, dup: 99 - used }); assert.equal(g.stat('suriyan').hp, hp); assert.equal(g.awake('suriyan'), false);
+  if (DATA.reset.mat === 1) assert.deepEqual(g.s.mats, was); // อัพแล้วรีเซ็ตต้องไม่ได้หินเกินที่จ่าย
+});
+test('การ์ดธาตุ: ใช้ได้เฉพาะม่วงและแดงธาตุเดียวกัน ย่อยไม่ได้ อยู่ในเซฟ', () => {
+  const g = make(1, { heroes: { suriyan: { lv: 1, star: 5, dup: 0 }, phana: { lv: 1, star: 5, dup: 0 }, hestia: { lv: 1, star: 2, dup: 1 } }, mats: { ...ALL }, cards: { fire: 5 } });
+  assert.deepEqual(g.feedPlan('suriyan'), ['card_fire', 'card_fire']); assert.equal(g.feedHave('phana'), 0); assert.equal(g.starUp('phana', ['card_fire', 'card_fire']), null);
+  assert.ok(!g.feedList('hestia').some(x => x.card)); assert.equal(g.starUp('hestia', ['card_fire']), null); assert.equal(g.meltHeroes({ card_fire: 1 }), null);
+  assert.ok(g.starUp('suriyan')); assert.equal(g.s.cards.fire, 3); assert.equal(g.starUp('suriyan', Array(4).fill('card_fire')), null); assert.ok(g.starUp('suriyan', ['card_fire', 'hestia', 'card_fire'])); assert.equal(g.s.cards.fire, 1);
+  assert.deepEqual(cleanSave({ ...g.s, cards: { fire: 2, leaf: -4, x: 9 } }).cards, { fire: 2, leaf: 0 }); const j = { ...g.s }; delete j.cards; assert.deepEqual(cleanSave(j).cards, {});
+});
