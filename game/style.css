@@ -97,7 +97,6 @@ canvas#cv{position:absolute;bottom:0;left:50%;translate:-50% 0;image-rendering:p
 .hc>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
 .hc.locked>img{filter:brightness(0) opacity(.6)}.hc.locked{--el:#77718f;--el2:#2b2640}
 .hc .el{position:absolute;left:4px;top:4px}
-.hc .in{position:absolute;right:4px;top:26px;padding:0 7px;border-radius:9px;background:#120a22d9;color:var(--gold);font-size:12px;line-height:1.55}
 .picks .none{color:var(--pdim)}.picks .none .tile{display:grid;place-items:center;font-size:26px;border-style:dashed;opacity:.6}.tslots{padding-bottom:8px;border-bottom:2px solid var(--violet2)}.picks{align-items:start}.picks .cls{font-size:12px;gap:2px;white-space:nowrap}.picks .cls .ico{width:14px;height:14px}.pw{display:flex;align-items:center;gap:5px}.pw .ico{width:20px;height:20px}
 .hc .lv{position:absolute;right:5px;top:1px;font-size:15px;text-shadow:0 0 3px #000,0 1px 2px #000}
 .hc .foot{position:absolute;inset:auto 0 0;padding:22px 4px 4px;background:linear-gradient(#0000,#120a22e0 55%);line-height:1.25;text-shadow:0 1px 2px #000}
@@ -138,11 +137,16 @@ nav [aria-selected=true] .ico{filter:drop-shadow(0 0 5px #ffd77acc);transform:tr
 .seg{display:flex;background:var(--violet);padding:2px;border-radius:4px;color:var(--dim)}
 .seg button{min-height:40px;min-width:50px;padding:0 8px;border-radius:3px}.seg button[aria-pressed=true]{background:var(--gold);color:var(--dark)}
 .note{font-size:14px;font-weight:500;color:var(--pdim);margin:10px 0 0}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;padding:2px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px;padding:2px}
+.ghead{display:flex;align-items:baseline;gap:6px;margin:0 2px 4px;font:700 14px/1.5 Trirong,serif}.ghead b{color:#8a3d12}.ghead small{margin-left:auto;font-size:12px;font-weight:500;color:var(--pdim)}.grid+.ghead{margin-top:12px}
+.hbar .mini{min-height:40px;padding:0 8px;font-size:14px;white-space:nowrap}.hbar .mini .ico{width:20px;height:20px}.hbar .seg button{min-width:36px;padding:0 6px}
 .lines{margin-bottom:4px}.seg.lines button{min-width:0;padding:0 2px;font-size:12px;line-height:1.2;flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap}.lines .ico{width:16px;height:16px}.grid .none{grid-column:1/-1;text-align:center;padding:40px 0}
-.grid .hc{aspect-ratio:4/5;max-height:38vh}
-.grid .foot b{font:400 18px/1.3 Chonburi,serif;display:block}
-.grid .btn{width:100%;margin-top:7px;min-height:50px;flex-direction:column;gap:0;font-size:15px;padding-inline:12px}
+.grid .hc{aspect-ratio:3/4;border-width:2px}.grid .hc>img{height:112%}
+.grid .el{left:2px;top:2px;scale:.72;transform-origin:0 0}.grid .hc>.rar{left:3px;top:auto;bottom:37px;padding:0 4px;font-size:10px;line-height:1.4}.grid .lv{right:4px;top:0;font-size:14px}
+.grid .upstar{right:3px;top:auto;bottom:37px;width:17px;padding:0;border-radius:50%;font-size:11px;line-height:17px;text-align:center}
+.grid .foot{padding:16px 1px 3px;font-size:11px}.grid .cls{gap:2px;font-size:11px}.grid .cls .ico{width:13px;height:13px}.grid .stars{font-size:11px}
+.grid .foot b{font:400 clamp(11px,3.2vw,13px)/1.35 Chonburi,serif;display:block;white-space:nowrap}
+.grid .btn{width:100%;margin-top:4px;min-height:44px;flex-direction:column;gap:0;font-size:14px;padding:3px 8px;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)}.grid .btn::before{inset:2px 3px;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%)}.grid .btn small{font-size:12px;gap:2px;white-space:nowrap}
 .stars{font-size:15px;letter-spacing:0;white-space:nowrap;color:#ffcf4a;text-shadow:0 0 2px #000,0 1px 1px #000}.stars i{font-style:normal}
 .stars .purple{color:#d3a4ff}.stars .red{color:#ff7a6c}.stars .none{color:#cfc8e4}
 .item{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 10px;margin-bottom:9px;background:linear-gradient(90deg,#f5f4fa,#cfcde0);border:1px solid var(--pline);box-shadow:inset 0 0 0 2px #fff8}
@@ -375,7 +379,7 @@ dialog.full #dlgBody{flex:1}
 .starup .two{grid-template-columns:1fr 1.7fr}.starup .two .btn{padding-inline:12px}.starup .two .btn small{font-size:12px;gap:3px}.starup .two .mat{width:18px;height:18px}
 .starup .mini{color:var(--dark);min-height:30px;margin-left:6px;padding:0 10px;font-size:13px}
 /* มือถือแนวนอน: สนามรบซ้าย ทีมขวา */
-@media (max-height:540px) and (orientation:landscape){:root{--fw:min(100vw,1000px)}#battle{flex-direction:row}.tray{width:44%;overflow-y:auto;border-top:0;border-left:3px solid var(--line)}header{padding-block:2px}#avatar{width:42px;height:42px}nav button{min-height:44px;grid-auto-flow:column;gap:8px;justify-content:center;align-items:center}nav [aria-selected=true] .ico{transform:none}.dot::after{right:12px}.summon .head{right:48%}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.hpage,.summon,.reveal{flex-direction:row}.sheetd,.altar,.reveal .plate{width:48%;overflow-y:auto;border-top:0;margin:0}.altar{padding-top:60px;background:#170f33}.summon{background-size:52% auto;background-repeat:no-repeat;background-position:0 0}.sub,.sub:has(.rslots),.sub:has(.starup){height:auto}}
+@media (max-height:540px) and (orientation:landscape){:root{--fw:min(100vw,1000px)}#battle{flex-direction:row}.tray{width:44%;overflow-y:auto;border-top:0;border-left:3px solid var(--line)}header{padding-block:2px}#avatar{width:42px;height:42px}nav button{min-height:44px;grid-auto-flow:column;gap:8px;justify-content:center;align-items:center}nav [aria-selected=true] .ico{transform:none}.dot::after{right:12px}.summon .head{right:48%}.grid{grid-template-columns:repeat(8,minmax(0,1fr))}.paper:has(>.hbar){display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto;column-gap:10px}.paper:has(>.hbar)>.scroll{grid-column:1/-1}.hpage,.summon,.reveal{flex-direction:row}.sheetd,.altar,.reveal .plate{width:48%;overflow-y:auto;border-top:0;margin:0}.altar{padding-top:60px;background:#170f33}.summon{background-size:52% auto;background-repeat:no-repeat;background-position:0 0}.sub,.sub:has(.rslots),.sub:has(.starup){height:auto}}
 
 /* หน้าปก: --u คือหน่วยขนาดตัวละคร ปรับตามจอ */
 #cover{--u:min(1vh,.56vw);position:fixed;inset:0;z-index:10;overflow:hidden;background:#2a1a4a url(assets/bg_login_wide.webp) 50% 30%/cover;transition:opacity .5s,visibility .5s}

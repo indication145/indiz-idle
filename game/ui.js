@@ -89,6 +89,7 @@ let openSeen = {};
 const relicNeed = id => qty === 'max' ? Math.min(game.relicLeft(id), Math.max(1, game.relicBuy(id))) : Math.min(qty, game.relicLeft(id));
 const sheet = (title, body, bar = '') => `<div class="sheet"><div class="plaque"><h2>${title}</h2></div><div class="paper">${bar}<div class="scroll">${body}</div></div></div>`;
 const qtyBar = () => `<div class="row"><span>เพิ่มครั้งละ</span><div class="seg" role="group" aria-label="จำนวนเลเวลต่อครั้ง">${[1, 10, 'max'].map(q => `<button data-qty="${q}" aria-pressed="${q === qty}">${q === 'max' ? 'สูงสุด' : 'x' + q}</button>`).join('')}</div></div>`;
+const qtySeg = () => qtyBar().replace(/^.*?(<div class="seg".*<\/div>)<\/div>$/, '$1');
 const ROUND = DATA.biomes.length * DATA.perBiome;
 const SCENES = DATA.biomes.flatMap(b => b.scenes), PER = ROUND / SCENES.length;
 const SUB = {
@@ -132,15 +133,22 @@ let bagC = '';
 // หน้าอัญเชิญ: ตู้ละ 1 SSR (DATA.banners) แตะรูปด้านซ้ายเพื่อเปลี่ยนตู้
 const gachaBg = id => `assets/bg_gacha_${id}.webp`; let bgReady = 0; // โหลดฉากของตู้อื่นรอไว้ครั้งเดียว เปลี่ยนตู้แล้วไม่กะพริบ
 const featName = id => `<span>${rar(id)}<b>${H[id].name}</b>${elk(H[id].kind)}</span><small>${H[id].role} · ${game.s.heroes[id] ? 'มีแล้ว' : 'ยังไม่มี'}</small>`;
+// หน้าฮีโร่: การ์ดเล็กแถวละ 4 แยกหมวด ทีมลงสนาม > สำรอง (ดาวมากก่อน) > ยังไม่มี
+const heroCard = id => { const d = H[id], h = game.s.heroes[id]; return h
+  ? `<div><button class="hc ${ELEM[id]} ${game.form(id)}" data-info="${id}" aria-label="ดูข้อมูล ${d.name}">${pic(id)}${elem(id)}${rar(id)}<b class="lv" id="lv-${id}"></b><span class="upstar" id="us-${id}" role="img" aria-label="อัพดาวได้" hidden>★</span><span class="foot"><b>${d.name}</b><span class="cls">${ico(CLS[d.cls])}${stars(h.star)}</span></span></button><button class="btn gold" data-up="${id}" id="up-${id}"></button></div>`
+  : `<button class="hc locked" data-go="gacha" aria-label="${d.name} ยังไม่มี ไปอัญเชิญ">${pic(id, '')}${elem(id)}${rar(id)}<span class="foot"><b>${d.name}</b><span class="cls">${ico(CLS[d.cls])}${DATA.classes[d.cls].name}</span></span></button>`; };
+const heroGrid = () => {
+  const ids = Object.keys(H).filter(id => !line || H[id].cls === line), r = id => RARE.indexOf(H[id].rare);
+  const team = game.s.team.filter(id => ids.includes(id)), own = ids.filter(id => game.s.heroes[id] && !team.includes(id)).sort((a, b) => game.s.heroes[b].star - game.s.heroes[a].star || r(a) - r(b)), no = ids.filter(id => !game.s.heroes[id]).sort((a, b) => r(a) - r(b));
+  const part = (name, l, more = '') => l.length ? `<h3 class="ghead">${name} <b>${l.length}</b>${more}</h3><div class="grid">${l.map(heroCard).join('')}</div>` : '';
+  return part('ทีมลงสนาม', team, `<small>มีแล้ว ${team.length + own.length}/${ids.length} ตัว</small>`) + part('สำรอง', own) + part('ยังไม่มี', no, '<small>แตะเพื่อไปอัญเชิญ</small>'); };
 const PANEL = {
   dungeon: () => dgPanel('rune', '', 'ชนะบอสได้รูนและหินเสริมรูน', `<button class="plain mini" data-tab="runes">${ico('rune')}คลังรูน</button>`),
   mats: () => dgPanel('mat', `<div class="matbar">${Object.keys(DATA.mats).map(k => `<span>${matIco(k)}<b>${fmt(game.mat(k))}</b><small>${DATA.mats[k]}</small></span>`).join('')}</div>`, 'ชนะบอสได้วัตถุดิบอัพดาว หินธาตุใช้กับดาวม่วง หินอเวคใช้กับดาวแดง', `<button class="plain mini" data-tab="heroes">${ico('form')}ไปอัพดาว</button>`),
   runes: () => { const l = sortRunes(game.s.runes.list.filter(r => !bagC || r.c === bagC));
     return sheet('คลังรูน', l.length ? `<div class="bag">${l.map(r => tile(r)).join('')}</div>` : `<div class="dglock">${ico('rune')}<p>ยังไม่มีรูน${bagC ? 'สีนี้' : ''}<br>หาได้จากดันเจี้ยนรูน</p><button class="btn gold" data-tab="dungeon">ไปดันเจี้ยน</button></div>`,
       `<div class="seg wide" role="group" aria-label="กรองสีรูน">${[['', 'ทั้งหมด'], ['red', 'แดง'], ['blue', 'น้ำเงิน'], ['green', 'เขียว']].map(([c, n]) => `<button data-bag="${c}" aria-pressed="${c === bagC}">${n}</button>`).join('')}</div><div class="row"><span class="keys">${ico('stone')}<b>${fmt(game.s.runes.stone)}</b> <small>${game.s.runes.list.length}/${RU.bag} เม็ด</small></span><span class="minis"><button class="plain mini" data-act="setInfo" aria-label="ดูโบนัสชุดรูน">${ico('info')}ชุด</button><button class="plain mini" data-act="runeBulk">แยก/แปลง</button><button class="plain mini" data-tab="dungeon">ดันเจี้ยน</button></span></div>`); },
-  heroes: () => sheet('ฮีโร่', `<div class="grid">${Object.entries(H).filter(([, d]) => !line || d.cls === line).map(([id, d]) => { const h = game.s.heroes[id]; return h
-    ? `<div><button class="hc ${ELEM[id]} ${game.form(id)}" data-info="${id}" aria-label="ดูข้อมูล ${d.name}">${pic(id)}${elem(id)}${rar(id)}<b class="lv" id="lv-${id}"></b>${game.s.team.includes(id) ? '<span class="in">ในทีม</span>' : ''}<span class="upstar" id="us-${id}" hidden>อัพดาวได้</span><span class="foot"><b>${d.name}</b>${cls(id)}${stars(h.star)}</span></button><button class="btn gold" data-up="${id}" id="up-${id}"></button></div>`
-    : `<div><div class="hc locked">${pic(id, '')}${elem(id)}${rar(id)}<span class="foot"><b>${d.name}</b>${cls(id)}${d.role}</span></div><button class="btn quiet" data-go="gacha">ไปอัญเชิญ</button></div>`; }).join('') || '<p class="note none">ยังไม่มีฮีโร่สายนี้</p>'}</div>`, `<div class="seg wide lines" role="group" aria-label="กรองตามสาย">${[['', 'ทั้งหมด'], ...Object.entries(DATA.classes).map(([k, c]) => [k, c.name])].map(([k, n]) => `<button data-line="${k}" aria-pressed="${k === line}">${k ? ico(CLS[k]) : ''}${n}</button>`).join('')}</div><div class="row"><span class="keys">ทีมลงสนาม <b>${game.s.team.length}/${DATA.slots.length}</b></span><span class="minis">${dupReady().length ? `<button class="plain mini" data-act="starAll">${ico('form')}อัพดาว ${dupReady().length} ตัว</button>` : ''}<button class="plain mini" data-act="team">${ico('hero')}จัดทีม</button></span></div>` + qtyBar()),
+  heroes: () => sheet('ฮีโร่', heroGrid(), `<div class="seg wide lines" role="group" aria-label="กรองตามสาย">${[['', 'ทั้งหมด'], ...Object.entries(DATA.classes).map(([k, c]) => [k, c.name])].map(([k, n]) => `<button data-line="${k}" aria-pressed="${k === line}">${k ? ico(CLS[k]) : ''}${n}</button>`).join('')}</div><div class="row hbar"><span class="minis"><button class="plain mini" data-act="team">${ico('hero')}จัดทีม ${game.s.team.length}/${DATA.slots.length}</button>${dupReady().length ? `<button class="plain mini" data-act="starAll" aria-label="อัพดาวจากตัวซ้ำ ${dupReady().length} ตัว">${ico('form')}${dupReady().length}</button>` : ''}</span>${qtySeg()}</div>`),
   hero: () => `<div class="hpage ${ELEM[hid]}"><div class="stand"><div class="ring"></div>${pic(hid)}<div class="head"><div class="plaque">${elem(hid)}<h2>${H[hid].name}</h2></div><span>${rar(hid)}${stars(game.s.heroes[hid].star)}<b id="lv-${hid}"></b></span></div>${Object.keys(game.s.heroes).length > 1 ? `<button class="arrow" data-step="-1" aria-label="ฮีโร่ก่อนหน้า">${ico('prev')}</button><button class="arrow" data-step="1" aria-label="ฮีโร่ถัดไป">${ico('next')}</button>` : ''}</div><div class="sheetd"><div class="sub">${SUB[sub](hid)}</div><button class="btn gold" data-up="${hid}" id="up-${hid}"></button></div></div>`,
   relics: () => sheet('สมบัติ', Object.entries(R).map(([id, r]) => { const lv = game.s.relics[id] || 0;
     if (!game.relicOpen(id)) return `<div class="item locked"><div class="rel off"><img class="tile" src="assets/relic_${id}.png" alt="">${ico('lock')}</div><div><h3>${r.name}</h3><p>${r.text}</p><p class="need">ปลดล็อกเมื่อมีฮีโร่ถึงเลเวล ${r.need}</p><div class="bar"><i id="rl-${id}"></i></div></div></div>`;
@@ -223,7 +231,7 @@ function refresh() {
     set('tl-' + id, String(s.heroes[id].lv)); set('lv-' + id, (tab === 'hero' ? 'เลเวล ' : '') + s.heroes[id].lv);
     const us = $('us-' + id); if (us) us.hidden = !game.starReady(id);
     const n = need(id), c = game.cost(id, n), b = $('up-' + id); if (!b) continue;
-    html('up-' + id, `เพิ่ม ${n} เลเวล<small><i class="coin"></i> ${fmt(c)}</small>`); b.disabled = c > s.gold;
+    html('up-' + id, `${tab === 'heroes' ? '+' + n : `เพิ่ม ${n} เลเวล`}<small><i class="coin"></i> ${fmt(c)}</small>`); b.disabled = c > s.gold;
   }
   $('t-relics').classList.toggle('dot', Object.keys(R).some(id => game.relicOpen(id) && game.relicLeft(id) && game.relicCost(id) <= s.gold));
   // สมบัติที่เพิ่งปลดล็อก (รอบแรกหลังเปิดเกมหรือเปลี่ยนเซฟแค่จำไว้ ไม่แจ้ง)
