@@ -210,7 +210,7 @@ class View {
     for (const p of this.pop) { p.t += dt; k.globalAlpha = Math.min(1, (0.85 - p.t) * 4); if (p.t < .85) this.text(p.text, p.x, p.y - Math.min(1, p.t * 3) * 16, p.size, p.c); }
     k.globalAlpha = 1; this.pop = this.pop.filter(p => p.t < .85);
     k.setTransform(1, 0, 0, 1, 0, this.top);
-    const hy = this.hud; // เลื่อนแถบบอสลงเมื่อมีแผนที่บังด้านบน
+    const hy = this.hud; // เลื่อนแถบบอสลงเมื่อปุ่มด้านบนบัง
     if (g.boss && g.boss.hp > 0) { this.bar(120, 26 + hy, 240, g.boss.hp / g.boss.max, '#ff5f4c', 8); this.gem(110, 29 + hy, g.boss.el, 7); this.text(g.biome().bossName, 120, 20 + hy, 12, '#fff', 3, 'left'); this.text(Math.ceil(g.bossT) + ' วิ', 360, 20 + hy, 12, g.bossT < 10 ? '#ff8d7a' : '#ffe07a', 3, 'right'); }
     if (this.banner) { const q = this.banner; q.t += dt; if (q.t < 1.7) { k.globalAlpha = Math.min(1, q.t * 5, (1.7 - q.t) * 4); const by = hy ? 106 : g.boss ? 92 : 72; this.text(q.text, W / 2, by, 24, q.c, 5); this.text(q.sub, W / 2, by + 20, 12, '#fff', 3); k.globalAlpha = 1; } else this.banner = null; }
   }

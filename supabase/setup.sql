@@ -12,6 +12,14 @@ create table if not exists indiz.backups (
   email text not null references indiz.members on delete cascade, save jsonb not null, at timestamptz not null default now());
 create index if not exists members_best on indiz.members (best, seen);
 create index if not exists backups_email on indiz.backups (email, id);
+alter table indiz.members add column if not exists banned text;                         -- เหตุผลที่ระงับ (null = ปกติ)
+alter table indiz.members add column if not exists hidden boolean not null default false; -- ไม่ขึ้นบนแผนที่และตารางอันดับ
+-- ของแจกและการแก้ค่าจากแอดมิน: ส่งไปกับคำตอบของ indiz_save เกมทำตาม ops แล้วใส่เลข id ลง save.mail  เซฟรอบถัดไปมีเลขนั้น = รับแล้ว (done)
+create table if not exists indiz.mail (
+  id bigint generated always as identity primary key, email text not null references indiz.members on delete cascade,
+  ops jsonb not null, note text not null default '', by text not null default '', at timestamptz not null default now(), done timestamptz);
+create index if not exists mail_email on indiz.mail (email, id);
+alter table indiz.mail enable row level security;
 create table if not exists indiz.hits (k text primary key, n int not null, until timestamptz not null);
 alter table indiz.members enable row level security;
 alter table indiz.backups enable row level security;
@@ -46,6 +54,7 @@ declare u indiz.members;
 begin
   select * into u from indiz.members m where m.token = encode(sha256(convert_to($1, 'UTF8')), 'hex') for update;
   if u.email is null then perform indiz.bad(401, 'บัญชีนี้ถูกเปิดที่เครื่องอื่น'); end if;
+  if u.banned is not null then perform indiz.bad(403, 'บัญชีนี้ถูกระงับ: ' || u.banned); end if;
   return u;
 end $$;
 
@@ -60,6 +69,7 @@ begin
   ip := coalesce(h->>'cf-connecting-ip', btrim(split_part(h->>'x-forwarded-for', ',', 1)));
   if ip <> '' then perform indiz.limit_hits('ip:' || ip, 60); end if;
   perform indiz.limit_hits('mail:' || who, 10);
+  select * into u from indiz.members m where m.email = who; if u.banned is not null then perform indiz.bad(403, 'บัญชีนี้ถูกระงับ: ' || u.banned); end if;
   insert into indiz.members (email) values (who) on conflict do nothing; fresh := found;
   perform indiz.backup(who);
   update indiz.members m set token = encode(sha256(convert_to(t, 'UTF8')), 'hex'), seen = now() where m.email = who returning * into u;
@@ -78,7 +88,9 @@ begin
   s := jsonb_set(s, '{shop}', case when jsonb_typeof(s->'shop') = 'object' then s->'shop' else '{}'::jsonb end || '{"player": ""}'::jsonb); -- รหัสรับของต้องไม่ถูกเก็บ
   if b < u.best then perform indiz.backup(u.email); end if; -- เริ่มใหม่หรือใช้เซฟที่ด้อยกว่า: เก็บของเดิมไว้ก่อน
   update indiz.members m set save = s, best = b, seen = now() where m.email = u.email;
-  return '{"ok": true}'::jsonb;
+  if jsonb_typeof(s->'mail') = 'array' then update indiz.mail x set done = now() where x.email = u.email and x.done is null and s->'mail' @> to_jsonb(x.id); end if;
+  return jsonb_build_object('ok', true, 'mail', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'ops', q.ops, 'note', q.note) order by q.id), '[]'::jsonb)
+    from (select * from indiz.mail x where x.email = u.email and x.done is null order by x.id limit 20) q));
 end $$;
 
 create or replace function public.indiz_leave(token text) returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -96,7 +108,7 @@ begin
   lo := case when $2 is null then 1 else least(greatest($2, 0), 99999) * 10 + 1 end; hi := case when $2 is null then 999999 else lo + 9 end;
   with a as (
     select m.email, m.best, m.seen, count(*) over (partition by m.best) as n, row_number() over (partition by m.best order by m.seen desc) as k
-      from indiz.members m where m.best between lo and hi and m.save is not null
+      from indiz.members m where m.best between lo and hi and m.save is not null and m.banned is null and not m.hidden
   ), b as (
     select a.*, m.save as s, left(coalesce(nullif(m.save->>'icon', ''), m.save->'team'->>0, ''), 20) as icon from a join indiz.members m on m.email = a.email
       where $2 is null or a.k <= 10 order by a.best desc, a.seen desc limit case when $2 is null then 50 else 100 end

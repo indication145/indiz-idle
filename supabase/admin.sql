@@ -1,0 +1,118 @@
+-- หลังบ้านแอดมินของ Indiz Idle (หน้าเว็บอยู่ที่ game/admin/)  ต้องรัน setup.sql ก่อน แล้วรันไฟล์นี้ใน SQL Editor (รันซ้ำได้)
+-- ตั้งแอดมิน: Supabase > Authentication > Users > Add user (อีเมล + รหัสผ่าน ติ๊ก Auto Confirm) แล้วรัน  select indiz.admin_add('อีเมล');
+-- ถอนสิทธิ์:  select indiz.admin_drop('อีเมล');    ดูรายชื่อ:  select * from indiz.admins;
+-- สิทธิ์ผูกกับ uid ไม่ใช่อีเมล คนที่สมัครบัญชีเองจึงเข้าไม่ได้  ทุกฟังก์ชัน indiz_admin_* ต้องเรียก indiz.admin() เป็นบรรทัดแรกเสมอ
+create table if not exists indiz.admins (uid uuid primary key references auth.users on delete cascade, email text not null, at timestamptz not null default now());
+create table if not exists indiz.audit (id bigint generated always as identity primary key, at timestamptz not null default now(), who text not null, act text not null, email text, data jsonb, key text unique);
+create index if not exists audit_email on indiz.audit (email, id);
+alter table indiz.admins enable row level security;
+alter table indiz.audit enable row level security;
+
+create or replace function indiz.admin_add(who text) returns text language plpgsql set search_path = '' as $$
+declare i uuid;
+begin
+  select a.id into i from auth.users a where lower(a.email) = lower(btrim(who)); if i is null then return 'ยังไม่มีผู้ใช้นี้ใน Authentication > Users'; end if;
+  insert into indiz.admins (uid, email) values (i, lower(btrim(who))) on conflict (uid) do update set email = excluded.email; return 'เป็นแอดมินแล้ว';
+end $$;
+create or replace function indiz.admin_drop(who text) returns text language plpgsql set search_path = '' as $$
+begin delete from indiz.admins where email = lower(btrim(who)); if found then return 'ถอนสิทธิ์แล้ว'; end if; return 'ไม่พบ'; end $$;
+
+-- อีเมลของแอดมินที่เรียกอยู่ ไม่ใช่แอดมิน = 403
+create or replace function indiz.admin() returns text language plpgsql stable set search_path = '' as $$
+declare e text;
+begin select a.email into e from indiz.admins a where a.uid = auth.uid(); if e is null then perform indiz.bad(403, 'บัญชีนี้ไม่มีสิทธิ์แอดมิน'); end if; return e; end $$;
+
+-- ops = { "add": { ช่อง: ตัวเลข }, "set": { ช่อง: ตัวเลข } }  ชื่อช่องอยู่ใน OPS ของ game/core.js เกมล้างค่าอีกชั้นตอนทำจริง
+create or replace function indiz.check_ops(ops jsonb) returns void language plpgsql set search_path = '' as $$
+declare h text; k text; v jsonb; n int := 0;
+begin
+  if jsonb_typeof(ops) is distinct from 'object' then perform indiz.bad(400, 'รายการไม่ถูกต้อง'); end if;
+  for h, v in select * from jsonb_each(ops) loop
+    if h not in ('add', 'set') or jsonb_typeof(v) <> 'object' then perform indiz.bad(400, 'รายการไม่ถูกต้อง'); end if;
+  end loop;
+  for k, v in select e.key, e.value from jsonb_each(ops) o, jsonb_each(o.value) e loop
+    n := n + 1; if k !~ '^[a-z0-9_]+(\.[a-z0-9_]+){0,2}$' or jsonb_typeof(v) <> 'number' then perform indiz.bad(400, 'รายการไม่ถูกต้อง'); end if;
+  end loop;
+  if n < 1 or n > 60 then perform indiz.bad(400, 'ต้องมี 1 ถึง 60 รายการ'); end if;
+end $$;
+
+-- ---------- ฟังก์ชันที่หน้าแอดมินเรียก
+create or replace function public.indiz_admin_me() returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz.admin();
+begin
+  return (select jsonb_build_object('email', a, 'members', count(*), 'today', count(*) filter (where m.seen > now() - interval '1 day'), 'banned', count(*) filter (where m.banned is not null),
+    'pending', (select count(*) from indiz.mail x where x.done is null)) from indiz.members m);
+end $$;
+
+create or replace function public.indiz_admin_list(q text, sort text, page int) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz.admin(); f text := lower(btrim(coalesce($1, ''))); r jsonb; n bigint;
+begin
+  select count(*) into n from indiz.members m where f = '' or strpos(m.email, f) > 0 or strpos(lower(coalesce(m.save->>'name', '')), f) > 0;
+  select coalesce(jsonb_agg(to_jsonb(t) - 'o' order by t.o), '[]'::jsonb) into r from (
+    select m.email, m.best, m.seen, m.created, m.banned, m.hidden, m.save->>'name' as name, m.save->'gems' as gems, m.save->'gold' as gold, m.save->'kills' as kills,
+      (select count(*) from jsonb_object_keys(case when jsonb_typeof(m.save->'heroes') = 'object' then m.save->'heroes' else '{}'::jsonb end)) as heroes,
+      (select count(*) from indiz.mail x where x.email = m.email and x.done is null) as pending,
+      row_number() over (order by case $2 when 'best' then m.best when 'gems' then indiz.num(m.save->'gems') when 'created' then extract(epoch from m.created) else extract(epoch from m.seen) end desc, m.email) as o
+    from indiz.members m where f = '' or strpos(m.email, f) > 0 or strpos(lower(coalesce(m.save->>'name', '')), f) > 0
+    order by o limit 50 offset greatest(coalesce($3, 0), 0) * 50) t;
+  return jsonb_build_object('total', n, 'list', r);
+end $$;
+
+create or replace function public.indiz_admin_get(email text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz.admin(); m indiz.members;
+begin
+  select * into m from indiz.members x where x.email = $1; if m.email is null then perform indiz.bad(404, 'ไม่พบผู้เล่นนี้'); end if;
+  return jsonb_build_object('email', m.email, 'best', m.best, 'seen', m.seen, 'created', m.created, 'banned', m.banned, 'hidden', m.hidden, 'save', m.save,
+    'backups', (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'at', b.at, 'best', b.save->'best', 'gems', b.save->'gems', 'gold', b.save->'gold') order by b.id desc), '[]'::jsonb) from indiz.backups b where b.email = m.email),
+    'mail', (select coalesce(jsonb_agg(to_jsonb(t) - 'email' order by t.id desc), '[]'::jsonb) from (select * from indiz.mail x where x.email = m.email order by x.id desc limit 30) t),
+    'audit', (select coalesce(jsonb_agg(to_jsonb(t) - 'key' order by t.id desc), '[]'::jsonb) from (select * from indiz.audit x where x.email = m.email order by x.id desc limit 30) t));
+end $$;
+
+-- email = null ส่งให้ทุกบัญชีที่มีอยู่ตอนนี้และไม่ถูกระงับ (เพิ่มได้อย่างเดียว ห้าม set)  key = รหัสของการกดครั้งนั้น กดซ้ำหรือเน็ตหลุดแล้วส่งใหม่จะไม่แจกซ้ำ
+create or replace function public.indiz_admin_send(email text, ops jsonb, note text, key text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz.admin(); n int; t text := left(btrim(coalesce($3, '')), 200);
+begin
+  perform indiz.check_ops($2); if coalesce(length($4), 0) not between 8 and 80 then perform indiz.bad(400, 'ไม่มีรหัสรายการ'); end if;
+  if $1 is null and $2 ? 'set' then perform indiz.bad(400, 'แจกทุกคนใช้ได้เฉพาะการเพิ่ม'); end if;
+  insert into indiz.audit (who, act, email, data, key) values (a, case when $1 is null then 'send_all' else 'send' end, $1, jsonb_build_object('ops', $2, 'note', t), $4) on conflict do nothing;
+  if not found then return '{"count": 0, "again": true}'::jsonb; end if;
+  if $1 is not null then perform indiz.backup($1); end if;
+  insert into indiz.mail (email, ops, note, by) select m.email, $2, t, a from indiz.members m where case when $1 is null then m.banned is null else m.email = $1 end;
+  get diagnostics n = row_count; if n = 0 then perform indiz.bad(404, 'ไม่พบผู้เล่นนี้'); end if;
+  return jsonb_build_object('count', n);
+end $$;
+
+-- ยกเลิกรายการที่ผู้เล่นยังไม่ได้รับ (ถ้าเกมรับไปแล้วแต่ยังไม่ได้ส่งเซฟกลับ จะยกเลิกไม่ทัน)
+create or replace function public.indiz_admin_cancel(id bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz.admin(); x indiz.mail;
+begin
+  delete from indiz.mail d where d.id = $1 and d.done is null returning * into x; if x.id is null then perform indiz.bad(404, 'รับไปแล้วหรือไม่มีรายการนี้'); end if;
+  insert into indiz.audit (who, act, email, data) values (a, 'cancel', x.email, jsonb_build_object('ops', x.ops, 'note', x.note)); return '{"ok": true}'::jsonb;
+end $$;
+
+-- banned = เหตุผล (ผู้เล่นเห็น) หรือ null = ปลด
+create or replace function public.indiz_admin_flag(email text, banned text, hidden boolean) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz.admin(); b text := nullif(left(btrim(coalesce($2, '')), 200), '');
+begin
+  update indiz.members m set banned = b, hidden = coalesce($3, false) where m.email = $1; if not found then perform indiz.bad(404, 'ไม่พบผู้เล่นนี้'); end if;
+  insert into indiz.audit (who, act, email, data) values (a, 'flag', $1, jsonb_build_object('banned', b, 'hidden', coalesce($3, false))); return '{"ok": true}'::jsonb;
+end $$;
+
+create or replace function public.indiz_admin_restore(email text, id bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz.admin(); r text;
+begin
+  r := indiz.restore($1, $2); if r <> 'กู้แล้ว' then perform indiz.bad(404, r); end if;
+  insert into indiz.audit (who, act, email, data) values (a, 'restore', $1, jsonb_build_object('backup', $2)); return '{"ok": true}'::jsonb;
+end $$;
+
+create or replace function public.indiz_admin_log(page int) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz.admin();
+begin return jsonb_build_object('list', (select coalesce(jsonb_agg(to_jsonb(t) - 'key' order by t.id desc), '[]'::jsonb) from (select * from indiz.audit x order by x.id desc limit 50 offset greatest(coalesce($1, 0), 0) * 50) t)); end $$;
+
+-- Supabase ให้สิทธิ์ฟังก์ชันใหม่ใน public กับ anon เอง จึงต้องถอนตรงๆ
+do $$ declare f regprocedure; begin
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'indiz\_admin\_%' loop
+    execute format('revoke all on function %s from public, anon', f); execute format('grant execute on function %s to authenticated', f);
+  end loop; end $$;
+revoke all on all functions in schema indiz from public;
+notify pgrst, 'reload schema';
