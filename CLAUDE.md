@@ -119,7 +119,7 @@
 - **เป้าหมายสมดุล: ช่วงต้นง่าย แต่ดาวแดงดวงแรกต้อง 30 วันขึ้นไปถ้าไม่เติมเงิน** แก้ราคาอัพดาว อัตราดรอป กุญแจ (`matKeyEvery`) หรือรายได้เพชร ต้องรัน `node tests/red.js` ทุกครั้ง
 - รูปวัตถุดิบ `mat_<ชื่อ>.png` (หินธาตุ 4 ก้อน + หินอเวค) ตัดจาก `sprites/mats/pixellab_sheet.png` เลือกช่องที่ `PICK` แล้วรัน `py sprites/ui/make_mats.py` ทดสอบ: `node --test tests/star.test.js`
 - ร่างม่วง/แดง: `h_<id>_<purple|red>.png` (ช่องเท่าร่างปกติ จำนวนเฟรมอยู่ที่ `<id>_form` ใน `SHEET`) และ `art_<id>_<purple|red>.webp` ทั้ง 4 ตัวเป็นภาพวาดชุดจริงแล้ว ต้นฉบับอยู่ใน `sprites/<id>/<purple|red>/`
-- เปลี่ยนภาพใหญ่ของร่าง: `py sprites/forms/new_art.py <id> <purple|red> art/novelai/<id>_<form>.png`
+- เปลี่ยนภาพใหญ่ของร่าง: `py sprites/forms/new_art.py <id> <purple|red> art/novelai/<id>_<form>.png` ถ้าพื้นหลังมีแสงฟุ้งหรือสะเก็ดไฟ เติม `glow` ต่อท้าย ถ้าหน้าเยื้องจากอีกร่าง ใส่ `<id>_<form>` ใน `FACE`
 - สกิลอเวคที่ดาวแดง: ค่า `awake` ในแต่ละสกิล อ่านผ่าน `game.sk(id, kind)`
 
 เมื่อเปลี่ยนท่าของฮีโร่: วางทับ `game/assets/h_<id>.png` แล้วแก้จำนวนเฟรมใน `SHEET` (ร่างม่วง/แดงแยกไฟล์ ไม่ถูกกระทบ ส่วน `make_forms.py` ใช้ย้อมสีเฉพาะฮีโร่ใหม่ที่ยังไม่มีภาพจริง ดู `REAL`)

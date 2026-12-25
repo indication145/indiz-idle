@@ -116,10 +116,12 @@ def sprites(i, form):
             cell.alpha_composite(body.crop(box)); out.paste(cell, box[:2])
     out.save(A / f'h_{i}_{form}.png', optimize=True)
 
-def backdrop(im, a, form, holes=()):  # im = ภาพพื้นขาว, a = พิกเซลที่จะใช้จริง
+def backdrop(im, a, form, holes=(), glow=False):  # im = ภาพพื้นขาว, a = พิกเซลที่จะใช้จริง, glow = พื้นมีแสงฟุ้ง/สะเก็ดไฟ
     W, H = im.size
     # พื้นขาวนอกตัวละคร: ไล่จากขอบภาพ
     white = Image.fromarray(((np.array(im).min(-1) > 244) * 255).astype(np.uint8)); pad = Image.new('L', (W + 2, H + 2), 255); pad.paste(white, (1, 1))
+    if glow:  # แสงสีอุ่นสว่างนับเป็นพื้นด้วย
+        n = np.array(im).astype(int); white = Image.fromarray((((n[..., 0] > 228) & (n[..., 1] > 135) & (n[..., 0] + 10 >= n[..., 2])) * 255).astype(np.uint8)); pad.paste(white, (1, 1))
     ImageDraw.floodfill(pad, (0, 0), 128)
     pure = np.array(im).min(-1) >= 253  # ช่องขาวที่ถูกล้อมไว้ เช่น ในคันธนู ระหว่างปอยผม
     for yy in range(4, H, 7):
@@ -135,6 +137,8 @@ def backdrop(im, a, form, holes=()):  # im = ภาพพื้นขาว, a =
     ray = (np.sin(ang * 14) > 0) * .13 * np.clip(dist * 3, 0, 1); t = np.clip(1.05 - dist * 1.25, 0, 1) + ray
     c0, c1 = [np.array(q, float) for q in (((44, 16, 84), (196, 140, 255)) if form == 'purple' else ((70, 6, 20), (255, 122, 84)))]
     B = c0 + (c1 - c0) * np.clip(t, 0, 1)[..., None]
+    if glow:  # ถอดสีขาวออกเป็นความใส เหลือเฉพาะเนื้อแสง วางบนพื้นใหม่
+        k = a.min(-1, keepdims=True) / 255; return Image.fromarray(np.clip(a * (1 - m) + (a - 255 * k + B * k) * m, 0, 255).astype(np.uint8))
     # คูณสีพื้นเข้ากับขอบภาพ จะได้ไม่มีเส้นขาวรอบตัว
     return Image.fromarray(np.clip(a * (1 - m) + B * m * np.clip(a / 255, .0, 1), 0, 255).astype(np.uint8))
 
