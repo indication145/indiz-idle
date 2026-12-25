@@ -7,8 +7,10 @@ const pct = v => Math.round(v * 100) + '%';
 
 // ---------- บันทึก
 let saveOk = true;
+const TABKEY = 'indiz-idle-tab'; try { localStorage.setItem(TABKEY, Date.now() + '-' + Math.random()); } catch (e) { /* บันทึกไม่ได้อยู่แล้ว */ } // บอกแท็บเก่าให้หยุด ก่อนอ่านเซฟ
 const read = () => { try { const j = JSON.parse(localStorage.getItem(KEY)); return j && j.v === 1 && j.heroes ? j : null; } catch (e) { return null; } };
-const store = () => { game.s.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(game.s)); } catch (e) { saveOk = false; } };
+let halted = false; // เกมถูกเปิดในแท็บใหม่กว่า แท็บนี้หยุดเดินและห้ามบันทึกทับ
+const store = () => { if (halted) return; game.s.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(game.s)); } catch (e) { saveOk = false; } };
 const old = read();
 let game = new Game(old);
 const view = new View($('cv'), game);
@@ -562,6 +564,7 @@ async function join() {
 let choose = null, away = 0;
 // ส่งเซฟขึ้นบัญชี ถ้าเครื่องอื่นเข้าบัญชีนี้ไปแล้วจะหยุดส่งและแจ้ง
 async function sync(leaving) {
+  if (halted) return;
   if (await Member.save(game.s, leaving)) return;
   if (Member.banned) return show('บัญชีถูกระงับ', `<p style="margin:0">${esc(Member.banned)}</p><p class="note">เครื่องนี้หยุดบันทึกขึ้นบัญชีแล้ว หากคิดว่าผิดพลาด ติดต่อทีมงาน</p>${OK('ปิด')}`);
   const m = 'บัญชีนี้ถูกเปิดที่เครื่องอื่น เครื่องนี้หยุดบันทึกขึ้นบัญชีแล้ว ถ้าจะเล่นเครื่องนี้ต่อ ใส่อีเมลอีกครั้ง'; dlg.open ? toast('บัญชีถูกเปิดที่เครื่องอื่น') : signup(m);
@@ -691,33 +694,47 @@ $('cv').addEventListener('pointerdown', () => { if (game.tap()) beep(900, .04, '
 $('nav').addEventListener('keydown', e => { const l = ['heroes', 'relics', 'battle', 'map', 'gacha'], i = l.indexOf(tab), n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -9; if (n > -9) { openTab(l[(n + 5) % 5]); $('t-' + tab).focus(); } });
 
 // ---------- ลูปหลัก
-function welcome(sec) {
-  const o = game.offline(sec); if (sec < 60 || o.gold < 1) return;
+function welcome(sec, busy) {
+  const o = game.offline(sec); if (sec < 60 || o.gold < 1) return; if (busy) { toast(`ทองระหว่างที่ไม่อยู่ +${fmt(o.gold)}`); return store(); } // busy = มีหน้าต่างอื่นเปิดอยู่ ห้ามแทนที่
   const m = Math.floor(o.sec / 60), h = Math.floor(m / 60);
   show('ยินดีต้อนรับกลับ', `ทีมของคุณสู้ต่ออีก ${h ? h + ' ชั่วโมง ' : ''}${m % 60} นาที${sec > o.cap ? ` (เก็บได้สูงสุด ${o.cap / 3600} ชั่วโมง)` : ''}<div class="bigsum"><i class="coin" style="width:28px;height:28px"></i> +${fmt(o.gold)}</div>${OK('รับทอง')}`); store();
 }
 let last = performance.now(), ui = 0, sv = 0, cl = 0; // cl = เวลาตั้งแต่ส่งเซฟขึ้นบัญชีครั้งล่าสุด
-function frame(now) {
-  requestAnimationFrame(frame); let real = (now - last) / 1000; last = now;
-  if (real > 5) { welcome(real); real = 0; }
-  real = Math.min(real, .1); let dt = dlg.open && queue.length ? 0 : real * game.s.speed;
-  while (dt > 0) { const s = Math.min(dt, 1 / 30); game.tick(s); dt -= s; }
-  for (const e of game.ev) {
-    if (tab === 'battle') { view.event(e); if (e.type === 'skill') cutin(e); } SND[e.type] && SND[e.type]();
-    if (e.type === 'first') toast(`ผ่านด่าน ${stg(e.st)} ได้เพชร ${e.gems}`);
-    if (e.type === 'plevel') { toast(`เลเวลผู้เล่นเพิ่มเป็น ${e.lv} ได้เพชร ${e.gems}`); SND.first(); }
-    if (e.type === 'loot') { SND.first(); store(); if (tab === 'battle' && !dlg.open) lootShow(e); else { toast(`ชนะ${DG[e.id].name} ได้${e.gold ? 'ทอง ' + fmt(e.gold) : e.mat ? `${DATA.mats[e.mat]} ${e.n}` : `รูน ${e.runes.length} เม็ด`}`); if (DTYPE[tab] || tab === 'runes') redraw(); } }
-  }
-  game.ev.length = 0; if (tab === 'battle') { view.draw(real * (game.s.speed > 1 ? 1.5 : 1)); coolers(); }
-  if ((ui += real) > .2) { ui = 0; refresh(); } if ((sv += real) > 5) { sv = 0; store(); } if ((cl += real) > 60) { cl = 0; sync(); }
+const CATCH = 300; // หายไปไม่เกินกี่วินาทีให้สู้ต่อจริงตามเวลา (ย่อจอ เครื่องหน่วง) นานกว่านี้ (ปิดเครื่อง มือถือพักแอป) คิดเป็นออฟไลน์
+function frame(now) { requestAnimationFrame(frame); step(now, !document.hidden); }
+// เดินเกมตามเวลาจริงที่ผ่านไป  seen = false คือจอถูกย่อหรือบังอยู่ เดินเกมอย่างเดียว ไม่วาด ไม่มีเสียง
+function step(now, seen) {
+  if (halted) return; let real = Math.max(0, now - last) / 1000; last = Math.max(last, now);
+  if (real > CATCH) { welcome(real, dlg.open); real = 0; }
+  const quiet = !seen || real > 1;
+  if (!(dlg.open && queue.length)) for (let left = real; left > 0; left -= 1) { // แบ่งทีละ 1 วินาที เหตุการณ์จะได้ไม่ล้น
+    let dt = Math.min(left, 1) * game.s.speed; while (dt > 0) { const s = Math.min(dt, 1 / 30); game.tick(s); dt -= s; } events(quiet); }
+  if (seen && tab === 'battle') { view.draw(Math.min(real, .1) * (game.s.speed > 1 ? 1.5 : 1)); coolers(); }
+  if ((ui += real) > .2) { ui = 0; if (seen) refresh(); } if ((sv += real) > 5) { sv = 0; store(); } if ((cl += real) > 60) { cl = 0; sync(); }
 }
+function events(quiet) {
+  for (const e of game.ev) {
+    if (!quiet) { if (tab === 'battle') { view.event(e); if (e.type === 'skill') cutin(e); } SND[e.type] && SND[e.type](); }
+    if (e.type === 'first') toast(`ผ่านด่าน ${stg(e.st)} ได้เพชร ${e.gems}`);
+    if (e.type === 'plevel') { toast(`เลเวลผู้เล่นเพิ่มเป็น ${e.lv} ได้เพชร ${e.gems}`); if (!quiet) SND.first(); }
+    if (e.type === 'loot') { if (!quiet) SND.first(); store(); if (tab === 'battle' && !dlg.open) lootShow(e); else { toast(`ชนะ${DG[e.id].name} ได้${e.gold ? 'ทอง ' + fmt(e.gold) : e.mat ? `${DATA.mats[e.mat]} ${e.n}` : `รูน ${e.runes.length} เม็ด`}`); if (DTYPE[tab] || tab === 'runes') redraw(); } }
+  }
+  game.ev.length = 0;
+}
+// ตอนย่อจอเบราว์เซอร์หยุด requestAnimationFrame และหน่วงตัวจับเวลาของหน้า จึงใช้ Worker ปลุกทุกวินาที  มือถือที่พักทั้งแอปปลุกไม่ได้ จะไล่ตามให้ตอนกลับมา (CATCH)
+function wakeUp() {
+  const beat = () => { const now = performance.now(); if (now - last > 900) step(now, false); };
+  try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 1000)'], { type: 'text/javascript' }))); w.onmessage = beat; w.onerror = () => setInterval(beat, 1000); } catch (e) { setInterval(beat, 1000); }
+}
+// เปิดหลายแท็บ: แท็บล่าสุดได้เล่น แท็บเก่าหยุด ไม่งั้นสองแท็บจะบันทึกทับกัน
+addEventListener('storage', e => { if (e.key !== TABKEY || !e.newValue || !started || halted) return; halted = true; closed = () => location.reload(); show('เกมเปิดอยู่ในแท็บอื่น', '<p style="margin:0">แท็บนี้หยุดแล้ว เซฟอยู่กับแท็บที่เปิดล่าสุด</p><button class="btn gold" data-close>เล่นในแท็บนี้แทน</button>'); });
 document.addEventListener('visibilitychange', () => { if (started && document.hidden) { store(); sync(true); } }); addEventListener('pagehide', () => { if (started && !document.hidden) store(); }); // ปิดแท็บที่ซ่อนอยู่: คงเวลาเดิมไว้ ทองออฟไลน์จะได้ไม่หาย
 // หน้าปก: เกมเริ่มเดินเมื่อกดเริ่มเท่านั้น เวลาที่ค้างหน้าปกนับเป็นทองออฟไลน์
 let started = false;
 viewReady.then(() => { $('startText').textContent = old && !game.noHero() ? 'เล่นต่อ ด่าน ' + stg(old.stage) : 'แตะเพื่อเริ่มเกม'; $('start').disabled = false; $('start').focus({ focusVisible: false }); });
 function start() {
   if (started) return; started = true; $('cover').classList.add('off'); $('app').inert = false; SND.first();
-  drawSkills(); openTab('battle'); last = performance.now(); requestAnimationFrame(frame);
+  drawSkills(); openTab('battle'); last = performance.now(); requestAnimationFrame(frame); wakeUp();
   const back = new URLSearchParams(location.search).get('paid'); // กลับมาจากหน้าจ่ายเงิน
   if (back !== null) { history.replaceState(null, '', location.pathname); openTab('shop'); }
   Pay.ready.then(() => collect(back === '1' ? 20 : 1));
