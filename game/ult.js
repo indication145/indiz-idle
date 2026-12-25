@@ -10,6 +10,7 @@ const rnd = (a, b) => a + Math.random() * (b - a), sin = Math.sin, cos = Math.co
 const glows = {};
 const glowImg = c => glows[c] || (glows[c] = (() => { const o = document.createElement('canvas'); o.width = o.height = 64; const k = o.getContext('2d'), g = k.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, c); g.addColorStop(.35, c + '88'); g.addColorStop(1, c + '00'); k.fillStyle = g; k.fillRect(0, 0, 64, 64); return o; })());
 const glow = (k, c, x, y, r, a = 1, ry = r) => { if (a <= 0 || r <= 0) return; const q = k.globalAlpha, op = k.globalCompositeOperation; k.globalAlpha = Math.min(1, a); k.globalCompositeOperation = 'lighter'; k.drawImage(glowImg(c), x - r, y - ry, r * 2, ry * 2); k.globalAlpha = q; k.globalCompositeOperation = op; };
+View.glow = glow; // ฉากกาชา (summon.js) ใช้ด้วย
 // เข้าเร็วออกช้า
 const env = (f, i = .15, o = .4) => Math.min(1, f / i, (1 - f) / o);
 // เสี้ยวพระจันทร์กว้าง w หันไปทางขวา

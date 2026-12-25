@@ -298,6 +298,22 @@ dialog.full #dlgBody{height:100%;max-height:none}
 @media (max-width:429px){.purses{gap:4px}.purse{font-size:13px;gap:3px;padding:0 3px}.purse .ico,.purse>i{width:17px;height:17px}.plus{width:16px;height:16px;font-size:14px}}
 @media (max-width:374px){.purse{font-size:12px;gap:3px;padding-right:3px}.purse .ico,.purse i{width:14px;height:14px}.actions{grid-template-columns:54px minmax(0,1fr) 54px 54px}#push{font-size:16px;padding-inline:10px}}
 @media (max-height:700px){.sub{height:150px}.sub:has(.rslots){height:200px}.lineup .hc{height:96px}nav button{min-height:54px}nav .ico{width:25px;height:25px}}
+/* เปิดกาชา: ฉากคริสตัล (summon.js) และการ์ดตามระดับ */
+.gate{position:relative;flex:1;min-height:0;width:100%;overflow:hidden;background:#080414}.gate canvas,#spark{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.gate .tap{position:absolute;inset:auto 0 26px;text-align:center;color:#d9ccff;font-size:14px}
+.skip{position:absolute;right:10px;top:10px;z-index:4;min-height:44px;padding:0 16px;border-radius:22px;color:#fff;background:#120a22b8;border:1px solid #ffffff55;font-size:14px;font-weight:600}
+.rays{position:absolute;left:50%;top:42%;width:240%;aspect-ratio:1;translate:-50% -50%;display:none;pointer-events:none;background:repeating-conic-gradient(var(--ray) 0 7deg,#0000 9deg 18deg);-webkit-mask:radial-gradient(#000,#0000 62%);mask:radial-gradient(#000,#0000 62%);animation:spin 40s linear infinite}
+.SR .rays,.SSR .rays{display:block}.SR{--ray:#e6c4ff66}.SSR{--ray:#fff0b0aa}
+.reveal.SR{background:radial-gradient(circle at 50% 34%,#f3e2ff 0,#a45ce6 38%,#38186e 84%)}.reveal.SSR{background:radial-gradient(circle at 50% 34%,#fffbe0 0,#ffc23f 36%,#8a3d12 86%)}
+.reveal.SSR .plate{border-top-color:#ffe07a;box-shadow:0 -4px 24px #ffcf5a99}.reveal.SSR:not(.lure) .stand>img{animation:burst .7s cubic-bezier(.1,.9,.3,1) both}
+.reveal.SSR:not(.lure)::after{content:"";position:absolute;inset:0;z-index:3;background:#fff8dc;opacity:0;pointer-events:none;animation:flash .7s ease-out both}
+.reveal .stand>.shade,.stamp{display:none}
+.lure{background:radial-gradient(circle at 50% 40%,#ffe9a0 0,#c97a18 26%,#2a1030 72%)!important}.lure .stand>img,.lure .new,.lure .ring,.lure #spark{visibility:hidden}
+.lure .stand>.shade{display:block;visibility:visible;filter:brightness(0) drop-shadow(0 0 5px #fff3b8) drop-shadow(0 0 16px #ffb93c);animation:shade 1.7s ease-in both}
+.lure .rays{animation:spin 9s linear infinite}.lure .plate>*{visibility:hidden}.lure .plate{color:#0000;background:#0d0819;border-top-color:#ffe07a}
+.lure .stamp{display:block;position:absolute;inset:auto 0 6%;z-index:2;text-align:center;font:400 84px/1 Chonburi,serif;color:#ffe07a;-webkit-text-stroke:2px #7a2c0c;text-shadow:0 4px 0 #7a2c0c,0 0 26px #ffcf5a;animation:stamp .45s .55s cubic-bezier(.2,1.6,.4,1) both}
+.it.hero.SR .tile{box-shadow:0 0 0 2px #e6c4ff,0 0 14px 4px #a45ce6}.it.hero.SSR .tile{box-shadow:0 0 0 2px #fff3b8,0 0 18px 7px #ffb93c}.it.hero.N .tile,.it.hero.R .tile{box-shadow:0 0 0 2px #cfd6e6}
+@keyframes spin{to{rotate:360deg}}@keyframes flash{from{opacity:1}to{opacity:0}}@keyframes burst{from{transform:scale(1.35);opacity:0}}@keyframes stamp{from{transform:scale(3);opacity:0}}@keyframes shade{from{transform:scale(.9);opacity:0}25%{opacity:1}to{transform:scale(1.05)}}
 /* มือถือแนวนอน: สนามรบซ้าย ทีมขวา */
 @media (max-height:540px) and (orientation:landscape){:root{--fw:min(100vw,1000px)}#battle{flex-direction:row}.tray{width:44%;overflow-y:auto;border-top:0;border-left:3px solid var(--line)}header{padding-block:2px}#avatar{width:42px;height:42px}nav button{min-height:44px;grid-auto-flow:column;gap:8px;justify-content:center;align-items:center}nav [aria-selected=true] .ico{transform:none}.dot::after{right:12px}.summon .head{right:48%}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.hpage,.summon,.reveal{flex-direction:row}.sheetd,.altar,.reveal .plate{width:48%;overflow-y:auto;border-top:0;margin:0}.altar{padding-top:60px;background:#170f33}.sub,.sub:has(.rslots){height:auto}}
 
@@ -338,3 +354,4 @@ dialog.full #dlgBody{height:100%;max-height:none}
 @keyframes cutface{from{transform:translateX(-120%)}22%{transform:none}to{transform:translateX(8px)}}
 @keyframes cutname{from{transform:translateX(120%)}26%{transform:none}to{transform:translateX(-6px)}}
 @media (max-height:540px) and (orientation:landscape){.cut small{display:none}.cut span:last-child{top:68%}.cut b{font-size:20px}}
+@media (max-height:540px) and (orientation:landscape){.lure .stamp{font-size:56px}.skip{top:auto;bottom:10px;left:10px;right:auto}}

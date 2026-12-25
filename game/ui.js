@@ -20,7 +20,7 @@ const beep = (f, d, type = 'square', v = .035, to) => {
   if (!game.s.sound) return; const n = performance.now(); if (n - (lastPlay[f] || 0) < 70) return; lastPlay[f] = n;
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); } catch (e) { /* ไม่มีเสียงก็เล่นต่อได้ */ }
 };
-const SND = { dmg: () => beep(170, .07, 'square', .018, 90), kill: () => beep(620, .12, 'square', .03, 990), skill: () => { beep(330, .3, 'sawtooth', .03, 880); setTimeout(() => beep(120, .4, 'sawtooth', .04, 45), 480 / game.s.speed); }, first: () => { beep(660, .12); setTimeout(() => beep(880, .2), 110); }, fail: () => beep(260, .5, 'triangle', .06, 90), boss: () => beep(110, .6, 'sawtooth', .05, 70) };
+const SND = { dmg: () => beep(170, .07, 'square', .018, 90), kill: () => beep(620, .12, 'square', .03, 990), skill: () => { beep(330, .3, 'sawtooth', .03, 880); setTimeout(() => beep(120, .4, 'sawtooth', .04, 45), 480 / game.s.speed); }, first: () => { beep(660, .12); setTimeout(() => beep(880, .2), 110); }, rise: i => { beep(330 + i * 130, .45, 'triangle', .06, 520 + i * 220); setTimeout(() => beep(700 + i * 260, .25, 'sine', .04), 90); }, burst: k => { beep(140, .6, 'sawtooth', .05, 40); if (k === 'SSR') [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, i === 4 ? .7 : .22, 'triangle', .07), 120 + i * 95)); else setTimeout(() => beep(880, .2), 110); }, fail: () => beep(260, .5, 'triangle', .06, 90), boss: () => beep(110, .6, 'sawtooth', .05, 70) };
 
 // ---------- ภาพฮีโร่และไอคอน
 const ico = n => `<svg class="ico" aria-hidden="true"><use href="#i-${n}"/></svg>`;
@@ -264,7 +264,7 @@ const open = (h, full) => { dlg.className = full ? 'full' : ''; $('dlgBody').inn
 const show = (title, body) => open(`<div class="plaque"><h2>${title}</h2></div><button class="orb x" data-close aria-label="ปิด">${ico('close')}</button><div class="paper">${body}</div>`);
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 const OK = t => `<button class="btn gold" data-close>${t}</button>`;
-let queue = [], closed = null; dlg.addEventListener('close', () => { queue = []; const f = closed; closed = null; if (f) f(); }); // ปิดกลางคันแล้วเกมต้องเดินต่อ
+let queue = [], closed = null; dlg.addEventListener('close', () => { queue = []; tapFx = null; const f = closed; closed = null; if (f) f(); }); // ปิดกลางคันแล้วเกมต้องเดินต่อ
 // หน้าต่างรูน: at = ช่องของฮีโร่ hid ที่กำลังเลือกให้ (null = เปิดจากคลัง)
 let at = null;
 const after = () => { store(); redraw(); };
@@ -315,6 +315,8 @@ function lootShow(o) {
 let sure = { b: null, t: 0 };
 const twice = (b, text) => { if (sure.b === b && Date.now() - sure.t < 4000) { sure.b = null; return true; } sure = { b, t: Date.now() }; b.textContent = text; return false; };
 const formOf = star => { const i = Core.starInfo(star); return i.tier ? i.id : ''; };
+let tapFx = null; // กำลังเล่นฉากอยู่: แตะ = เร่งฉากก่อน ยังไม่ไปการ์ดถัดไป
+const still = matchMedia('(prefers-reduced-motion: reduce)');
 function nextReveal() { const f = queue.shift(); f ? f() : dlg.close(); }
 // ---------- ภารกิจรายวัน
 const questN = k => `${Math.min(game.s.quest[k], DATA.quests[k].n)}/${DATA.quests[k].n}`;
@@ -323,13 +325,22 @@ function questShow() {
   show('ภารกิจวันนี้', `${Object.entries(DATA.quests).map(([k, d]) => `<div class="qrow"><div><b>${d.text}</b><small id="qn-${k}">${questN(k)}</small></div><button class="btn gold" id="q-${k}" data-quest="${k}" ${game.canQuest(k, today()) ? '' : 'disabled'}>${q.got.includes(k) ? 'รับแล้ว' : `<i class="gem"></i> ${d.gems}`}</button></div>`).join('')}
     <p class="note">เริ่มใหม่ทุกวัน เลเวลผู้เล่นเพิ่ม 1 เลเวลก็ได้ <i class="gem"></i> ${DATA.gemLevel} เพชรด้วย</p>${OK('ปิด')}`);
 }
+let sumNow = null; // ข้ามไปหน้าสรุป
 function doPull(n) {
-  const r = game.pull(n, today()); if (!r) return toast('เพชรไม่พอ'); store(); drawSkills(); redraw(); SND.first();
+  const r = game.pull(n, today()); if (!r) return toast('เพชรไม่พอ'); store(); drawSkills(); redraw();
   const item = (o, i) => { const d = `style="animation-delay:${i * 60}ms"`;
-    return `<div class="it hero ${ELEM[o.id]}" ${d}><div class="tile"><img src="assets/cover_${o.id}.webp" alt="">${rar(o.id)}</div>${H[o.id].name}<br><b>${o.isNew ? 'ใหม่!' : o.gems ? 'เพชร +' + o.gems : starName(o.star)}</b></div>`; };
+    return `<div class="it hero ${ELEM[o.id]} ${H[o.id].rare}" ${d}><div class="tile"><img src="assets/cover_${o.id}.webp" alt="">${rar(o.id)}</div>${H[o.id].name}<br><b>${o.isNew ? 'ใหม่!' : o.gems ? 'เพชร +' + o.gems : starName(o.star)}</b></div>`; };
   const sum = () => open(`<div class="congrats"><h2>ยินดีด้วย!</h2><div class="res ${n === 1 ? 'one' : ''}">${r.map(item).join('')}</div><div class="btns">${game.canPull(n) ? `<button class="btn red" data-pull="${n}">อัญเชิญอีก ${n} ครั้ง<small><i class="gem"></i> ${n === 10 ? DATA.pull.cost10 : DATA.pull.cost1}</small></button>` : ''}<button class="btn gold" data-close>ตกลง</button></div></div>`, true);
-  queue = r.map(o => () => open(`<button class="reveal ${ELEM[o.id]}" data-next>${o.isNew ? '<span class="new">ใหม่!</span>' : ''}<span class="stand"><span class="ring"></span>${pic(o.id, formOf(o.star))}</span><span class="plate" style="display:block"><h2>${elem(o.id)}${H[o.id].name}${rar(o.id)}</h2>${H[o.id].role} · ${H[o.id].element} ${stars(o.star)}<p>${o.isNew ? 'เข้าร่วมทีมแล้ว!' : o.gems ? `ดาวเต็มแล้ว ได้เพชรคืน ${o.gems}` : `${o.tierUp ? (formOf(o.star) === 'red' ? 'ร่างดาวแดง! สกิลทั้ง 3 อเวคแล้ว' : 'ร่างดาวม่วง! ได้ชุดใหม่') : 'เพิ่มเป็น' + starName(o.star)} พลังเพิ่ม ${pct(DATA.starMul)}`}</p><span class="sks">${Object.keys(KINDS).map(k => `<span><img class="sk" src="assets/sk_${o.id}_${k}.png" alt="">${H[o.id].skills[k].name}</span>`).join('')}</span><span class="tap">แตะเพื่อไปต่อ</span></span></button>`, true));
-  queue.push(sum); nextReveal();
+  const skip = n > 1 ? '<button class="skip" data-skip>ข้ามทั้งหมด</button>' : '';
+  // การ์ดทีละตัว: SSR ขึ้นเงาดำกับแสงทองก่อน แล้วค่อยเปิดตัว
+  const card = o => { const k = H[o.id].rare, big = k === 'SSR' && !still.matches; cardHtml(o, k, big); if (still.matches) return; if (k !== 'N') Summon.sparks($('spark'), k); if (!big) return;
+    const e = document.querySelector('.reveal'), go = () => { if (tapFx !== go) return; tapFx = null; e.classList.remove('lure'); SND.burst('SSR'); }; tapFx = go; SND.rise(3); setTimeout(go, 1700); };
+  const cardHtml = (o, k, big) => open(`<button class="reveal ${ELEM[o.id]} ${k} ${big ? 'lure' : ''}" data-next>${o.isNew ? '<span class="new">ใหม่!</span>' : ''}<span class="stand"><span class="ring"></span><span class="rays"></span>${big ? `<img class="shade" src="assets/cover_${o.id}.webp" alt=""><b class="stamp">SSR</b>` : ''}${pic(o.id, formOf(o.star))}<canvas id="spark"></canvas></span><span class="plate" style="display:block"><h2>${elem(o.id)}${H[o.id].name}${rar(o.id)}</h2>${H[o.id].role} · ${H[o.id].element} ${stars(o.star)}<p>${o.isNew ? 'เข้าร่วมทีมแล้ว!' : o.gems ? `ดาวเต็มแล้ว ได้เพชรคืน ${o.gems}` : `${o.tierUp ? (formOf(o.star) === 'red' ? 'ร่างดาวแดง! สกิลทั้ง 3 อเวคแล้ว' : 'ร่างดาวม่วง! ได้ชุดใหม่') : 'เพิ่มเป็น' + starName(o.star)} พลังเพิ่ม ${pct(DATA.starMul)}`}</p><span class="sks">${Object.keys(KINDS).map(k => `<span><img class="sk" src="assets/sk_${o.id}_${k}.png" alt="">${H[o.id].skills[k].name}</span>`).join('')}</span><span class="tap">แตะเพื่อไปต่อ</span></span></button>${skip}`, true);
+  queue = r.map(o => () => card(o)); queue.push(sum); sumNow = () => { queue = []; tapFx = null; sum(); };
+  if (still.matches) { SND.first(); return nextReveal(); }
+  for (const o of r) new Image().src = `assets/cover_${o.id}.webp`; // โหลดภาพรอระหว่างเล่นฉากเปิด
+  open(`<button class="gate" data-next aria-label="กำลังอัญเชิญ แตะเพื่อเร่ง"><canvas id="gate"></canvas><span class="tap">แตะเพื่อเร่ง</span></button>${skip}`, true); SND.rise(0);
+  tapFx = Summon.play($('gate'), r.map(o => H[o.id].rare), { step: SND.rise, burst: SND.burst, done: () => { tapFx = null; nextReveal(); } });
 }
 const rates = () => show('อัตราอัญเชิญ', `${RARE.map(k => { const o = game.odds(), l = Object.keys(H).filter(id => H[id].rare === k); return `<h3 class="shead"><span class="rar ${k}">${k}</span> รวม ${p2(l.reduce((a, id) => a + o[id], 0))}</h3><table><tbody>${l.map(id => `<tr><td>${H[id].name}</td><td>${p2(o[id])}</td></tr>`).join('')}</tbody></table>`; }).join('')}
     <p class="note"><b>การันตี SSR</b> ไม่ได้ SSR ติดกัน ${DATA.pull.ssr - 1} ครั้ง ครั้งที่ ${DATA.pull.ssr} ได้ SSR แน่นอน ตอนนี้เหลืออีก ${game.ssrLeft()} ครั้ง</p>
@@ -472,7 +483,8 @@ document.addEventListener('click', e => {
   else if (d.skill) { if (!game.cast(d.skill)) toast(game.phase === 'fight' ? 'อัลติยังไม่พร้อม' : 'รอเจอศัตรูก่อน'); }
   else if (d.keep) choose && choose(d.keep);
   else if ('close' in d) dlg.close();
-  else if ('next' in d) nextReveal();
+  else if ('next' in d) tapFx ? tapFx() : nextReveal();
+  else if ('skip' in d) sumNow();
   else if (d.act) ACT[d.act](b);
   else if (b.id === 'start') start();
   else if (b.id === 'openSet') settings();
