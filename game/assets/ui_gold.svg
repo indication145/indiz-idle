@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".5" stop-color="#d9a84a"/><stop offset="1" stop-color="#8a5a20"/></linearGradient>
+<g id="c"><path d="M1.5 32V13L13 1.5H32" fill="none" stroke="#2a160a" stroke-width="7"/><path d="M3.5 32V14L14 3.5H32" fill="none" stroke="url(#g)" stroke-width="3.4"/>
+<path d="M3 3H22C17 5 15 8 15 11C19 9 23 11 23 14C23 17 19 18 17 16C16 19 14 21 11 20C11 23 8 24 7 21C5 19 8 15 11 15C8 15 5 17 3 22Z" fill="url(#g)" stroke="#2a160a" stroke-width="1.2" stroke-linejoin="round"/><path d="M9 5L13 9L9 13L5 9Z" fill="#7fe3d2" stroke="#2a160a" stroke-width="1"/></g></defs>
+<path d="M32 0H64V7H32ZM32 89H64V96H32ZM0 32H7V64H0ZM89 32H96V64H89Z" fill="#2a160a"/><path d="M32 3.5H64" stroke="#f4d27f" stroke-width="3.4"/><path d="M3.5 32V64" stroke="#e6bb62" stroke-width="3.4"/><path d="M32 92.5H64M92.5 32V64" stroke="#b07a32" stroke-width="3.4"/>
+<use href="#c"/><use href="#c" transform="matrix(-1 0 0 1 96 0)"/><use href="#c" transform="matrix(1 0 0 -1 0 96)"/><use href="#c" transform="matrix(-1 0 0 -1 96 96)"/></svg>

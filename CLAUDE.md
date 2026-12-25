@@ -86,6 +86,7 @@
 - เซฟอยู่ใน `s.runes` ผลรวมรูนของฮีโร่อ่านผ่าน `game.runeStat(id)` (มีแคช: แก้รูนที่ใส่อยู่แล้วต้องเรียก `runeChanged()`) ดาเมจจากฮีโร่ต้องผ่าน `game.strike()` ไม่ใช่ `hit()` ไม่งั้นคริจากรูนไม่ทำงาน
 - สองแบบแยกแท็บและแยกกุญแจ: `game.keys('rune'|'mat')` เก็บใน `s.runes` และ `s.matKeys` ชั้นที่ผ่านแล้วเก็บรวมใน `s.runes.floor` บอสมีเฉพาะของตัวเองทั้ง 8 แห่ง ตั้งที่ `boss` `bossName` `mons` (id ดันเจี้ยนห้ามเปลี่ยน เซฟผูกไว้)
 - ระหว่างสู้ดันเจี้ยน `game.dg = { id, f }` ความยากอ่านจาก `game.level()` ไม่ใช่ `s.stage`
+- หน้าตาดันเจี้ยนแนว Knights Chronicle: แบนเนอร์ `dgBan` > หน้าเลือกชั้น `dgInfo` > หน้าเตรียมสู้ `floorInfo` กรอบทอง `ui_gold.svg` ภาพแบนเนอร์ `game/assets/dg_<บอส>.webp` 960x384 (บอสอยู่ซ้าย ขวาเว้นให้ชื่อ) ต้นฉบับ NovelAI 1280x512 อยู่ที่ `art/novelai/banner_<บอส>.png` แปลงด้วย `py sprites/dungeon/make_banners.py [บอส]`
 - หน้าจอ: `PANEL.dungeon`, `PANEL.mats` (วาดด้วย `dgPanel`), `PANEL.runes`, `SUB.rune` ตราชุดคือไอคอน `i-s-<ชุด>` ตัดจากรูปรูนใน `make_runes.py` แล้วรัน `make_icons.py` ต่อ
 - รูปรูน `game/assets/rune_<ชุด>_<สี>.png` 60x60 ต้นฉบับ PixelLab (แดง) อยู่ใน `sprites/runes/` ตัดและย้อมสีด้วย `py sprites/runes/make_runes.py`
 - ปุ่มใส่อัตโนมัติ: `game.autoEquip(id)` เลือกจากคะแนน `runeScore` ใช้เฉพาะเม็ดว่างกับของตัวเอง

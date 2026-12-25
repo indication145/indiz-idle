@@ -2,6 +2,7 @@
 
 novelai/    ภาพประกอบต้นฉบับ <id>_<base|purple|red>.png  prompt ฝังอยู่ในไฟล์
             แปลงเข้าเกม: py sprites/forms/new_art.py <id> <purple|red> art/novelai/<id>_<purple|red>.png
+            banner_<บอส>.png = แบนเนอร์ดันเจี้ยน แปลงด้วย py sprites/dungeon/make_banners.py
 pixellab/   ไฟล์ export ตัวละครจาก PixelLab แยกตามฮีโร่ (suriyan_all_forms.zip มีทุกร่าง)
 poster/     โปสเตอร์เกม
 concept/    ภาพทดลองและสไปรต์ชีตรุ่นแรก
