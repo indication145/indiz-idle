@@ -313,7 +313,9 @@ button.dgb:active .art{filter:brightness(1.15)}button.dgb:focus-visible{outline:
 @keyframes bannerin{from{opacity:0;transform:translateX(8%)}}
 /* เลือกตู้: รูป SSR เรียงแนวตั้งด้านซ้าย */
 .tabsv{position:absolute;z-index:5;left:8px;bottom:34px;display:grid;gap:6px}
-.tabsv button{position:relative;width:clamp(44px,calc((100cqh - 130px)/5),60px);aspect-ratio:1;padding:0;overflow:hidden;border:2px solid var(--line);border-radius:10px;background:#170f33}
+.tabsv button{position:relative;width:clamp(44px,calc((100cqh - 134px)/6),60px);aspect-ratio:1;padding:0;overflow:hidden;border:2px solid var(--line);border-radius:10px;background:#170f33}
+/* จอเตี้ยวางรูปตู้เป็น 2 แถว ไม่ให้ล้นไปทับปุ่มข้อมูล (6 ตู้ ถ้าเพิ่มตู้ให้แก้เลข 6 กับ 398) */
+@container (max-height:398px){.tabsv{grid-template-columns:auto auto}}
 .tabsv [aria-pressed=false] .pf{filter:brightness(.62)}.tabsv [aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 10px var(--gold)}
 .feat{position:absolute;z-index:4;left:54%;bottom:24px;translate:-50% 0;display:grid;justify-items:center;padding:3px 26px 5px;white-space:nowrap;background:linear-gradient(90deg,#170f3300,#170f33e6 16%,#170f33e6 84%,#170f3300);border-block:1px solid;border-image:linear-gradient(90deg,#0000,var(--gold),#0000) 1}
 .feat span:first-child{display:flex;align-items:center;gap:7px}.feat b{font:400 20px/1.4 Chonburi,serif;color:var(--gold)}.feat small{font-size:13px;color:var(--ink)}.feat .el{width:20px;height:20px;display:inline-grid}

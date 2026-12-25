@@ -142,7 +142,7 @@ def backdrop(im, a, form, holes=(), glow=False):  # im = ภาพพื้น�
     # คูณสีพื้นเข้ากับขอบภาพ จะได้ไม่มีเส้นขาวรอบตัว
     return Image.fromarray(np.clip(a * (1 - m) + B * m * np.clip(a / 255, .0, 1), 0, 255).astype(np.uint8))
 
-REAL = {(h, f) for h in ('suriyan', 'tharawadi', 'chandra', 'phana', 'pan', 'chloris', 'triton', 'hestia', 'thetis', 'nyx', 'hephaestus', 'selene') for f in ('purple', 'red')}  # ร่างที่ใช้ภาพวาดชุดจริงแล้ว ห้ามสร้างทับ
+REAL = {(h, f) for h in ('suriyan', 'tharawadi', 'chandra', 'phana', 'pan', 'chloris', 'triton', 'hestia', 'thetis', 'nyx', 'hephaestus', 'selene', 'lycaon') for f in ('purple', 'red')}  # ร่างที่ใช้ภาพวาดชุดจริงแล้ว ห้ามสร้างทับ
 def art(i, form):
     im = Image.open(A / f'art_{i}.webp').convert('RGB')
     backdrop(im, dye(np.array(im).astype(float), ART[i], COLOR[i][form], 1, True).astype(float), form).save(A / f'art_{i}_{form}.webp', quality=86, method=6)

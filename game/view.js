@@ -25,6 +25,7 @@ const SHEET = {
   nyx:       { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .08], h: 124 },
   hephaestus: { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 9, .08], h: 118 },
   selene:    { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 6, .08], h: 118 },
+  lycaon:    { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .05], h: 128 },
   // ร่างม่วง/แดงที่จำนวนเฟรมไม่เท่าร่างปกติ
   tharawadi_form: { idle: [0, 4, .18], run: [1, 6, .1], attack: [2, 9, .08] },
   chandra_form:   { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 9, .08] },
