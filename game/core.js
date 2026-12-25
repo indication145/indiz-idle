@@ -216,6 +216,9 @@ function sceneOf(st) {
   return b.scenes[Math.floor((st - 1) % DATA.perBiome / DATA.perBiome * b.scenes.length)];
 }
 
+// ชื่อด่านแบบ บท-ด่าน (บทละ perBiome ด่าน) เลขด่านจริงในเซฟยังเป็นเลขเดียวต่อเนื่อง
+const stageName = st => `${Math.floor((st - 1) / DATA.perBiome) + 1}-${(st - 1) % DATA.perBiome + 1}`;
+
 // ธาตุ a ตีธาตุ b: 1 ได้เปรียบ, -1 เสียเปรียบ, 0 เท่ากัน
 const versus = (a, b) => DATA.elements[a].beats === b ? 1 : DATA.elements[b].beats === a ? -1 : 0;
 const elemMul = (a, b) => [DATA.elemMul.weak, 1, DATA.elemMul.adv][versus(a, b) + 1];
@@ -875,6 +878,6 @@ function fmt(n) {
   return (n < 9.995 ? n.toFixed(2) : n < 99.95 ? n.toFixed(1) : Math.floor(n)) + UNITS[i];
 }
 
-const api = { versus, sceneOf, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave };
+const api = { versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : globalThis);

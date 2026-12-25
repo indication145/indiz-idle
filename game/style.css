@@ -329,7 +329,7 @@ button.dgb:active .art{filter:brightness(1.15)}button.dgb:focus-visible{outline:
 .hc>.rar{position:absolute;left:5px;top:36px}.it .rar,.picks .rar{position:absolute;right:3px;bottom:3px;font-size:11px;padding:0 5px}.picks .rar{right:1px;bottom:1px;font-size:10px;line-height:1.35;padding:0 4px;border-radius:4px;letter-spacing:0}.shead .rar{vertical-align:2px}
 .odds{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;width:100%;min-height:32px;margin:0 0 4px;font-size:14px;font-weight:700;color:var(--ink)}.odds .rar:not(:first-child){margin-left:7px}.altar #ssrT{margin-bottom:2px}
 /* ภารกิจรายวัน */
-#openQuest{position:absolute;z-index:2;right:10px;top:12px}#openQuest .gem{width:24px;height:24px}#openQuest.dot::after{top:-2px;right:-2px}
+
 .qrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #0002}.qrow small{display:block;font-size:14px;color:var(--pdim);font-variant-numeric:tabular-nums}#dlgBody .paper .qrow .btn{width:112px;margin:0;flex:none}
 
 /* ---------- หน้าต่าง ---------- */
@@ -447,3 +447,29 @@ dialog.full #dlgBody{flex:1}
 @keyframes cutname{from{transform:translateX(120%)}26%{transform:none}to{transform:translateX(-6px)}}
 @media (max-height:540px) and (orientation:landscape){.cut small{display:none}.cut span:last-child{top:68%}.cut b{font-size:20px}}
 @media (max-height:540px) and (orientation:landscape){.lure .stamp{font-size:56px}.skip{top:auto;bottom:10px;left:10px;right:auto}}
+
+/* ---------- แผนที่ด่านบนหน้าผจญภัย ---------- */
+#map{position:absolute;inset:0 0 calc(var(--arena,200px) - 30px);overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;background:#0d0819;-webkit-mask:linear-gradient(#000 calc(100% - 44px),#0000);mask:linear-gradient(#000 calc(100% - 44px),#0000)}#map::-webkit-scrollbar{display:none}
+#land{position:relative;aspect-ratio:896/1152;margin-bottom:34px;background:50%/100% 100% no-repeat;box-shadow:inset 0 0 60px 10px #120a22b0}
+.field:has(>#map) canvas#cv{bottom:0}#battle:not(.nomap) canvas#cv{bottom:calc(var(--px)*-20)}
+.nomap #map,.nomap .rib.l,.nomap .rib.r>:not(#openQuest){display:none}
+.nd{position:absolute;width:44px;height:44px;translate:-50% -78%;display:grid;place-items:end center;padding-bottom:4px}
+.nd>i{position:relative;display:block;width:20px;height:27px;clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);background:linear-gradient(#fff3c4,#ffcf5a 30%,#c98a22)}
+.nd::before{content:"";position:absolute;left:50%;bottom:1px;width:22px;height:8px;translate:-50% 0;border-radius:50%;background:#0008}
+.nd:not(.boss)>i::after{content:"";position:absolute;left:6px;top:6px;width:8px;height:8px;rotate:45deg;background:#7a4a10}
+.nd.lock:not(.boss)>i{background:linear-gradient(#b7aed0,#6d6290 40%,#3b3159)}.nd.lock:not(.boss)>i::after{background:#231a3d}
+.nd.top>i{animation:nd 1s ease-in-out infinite alternate}@keyframes nd{to{transform:translateY(-4px);filter:brightness(1.25)}}
+.nd.boss{width:50px;height:54px;translate:-50% -80%}.nd.boss>i{width:42px;height:42px;clip-path:none;border-radius:50%;background:radial-gradient(#a06be0,#2c1560);border:3px solid var(--gold);box-shadow:0 0 0 2px var(--dark),0 0 9px 1px #ffb32499;overflow:hidden}
+.nd.boss>i>img{width:100%;height:100%;object-fit:cover;image-rendering:pixelated}.nd.boss.lock>i{border-color:#8c80b4;box-shadow:0 0 0 2px var(--dark)}.nd.boss.lock img{filter:brightness(.45) saturate(.5)}
+#me{position:absolute;z-index:1;width:54px;translate:-50% -88%;pointer-events:none;transition:left .9s ease-in-out,top .9s ease-in-out;text-align:center}#me.jump{transition:none}#me[hidden]{display:none}
+#mePic{position:relative;display:block;width:50px;height:50px;margin:auto;border:3px solid #ffe9a0;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px var(--dark),0 0 12px 3px #ffcf5a;background:var(--dark)}#mePic .pf{position:absolute;inset:0}
+#me b{position:relative;display:inline-block;margin-top:-8px;padding:0 8px;border-radius:9px;background:var(--dark);color:#fff;font-size:13px;line-height:18px;box-shadow:0 0 0 1.5px var(--gold)}
+#battle:not(.nomap) .stagebar{inset:6px 60px calc(var(--arena) + 8px);align-content:space-between}#battle:not(.nomap) .plaque{padding-block:3px 4px}#battle:not(.nomap) .plaque strong{font-size:18px}
+/* ป้ายแขวนสองข้าง */
+.rib{position:absolute;top:0;width:58px;padding:8px 0 20px;display:grid;gap:4px;background:linear-gradient(#1a1130f2,#2a1c4de0);clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),50% 100%,0 calc(100% - 14px))}.rib.l{left:6px}.rib.r{right:6px}
+.rib button{position:relative;display:grid;justify-items:center;gap:3px;min-height:58px;align-content:center;font-size:12px;line-height:1.25;color:var(--ink);text-shadow:0 1px 2px #000}
+.rib button>i{position:relative;isolation:isolate;display:grid;place-items:center;width:34px;height:34px}.rib button>i::before{content:"";position:absolute;inset:4px;z-index:-1;rotate:45deg;background:#3f2d6e;box-shadow:0 0 0 1.5px var(--gold2),0 0 0 3px var(--dark)}
+.rib .ico{width:27px;height:27px}.rib .gem,.rib .coin{width:22px;height:22px}.rib .dot::after{top:2px;right:6px}.rib button:active>i{transform:scale(.92)}
+.nomap .rib.r{background:none;clip-path:none;padding-top:10px}
+.ndi{display:grid;gap:10px}.ndv{height:96px;border:2px solid var(--gold2);box-shadow:0 0 0 2px var(--dark);background-size:auto 150%;background-position:28% 58%;image-rendering:pixelated;display:grid;align-items:end}.ndv b{padding:3px 10px;color:#fff;background:linear-gradient(#0000,#150e28d0);text-shadow:0 1px 2px #000}
+@media (max-height:700px){.rib{width:52px;gap:0;padding-top:4px}.rib button{min-height:46px;font-size:11px;gap:1px}.rib button>i{width:28px;height:28px}.rib .ico{width:22px;height:22px}}

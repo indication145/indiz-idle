@@ -67,7 +67,7 @@ const MARK = {
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 class View {
-  constructor(cv, game) { this.cv = cv; this.c = cv.getContext('2d'); this.g = game; this.fx = []; this.pop = []; this.shake = 0; this.banner = null; this.t = 0; this.font = '"Chakra Petch", sans-serif'; this.scene = new Scene(img); this.top = 0; this.resize(60); }
+  constructor(cv, game) { this.cv = cv; this.c = cv.getContext('2d'); this.g = game; this.fx = []; this.pop = []; this.shake = 0; this.banner = null; this.t = 0; this.font = '"Chakra Petch", sans-serif'; this.scene = new Scene(img); this.top = 0; this.hud = 0; this.resize(60); }
   // เพิ่มความสูงท้องฟ้าเหนือฉากเดิม ให้พอดีกับพื้นที่จอแนวตั้ง
   resize(top) { if (top === this.top) return; this.top = top; this.cv.height = H + top; this.scene.resize(top); }
 
@@ -104,7 +104,7 @@ class View {
       case 'revive': this.popup(e.x, y - 118, 'คืนชีพ!', '#fff1b8', 14); this.add({ k: 'ring', x: e.x, y: y - 4, life: .6, c: '#fff1b8' }); this.burst(e.x, y - 40, 'moon', 14, 80); break;
       case 'down': this.burst(e.x, y - 40, 'tap', 12, 60); break;
       case 'boss': this.banner = { text: e.name, sub: 'บอสปรากฏตัว!', t: 0, c: '#ff8d7a' }; this.shake = 5; break;
-      case 'stage': this.banner = { text: 'ด่าน ' + e.st, sub: (s => s.name + ' · ' + s.mood.name)(Scene.info(e.st)), t: 0, c: '#ffe07a' }; break;
+      case 'stage': this.banner = { text: 'ด่าน ' + Core.stageName(e.st), sub: (s => s.name + ' · ' + s.mood.name)(Scene.info(e.st)), t: 0, c: '#ffe07a' }; break;
       case 'dungeon': this.banner = { text: DATA.dungeons[e.id].name, sub: (DATA.dungeons[e.id].mat ? 'ดันเจี้ยนวัตถุดิบ ชั้น ' : 'ดันเจี้ยนรูน ชั้น ') + e.f, t: 0, c: '#d6b4ff' }; break;
       case 'proc': this.popup(e.x, y - 118, e.text, '#9beeff', 12); break;
       case 'fail': this.banner = { text: e.why, sub: e.dg ? 'ไม่เสียกุญแจ อัปทีมแล้วลองใหม่' : 'ถอยไปเก็บทองก่อน แล้วค่อยลุยใหม่', t: 0, c: '#ffb3a4' }; break;
@@ -209,8 +209,9 @@ class View {
     for (const p of this.pop) { p.t += dt; k.globalAlpha = Math.min(1, (0.85 - p.t) * 4); if (p.t < .85) this.text(p.text, p.x, p.y - Math.min(1, p.t * 3) * 16, p.size, p.c); }
     k.globalAlpha = 1; this.pop = this.pop.filter(p => p.t < .85);
     k.setTransform(1, 0, 0, 1, 0, this.top);
-    if (g.boss && g.boss.hp > 0) { this.bar(120, 26, 240, g.boss.hp / g.boss.max, '#ff5f4c', 8); this.gem(110, 29, g.boss.el, 7); this.text(g.biome().bossName, 120, 20, 12, '#fff', 3, 'left'); this.text(Math.ceil(g.bossT) + ' วิ', 360, 20, 12, g.bossT < 10 ? '#ff8d7a' : '#ffe07a', 3, 'right'); }
-    if (this.banner) { const q = this.banner; q.t += dt; if (q.t < 1.7) { k.globalAlpha = Math.min(1, q.t * 5, (1.7 - q.t) * 4); const by = g.boss ? 92 : 72; this.text(q.text, W / 2, by, 24, q.c, 5); this.text(q.sub, W / 2, by + 20, 12, '#fff', 3); k.globalAlpha = 1; } else this.banner = null; }
+    const hy = this.hud; // เลื่อนแถบบอสลงเมื่อมีแผนที่บังด้านบน
+    if (g.boss && g.boss.hp > 0) { this.bar(120, 26 + hy, 240, g.boss.hp / g.boss.max, '#ff5f4c', 8); this.gem(110, 29 + hy, g.boss.el, 7); this.text(g.biome().bossName, 120, 20 + hy, 12, '#fff', 3, 'left'); this.text(Math.ceil(g.bossT) + ' วิ', 360, 20 + hy, 12, g.bossT < 10 ? '#ff8d7a' : '#ffe07a', 3, 'right'); }
+    if (this.banner) { const q = this.banner; q.t += dt; if (q.t < 1.7) { k.globalAlpha = Math.min(1, q.t * 5, (1.7 - q.t) * 4); const by = hy ? 106 : g.boss ? 92 : 72; this.text(q.text, W / 2, by, 24, q.c, 5); this.text(q.sub, W / 2, by + 20, 12, '#fff', 3); k.globalAlpha = 1; } else this.banner = null; }
   }
 }
 View.KIND = KIND; window.View = View; window.viewReady = ready; window.heroImg = heroImg;
