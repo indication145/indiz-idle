@@ -640,15 +640,20 @@ function newsShow() {
   const ban = Object.keys(B).map(k => { const o = game.odds(ids, k), up = B[k].up, other = SSRS.find(id => id !== up); return `<li><b>${B[k].name}</b> ${up ? `เรทอัพ ${H[up].name} ${p4(o[up])} องค์อื่นองค์ละ ${p4(o[other])}` : `ตู้รวม SSR ${SSRS.length} องค์ องค์ละ ${p4(o[other])}`}</li>`; }).join('');
   const from = 3, zones = DATA.biomes.slice(from).map((b, i) => { const el = DATA.monEl[b.boss], win = Object.keys(EL).find(k => EL[k].beats === el); // บท 4 เป็นต้นไป
     return `<div class="nz"><img src="assets/map_boss_${b.boss}.png" alt=""><div><b>บทที่ ${from + i + 1} ${b.name}</b><span>${b.bossName}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div></div>`; }).join('');
+  const team = [...new Set([...game.s.team, ...Object.keys(game.s.heroes)])].slice(0, 4).map(id => { const u = H[id].skills.ult; return `<div class="nz"><img src="${skImg(id, 'ult', true)}" alt=""><div><small>${H[id].name}${game.awake(id) ? ' · อเวคแล้ว' : ''}</small><b>${u.awake.name}</b><span>เดิม ${u.name}</span></div></div>`; }).join('');
   show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 25 ธ.ค. 2026</p>
+    <h3 class="shead">สกิลอเวคโฉมใหม่</h3><p>ฮีโร่ดาวแดงทั้ง ${Object.keys(H).length} องค์ได้เอฟเฟกต์ใหม่ อัลติเปลี่ยนทั้งฟ้าและมีท่าปิดฉากของตัวเอง โจมตีปกติก็มีแสงเพิ่ม</p><p>สกิลทั้ง 3 เปลี่ยนชื่อและไอคอนเมื่ออเวค อัลติของฮีโร่คุณ:</p><div class="nzs">${team}</div>
+    <p>พลังและผลของสกิลเท่าเดิม ฮีโร่ที่อเวคแล้วได้ของใหม่ทันที ที่เหลือปลดล็อกเมื่ออัพถึงดาวแดง 1 ดูชื่อและไอคอนใหม่ก่อนได้ที่แท็บสกิลของฮีโร่</p>
+    <h3 class="shead">เล่นแนวนอนบนมือถือดีขึ้น</h3><p>จัดหน้าจอแนวนอนใหม่ทุกหน้า สนามรบเต็มจอ เมนูอยู่ด้านซ้าย ลองหมุนเครื่องดูได้เลย</p>
+    <details ${game.s.news < 2 ? 'open' : ''}><summary>ประกาศก่อนหน้า: บทใหม่ ${from + 1}-${DATA.biomes.length} และบอสใหม่</summary>
     <h3 class="shead">บทใหม่ ${from + 1}-${DATA.biomes.length} และบอสใหม่</h3><p>ต่อจากด่าน ${stg(from * CH)} มีฉาก แผนที่ และบอสใหม่บทละ ${CH} ด่าน</p>${zones}
     ${game.s.best > from * CH ? `<p class="warnt"><b>ด่าน ${stg(from * CH + 1)} ขึ้นไปเปลี่ยนฉาก บอส และธาตุศัตรู</b> ด่านที่ผ่านแล้วและของทั้งหมดยังอยู่ครบ ลองเช็กธาตุทีมก่อนลุยต่อ</p>` : ''}
-    <h3 class="shead">บอสเดิมโฉมใหม่</h3><p>บอสเดิมทั้งในด่านและดันเจี้ยนวาดใหม่ทุกตัว ตัวใหญ่ขึ้น มีท่าโจมตีใหม่ พลังและเลือดเท่าเดิม</p>
+    <h3 class="shead">บอสเดิมโฉมใหม่</h3><p>บอสเดิมทั้งในด่านและดันเจี้ยนวาดใหม่ทุกตัว ตัวใหญ่ขึ้น มีท่าโจมตีใหม่ พลังและเลือดเท่าเดิม</p></details>
     <details ${game.s.news < 1 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ตู้อัญเชิญและดาวม่วง SSR</summary>
     <h3 class="shead">ตู้อัญเชิญใหม่</h3><p>ทุกตู้ออกได้ครบทุกตัว SSR รวม ${P.rates.SSR}% เท่าเดิม</p><ul>${ban}</ul><p>การันตีเหมือนเดิม SSR ภายใน ${P.ssr} ครั้ง ฮีโร่ใหม่ภายใน ${P.pity} ครั้งจนกว่าจะครบทุกตัว จำนวนที่นับไว้ไม่หาย และนับร่วมกันทุกตู้ SSR จากการันตีสุ่มตามสัดส่วนของตู้</p>
     <h3 class="shead">อัพดาวม่วงของ SSR</h3><p>บางดาวต้องใช้ตัวซ้ำของฮีโร่ตัวนั้น ใช้ตัวอื่นหรือการ์ดธาตุแทนไม่ได้</p><ul>${own.map((n, i) => n ? `<li><b>ม่วง ${i + 1}</b> ตัวซ้ำ ${n} ตัว${slot[i] > n ? ` + ตัวธาตุเดียวกัน ${slot[i] - n} ตัว` : ''}</li>` : '').join('')}</ul><p>หินธาตุเท่าเดิม ฮีโร่ N R SR และดาวแดงไม่เปลี่ยน ดาวที่อัพไปแล้วไม่หาย</p>
     <p class="warnt"><b>เก็บตัวซ้ำ SSR ไว้อัพดาว</b> ย่อยแล้วเอาคืนไม่ได้ ถ้ารีเซ็ตดาว ตัวซ้ำที่เคยใช้จะคืนเป็นการ์ดธาตุ</p></details></div>
-    <div class="go two"><button class="btn blue" data-go="map">ไปดูแผนที่</button><button class="btn gold" data-close>รับทราบ</button></div>`);
+    <div class="go two"><button class="btn blue" data-go="heroes">ไปหน้าฮีโร่</button><button class="btn gold" data-close>รับทราบ</button></div>`);
   closed = () => { game.s.news = DATA.news; store(); };
 }
 // ---------- สมาชิก (CBT: อีเมลอย่างเดียว)

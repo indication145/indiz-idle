@@ -145,6 +145,8 @@ dialog:has(.aprep){width:min(800px,calc(100vw - 16px - var(--sl) - var(--sr)))}
 .aprep{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);column-gap:12px}.aprep>*{grid-column:1}.aprep>.avs{grid-column:2;grid-row:1/4;align-self:center}.aprep>.avs~.row{grid-column:3;grid-row:1;padding-right:26px}.aprep>.avs~.afaces{grid-column:3;grid-row:3}.aprep>.note{grid-column:1/-1;margin:0}
 .adef{display:grid;grid-template-columns:minmax(0,300px) 1fr;gap:20px;align-items:center}.paper:has(>.adef)>.afaces{max-width:300px;margin-block:8px}
 .paper:has(>.ashop){display:grid;grid-template-columns:1fr 1fr;column-gap:22px}.paper:has(>.ashop)>:not(.ashop){grid-column:1/-1}
+/* ประกาศ */
+.nzs{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}
 /* อัตราอัญเชิญ */
 .paper:has(td .link) tbody{display:grid;grid-template-columns:1fr 1fr;column-gap:26px}.paper:has(td .link) tr{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--pline)}.paper:has(td .link) td{border:0;padding:0 4px}
 /* ตั้งค่า */
