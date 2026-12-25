@@ -1,5 +1,5 @@
 # ฉากหน้าเข้าเกมและหน้ากาชา: อ่าน art/novelai/screen_<ชื่อ>.png ย่อลง game/assets/bg_<ชื่อ>.webp
-# ใช้: py sprites/screens/make_screens.py   ชื่อ: login_tall (แนวตั้ง) login_wide (แนวนอน) gacha_<id SSR ประจำตู้>
+# ใช้: py sprites/screens/make_screens.py   ชื่อ: login_tall (แนวตั้ง) login_wide (แนวนอน) gacha (ฉากหลังตู้)
 from pathlib import Path
 from PIL import Image
 R = Path(__file__).resolve().parents[2]

@@ -3,7 +3,7 @@
 const { Game, DATA } = require('../game/core.js'), MIN = +process.argv[2] || 60, DAYS = +process.argv[3] || 30, DG = +process.argv[4] || 0, RUNS = 4, N = Object.keys(DATA.heroes).length, log = {}, done = [];
 function run(k) {
   let x = k * 97 + 5, full = 0; const g = new Game(null, () => (x = x * 16807 % 2147483647) / 2147483647);
-  g.setBanner('suriyan'); g.pull(1, 'd1'); // ฮีโร่คนแรก SSR ของตู้ที่เลือก
+  g.pull(1, 'd1'); // ฮีโร่คนแรก SSR
   for (let d = 1; d <= DAYS; d++) {
     const t = 'd' + d; g.quest(t); g.offline(8 * 3600);
     // ฟาร์มดันเจี้ยนชั้นที่ไหวให้ฮีโร่ดาวสูงสุด แล้วอัพดาว
@@ -15,7 +15,7 @@ function run(k) {
       g.tick(.05); for (const e of g.ev) if (e.type === 'fail') g.failN = (g.failN || 0) + 1; g.ev.length = 0;
       if (i % 100) continue;
       if (!g.s.push && i % 2400 === 0) g.setPush(true);
-      while (g.canPull(1, t)) { g.setBanner(Object.keys(DATA.banners).find(b => !g.s.heroes[b]) || 'chandra'); g.pull(1, t); } // สุ่มทันทีที่พอ ไล่เก็บ SSR ทีละตู้ก่อน
+      while (g.canPull(1, t)) g.pull(1, t); // สุ่มทันทีที่พอ
       for (const q of Object.keys(DATA.quests)) g.claimQuest(q, t); g.claimGuide();
       const best = g.owned().sort((a, b) => g.power([b]) - g.power([a])).slice(0, 4); if (best.some(i => !g.s.team.includes(i))) g.setTeam(g.lineUp(best));
       for (let q = 0; q < 200; q++) { const c = [...g.s.team.map(i => [g.cost(i), () => g.levelUp(i, 1)]), ...Object.keys(DATA.relics).filter(r => g.relicOpen(r) && g.relicLeft(r)).map(r => [g.relicCost(r), () => g.relicUp(r)])].sort((a, b) => a[0] - b[0])[0]; if (!c[1]()) break; }
