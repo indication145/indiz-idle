@@ -98,6 +98,10 @@ test('เล่นจริงทุกทีม 4 คน ตัวเลขไ�
     assert.ok(Number.isFinite(g.s.gold) && g.s.gold > 0, t.join());
   }
 });
+test('ยั่วยุและทุกตัวโจมตีเบาลง (ฮิปนอส)', () => {
+  const g = arena(['hypnos']), u = unit(g, 'hypnos'); assert.ok(g.cast('hypnos')); run(g, 1);
+  assert.ok(u.tauntT > 0); assert.ok(g.mons.every(m => m.weak === .2 && m.weakT > 0));
+});
 test('ข่วนรัวและทุกตัวเจ็บเพิ่ม ตีปกติฟื้นชีวิต (ไลคาออน)', () => {
   const g = arena(['lycaon']), f = g.nearest(), u = unit(g, 'lycaon'); assert.ok(g.cast('lycaon')); run(g, 2.5);
   assert.ok(lost(f) >= g.stat('lycaon').atk * 7 * .95); assert.ok(g.mons.every(m => m.vuln === .1 && m.vulnT > 0)); assert.ok(g.mons.filter(m => m !== f).every(m => !lost(m)));
