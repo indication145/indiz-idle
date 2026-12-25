@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image
 HERE = Path(__file__).parent
 OUT = HERE.parent.parent / 'game' / 'assets'
-DUNGEON = ('cyclops', 'hydra', 'medusa', 'cerberus', 'kraken', 'ladon', 'sphinx', 'typhon')  # บอสดันเจี้ยน ภาพตั้งต้นจาก cut_dungeon.py
+DUNGEON = ('cyclops', 'hydra', 'medusa', 'cerberus', 'kraken', 'ladon', 'sphinx', 'typhon', 'mimic')  # บอสดันเจี้ยน ภาพตั้งต้นจาก cut_dungeon.py
 BOSS = {'golem', 'reef', 'night', *DUNGEON}
 # เฟรมที่เลือกใช้ (ข้ามเฟรมที่มีควัน/ประกายเกินมา) ชื่อชีต, เฟรม
 PICK = {
@@ -27,6 +27,7 @@ PICK = {
     'ladon':    (('idle', range(9)), ('attack', range(9))),
     'sphinx':   (('idle', range(9)), ('attack', range(9))),
     'typhon':   (('idle', range(9)), ('attack', range(9))),
+    'mimic':    (('idle', [0, 8, 7, 6, 5, 6, 7, 8]), ('attack', range(9))),
 }
 # เฟรมโจมตีที่ต้องลบเศษลอยด้วย (นับตามลำดับที่เลือก)
 CLEAN = {'cyclops': (8,), 'cerberus': (3, 4, 5), 'sphinx': (0, 1, 2, 3, 4, 5, 8), 'typhon': (8,)}

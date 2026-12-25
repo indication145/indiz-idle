@@ -6,7 +6,8 @@ from PIL import Image, ImageOps
 HERE = Path(__file__).parent
 # แผ่น, ช่อง, พลิกซ้ายขวา
 CUT = {'cyclops': (1, 0, 1), 'hydra': (1, 1, 0), 'medusa': (1, 2, 0), 'cerberus': (1, 3, 0),
-       'kraken': (2, 0, 1), 'ladon': (2, 1, 1), 'sphinx': (2, 2, 1), 'typhon': (2, 3, 1)}
+       'kraken': (2, 0, 1), 'ladon': (2, 1, 1), 'sphinx': (2, 2, 1), 'typhon': (2, 3, 1),
+       'mimic': (3, 1, 1)}
 for n, (s, q, flip) in CUT.items():
     c = Image.open(HERE / f'dungeon_bosses_raw{s}.png').convert('RGBA').crop((q % 2 * 144, q // 2 * 144, q % 2 * 144 + 144, q // 2 * 144 + 144))
     if flip: c = ImageOps.mirror(c)

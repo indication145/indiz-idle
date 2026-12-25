@@ -51,7 +51,7 @@ const MON = {
   ladon:    { idle: [9, .16], attack: [9, .1, 4], h: 115 },
   sphinx:   { idle: [9, .16], attack: [9, .1, 6], h: 116 },
   typhon:   { idle: [9, .16], attack: [9, .1, 6], h: 123 },
-  talos:    { idle: [6, .2],  attack: [9, .1, 6], h: 119 }, // golem ย้อมทอง
+  mimic:    { idle: [8, .16], attack: [9, .1, 6], h: 101 },
 };
 // ภาพฮีโร่ตามร่าง ถ้าไม่มีไฟล์ร่างนั้นใช้ร่างปกติ
 const heroImg = (id, form) => { const i = form && img[`h_${id}_${form}`]; return i && i.width ? i : img['h_' + id]; };

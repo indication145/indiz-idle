@@ -47,7 +47,7 @@
 - `m_<id>.png` ช่อง 96x96 เท้า y=86, `b_<id>.png` ช่อง 192x192 เท้า y=178 หันซ้าย แถว 0 idle แถว 1 attack
 - จำนวนเฟรม ความเร็ว และเฟรมที่โดนเป้า อยู่ในตาราง `MON` ใน `game/view.js`
 - ต้นฉบับจาก PixelLab อยู่ใน `sprites/monsters/raw/` เลือกเฟรมใน `sprites/monsters/make_monsters.py` แล้วรัน `py sprites/monsters/make_monsters.py`
-- บอสดันเจี้ยน: `cyclops` `hydra` `medusa` (รูน) `cerberus` `kraken` `ladon` `sphinx` `typhon` (วัตถุดิบ) ภาพตั้งต้น `<id>_base.png` ตัดจาก `dungeon_bosses_raw1-2.png` ด้วย `cut_dungeon.py`
+- บอสดันเจี้ยน: `cyclops` `hydra` `medusa` (รูน) `cerberus` `kraken` `ladon` `sphinx` `typhon` (วัตถุดิบ) `mimic` (ทอง) ภาพตั้งต้น `<id>_base.png` ตัดจาก `dungeon_bosses_raw1-3.png` ด้วย `cut_dungeon.py`
 
 ## ฮีโร่
 - มี 12 ตัว ชื่อที่แสดงเป็นเทพกรีก แต่ id และชื่อไฟล์ของ 4 ตัวแรกยังเป็นชื่อไทยเดิม (เซฟผู้เล่นผูกกับ id) ห้ามเปลี่ยน
@@ -96,8 +96,8 @@
 ## รูนและดันเจี้ยน
 - ต้นแบบคือระบบรูนของ Knights Chronicle ตัวเลขอยู่ใน `DATA.runes` (ชุด ออปชัน โอกาสตีบวก แปลง), `DATA.dungeons` (รูน 3 แห่ง มี `sets` ใช้ฉากเดิม, วัตถุดิบอัพดาว 5 แห่ง มี `mat`, ทอง 1 แห่ง มี `gold`), `DATA.dungeon` (กุญแจ ความยากและโอกาสดาวของ 10 ชั้น)
 - เซฟอยู่ใน `s.runes` ผลรวมรูนของฮีโร่อ่านผ่าน `game.runeStat(id)` (มีแคช: แก้รูนที่ใส่อยู่แล้วต้องเรียก `runeChanged()`) ดาเมจจากฮีโร่ต้องผ่าน `game.strike()` ไม่ใช่ `hit()` ไม่งั้นคริจากรูนไม่ทำงาน
-- สองแบบแยกแท็บและแยกกุญแจ: `game.keys('rune'|'mat')` เก็บใน `s.runes` และ `s.matKeys` ชั้นที่ผ่านแล้วเก็บรวมใน `s.runes.floor` บอสมีเฉพาะของตัวเองทั้ง 8 แห่ง ตั้งที่ `boss` `bossName` `mons` (id ดันเจี้ยนห้ามเปลี่ยน เซฟผูกไว้)
-- ดันเจี้ยนทอง (`g_gold` แท็บ `golds`): ชนะได้วันละ `goldDaily` ครั้ง นับใน `s.goldRun` อ่านผ่าน `game.keys('gold')` ทองคิดจากด่านสูงสุดที่ `goldDrop(f)` บอสทาลอสและแบนเนอร์สร้างจาก `py sprites/dungeon/make_talos.py` (ย้อมจาก golem) ทดสอบ: `node --test tests/gold.test.js`
+- สองแบบแยกแท็บและแยกกุญแจ: `game.keys('rune'|'mat')` เก็บใน `s.runes` และ `s.matKeys` ชั้นที่ผ่านแล้วเก็บรวมใน `s.runes.floor` บอสมีเฉพาะของตัวเองทั้ง 9 แห่ง ตั้งที่ `boss` `bossName` `mons` (id ดันเจี้ยนห้ามเปลี่ยน เซฟผูกไว้)
+- ดันเจี้ยนทอง (`g_gold` แท็บ `golds`): ชนะได้วันละ `goldDaily` ครั้ง นับใน `s.goldRun` อ่านผ่าน `game.keys('gold')` ทองคิดจากด่านสูงสุดที่ `goldDrop(f)` แบนเนอร์บอสมิมิกประกอบจากสไปรต์ด้วย `py sprites/dungeon/make_gold_banner.py` ทดสอบ: `node --test tests/gold.test.js`
 - ระหว่างสู้ดันเจี้ยน `game.dg = { id, f }` ความยากอ่านจาก `game.level()` ไม่ใช่ `s.stage`
 - หน้าตาดันเจี้ยนแนว Knights Chronicle: แบนเนอร์ `dgBan` > หน้าเลือกชั้น `dgInfo` > หน้าเตรียมสู้ `floorInfo` กรอบทอง `ui_gold.svg` ภาพแบนเนอร์ `game/assets/dg_<บอส>.webp` 960x384 (บอสอยู่ซ้าย ขวาเว้นให้ชื่อ) ต้นฉบับ NovelAI 1280x512 อยู่ที่ `art/novelai/banner_<บอส>.png` แปลงด้วย `py sprites/dungeon/make_banners.py [บอส]`
 - หน้าจอ: `PANEL.dungeon`, `PANEL.mats` (วาดด้วย `dgPanel`), `PANEL.runes`, `SUB.rune` ตราชุดคือไอคอน `i-s-<ชุด>` ตัดจากรูปรูนใน `make_runes.py` แล้วรัน `make_icons.py` ต่อ

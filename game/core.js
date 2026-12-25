@@ -95,7 +95,7 @@ const DATA = {
   // ธาตุ: beats = ธาตุที่ชนะ (จันทร์เป็นกลาง)  adv = ตีธาตุที่ชนะแรงกี่เท่า, weak = ตีธาตุที่แพ้ ใช้ทั้งฮีโร่ตีมอนสเตอร์และมอนสเตอร์ตีฮีโร่
   elements: { fire: { name: 'ไฟ', beats: 'leaf' }, water: { name: 'น้ำ', beats: 'fire' }, leaf: { name: 'ไม้', beats: 'water' }, moon: { name: 'จันทร์', beats: '' } },
   elemMul: { adv: 1.25, weak: .8 },
-  monEl: { lotus: 'leaf', shroom: 'leaf', bat: 'moon', crab: 'fire', slime: 'water', wisp: 'fire', golem: 'leaf', reef: 'water', night: 'moon', cyclops: 'leaf', hydra: 'water', medusa: 'moon', cerberus: 'fire', kraken: 'water', ladon: 'leaf', sphinx: 'moon', typhon: 'moon', talos: 'moon' },
+  monEl: { lotus: 'leaf', shroom: 'leaf', bat: 'moon', crab: 'fire', slime: 'water', wisp: 'fire', golem: 'leaf', reef: 'water', night: 'moon', cyclops: 'leaf', hydra: 'water', medusa: 'moon', cerberus: 'fire', kraken: 'water', ladon: 'leaf', sphinx: 'moon', typhon: 'moon', mimic: 'moon' },
   // โบนัสทีม: มีผลกับทุกคนที่ลงสนาม  cls = สายเดียวกัน, same = ธาตุเดียวกัน  v = [ครบ 2 คน, ครบ 3 คน]  allCls/allEl = ครบทั้ง 4 แบบ
   // stat: atk โจมตี, hp ชีวิต, crit โอกาสคริ, guard เจ็บน้อยลง, cd รออัลติสั้นลง
   bonds: {
@@ -198,7 +198,7 @@ const DATA = {
     m_leaf:  { name: 'สวนโบราณ',   scene: 3,  mat: 'leaf',  boss: 'ladon',    bossName: 'ลาดอน มังกรเฝ้าสวน',      mons: ['lotus', 'shroom'] },
     m_moon:  { name: 'ลานจันทรา',   scene: 23, mat: 'moon',  boss: 'sphinx',   bossName: 'สฟิงซ์แห่งจันทรา',        mons: ['bat'] },
     m_soul:  { name: 'แท่นอเวค',    scene: 28, mat: 'soul',  boss: 'typhon',   bossName: 'ไทฟอน ราชาแห่งอสูร',      mons: ['bat', 'wisp'] },
-    g_gold:  { name: 'คลังทองไมดาส', scene: 25, gold: true, boss: 'talos', bossName: 'ทาลอส ยักษ์ทองคำ', mons: ['wisp', 'bat'] },
+    g_gold:  { name: 'คลังทองไมดาส', scene: 25, gold: true, boss: 'mimic', bossName: 'มิมิก กล่องสมบัติทองคำ', mons: ['wisp', 'bat'] },
   },
   // lv = ความยากเทียบเท่าด่านนั้น, stars = โอกาสได้ดาวต่างๆ (%)  กุญแจเสียเมื่อชนะเท่านั้น
   dungeon: {
