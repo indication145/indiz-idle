@@ -4,11 +4,12 @@
 // จำนวนครั้งที่สุ่มและด่านต่อวันมาจาก node tests/gems.js 60 60 ถ้าแก้รายได้เพชรต้องรันแล้วใส่เลขใหม่
 const { Game, DATA } = require('../game/core.js'), N = +process.argv[2] || 200, DAYS = 150;
 if (process.env.RATES) { const r = process.env.RATES.split(',').map(Number); Object.keys(DATA.pull.rates).forEach((k, i) => DATA.pull.rates[k] = r[i]); if (r[4]) DATA.pull.ssr = r[4]; }
-if (process.env.STAR) for (const [k, v] of Object.entries(JSON.parse(process.env.STAR))) Object.assign(DATA.starUp[k], v); // ลองราคาอื่น: STAR='{"red":{"slot":[...]}}' ดูตัวเดียว: HERO=chandra
+if (process.env.STAR) for (const [k, v] of Object.entries(JSON.parse(process.env.STAR))) Object.assign(DATA.starUp[k], v); // ลองราคาอื่น: STAR='{"red":{"slot":[...]}}' ดูตัวเดียว: HERO=chandra เฉพาะระดับ: RARE=SSR
 const PULLS = [[0, 0], [1, 20], [2, 29], [3, 35], [5, 44], [7, 51], [10, 59], [14, 72], [21, 89], [30, 120], [40, 151], [50, 179], [60, 201], [150, 422]], BEST = [[0, 1], [1, 128], [2, 200], [3, 237], [5, 288], [150, 1000]];
 const at = (t, d) => { const i = Math.max(1, t.findIndex(r => r[0] >= d)), [a, b] = [t[i - 1], t[i]]; return a[1] + (b[1] - a[1]) * (d - a[0]) / (b[0] - a[0]); };
 const P = DATA.starUp.purple, R = DATA.starUp.red, D = DATA.dungeon, H = DATA.heroes, avg = 1 + D.bonus, S = DATA.arena.shop.soul;
 const steps = [...P.slot.map((p, i) => [p, P.n[i] / D.seal(10)]), ...R.slot.map((p, i) => [p, R.n[i] / D.soul(10)])], goals = { 'ม่วง 1': 1, 'ม่วง 3': 3, 'ม่วง 6': 6, 'แดง 1': 7, 'แดง 6': 12 };
+const forced = (h, n) => (P.own[H[h].rare] || []).slice(0, n).reduce((a, x) => a + x, 0); // ตัวซ้ำของตัวเองที่บังคับใช้ถึงดาวนั้น
 const sum = (n, j) => steps.slice(0, n).reduce((a, q) => a + q[j], 0);
 function run(seed, perDay, k) {
   let x = seed; const g = new Game(null, () => (x = x * 16807 % 2147483647) / 2147483647), out = {}, dup = {}; g.s.gems = 1e9;
@@ -17,8 +18,8 @@ function run(seed, perDay, k) {
     while (g.s.pulls < Math.floor(at(PULLS, d) * k)) for (const r of g.pull(1, 'x')) if (!r.isNew) dup[r.id] = (dup[r.id] || 0) + 1;
     const fl = D.floors.filter(f => f.lv <= at(BEST, d) * .8).length; power += fl ? (perDay + bank) * avg * D.seal(fl) / D.seal(10) : 0; if (fl) bank = 0;
     if (perDay && fl) power += S.max * 10 / D.soul(10) / 7; // หินอเวคจากร้านอารีน่า ซื้อครบทุกสัปดาห์
-    for (const [name, n] of Object.entries(goals)) if (!out[name]) for (const h of process.env.HERO ? [process.env.HERO] : g.owned()) {
-      const own = (dup[h] || 0) - 2; if (own < 0) continue; // เหลือง 4 > 6 ใช้ตัวเดียวกัน 2 ตัว
+    for (const [name, n] of Object.entries(goals)) if (!out[name]) for (const h of process.env.HERO ? [process.env.HERO] : g.owned().filter(q => !process.env.RARE || H[q].rare === process.env.RARE)) {
+      const own = (dup[h] || 0) - 2; if (own < forced(h, n)) continue; // เหลือง 4 > 6 ใช้ตัวเดียวกัน 2 ตัว
       const pool = own + g.owned().reduce((a, q) => a + (q !== h && H[q].kind === H[h].kind && DATA.helper.includes(H[q].rare) ? dup[q] || 0 : 0), 0); // ย่อยตัวที่เหลือ: จากช่อง = หินธาตุ (คิดเฉลี่ยราคา R) SSR ตัวอื่นที่เกินดาวเหลือง = หินอเวค
       const seal = sum(Math.min(n, 6), 1), soul = sum(n, 1) - seal, ssr = g.owned().reduce((a, q) => a + (q !== h && H[q].rare === 'SSR' ? Math.max(0, (dup[q] || 0) - 2) : 0), 0);
       if (pool >= sum(n, 0) && Math.max(0, seal - (pool - sum(n, 0)) * DATA.melt.R / D.seal(10)) + Math.max(0, soul - ssr * DATA.melt.SSR / D.soul(10)) <= power) { out[name] = d; break; }

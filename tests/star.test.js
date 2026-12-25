@@ -24,7 +24,8 @@ test('ตัวช่วย: N R SR ธาตุเดียวกันเท�
   for (const bad of [['triton', 'hestia'], ['hestia'], ['hestia', 'hestia'], ['hestia', 'hephaestus', 'hestia'], ['suriyan', 'hestia'], ['tharawadi', 'hestia'], ['x', 'hestia']]) assert.equal(g.starUp('suriyan', bad), null, bad + '');
   assert.equal(g.s.mats.fire, 1e4); assert.ok(g.starUp('suriyan', ['hephaestus', 'hestia'])); assert.deepEqual([g.s.heroes.hestia.dup, g.s.heroes.hephaestus.dup, g.s.heroes.hestia.star, g.s.heroes.suriyan.star], [0, 0, 5, 6]);
   assert.ok(!make2().feedList('triton').some(x => x.id === 'tharawadi')); // SSR ตัวอื่นไม่เป็นตัวช่วย
-  g = make2(); g.s.heroes.suriyan.dup = 1; assert.deepEqual(g.feedPlan('suriyan'), ['suriyan', 'hestia']);
+  g = make2(); g.s.heroes.suriyan.dup = 1; assert.deepEqual(g.feedPlan('suriyan'), ['hestia', 'hephaestus']); // เก็บตัวซ้ำของตัวเองไว้ให้ดาวที่บังคับ
+  g.s.heroes.hephaestus.dup = 0; assert.deepEqual(g.feedPlan('suriyan'), ['hestia', 'suriyan']); g.s.heroes.suriyan.dup = 9; assert.deepEqual(g.feedPlan('suriyan'), ['suriyan', 'suriyan']); // ไม่พอหรือมีเกินจึงใช้
 });
 test('ตัวซ้ำเกินที่ต้องใช้: SSR ได้เพชรคืน ส่วน N R SR เก็บต่อไว้ช่วยตัวอื่น', () => {
   const g = make(14), n = U.red.slot[5]; g.pullPool = () => ['suriyan']; for (let i = 1; i <= n; i++) assert.equal(g.grantHero().dup, i); assert.equal(g.grantHero().gems, DATA.pull.overflowGems);
@@ -73,6 +74,16 @@ test('การ์ดธาตุ: ใช้ได้เฉพาะม่วง
   const g = make(1, { heroes: { suriyan: { lv: 1, star: 5, dup: 0 }, phana: { lv: 1, star: 5, dup: 0 }, hestia: { lv: 1, star: 2, dup: 1 } }, mats: { ...ALL }, cards: { fire: 5 } });
   assert.deepEqual(g.feedPlan('suriyan'), ['card_fire', 'card_fire']); assert.equal(g.feedHave('phana'), 0); assert.equal(g.starUp('phana', ['card_fire', 'card_fire']), null);
   assert.ok(!g.feedList('hestia').some(x => x.card)); assert.equal(g.starUp('hestia', ['card_fire']), null); assert.equal(g.meltHeroes({ card_fire: 1 }), null);
-  assert.ok(g.starUp('suriyan')); assert.equal(g.s.cards.fire, 3); assert.equal(g.starUp('suriyan', Array(4).fill('card_fire')), null); assert.ok(g.starUp('suriyan', ['card_fire', 'hestia', 'card_fire'])); assert.equal(g.s.cards.fire, 1);
+  assert.ok(g.starUp('suriyan')); assert.equal(g.s.cards.fire, 3); assert.equal(g.starUp('suriyan', Array(4).fill('card_fire')), null); assert.equal(g.starUp('suriyan', ['card_fire', 'hestia', 'card_fire']), null); g.s.heroes.suriyan.dup = 1; assert.ok(g.starUp('suriyan', ['card_fire', 'suriyan', 'card_fire'])); assert.equal(g.s.cards.fire, 1);
   assert.deepEqual(cleanSave({ ...g.s, cards: { fire: 2, leaf: -4, x: 9 } }).cards, { fire: 2, leaf: 0 }); const j = { ...g.s }; delete j.cards; assert.deepEqual(cleanSave(j).cards, {});
+});
+test('SSR ดาวม่วง 2 4 6 บังคับตัวซ้ำของตัวเอง 1 1 2 ตัว ที่เหลือใช้ตัวธาตุ ระดับอื่นไม่บังคับ', () => {
+  const at = (id, star, dup, help) => new Game({ stage: 60, best: 60, heroes: { [id]: { lv: 1, star, dup }, [help]: { lv: 1, star: 1, dup: 50 } }, team: [id], mats: { ...ALL }, cards: { fire: 50 } }, () => .5);
+  [[1, 0, 1], [2, 1, 0], [3, 0, 2], [4, 1, 2], [5, 0, 3], [6, 2, 2]].forEach(([n, own, el]) => {
+    const star = n + 2, g = at('suriyan', star, own, 'hestia'), c = g.starCost('suriyan'); assert.deepEqual([starInfo(star + 1).n, c.own, c.slot - c.own], [n, own, el]);
+    if (own) { g.s.heroes.suriyan.dup = own - 1; assert.equal(g.starReady('suriyan'), false); assert.equal(g.starUp('suriyan'), null); assert.equal(g.starUp('suriyan', Array(c.slot).fill('hestia')), null); assert.equal(g.starUp('suriyan', Array(c.slot).fill('card_fire')), null); g.s.heroes.suriyan.dup = own; }
+    assert.ok(g.starReady('suriyan')); const p = g.feedPlan('suriyan'); assert.equal(p.filter(k => k === 'suriyan').length, own); assert.ok(g.starUp('suriyan')); assert.equal(g.s.heroes.suriyan.dup, 0);
+    const r = at('hestia', star, 0, 'hephaestus'); assert.equal(r.starCost('hestia').own, 0); assert.ok(r.starUp('hestia'));
+  });
+  for (let s = 9; s < 15; s++) assert.equal(at('suriyan', s, 0, 'hestia').starCost('suriyan').own, 0); assert.equal(at('suriyan', 3, 0, 'hestia').ownLater('suriyan', 3), 4);
 });

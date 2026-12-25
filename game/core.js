@@ -128,7 +128,8 @@ const DATA = {
   helper: ['N', 'R', 'SR'],
   // ราคาต่อดาวที่ 1-6 ของสีนั้น ใช้ทั้งสองอย่าง: slot = จำนวนตัวละคร (1 ตัว = 1 ช่อง ตัวเดียวกันหรือตัวช่วยก็ได้), n = หิน  seal = หินธาตุเดียวกับฮีโร่, soul = หินอเวค
   // ดาวเหลืองใช้ตัวเดียวกัน 1 ตัว ไม่ใช้หิน  แดงดวงแรกแพงเป็นพิเศษ เพราะปลดร่างแดงและสกิลอเวค
-  starUp: { purple: { mat: 'seal', slot: [1, 1, 2, 3, 3, 4], n: [80, 120, 180, 250, 350, 450] }, red: { mat: 'soul', slot: [9, 4, 4, 5, 5, 6], n: [1400, 700, 750, 800, 850, 900] } },
+  // own = ในช่องทั้งหมด ต้องเป็นตัวซ้ำของตัวเองอย่างน้อยกี่ตัว แยกตามระดับ (ระดับที่ไม่เขียน = ไม่บังคับ)
+  starUp: { purple: { mat: 'seal', slot: [1, 1, 2, 3, 3, 4], own: { SSR: [0, 1, 0, 1, 0, 2] }, n: [80, 120, 180, 250, 350, 450] }, red: { mat: 'soul', slot: [9, 4, 4, 5, 5, 6], n: [1400, 700, 750, 800, 850, 900] } },
   // ย่อยตัวซ้ำ 1 ตัวได้หินกี่ก้อน: N R SR ได้หินธาตุของฮีโร่ตัวนั้น SSR ได้หินอเวค
   melt: { N: 10, R: 15, SR: 25, SSR: 50 },
   // รีเซ็ตดาว: ม่วงและแดงกลับไปเหลืองเต็ม ตัวละครที่เคยใช้คืนเป็นการ์ดธาตุ (1 ตัว = 1 ใบ) mat = สัดส่วนหินที่คืน (1 = คืนครบ 0 = ไม่คืน)
@@ -259,6 +260,7 @@ const DATA = {
 DATA.maxStar = DATA.starsPerTier * DATA.starTiers.length - DATA.starStart + 1;
 // จำนวนตัวละครที่ใช้ขึ้นจากดาว star ไปดาวถัดไป และที่ต้องใช้อีกทั้งหมดจนดาวเต็ม
 const slotNeed = star => { const i = starInfo(star + 1), q = DATA.starUp[i.id]; return q ? q.slot[i.n - 1] : 1; };
+const ownNeed = (rare, star) => { const i = starInfo(star + 1), q = DATA.starUp[i.id]; return q ? q.own?.[rare]?.[i.n - 1] || 0 : 1; }; // ตัวซ้ำของตัวเองที่บังคับใช้
 const slotLeft = star => { let n = 0; for (; star < DATA.maxStar; star++) n += slotNeed(star); return n; };
 // ดาวรวม -> สีและจำนวนดาวในสีนั้น เช่น 1 = ดาวเหลือง 4, 5 = ดาวม่วง 2
 function starInfo(star) {
@@ -439,10 +441,10 @@ class Game {
 
   // ---------- อัพดาว
   mat(k) { return this.s.mats[k] || 0; }
-  // ราคาของดาวถัดไป: slot = จำนวนตัวละคร, mat/n/have = หินที่ใช้ (ดาวเหลืองไม่มี)  คืน null ถ้าดาวเต็ม
+  // ราคาของดาวถัดไป: slot = จำนวนตัวละคร, own = ในนั้นต้องเป็นตัวซ้ำของตัวเองกี่ตัว, mat/n/have = หินที่ใช้ (ดาวเหลืองไม่มี)  คืน null ถ้าดาวเต็ม
   starCost(id) {
     const h = this.s.heroes[id]; if (!h || h.star >= DATA.maxStar) return null;
-    const i = starInfo(h.star + 1), q = DATA.starUp[i.id], o = { slot: slotNeed(h.star) }; if (!q) return o;
+    const i = starInfo(h.star + 1), q = DATA.starUp[i.id], o = { slot: slotNeed(h.star), own: ownNeed(DATA.heroes[id].rare, h.star) }; if (!q) return o;
     o.mat = q.mat === 'seal' ? DATA.heroes[id].kind : q.mat; o.n = q.n[i.n - 1]; o.have = this.mat(o.mat); return o;
   }
   // ตัวละครที่ใส่ช่องได้: ตัวเดียวกันก่อน แล้ว N R SR ธาตุเดียวกัน (ม่วงขึ้นไป)  นับเฉพาะตัวซ้ำ ฮีโร่ที่มีอยู่ไม่หาย
@@ -453,14 +455,20 @@ class Game {
     if (c.mat && this.s.cards[k]) o.splice(1, 0, { id: 'card_' + k, card: k, have: this.s.cards[k] }); return o; // การ์ดใช้อย่างอื่นไม่ได้ จึงใช้ก่อนตัวช่วย
   }
   feedHave(id) { return this.feedList(id).reduce((a, x) => a + x.have, 0); }
-  // เลือกให้อัตโนมัติ ตามลำดับใน feedList  คืนรายชื่อเท่าที่มี ไม่เกินจำนวนช่อง
-  feedPlan(id) { const c = this.starCost(id); return c ? this.feedList(id).flatMap(x => Array(Math.min(x.have, c.slot)).fill(x.id)).slice(0, c.slot) : []; }
+  // ตัวซ้ำของตัวเองที่ต้องเก็บไว้ใช้กับดาวหลังจากดาวถัดไป
+  ownLater(id, from = this.s.heroes[id].star + 1) { let n = 0; for (let i = from; i < DATA.maxStar; i++) n += ownNeed(DATA.heroes[id].rare, i); return n; }
+  // เลือกให้อัตโนมัติ: ตัวซ้ำของตัวเองที่บังคับและที่เกินใช้ก่อน แล้วการ์ดกับตัวช่วย ตัวซ้ำที่ดาวหลังต้องใช้หยิบท้ายสุด  คืนรายชื่อเท่าที่มี ไม่เกินจำนวนช่อง
+  feedPlan(id) {
+    const c = this.starCost(id); if (!c) return []; const [me, ...l] = this.feedList(id), fill = (k, n) => Array(Math.min(n, c.slot)).fill(k);
+    const first = Math.min(me.have, Math.max(c.own, me.have - this.ownLater(id))), rest = l.flatMap(x => fill(x.id, x.have)).slice(0, c.slot - c.own);
+    return [...fill(id, first), ...rest, ...fill(id, me.have - first)].slice(0, c.slot);
+  }
   matReady(id) { const c = this.starCost(id); return !!c && (!c.mat || c.have >= c.n); }
-  starReady(id) { return this.matReady(id) && this.feedHave(id) >= this.starCost(id).slot; }
+  starReady(id) { return this.matReady(id) && this.feedHave(id) >= this.starCost(id).slot && this.s.heroes[id].dup >= this.starCost(id).own; }
   // pick = รายชื่อตัวละครที่ใส่ในช่อง (ซ้ำชื่อได้) ไม่ใส่ = เลือกให้  สำเร็จเสมอ
   starUp(id, pick = this.feedPlan(id)) {
     if (!this.matReady(id)) return null; const c = this.starCost(id), h = this.s.heroes[id], l = this.feedList(id);
-    if (pick.length !== c.slot || pick.some(k => { const x = l.find(x => x.id === k); return !x || --x.have < 0; })) return null;
+    if (pick.length !== c.slot || pick.filter(k => k === id).length < c.own || pick.some(k => { const x = l.find(x => x.id === k); return !x || --x.have < 0; })) return null;
     const from = h.star, a = this.stat(id); for (const k of pick) { const x = l.find(x => x.id === k); if (x.card) this.s.cards[x.card]--; else this.s.heroes[k].dup--; } if (c.mat) this.s.mats[c.mat] -= c.n; h.star++;
     this.runeChanged(); return { id, from, star: h.star, tierUp: starInfo(h.star).tier > starInfo(from).tier, a, b: this.stat(id) };
   }
