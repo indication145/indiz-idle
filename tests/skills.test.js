@@ -107,3 +107,11 @@ test('ข่วนรัวและทุกตัวเจ็บเพิ่�
   assert.ok(lost(f) >= g.stat('lycaon').atk * 7 * .95); assert.ok(g.mons.every(m => m.vuln === .1 && m.vulnT > 0)); assert.ok(g.mons.filter(m => m !== f).every(m => !lost(m)));
   u.hp = u.max * .5; u.cd = 0; run(g, .8); near(u.hp / u.max, .51, .005);
 });
+
+test('สกิลอเวคทุกท่ามีชื่อใหม่ ไม่ซ้ำกัน และมีไอคอนครบ', () => {
+  const fs = require('fs'), path = require('path'), seen = new Set();
+  for (const [id, h] of Object.entries(DATA.heroes)) for (const [k, s] of Object.entries(h.skills)) {
+    assert.ok(s.awake.name && s.awake.name !== s.name, id + ' ' + k); assert.ok(!seen.has(s.awake.name), s.awake.name); seen.add(s.awake.name);
+    assert.ok(fs.existsSync(path.join(__dirname, `../game/assets/sk_${id}_${k}_red.png`)), `ไอคอน ${id} ${k}`);
+  }
+});

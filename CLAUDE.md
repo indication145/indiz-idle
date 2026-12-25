@@ -11,6 +11,7 @@
 - `game/core.js` ระบบเกมล้วน ไม่ยุ่งกับหน้าจอ ตัวเลขสมดุลอยู่ใน `DATA`
 - `game/view.js` วาดฉาก ตัวละคร เอฟเฟกต์ แถวและจำนวนเฟรมอยู่ในตาราง `SHEET`
 - `game/ult.js` ภาพตอนใช้อัลติ: `ULT` = ท่าของแต่ละ `look`, `DRAW` = วิธีวาดเอฟเฟกต์แต่ละชนิด, `ultBack` = ฉากมืด วงเวท ดวงอาทิตย์/จันทร์ แถบภาพตัวละครคือ `cutin()` ใน `ui.js`
+- `game/awake.js` ภาพเฉพาะร่างอเวค (ดาวแดง) ต่อจาก `ult.js`: `REALM` สีฟ้าของธาตุ, `BACK` ของใหญ่หลังตัวละคร, `FINISH` ท่าปิดฉากของแต่ละ `look` (ต้องมีครบทุก `look`), `hitAt` เวลาที่ดาเมจก้อนหลักออก, `awakeSwing`/`awakeShot` โจมตีปกติแบบอเวค ท่าช่วยทีมใส่ใน `CARE` ให้แสงนุ่ม เป็นภาพล้วน ห้ามแตะดาเมจ
 - `game/scene.js` ฉากหลังของด่าน (พารัลแลกซ์ แสง อากาศ)
 - `game/ui.js` ปุ่ม เมนู การบันทึก (localStorage) เสียง
 - ไอคอนเมนูเป็นภาพ PixelLab `game/assets/ic_<ชื่อ>.png` เรียกผ่าน `#i-ชื่อ` ใน `game/index.html` ต้นฉบับ `sprites/ui/pixellab_sheet1-2.png` เลือกช่องที่ `PICK` ใน `sprites/ui/make_icons.py` แล้วรันใหม่
@@ -89,6 +90,7 @@
 - `kind` = สีเอฟเฟกต์และธาตุ, `look` = ภาพอัลติ (`slash` `wave` `meteor` `rain` `vines` `bloom` `dance` `firework` `song` `eclipse` `quake` `moonbeam` `claw`), `shot` = เวลากระสุน (ภาพของ `look` อยู่ใน `game/ult.js` จังหวะระเบิดต้องตรงกับดาเมจที่ราววินาทีที่ .5) ป้ายสถานะเหนือหัวอยู่ใน `MARK` ของ `game/view.js`
 - ทดสอบสกิล: `node --test tests/skills.test.js` จำลองสมดุลทีม: `node tests/balance.js id,id,id,id`
 - ไอคอน 48x48: `game/assets/sk_<id>_<normal|passive|ult>.png` ต้นฉบับอยู่ใน `sprites/skills/`
+- ร่างอเวคเปลี่ยนทั้งชื่อท่า (`awake.name`) และไอคอน `sk_<id>_<ท่า>_red.png` 64x64 (NovelAI ต้นฉบับ `sprites/skills/awake/` แปลงด้วย `py sprites/skills/make_awake.py [ชื่อ]`) หน้าจอเรียกผ่าน `skImg` `skAw` ใน `ui.js` และ `game.sk(id, kind).name` ฮีโร่ใหม่ต้องมีครบ 3 ชื่อ 3 ไอคอน
 
 ## สมบัติและกาชา
 - สมบัติ (`DATA.relics`) เป็นพาสซีฟทั้งทีม อัปด้วยทองเท่านั้น (`relicUp`) รูป `game/assets/relic_<id>.png` 60x60 ต้นฉบับ PixelLab อยู่ใน `sprites/relics/`

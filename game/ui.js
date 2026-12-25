@@ -22,7 +22,7 @@ const beep = (f, d, type = 'square', v = .035, to) => {
   if (!game.s.sound) return; const n = performance.now(); if (n - (lastPlay[f] || 0) < 70) return; lastPlay[f] = n;
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); } catch (e) { /* ไม่มีเสียงก็เล่นต่อได้ */ }
 };
-const SND = { dmg: () => beep(170, .07, 'square', .018, 90), kill: () => beep(620, .12, 'square', .03, 990), skill: () => { beep(330, .3, 'sawtooth', .03, 880); setTimeout(() => beep(120, .4, 'sawtooth', .04, 45), 480 / game.s.speed); }, first: () => { beep(660, .12); setTimeout(() => beep(880, .2), 110); }, rise: i => { beep(330 + i * 130, .45, 'triangle', .06, 520 + i * 220); setTimeout(() => beep(700 + i * 260, .25, 'sine', .04), 90); }, burst: k => { beep(140, .6, 'sawtooth', .05, 40); if (k === 'SSR') [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, i === 4 ? .7 : .22, 'triangle', .07), 120 + i * 95)); else setTimeout(() => beep(880, .2), 110); }, fail: () => beep(260, .5, 'triangle', .06, 90), boss: () => beep(110, .6, 'sawtooth', .05, 70) };
+const SND = { dmg: () => beep(170, .07, 'square', .018, 90), kill: () => beep(620, .12, 'square', .03, 990), skill: e => { if (e && e.awake) { beep(82, .9, 'sawtooth', .05, 32); [523, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .35, 'triangle', .04), (300 + i * 90) / game.s.speed)); } beep(330, .3, 'sawtooth', .03, 880); setTimeout(() => beep(120, .4, 'sawtooth', .04, 45), 480 / game.s.speed); }, first: () => { beep(660, .12); setTimeout(() => beep(880, .2), 110); }, rise: i => { beep(330 + i * 130, .45, 'triangle', .06, 520 + i * 220); setTimeout(() => beep(700 + i * 260, .25, 'sine', .04), 90); }, burst: k => { beep(140, .6, 'sawtooth', .05, 40); if (k === 'SSR') [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, i === 4 ? .7 : .22, 'triangle', .07), 120 + i * 95)); else setTimeout(() => beep(880, .2), 110); }, fail: () => beep(260, .5, 'triangle', .06, 90), boss: () => beep(110, .6, 'sawtooth', .05, 70) };
 
 // ---------- ภาพฮีโร่และไอคอน
 const ico = n => `<svg class="ico" aria-hidden="true"><use href="#i-${n}"/></svg>`;
@@ -75,7 +75,7 @@ let drawn = '';
 function drawSkills() {
   drawn = game.s.team.join();
   $('skills').innerHTML = DATA.slots.map((_, i) => game.s.team[i]).map(id => id
-    ? `<button class="hc ${ELEM[id]} ${game.form(id)}" data-skill="${id}" aria-label="ใช้อัลติ ${H[id].skills.ult.name} ของ${H[id].name}">${pic(id)}<i class="cool"></i>${rim(id)}${elem(id)}<b class="lv" id="tl-${id}"></b><span class="foot"><img class="ultic" src="assets/sk_${id}_ult.png" alt="">${stars(game.s.heroes[id].star)}${H[id].skills.ult.name}<span class="hpb"><i></i></span></span></button>`
+    ? `<button class="hc ${ELEM[id]} ${game.form(id)}" data-skill="${id}" aria-label="ใช้อัลติ ${game.sk(id, 'ult').name} ของ${H[id].name}">${pic(id)}<i class="cool"></i>${rim(id)}${elem(id)}<b class="lv" id="tl-${id}"></b><span class="foot"><img class="ultic" src="${skImg(id, 'ult')}" alt="">${stars(game.s.heroes[id].star)}${game.sk(id, 'ult').name}<span class="hpb"><i></i></span></span></button>`
     : game.bench().length ? `<button class="hc empty" data-act="team">${ico('hero')}จัดทีม</button>`
     : `<button class="hc empty" data-go="gacha">${ico('summon')}หาฮีโร่<br>เพิ่ม</button>`).join('');
 }
@@ -102,8 +102,8 @@ const SUB = {
   stat(id) { const d = H[id], h = game.s.heroes[id];
     return `<div class="kv"><div>${ico('atk')}<span>โจมตี</span><b id="d-atk"></b></div><div>${ico('hp')}<span>ชีวิต</span><b id="d-hp"></b></div><div>${ico('time')}<span>ตีทุก</span><b>${d.every} วิ</b></div><div>${ico('auto')}<span>รออัลติ</span><b>${game.stat(id).cd.toFixed(1)} วิ</b></div><div>${ico('hero')}<b>${d.role}</b></div><div>${ico(ELEM[id])}<span>${EL[d.kind].name}</span><b>${elText(d.kind)}</b></div></div><p class="skt"><b>สาย${DATA.classes[d.cls].name}</b> ${DATA.classes[d.cls].text}<br><b>${starName(h.star)}</b> พลัง x${(1 + (h.star - 1) * DATA.starMul).toFixed(1)}<br>${h.star < DATA.maxStar ? `อัพเป็น${starName(h.star + 1)}ได้ที่แท็บอัพดาว` : 'ดาวเต็มแล้ว'}</p>`; },
   skill(id) { const s = H[id].skills[skk], on = game.awake(id);
-    if (land.matches) return Object.keys(KINDS).map(k => { const s = H[id].skills[k]; return `<div class="skrow"><img src="assets/sk_${id}_${k}.png" alt=""><div><small>${KINDS[k]}</small><b>${s.name}</b><p>${s.text}</p><p class="aw ${on ? 'on' : ''}">อเวค: ${s.awake.text}${on ? '' : ' (ปลดล็อกที่ดาวแดง 1)'}</p></div></div>`; }).join(''); // จอนอนที่พอโชว์ครบ 3 สกิล
-    return `<div class="sks">${Object.keys(KINDS).map(k => `<button data-sk="${k}" aria-pressed="${k === skk}"><img class="sk" src="assets/sk_${id}_${k}.png" alt="">${KINDS[k]}</button>`).join('')}</div><p class="skt"><b>${s.name}</b> ${s.text}<span class="awake ${on ? 'on' : ''}">อเวค: ${s.awake.text}${on ? '' : ' (ปลดล็อกที่ดาวแดง 1)'}</span></p>`; },
+    if (land.matches) return Object.keys(KINDS).map(k => { const s = H[id].skills[k]; return `<div class="skrow"><img src="${skImg(id, k)}" alt=""><div><small>${KINDS[k]}</small><b>${on ? s.awake.name : s.name}</b><p>${s.text}</p><p class="aw ${on ? 'on' : ''}">${skAw(id, k)}</p></div></div>`; }).join(''); // จอนอนที่พอโชว์ครบ 3 สกิล
+    return `<div class="sks">${Object.keys(KINDS).map(k => `<button data-sk="${k}" aria-pressed="${k === skk}"><img class="sk" src="${skImg(id, k)}" alt="">${KINDS[k]}</button>`).join('')}</div><p class="skt"><b>${on ? s.awake.name : s.name}</b> ${s.text}<span class="awake ${on ? 'on' : ''}">${skAw(id, skk)}</span></p>`; },
   rune(id) { const w = game.worn(id), t = game.runeStat(id), on = Object.keys(t).filter(k => t[k] > 0);
     return `<div class="rslots">${RU.slots.map((c, i) => w[i] ? tile(w[i], `data-slot="${i}"`) : `<button class="rune ${c} none" data-slot="${i}" aria-label="ช่อง${RU.colors[c].name} ว่าง"><span class="gemr">+</span></button>`).join('')}</div>
       <div class="sets">${game.runeSets(id).sort((a, b) => b.on - a.on || b.n - a.n).map(setChip).join('') || '<p class="skt">ใส่รูนชุดเดียวกันครบ 2 หรือ 4 เม็ด รับโบนัสชุดเพิ่ม</p>'}</div>
@@ -303,8 +303,11 @@ const FACE = { suriyan: [.46, .35], tharawadi: [.5, .28], chandra: [.46, .28], p
 const portrait = (id, f = game.form(id)) => { const [x, y] = f && (FACE[id + '_' + f] || FACE[id + '_form']) || FACE[id] || [.5, .28]; return `<span class="pf ${ELEM[id]}" style="--fx:${x};--fy:${y}">${pic(id, f)}</span>`; };
 // แถบภาพตัวละครพุ่งเข้ามาตอนใช้อัลติ
 let cutT; const cutin = e => {
-  clearTimeout(cutT); $('cutin').innerHTML = `<div class="cut ${ELEM[e.id]}${e.awake ? ' awake' : ''}">${portrait(e.id)}<span><small>${H[e.id].name}</small><b>${e.name}</b></span></div>`; cutT = setTimeout(() => { $('cutin').innerHTML = ''; }, 1150);
+  clearTimeout(cutT); $('cutin').innerHTML = `<div class="cut ${ELEM[e.id]}${e.awake ? ' awake' : ''}">${portrait(e.id)}<span><small>${e.awake ? '<i>อเวค</i> ' : ''}${H[e.id].name}</small><b>${e.name}</b></span></div>`; cutT = setTimeout(() => { $('cutin').innerHTML = ''; }, 1150);
 };
+// ไอคอนและคำอธิบายสกิลตามร่าง: อเวคแล้วใช้ไอคอนแดงทองและชื่อท่าใหม่ ยังไม่อเวคโชว์ของใหม่ให้เห็นก่อน
+const skImg = (id, k, on = !!game.s.heroes[id] && game.awake(id)) => `assets/sk_${id}_${k}${on ? '_red' : ''}.png`;
+const skAw = (id, k, lock = true) => { const a = H[id].skills[k].awake; return game.s.heroes[id] && game.awake(id) ? `อเวค: ${a.text}` : `<img class="awi" src="${skImg(id, k, true)}" alt=""><b class="awn">${a.name}</b> อเวค: ${a.text}${lock ? ' (ปลดล็อกที่ดาวแดง 1)' : ''}`; };
 const iconId = () => game.s.heroes[game.s.icon] ? game.s.icon : Object.keys(game.s.heroes)[0] || GUIDE;
 const pickIcon = () => show('โปรไฟล์', `<div class="namerow"><b>${esc(game.s.name || NONAME)}</b><button class="plain mini" data-act="rename">เปลี่ยนชื่อ</button></div><div class="picks">${Object.keys(H).map(id => { const own = !!game.s.heroes[id], on = own && id === iconId(); return `<button data-icon="${id}" aria-pressed="${on}" ${own ? '' : 'disabled'}><div class="tile">${portrait(id)}</div>${H[id].name}<small>${on ? 'ใช้อยู่' : own ? 'เลือก' : 'ยังไม่มี'}</small></button>`; }).join('')}</div><p class="note">เลือกได้จากฮีโร่ที่มี รูปจะเปลี่ยนตามร่างดาวของฮีโร่</p>`);
 let bestSeen = 0, dgSeen = null;
@@ -572,7 +575,7 @@ function feedDraw(sel) { const y = dlg.querySelector('.paper')?.scrollTop || 0; 
 // ฉากดาวขึ้น ถ้าเปลี่ยนสีดาวจะขึ้นเงาดำก่อนแล้วเปิดร่างใหม่
 function starShow(o, skip = '') {
   const t = Core.starInfo(o.star), lure = o.tierUp && !still.matches, col = { gold: 'SSR', purple: 'SR', red: 'RED' }[t.id];
-  open(`<button class="reveal upfx ${t.id} ${lure ? 'lure' : ''}" data-next><span class="stand"><span class="ring"></span><span class="rays"></span>${lure ? `<img class="shade" src="assets/cover_${o.id}.webp" alt=""><b class="stamp">${t.name}</b>` : ''}${pic(o.id, formOf(o.star))}<canvas id="spark"></canvas></span><span class="plate" style="display:block"><h2>${elem(o.id)}${H[o.id].name}</h2><span class="bigstar">${stars(o.star, true)}</span><p>${o.tierUp ? (t.id === 'red' ? 'ร่างดาวแดง! สกิลทั้ง 3 อเวคแล้ว' : 'ร่างดาวม่วง! ได้ชุดใหม่') : 'อัพเป็น' + starName(o.star)}</p><span class="gain"><span>${ico('atk')}${fmt(o.a.atk)} → <b>${fmt(o.b.atk)}</b></span><span>${ico('hp')}${fmt(o.a.hp)} → <b>${fmt(o.b.hp)}</b></span></span><span class="tap">แตะเพื่อไปต่อ</span></span></button>${skip}`, true);
+  open(`<button class="reveal upfx ${t.id} ${lure ? 'lure' : ''}" data-next><span class="stand"><span class="ring"></span><span class="rays"></span>${lure ? `<img class="shade" src="assets/cover_${o.id}.webp" alt=""><b class="stamp">${t.name}</b>` : ''}${pic(o.id, formOf(o.star))}<canvas id="spark"></canvas></span><span class="plate" style="display:block"><h2>${elem(o.id)}${H[o.id].name}</h2><span class="bigstar">${stars(o.star, true)}</span><p>${o.tierUp ? (t.id === 'red' ? 'ร่างดาวแดง! สกิลทั้ง 3 อเวคแล้ว' : 'ร่างดาวม่วง! ได้ชุดใหม่') : 'อัพเป็น' + starName(o.star)}</p>${o.tierUp && t.id === 'red' ? `<span class="newsk">${Object.keys(KINDS).map(k => `<span><img src="${skImg(o.id, k, true)}" alt="">${H[o.id].skills[k].awake.name}</span>`).join('')}</span>` : ''}<span class="gain"><span>${ico('atk')}${fmt(o.a.atk)} → <b>${fmt(o.b.atk)}</b></span><span>${ico('hp')}${fmt(o.a.hp)} → <b>${fmt(o.b.hp)}</b></span></span><span class="tap">แตะเพื่อไปต่อ</span></span></button>${skip}`, true);
   if (still.matches) return SND.first(); Summon.sparks($('spark'), col); if (!lure) { SND.rise(1); return setTimeout(SND.first, 260); }
   const e = document.querySelector('.reveal'), go = () => { if (tapFx !== go) return; tapFx = null; e.classList.remove('lure'); SND.burst('SSR'); }; tapFx = go; SND.rise(3); setTimeout(go, 1700);
 }
@@ -611,7 +614,7 @@ function skillShow(id) {
   const d = H[id], on = !!game.s.heroes[id] && game.awake(id), l = game.pullIds().slice().sort((a, b) => RARE.indexOf(H[a].rare) - RARE.indexOf(H[b].rare));
   show('สกิลฮีโร่', `<div class="faces" role="group" aria-label="ฮีโร่ในตู้">${l.map(k => `<button data-skills="${k}" aria-pressed="${k === id}" aria-label="${H[k].name}">${portrait(k)}</button>`).join('')}</div>
     <h3 class="skh">${rar(id)} ${d.name} ${elk(d.kind)}</h3><p class="note">${d.role} · สาย${DATA.classes[d.cls].name} ${DATA.classes[d.cls].text}</p>
-    ${Object.keys(KINDS).map(k => { const s = d.skills[k]; return `<div class="skrow"><img src="assets/sk_${id}_${k}.png" alt=""><div><small>${KINDS[k]}${k === 'ult' ? ` · ใช้ได้ทุก ${d.cd} วินาที` : ''}</small><b>${s.name}</b><p>${s.text}</p><p class="aw">อเวค: ${s.awake.text}</p></div></div>`; }).join('')}
+    ${Object.keys(KINDS).map(k => { const s = d.skills[k]; return `<div class="skrow"><img src="${skImg(id, k)}" alt=""><div><small>${KINDS[k]}${k === 'ult' ? ` · ใช้ได้ทุก ${d.cd} วินาที` : ''}</small><b>${on ? s.awake.name : s.name}</b><p>${s.text}</p><p class="aw">${skAw(id, k, false)}</p></div></div>`; }).join('')}
     <p class="note">${on ? 'อเวคแล้ว ใช้ผลอเวคอยู่ตอนนี้' : 'ผลอเวคปลดล็อกเมื่ออัพถึงดาวแดง 1'}</p>${OK('ปิด')}`);
   const e = document.querySelector('.faces [aria-pressed=true]'); e.parentNode.scrollLeft = e.offsetLeft - e.parentNode.clientWidth / 2 + e.offsetWidth / 2;
 }
@@ -868,7 +871,7 @@ function step(now, seen) {
 }
 function events(quiet) {
   for (const e of game.ev) {
-    if (!quiet) { if (tab === 'battle') { view.event(e); if (e.type === 'skill') cutin(e); } SND[e.type] && SND[e.type](); }
+    if (!quiet) { if (tab === 'battle') { view.event(e); if (e.type === 'skill') cutin(e); } SND[e.type] && SND[e.type](e); }
     if (e.type === 'first') toast(`ผ่านด่าน ${stg(e.st)} ได้เพชร ${e.gems}`);
     if (e.type === 'plevel') { toast(`เลเวลผู้เล่นเพิ่มเป็น ${e.lv} ได้เพชร ${e.gems}`); if (!quiet) SND.first(); }
     if (e.type === 'loot') { if (!quiet) SND.first(); store(); if (tab === 'battle' && !dlg.open) lootShow(e); else { toast(`ชนะ${DG[e.id].name} ได้${e.gold ? 'ทอง ' + fmt(e.gold) : e.mat ? `${DATA.mats[e.mat]} ${e.n}` : `รูน ${e.runes.length} เม็ด`}`); if (DTYPE[tab] || tab === 'runes') redraw(); } }

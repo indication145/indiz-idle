@@ -140,23 +140,28 @@ const ULT = {
 // ท่าที่มีดวงดาวใหญ่ลอยหลังฉาก
 const ORB = { slash: 'sun', meteor: 'moon', eclipse: 'dark', moonbeam: 'moon', claw: 'moon' };
 
+View.fx = { DRAW, GY, glow, crescent, env, rnd, team, hitX, first, boomAt };
+
 P.ultStart = function (e) {
   const kind = DATA.heroes[e.id].kind, c = KIND[kind], big = e.awake, y = GY + (e.y || 0);
-  this.ult = { t: 0, x: e.x, y, kind, big, look: e.look, tx: hitX(this) };
+  const q = this.ult = { t: 0, life: LIFE, x: e.x, y, kind, big, look: e.look, tx: hitX(this) };
   for (let i = 0; i < (big ? 26 : 18); i++) this.add({ k: 'suck', x: e.x, y: y - 48, a: rnd(0, 6.28), d: rnd(50, 95), delay: rnd(0, .14), life: rnd(.2, .32), c: c[i % 3] });
   this.add({ k: 'glow', x: e.x, y: y - 48, r: 78, c: c[0], delay: .32, life: .38 }); this.add({ k: 'shock', x: e.x, y, r: 74, kind, delay: .34, life: .45 }); if (big) this.add({ k: 'pillar', x: e.x, y, w: 26, delay: .06, life: .55, kind });
   if (ULT[e.look]) ULT[e.look](this, e, kind, big);
-  this.quakes = (this.quakes || []).concat({ t: .5, v: big ? 7 : e.look === 'quake' ? 6 : ['bloom', 'song', 'moonbeam', 'vines'].includes(e.look) ? 0 : 4 });
+  if (big) { this.quakes = (this.quakes || []).concat(View.awakeStart(this, e, q, kind)); return; } // ฉากอเวคอยู่ใน awake.js
+  this.quakes = (this.quakes || []).concat({ t: .5, v: e.look === 'quake' ? 6 : ['bloom', 'song', 'moonbeam', 'vines'].includes(e.look) ? 0 : 4 });
 };
 
 // ชั้นหลังตัวละคร: ฉากมืด ดวงดาวใหญ่ แฉกแสง วงเวท
 P.ultBack = function (k, dt) {
-  const q = this.ult, on = q && q.t < LIFE - .3 ? 1 : 0; this.dim = (this.dim || 0) + (on - (this.dim || 0)) * Math.min(1, dt * (on ? 11 : 6));
+  const q = this.ult, on = q && q.t < q.life - .3 ? 1 : 0; this.dim = (this.dim || 0) + (on - (this.dim || 0)) * Math.min(1, dt * (on ? 11 : 6));
   if (this.quakes) this.quakes = this.quakes.filter(s => { if ((s.t -= dt) > 0) return true; this.shake = Math.max(this.shake, s.v); });
   if (this.dim > .02) { k.fillStyle = `rgba(14,6,32,${(this.dim * .58).toFixed(3)})`; k.fillRect(-10 - this.ox, -this.top - 10, this.w + 20, 290 + this.top); }
-  if (!q) return; q.t += dt; const f = q.t / LIFE; if (f >= 1) { this.ult = null; return; }
+  if (!q) return; q.t += dt; const f = q.t / q.life; if (f >= 1) { this.ult = null; return; }
   const c = KIND[q.kind], a = env(f, .16, .3), spin = calm.matches ? 0 : q.t, orb = ORB[q.look];
+  if (q.big) View.awakeBack(this, k, q, dt);
   if (orb) this.orb(k, orb, orb === 'sun' ? q.x + 60 : 350, GY - 142 - Math.min(40, this.top * .15), (q.big ? 48 : 38) * Math.min(1, f * 5), a, c);
+  if (q.top) q.top();
   k.save(); k.translate(q.x, q.y - 48); k.rotate(spin * .7); k.globalCompositeOperation = 'lighter'; k.globalAlpha = a * .3; const ray = k.createRadialGradient(0, 0, 20, 0, 0, 230); ray.addColorStop(0, c[0]); ray.addColorStop(1, c[1] + '00'); k.fillStyle = ray; for (let i = 0; i < 10; i++) { k.rotate(PI / 5); k.beginPath(); k.moveTo(0, 0); k.lineTo(230, -17 - i % 2 * 13); k.lineTo(230, 17 + i % 2 * 13); k.fill(); } k.restore();
   glow(k, c[1], q.x, q.y - 46, 96, a * .75);
   // วงเวทใต้เท้า

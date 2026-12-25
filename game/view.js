@@ -8,6 +8,7 @@ for (const m of Object.keys(DATA.monsters)) names.push('m_' + m);
 for (const b of new Set([...DATA.biomes, ...Object.values(DATA.dungeons)].map(b => b.boss).filter(Boolean))) names.push('b_' + b);
 for (const h of Object.keys(DATA.heroes)) for (const f of ['', '_purple', '_red']) names.push('h_' + h + f);
 for (const h of Object.keys(DATA.heroes)) for (const s of ['normal', 'passive', 'ult']) names.push(`sk_${h}_${s}`);
+for (const h of Object.keys(DATA.heroes)) names.push(`sk_${h}_passive_red`);
 const img = {};
 const ready = Promise.all(names.map(n => new Promise(r => { const i = img[n] = new Image(); i.onload = i.onerror = () => r(); i.src = `assets/${n}.png`; })));
 
@@ -79,7 +80,7 @@ class View {
   // top = ฟ้าที่ต่อเพิ่มด้านบน, w = ความกว้างฉาก (จอแนวนอนเกิน 480 ได้) พื้นที่ของทีมกว้าง 480 อยู่กลางฉาก เยื้องจากขอบซ้าย ox
   resize(top, w = W) { if (top === this.top && w === this.w) return; this.top = top; this.w = w; this.ox = (w - W) / 2 | 0; this.cv.width = w; this.cv.height = H + top; this.scene.resize(top, w); }
 
-  add(p) { if (this.fx.length < 640) this.fx.push(Object.assign({ t: 0, vx: 0, vy: 0, g: 0 }, p)); }
+  add(p) { if (this.fx.length < 1000) this.fx.push(Object.assign({ t: 0, vx: 0, vy: 0, g: 0 }, p)); }
   burst(x, y, kind, n = 8, sp = 70) {
     const c = KIND[kind] || KIND.tap;
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = sp * (.4 + Math.random()); this.add({ k: 'dot', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 20, g: 160, life: .3 + Math.random() * .3, c: c[i % 3], r: 1 + Math.random() * 2 | 0 }); }
@@ -131,10 +132,14 @@ class View {
     const k = o.getContext('2d'); k.globalCompositeOperation = 'copy'; k.drawImage(i, sx, sy, sw, sh, 0, 0, sw, sh); k.globalCompositeOperation = 'source-atop'; k.fillStyle = 'rgba(255,255,255,.75)'; k.fillRect(0, 0, sw, sh); return o;
   }
 
+  // เฟรมปัจจุบันของฮีโร่: [ภาพ, x, y, ขนาดช่อง, เท้า, ข้อมูลชีต]
+  frame(u) {
+    const i = heroImg(u.id, this.g.form(u.id)), sh = i !== img['h_' + u.id] && SHEET[u.id + '_form'] || SHEET[u.id], [row, n, spd] = sh[u.act === 'attack' && sh.attack ? 'attack' : u.moving && sh.run ? 'run' : 'idle'];
+    return [i, (u.act === 'attack' && sh.attack ? Math.min(n - 1, u.t / spd | 0) : (this.t / spd | 0) % n) * CELL, row * CELL, CELL, FOOT, sh];
+  }
   hero(u) {
-    const k = this.c, i = heroImg(u.id, this.g.form(u.id)), sh = i !== img['h_' + u.id] && SHEET[u.id + '_form'] || SHEET[u.id]; if (!i.width) return;
-    let a = u.act === 'attack' && sh.attack ? 'attack' : u.moving && sh.run ? 'run' : 'idle';
-    const [row, n, spd] = sh[a], fr = a === 'attack' ? Math.min(n - 1, u.t / spd | 0) : (this.t / spd | 0) % n;
+    const k = this.c, [i, sx, sy, , , sh] = this.frame(u); if (!i.width) return;
+    const hit = u.act === 'attack' && u.t >= .28; if (hit && !u.swung && !u.dead && DATA.heroes[u.id].melee && this.g.awake(u.id)) this.awakeSwing(u, DATA.heroes[u.id].kind); u.swung = hit;
     // ตัวตีใกล้ที่ยืนทับคนข้างหน้า: วาดถอยหลังให้เห็นทั้งคู่ (เฉพาะภาพ ไม่กระทบการสู้)
     const us = this.g.units, melee = q => DATA.heroes[q.id].melee, stack = melee(u) && !u.dead && us.slice(0, us.indexOf(u)).some(q => !q.dead && melee(q) && Math.abs(q.x - u.x) < 24);
     u.lag = (u.lag || 0) + ((stack ? 34 : 0) - (u.lag || 0)) * .15;
@@ -145,7 +150,7 @@ class View {
     k.save(); k.translate(x + ox, Math.round(y + oy));
     if (u.dead) { k.globalAlpha = .45; k.rotate(-Math.PI / 2); k.translate(0, 24); }
     if (u.back) k.scale(-1, 1);
-    if (u.hurt > 0 && !u.dead) k.drawImage(this.white(i, fr * CELL, row * CELL, CELL, CELL), -CELL / 2, -FOOT); else k.drawImage(i, fr * CELL, row * CELL, CELL, CELL, -CELL / 2, -FOOT, CELL, CELL);
+    if (u.hurt > 0 && !u.dead) k.drawImage(this.white(i, sx, sy, CELL, CELL), -CELL / 2, -FOOT); else k.drawImage(i, sx, sy, CELL, CELL, -CELL / 2, -FOOT, CELL, CELL);
     k.restore();
     if (u.dead) return; const tall = sh.h || 136, by = y - tall + (u.y < 0 ? 4 : 0);
     this.bar(x - 20, by, 40, u.hp / u.max, this.foe ? '#ff6f5c' : u.hp / u.max > .35 ? '#7be07a' : '#ff7a5c'); if (this.foe) this.gem(x + 24, by + 2, DATA.heroes[u.id].kind);
@@ -184,7 +189,7 @@ class View {
     else if (p.k === 'note') { k.globalAlpha = Math.min(1, (1 - f) * 2.5); this.note(p.x + Math.sin(p.t * 6) * 4, p.y, p.c); k.globalAlpha = 1; }
     else if (p.k === 'bubble') { k.globalAlpha = Math.min(1, (1 - f) * 2.5); k.strokeStyle = KIND.water[2]; k.lineWidth = 1.5; k.beginPath(); k.arc(p.x, p.y, p.r, 0, 7); k.stroke(); k.fillStyle = '#fff'; k.fillRect((p.x - p.r / 2) | 0, (p.y - p.r / 2) | 0, 2, 2); k.globalAlpha = 1; }
     else if (p.k === 'coin') { const w = [5, 3, 1, 3][(p.t * 14 | 0) % 4]; k.fillStyle = '#8a4a12'; k.fillRect((p.x - w / 2 - 1) | 0, (p.y - 1) | 0, w + 2, 7); k.fillStyle = '#ffd24a'; k.fillRect((p.x - w / 2) | 0, p.y | 0, w, 5); }
-    else if (p.k === 'icon') { const i = img[`sk_${p.id}_passive`]; if (i.width) { k.globalAlpha = Math.min(1, (1 - f) * 3); k.fillStyle = '#f5c95c'; k.fillRect((p.x | 0) - 13, (p.y | 0) - 13, 26, 26); k.drawImage(i, (p.x | 0) - 12, (p.y | 0) - 12, 24, 24); k.globalAlpha = 1; } }
+    else if (p.k === 'icon') { const i = img[`sk_${p.id}_passive${this.g.awake(p.id) ? '_red' : ''}`]; if (i.width) { k.globalAlpha = Math.min(1, (1 - f) * 3); k.fillStyle = '#f5c95c'; k.fillRect((p.x | 0) - 13, (p.y | 0) - 13, 26, 26); k.drawImage(i, (p.x | 0) - 12, (p.y | 0) - 12, 24, 24); k.globalAlpha = 1; } }
     else if (p.k === 'guard') { k.globalAlpha = 1 - f; k.strokeStyle = '#9beeff'; k.lineWidth = 2; k.beginPath(); k.ellipse(p.x, p.y, 34 + f * 6, 50 + f * 6, 0, 0, 7); k.stroke(); k.globalAlpha = 1; }
     else if (p.k === 'ring') { k.strokeStyle = p.c; k.lineWidth = 3 * (1 - f) + 1; k.beginPath(); k.ellipse(p.x, p.y, 10 + f * 34, 4 + f * 10, 0, 0, 7); k.stroke(); }
     else if (p.k === 'slash') { k.save(); k.translate(p.x, p.y); k.globalAlpha = 1 - f * f; for (let j = 0; j < 3; j++) { k.strokeStyle = c[[1, 0, 2][j]]; k.lineWidth = (13 - j * 4.5) * (1 - f) + 1; k.beginPath(); k.arc(-34, 4, 58, -1.35 + f * .5, -1.35 + f * .5 + Math.min(1, f * 4) * 2.5); k.stroke(); } k.restore(); }
@@ -199,6 +204,7 @@ class View {
     const g = this.g, k = this.c;
     for (const p of g.shots) {
       const f = p.t / p.dur, x = p.x + (p.m.x - p.x) * f, y = GY + p.y - 56 + (p.m.y + 24) * f - Math.sin(f * Math.PI) * 14, c = KIND[p.kind];
+      if (g.awake(p.id)) this.awakeShot(x, y, p.kind);
       if (DATA.heroes[p.id].skills.normal.look === 'petal') { for (let j = 0; j < 4; j++) this.petal(x - j * 7, y + Math.sin(p.t * 22 + j * 1.7) * 6, j + p.t * 14 | 0); if (Math.random() < .5) this.add({ k: 'petal', x, y, vx: -20, vy: 14, life: .35 }); }
       else if (DATA.heroes[p.id].skills.normal.look === 'flask') { this.flask(x, y - Math.sin(f * Math.PI) * 22, p.t); if (Math.random() < .5) this.add({ k: 'dot', x, y, vx: -20, life: .3, c: c[0], r: 2 }); }
       else if (DATA.heroes[p.id].skills.normal.look === 'note') { for (let j = 0; j < 3; j++) this.note(x - j * 13, y + Math.sin(p.t * 18 + j * 1.5) * 6, j % 2 ? KIND.petal[0] : c[j]); }

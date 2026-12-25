@@ -1,0 +1,46 @@
+NovelAI nai-diffusion-5-full 768x768 26 steps scale 6 seed 11 ไม่เสีย Anlas
+ต่อท้ายทุกอัน, {{extreme close-up, subject fills entire frame}}, fantasy game skill icon, no humans, pixel art, bold simple shapes, thick dark outline, strong contrast, bright highlights, crimson red and gold energy aura, dark crimson background, full bleed, very aesthetic, masterpiece, no text
+(suriyan_ult chandra_ult ไม่ใส่ extreme close-up)
+
+suriyan_normal = curved blazing fire sword slash arc, golden sword blade
+suriyan_passive = burning golden heart shaped sun with flames
+suriyan_ult = a colossal flaming golden greatsword plunging down into a blazing sun
+tharawadi_normal = golden trident head thrusting forward through swirling cyan water
+tharawadi_passive = ornate golden shield with a pearl shell, cyan water bubble
+tharawadi_ult = huge golden trident in front of a giant cyan tidal wave
+chandra_normal = glowing red crystal orb with golden crescent moon inside, purple magic
+chandra_passive = golden crescent moon wrapped around a glowing hourglass, purple stars
+chandra_ult = a huge round burning purple meteor with fire trail falling diagonally, golden moon in the night sky
+phana_normal = glowing green arrow head surrounded by wind and leaves
+phana_passive = fierce golden hawk eye, glowing red iris
+phana_ult = giant green and gold arrow falling from the sky, storm of arrows
+pan_normal = heavy wooden round shield with golden rim bursting with green vines
+pan_passive = glowing green gem heart held by thick golden roots
+pan_ult = giant world tree with golden glowing leaves
+chloris_normal = big red rose with flying burning petals
+chloris_passive = golden glowing flower pollen, blooming white lily
+chloris_ult = giant pink lotus flower blooming with golden light
+triton_normal = curved cyan water saber blade slash
+triton_passive = shark jaws with sharp teeth, cyan water, glowing red eye
+triton_ult = two crossed curved swords in a cyan whirlpool
+hestia_normal = round glass bottle with burning red hellfire inside
+hestia_passive = burning skull in red smoke
+hestia_ult = giant golden and red firework explosion
+thetis_normal = glowing golden pearl with sound wave rings
+thetis_passive = big shining pearl inside golden seashell, bubbles
+thetis_ult = golden harp with cyan water wings
+nyx_normal = black scythe blade with purple glowing edge
+nyx_passive = glowing purple demon eye sigil with golden crescent
+nyx_ult = black eclipse sun with purple and gold corona, cracked sky
+hephaestus_normal = massive golden war hammer head with molten lava cracks
+hephaestus_passive = dark armor chestplate with molten lava core
+hephaestus_ult = giant hammer smashing an erupting volcano
+selene_normal = glowing golden full moon light beam, white feathers
+selene_passive = golden crescent moon tiara with white gem, holy light
+selene_ult = pair of large white and gold angel wings, full moon
+lycaon_normal = three huge glowing claw slash marks, purple and red
+lycaon_passive = wolf paw claws print burning with purple fire, golden moon
+lycaon_ult = fierce black wolf head howling, glowing red eyes, blood moon
+hypnos_normal = round silver shield with golden crescent moon, purple shockwave
+hypnos_passive = sleepy golden crescent moon face with closed eye, purple smoke
+hypnos_ult = closed golden eye with crescent moon, purple dream clouds and wings

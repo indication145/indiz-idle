@@ -6,7 +6,7 @@ const DATA = {
   // สกิลอัลติประกอบจาก do: รายชื่อผลใน EFFECT (อยู่ใต้ DATA) ค่าของแต่ละผลเขียนไว้ในสกิลตรงๆ วิธีเขียนทั้งหมดดูที่ EFFECT และ PASSIVE
   // kind = สีเอฟเฟกต์ (fire water moon leaf), shot = วินาทีที่กระสุนบินถึงเป้า (ตัวตีไกล), look = ภาพเอฟเฟกต์ใน view.js (slash wave meteor rain vines bloom dance firework song eclipse quake moonbeam claw)
   // rare = ความหายาก (N R SR SSR) มีผลกับอัตราออกของกาชาเท่านั้น
-  // awake = ค่าที่เปลี่ยนเมื่อฮีโร่ถึงดาวแดง (สกิลอเวค) ทับค่าเดิมของสกิลนั้น
+  // awake = ค่าที่เปลี่ยนเมื่อฮีโร่ถึงดาวแดง (สกิลอเวค) ทับค่าเดิมของสกิลนั้น รวมทั้งชื่อท่า (ไอคอนคือ sk_<id>_<ท่า>_red.png)
   // skills: normal = โจมตีปกติ, passive = ทำงานเอง, ult = อัลติ (รอ cd วินาที) ไอคอนคือ assets/sk_<id>_<ชนิด>.png
   // ทีมลงสนาม: จุดยืนเรียงจากหน้าสุดไปหลังสุด จำนวนจุด = จำนวนคนในทีม
   slots: [{ x: 172, y: 10 }, { x: 128, y: 0 }, { x: 88, y: -8 }, { x: 46, y: 6 }],
@@ -19,74 +19,74 @@ const DATA = {
   },
   heroes: {
     suriyan:   { name: 'เฮลิออส', rare: 'SSR', cls: 'attack',   role: 'นักดาบใหญ่', element: 'ธาตุไฟ', kind: 'fire',     atk: 12, hp: 150, every: 1.25, melee: true,  reach: 54,  cd: 9, skills: {
-      normal:  { name: 'ฟันเพลิง', text: 'ฟันศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { text: 'เปลวไฟลามใส่ตัวอื่น 40%', splash: .4 } },
-      passive: { name: 'ใจตะวัน', text: 'โจมตีปกติทุกครั้งที่ 4 แรงเป็น 2 เท่า', every: 4, mul: 2, look: 'slash', awake: { text: 'ทุกครั้งที่ 3 แรงเป็น 2.5 เท่า', every: 3, mul: 2.5 } },
-      ult:     { name: 'ดาบตะวัน', text: 'ฟันศัตรูทุกตัว แรง 4.5 เท่า', do: ['hitAll'], look: 'slash', mul: 4.5, awake: { text: 'แรงเป็น 6.5 เท่า', mul: 6.5 } },
+      normal:  { name: 'ฟันเพลิง', text: 'ฟันศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { name: 'เพลิงผ่าตะวัน', text: 'เปลวไฟลามใส่ตัวอื่น 40%', splash: .4 } },
+      passive: { name: 'ใจตะวัน', text: 'โจมตีปกติทุกครั้งที่ 4 แรงเป็น 2 เท่า', every: 4, mul: 2, look: 'slash', awake: { name: 'หัวใจสุริยะ', text: 'ทุกครั้งที่ 3 แรงเป็น 2.5 เท่า', every: 3, mul: 2.5 } },
+      ult:     { name: 'ดาบตะวัน', text: 'ฟันศัตรูทุกตัว แรง 4.5 เท่า', do: ['hitAll'], look: 'slash', mul: 4.5, awake: { name: 'ดาบพิพากษาตะวัน', text: 'แรงเป็น 6.5 เท่า', mul: 6.5 } },
     } },
     tharawadi: { name: 'แอมฟิไทรต์', rare: 'SSR', cls: 'defense', role: 'นักหอก',     element: 'ธาตุน้ำ', kind: 'water',    atk: 9,  hp: 210, every: 1.35, melee: true,  reach: 88, cd: 12, skills: {
-      normal:  { name: 'แทงวารี', text: 'แทงศัตรูตัวหน้าสุดจากระยะไกลกว่าดาบ แรง 1 เท่า', awake: { text: 'แทงทะลุใส่ตัวอื่น 50%', splash: .5 } },
-      passive: { name: 'โล่สมุทร', text: 'ขณะแอมฟิไทรต์ยังยืนอยู่ ทั้งทีมเจ็บน้อยลง 10%', guard: .1, awake: { text: 'ทั้งทีมเจ็บน้อยลง 20%', guard: .2 } },
-      ult:     { name: 'คลื่นสมุทร', text: 'รักษาทีม 25% และตีทุกตัว แรง 2 เท่า', do: ['hitAll', 'heal'], look: 'wave', mul: 2, heal: .25, awake: { text: 'รักษา 40% และแรง 3.5 เท่า', mul: 3.5, heal: .4 } },
+      normal:  { name: 'แทงวารี', text: 'แทงศัตรูตัวหน้าสุดจากระยะไกลกว่าดาบ แรง 1 เท่า', awake: { name: 'ตรีศูลทะลวงคลื่น', text: 'แทงทะลุใส่ตัวอื่น 50%', splash: .5 } },
+      passive: { name: 'โล่สมุทร', text: 'ขณะแอมฟิไทรต์ยังยืนอยู่ ทั้งทีมเจ็บน้อยลง 10%', guard: .1, awake: { name: 'เกราะราชินีสมุทร', text: 'ทั้งทีมเจ็บน้อยลง 20%', guard: .2 } },
+      ult:     { name: 'คลื่นสมุทร', text: 'รักษาทีม 25% และตีทุกตัว แรง 2 เท่า', do: ['hitAll', 'heal'], look: 'wave', mul: 2, heal: .25, awake: { name: 'มหาคลื่นตรีศูล', text: 'รักษา 40% และแรง 3.5 เท่า', mul: 3.5, heal: .4 } },
     } },
     chandra:   { name: 'เฮคาตี', rare: 'SSR', cls: 'attack',  role: 'จอมเวท',     element: 'ธาตุจันทร์', kind: 'moon', shot: .38, atk: 15, hp: 95,  every: 1.9,  melee: false, cd: 13, skills: {
-      normal:  { name: 'ลูกแก้วจันทร์', text: 'ยิงศัตรูตัวหน้าสุด แรง 1 เท่า และกระจายใส่ตัวอื่น 45%', splash: .45, awake: { text: 'กระจายใส่ตัวอื่น 80%', splash: .8 } },
-      passive: { name: 'จันทร์นำทาง', text: 'โจมตีปกติโดนเป้า ลดเวลารออัลติของตัวเอง 0.6 วินาที', haste: .6, awake: { text: 'ลดเวลารอ 1 วินาที', haste: 1 } },
-      ult:     { name: 'ฝนดาวตก', text: 'ดาวตก 4 ลูก ลูกละ 1.6 เท่าใส่ทุกตัว', do: ['hitAll'], look: 'meteor', at: .45, gap: .22, n: 4, mul: 1.6, awake: { text: 'ดาวตก 6 ลูก ลูกละ 1.8 เท่า', n: 6, mul: 1.8 } },
+      normal:  { name: 'ลูกแก้วจันทร์', text: 'ยิงศัตรูตัวหน้าสุด แรง 1 เท่า และกระจายใส่ตัวอื่น 45%', splash: .45, awake: { name: 'แก้วจันทร์โลหิต', text: 'กระจายใส่ตัวอื่น 80%', splash: .8 } },
+      passive: { name: 'จันทร์นำทาง', text: 'โจมตีปกติโดนเป้า ลดเวลารออัลติของตัวเอง 0.6 วินาที', haste: .6, awake: { name: 'จันทร์เร่งกาล', text: 'ลดเวลารอ 1 วินาที', haste: 1 } },
+      ult:     { name: 'ฝนดาวตก', text: 'ดาวตก 4 ลูก ลูกละ 1.6 เท่าใส่ทุกตัว', do: ['hitAll'], look: 'meteor', at: .45, gap: .22, n: 4, mul: 1.6, awake: { name: 'อุกกาบาตล้างโลก', text: 'ดาวตก 6 ลูก ลูกละ 1.8 เท่า', n: 6, mul: 1.8 } },
     } },
     phana:     { name: 'โอไรออน', rare: 'SSR', cls: 'hybrid',     role: 'นักธนู',     element: 'ธาตุไม้', kind: 'leaf', shot: .22,    atk: 8,  hp: 110, every: .85,  melee: false, cd: 10, skills: {
-      normal:  { name: 'ศรใบไม้', text: 'ยิงธนูเร็วใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { text: 'แรงเป็น 1.4 เท่า', mul: 1.4 } },
-      passive: { name: 'ตาเหยี่ยว', text: 'ธนูปกติมีโอกาส 25% ติดคริติคอล แรง 2.6 เท่า', crit: .25, critMul: 2.6, awake: { text: 'โอกาส 40% แรง 3 เท่า', crit: .4, critMul: 3 } },
-      ult:     { name: 'ห่าธนู', text: 'ยิง 10 ดอก ดอกละ 1.1 เท่า', do: ['hitRandom'], look: 'rain', at: .4, gap: .09, chance: .25, n: 10, mul: 1.1, awake: { text: 'ยิง 16 ดอก ดอกละ 1.25 เท่า', n: 16, mul: 1.25 } },
+      normal:  { name: 'ศรใบไม้', text: 'ยิงธนูเร็วใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { name: 'ศรพายุไพร', text: 'แรงเป็น 1.4 เท่า', mul: 1.4 } },
+      passive: { name: 'ตาเหยี่ยว', text: 'ธนูปกติมีโอกาส 25% ติดคริติคอล แรง 2.6 เท่า', crit: .25, critMul: 2.6, awake: { name: 'เนตรพญาเหยี่ยว', text: 'โอกาส 40% แรง 3 เท่า', crit: .4, critMul: 3 } },
+      ult:     { name: 'ห่าธนู', text: 'ยิง 10 ดอก ดอกละ 1.1 เท่า', do: ['hitRandom'], look: 'rain', at: .4, gap: .09, chance: .25, n: 10, mul: 1.1, awake: { name: 'พายุศรดาวนายพราน', text: 'ยิง 16 ดอก ดอกละ 1.25 เท่า', n: 16, mul: 1.25 } },
     } },
     pan:       { name: 'แพน', rare: 'R', cls: 'defense', role: 'ผู้พิทักษ์ป่า', element: 'ธาตุไม้', kind: 'leaf', atk: 8, hp: 230, every: 1.5, melee: true, reach: 60, cd: 13, skills: {
-      normal:  { name: 'กระแทกโล่ไม้', text: 'กระแทกศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { text: 'ฟื้นชีวิตตัวเอง 2% ทุกครั้งที่ตี', healSelf: .02 } },
-      passive: { name: 'รากมั่นคง', text: 'ชีวิตต่ำกว่าครึ่ง เจ็บน้อยลง 25%', lowAt: .5, lowGuard: .25, awake: { text: 'ชีวิตต่ำกว่าครึ่ง เจ็บน้อยลง 40%', lowGuard: .4 } },
-      ult:     { name: 'ป่าโอบล้อม', text: 'ยั่วยุ 5 วินาที และได้โล่ 30% ของชีวิตตัวเอง', do: ['taunt', 'shieldSelf'], look: 'vines', taunt: 5, shield: .3, shieldT: 5, awake: { text: 'ยั่วยุ 7 วินาที โล่ 50%', taunt: 7, shield: .5, shieldT: 7 } },
+      normal:  { name: 'กระแทกโล่ไม้', text: 'กระแทกศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { name: 'โล่พฤกษาคลั่ง', text: 'ฟื้นชีวิตตัวเอง 2% ทุกครั้งที่ตี', healSelf: .02 } },
+      passive: { name: 'รากมั่นคง', text: 'ชีวิตต่ำกว่าครึ่ง เจ็บน้อยลง 25%', lowAt: .5, lowGuard: .25, awake: { name: 'รากนิรันดร์', text: 'ชีวิตต่ำกว่าครึ่ง เจ็บน้อยลง 40%', lowGuard: .4 } },
+      ult:     { name: 'ป่าโอบล้อม', text: 'ยั่วยุ 5 วินาที และได้โล่ 30% ของชีวิตตัวเอง', do: ['taunt', 'shieldSelf'], look: 'vines', taunt: 5, shield: .3, shieldT: 5, awake: { name: 'พฤกษาโลกคุ้มภัย', text: 'ยั่วยุ 7 วินาที โล่ 50%', taunt: 7, shield: .5, shieldT: 7 } },
     } },
     chloris:   { name: 'คลอริส', rare: 'R', cls: 'support', role: 'หมอดอกไม้', element: 'ธาตุไม้', kind: 'leaf', shot: .3, atk: 8, hp: 105, every: 1.4, melee: false, cd: 12, skills: {
-      normal:  { name: 'กลีบหอม', text: 'ส่งกลีบดอกไม้ใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', look: 'petal', mul: 1, awake: { text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
-      passive: { name: 'ละอองเกสร', text: 'ตีโดนทุกครั้งที่ 3 รักษาคนที่เจ็บหนักสุด 5%', healEvery: 3, healLow: .05, awake: { text: 'รักษา 9%', healLow: .09 } },
-      ult:     { name: 'สวนคลอริส', text: 'รักษาทั้งทีม 22%', do: ['heal'], look: 'bloom', need: .75, heal: .22, awake: { text: 'รักษา 35% และรักษาต่ออีกวินาทีละ 2% นาน 5 วินาที', do: ['heal', 'regen'], heal: .35, regen: .02, regenT: 5 } },
+      normal:  { name: 'กลีบหอม', text: 'ส่งกลีบดอกไม้ใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', look: 'petal', mul: 1, awake: { name: 'กลีบกุหลาบเพลิง', text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
+      passive: { name: 'ละอองเกสร', text: 'ตีโดนทุกครั้งที่ 3 รักษาคนที่เจ็บหนักสุด 5%', healEvery: 3, healLow: .05, awake: { name: 'เกสรทิพย์', text: 'รักษา 9%', healLow: .09 } },
+      ult:     { name: 'สวนคลอริส', text: 'รักษาทั้งทีม 22%', do: ['heal'], look: 'bloom', need: .75, heal: .22, awake: { name: 'มหาอุทยานบุปผา', text: 'รักษา 35% และรักษาต่ออีกวินาทีละ 2% นาน 5 วินาที', do: ['heal', 'regen'], heal: .35, regen: .02, regenT: 5 } },
     } },
     triton:    { name: 'ไทรทัน', rare: 'N', cls: 'attack', role: 'นักดาบคู่', element: 'ธาตุน้ำ', kind: 'water', atk: 8, hp: 125, every: .95, melee: true, reach: 54, cd: 8, skills: {
-      normal:  { name: 'ดาบสายธาร', text: 'ฟันศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
-      passive: { name: 'กระแสสังหาร', text: 'ศัตรูที่ชีวิตต่ำกว่า 30% โดนแรงขึ้น 1.5 เท่า', execAt: .3, execMul: 1.5, awake: { text: 'ชีวิตต่ำกว่า 40% โดนแรงขึ้น 2 เท่า', execAt: .4, execMul: 2 } },
-      ult:     { name: 'ระบำคู่วารี', text: 'ฟันศัตรูตัวหน้าสุด 6 ครั้ง ครั้งละ 1 เท่า', do: ['hitFront'], look: 'dance', n: 6, mul: 1, awake: { text: 'ฟัน 9 ครั้ง', n: 9 } },
+      normal:  { name: 'ดาบสายธาร', text: 'ฟันศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'ดาบกระแสคลั่ง', text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
+      passive: { name: 'กระแสสังหาร', text: 'ศัตรูที่ชีวิตต่ำกว่า 30% โดนแรงขึ้น 1.5 เท่า', execAt: .3, execMul: 1.5, awake: { name: 'คลื่นประหาร', text: 'ชีวิตต่ำกว่า 40% โดนแรงขึ้น 2 เท่า', execAt: .4, execMul: 2 } },
+      ult:     { name: 'ระบำคู่วารี', text: 'ฟันศัตรูตัวหน้าสุด 6 ครั้ง ครั้งละ 1 เท่า', do: ['hitFront'], look: 'dance', n: 6, mul: 1, awake: { name: 'ระบำวังวนพิฆาต', text: 'ฟัน 9 ครั้ง', n: 9 } },
     } },
     hestia:    { name: 'เฮสเทีย', rare: 'N', cls: 'hybrid', role: 'นักปรุงระเบิด', element: 'ธาตุไฟ', kind: 'fire', shot: .38, atk: 9, hp: 100, every: 1.3, melee: false, cd: 11, skills: {
-      normal:  { name: 'ขวดเพลิง', text: 'ขว้างขวดใส่ศัตรูตัวหน้าสุด แรง 1 เท่า และกระจายใส่ตัวอื่น 30%', look: 'flask', splash: .3, awake: { text: 'กระจาย 55%', splash: .55 } },
-      passive: { name: 'ควันแสบตา', text: 'โดนเป้ามีโอกาส 20% ทำให้เป้าโจมตีเบาลง 15% นาน 4 วินาที', odds: .2, weak: .15, weakT: 4, awake: { text: 'โอกาส 35% เบาลง 25%', odds: .35, weak: .25 } },
-      ult:     { name: 'ดอกไม้ไฟ', text: 'ตีศัตรูทุกตัว แรง 2 เท่า และทุกตัวเจ็บเพิ่ม 10% นาน 5 วินาที', do: ['hitAll', 'debuff'], look: 'firework', n: 1, mul: 2, vuln: .1, vulnT: 5, awake: { text: 'แรงเป็น 3 เท่า เจ็บเพิ่ม 18%', mul: 3, vuln: .18 } },
+      normal:  { name: 'ขวดเพลิง', text: 'ขว้างขวดใส่ศัตรูตัวหน้าสุด แรง 1 เท่า และกระจายใส่ตัวอื่น 30%', look: 'flask', splash: .3, awake: { name: 'ขวดเพลิงนรก', text: 'กระจาย 55%', splash: .55 } },
+      passive: { name: 'ควันแสบตา', text: 'โดนเป้ามีโอกาส 20% ทำให้เป้าโจมตีเบาลง 15% นาน 4 วินาที', odds: .2, weak: .15, weakT: 4, awake: { name: 'หมอกพิษโลหิต', text: 'โอกาส 35% เบาลง 25%', odds: .35, weak: .25 } },
+      ult:     { name: 'ดอกไม้ไฟ', text: 'ตีศัตรูทุกตัว แรง 2 เท่า และทุกตัวเจ็บเพิ่ม 10% นาน 5 วินาที', do: ['hitAll', 'debuff'], look: 'firework', n: 1, mul: 2, vuln: .1, vulnT: 5, awake: { name: 'มหาดอกไม้เพลิง', text: 'แรงเป็น 3 เท่า เจ็บเพิ่ม 18%', mul: 3, vuln: .18 } },
     } },
     thetis:    { name: 'เธทิส', rare: 'SR', cls: 'support', role: 'นักพิณมุก', element: 'ธาตุน้ำ', kind: 'water', shot: .38, atk: 10, hp: 120, every: 1.5, melee: false, cd: 13, skills: {
-      normal:  { name: 'คลื่นเสียงมุก', text: 'ดีดพิณใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', look: 'note', awake: { text: 'กระจายใส่ตัวอื่น 40%', splash: .4 } },
-      passive: { name: 'ฟองมุก', text: 'เริ่มคลื่นศัตรูใหม่ ทั้งทีมได้โล่ 6% ของชีวิต', waveShield: .06, awake: { text: 'โล่ 12%', waveShield: .12 } },
-      ult:     { name: 'เพลงสมุทร', text: 'ทั้งทีมได้โล่ 22% ของชีวิต นาน 6 วินาที', do: ['shield'], look: 'song', shield: .22, shieldT: 6, awake: { text: 'โล่ 35%', shield: .35 } },
+      normal:  { name: 'คลื่นเสียงมุก', text: 'ดีดพิณใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', look: 'note', awake: { name: 'คลื่นเสียงมุกทอง', text: 'กระจายใส่ตัวอื่น 40%', splash: .4 } },
+      passive: { name: 'ฟองมุก', text: 'เริ่มคลื่นศัตรูใหม่ ทั้งทีมได้โล่ 6% ของชีวิต', waveShield: .06, awake: { name: 'ฟองมุกศักดิ์สิทธิ์', text: 'โล่ 12%', waveShield: .12 } },
+      ult:     { name: 'เพลงสมุทร', text: 'ทั้งทีมได้โล่ 22% ของชีวิต นาน 6 วินาที', do: ['shield'], look: 'song', shield: .22, shieldT: 6, awake: { name: 'มหาบรรเลงสมุทร', text: 'โล่ 35%', shield: .35 } },
     } },
     nyx:       { name: 'นิกซ์', rare: 'SR', cls: 'hybrid', role: 'นักเคียว', element: 'ธาตุจันทร์', kind: 'moon', atk: 9, hp: 125, every: 1.1, melee: true, reach: 66, cd: 11, skills: {
-      normal:  { name: 'เคียวเงา', text: 'เกี่ยวศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
-      passive: { name: 'ตรานิกซ์', text: 'โอกาส 20% ติดคริติคอล แรง 2.4 เท่า คริแล้วเป้าเจ็บเพิ่ม 12% นาน 4 วินาที', crit: .2, critMul: 2.4, on: 'crit', vuln: .12, vulnT: 4, awake: { text: 'โอกาส 35% เจ็บเพิ่ม 20%', crit: .35, vuln: .2 } },
-      ult:     { name: 'คืนเดือนดับ', text: 'ฟันศัตรูตัวหน้าสุด แรง 4 เท่า และทั้งทีมโจมตี +20% นาน 6 วินาที', do: ['hitFront', 'buff'], look: 'eclipse', mul: 4, buff: .2, buffT: 6, awake: { text: 'แรงเป็น 6 เท่า โจมตี +35%', mul: 6, buff: .35 } },
+      normal:  { name: 'เคียวเงา', text: 'เกี่ยวศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'เคียวรัตติกาล', text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
+      passive: { name: 'ตรานิกซ์', text: 'โอกาส 20% ติดคริติคอล แรง 2.4 เท่า คริแล้วเป้าเจ็บเพิ่ม 12% นาน 4 วินาที', crit: .2, critMul: 2.4, on: 'crit', vuln: .12, vulnT: 4, awake: { name: 'ตราอเวจี', text: 'โอกาส 35% เจ็บเพิ่ม 20%', crit: .35, vuln: .2 } },
+      ult:     { name: 'คืนเดือนดับ', text: 'ฟันศัตรูตัวหน้าสุด แรง 4 เท่า และทั้งทีมโจมตี +20% นาน 6 วินาที', do: ['hitFront', 'buff'], look: 'eclipse', mul: 4, buff: .2, buffT: 6, awake: { name: 'ราตรีกลืนตะวัน', text: 'แรงเป็น 6 เท่า โจมตี +35%', mul: 6, buff: .35 } },
     } },
     hephaestus: { name: 'เฮเฟสตัส', rare: 'SR', cls: 'defense', role: 'อัศวินค้อน', element: 'ธาตุไฟ', kind: 'fire', atk: 9, hp: 225, every: 1.6, melee: true, reach: 60, cd: 12, skills: {
-      normal:  { name: 'ค้อนลาวา', text: 'ทุบศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { text: 'ลาวาลามใส่ตัวอื่น 40%', splash: .4 } },
-      passive: { name: 'เกราะระอุ', text: 'โดนตีมีโอกาส 25% สวนกลับ แรง 1.2 เท่า', counter: .25, counterMul: 1.2, awake: { text: 'โอกาส 40% แรง 1.6 เท่า', counter: .4, counterMul: 1.6 } },
-      ult:     { name: 'ภูผาเพลิง', text: 'ตีศัตรูทุกตัว แรง 2.5 เท่า และยั่วยุ 4 วินาที', do: ['hitAll', 'taunt'], look: 'quake', mul: 2.5, taunt: 4, awake: { text: 'แรงเป็น 3.5 เท่า ยั่วยุ 6 วินาที', mul: 3.5, taunt: 6 } },
+      normal:  { name: 'ค้อนลาวา', text: 'ทุบศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { name: 'ค้อนเพลิงเทพ', text: 'ลาวาลามใส่ตัวอื่น 40%', splash: .4 } },
+      passive: { name: 'เกราะระอุ', text: 'โดนตีมีโอกาส 25% สวนกลับ แรง 1.2 เท่า', counter: .25, counterMul: 1.2, awake: { name: 'เกราะแกนภูเขาไฟ', text: 'โอกาส 40% แรง 1.6 เท่า', counter: .4, counterMul: 1.6 } },
+      ult:     { name: 'ภูผาเพลิง', text: 'ตีศัตรูทุกตัว แรง 2.5 เท่า และยั่วยุ 4 วินาที', do: ['hitAll', 'taunt'], look: 'quake', mul: 2.5, taunt: 4, awake: { name: 'ค้อนถล่มภูผา', text: 'แรงเป็น 3.5 เท่า ยั่วยุ 6 วินาที', mul: 3.5, taunt: 6 } },
     } },
     selene:    { name: 'เซเลเน่', rare: 'SSR', cls: 'support', role: 'นักบวชจันทร์', element: 'ธาตุจันทร์', kind: 'moon', shot: .38, atk: 12, hp: 115, every: 1.6, melee: false, cd: 16, skills: {
-      normal:  { name: 'แสงเพ็ญ', text: 'ส่งแสงจันทร์ใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { text: 'ทุกครั้งที่ตีโดน ฟื้นชีวิตคนที่เจ็บหนักสุด 2%', healLow: .02 } },
-      passive: { name: 'พรแห่งจันทร์', text: 'เพื่อนใช้อัลติ จะรักษาคนที่เจ็บหนักสุด 6%', allyUlt: .06, awake: { text: 'รักษา 10%', allyUlt: .1 } },
-      ult:     { name: 'คืนชีพใต้แสงจันทร์', text: 'ชุบเพื่อนที่ล้ม 1 คน ด้วยชีวิต 40% และรักษาทั้งทีม 20%', do: ['revive', 'heal'], look: 'moonbeam', need: .6, revive: .4, reviveN: 1, heal: .2, awake: { text: 'ชุบทุกคนที่ล้ม และรักษา 35%', reviveN: 9, heal: .35 } },
+      normal:  { name: 'แสงเพ็ญ', text: 'ส่งแสงจันทร์ใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { name: 'แสงเพ็ญทอง', text: 'ทุกครั้งที่ตีโดน ฟื้นชีวิตคนที่เจ็บหนักสุด 2%', healLow: .02 } },
+      passive: { name: 'พรแห่งจันทร์', text: 'เพื่อนใช้อัลติ จะรักษาคนที่เจ็บหนักสุด 6%', allyUlt: .06, awake: { name: 'พรจันทราเทวี', text: 'รักษา 10%', allyUlt: .1 } },
+      ult:     { name: 'คืนชีพใต้แสงจันทร์', text: 'ชุบเพื่อนที่ล้ม 1 คน ด้วยชีวิต 40% และรักษาทั้งทีม 20%', do: ['revive', 'heal'], look: 'moonbeam', need: .6, revive: .4, reviveN: 1, heal: .2, awake: { name: 'ปีกจันทราคืนชีพ', text: 'ชุบทุกคนที่ล้ม และรักษา 35%', reviveN: 9, heal: .35 } },
     } },
     lycaon:    { name: 'ไลคาออน', rare: 'SSR', cls: 'hybrid', role: 'นักสู้กรงเล็บ', element: 'ธาตุจันทร์', kind: 'moon', atk: 9, hp: 145, every: .95, melee: true, reach: 50, cd: 10, skills: {
-      normal:  { name: 'กรงเล็บจันทร์', text: 'ข่วนศัตรูตัวหน้าสุด แรง 1 เท่า ฟื้นชีวิตตัวเอง 1% ทุกครั้งที่ตี', mul: 1, healSelf: .01, awake: { text: 'ฟื้นชีวิตตัวเอง 2% ทุกครั้งที่ตี', healSelf: .02 } },
-      passive: { name: 'สัญชาตญาณป่า', text: 'โอกาส 20% ติดคริติคอล แรง 2.4 เท่า และโดนตีมีโอกาส 20% สวนกลับ แรง 1 เท่า', crit: .2, critMul: 2.4, counter: .2, counterMul: 1, awake: { text: 'คริติคอล 30% สวนกลับ 35%', crit: .3, counter: .35 } },
-      ult:     { name: 'คลั่งใต้จันทร์เพ็ญ', text: 'ข่วนศัตรูตัวหน้าสุด 7 ครั้ง ครั้งละ 1 เท่า และศัตรูทุกตัวเจ็บเพิ่ม 10% นาน 5 วินาที', do: ['hitFront', 'debuff'], look: 'claw', n: 7, mul: 1, chance: .25, critMul: 2.4, vuln: .1, vulnT: 5, awake: { text: 'ข่วน 10 ครั้ง เจ็บเพิ่ม 18%', n: 10, vuln: .18 } },
+      normal:  { name: 'กรงเล็บจันทร์', text: 'ข่วนศัตรูตัวหน้าสุด แรง 1 เท่า ฟื้นชีวิตตัวเอง 1% ทุกครั้งที่ตี', mul: 1, healSelf: .01, awake: { name: 'กรงเล็บจันทร์เลือด', text: 'ฟื้นชีวิตตัวเอง 2% ทุกครั้งที่ตี', healSelf: .02 } },
+      passive: { name: 'สัญชาตญาณป่า', text: 'โอกาส 20% ติดคริติคอล แรง 2.4 เท่า และโดนตีมีโอกาส 20% สวนกลับ แรง 1 เท่า', crit: .2, critMul: 2.4, counter: .2, counterMul: 1, awake: { name: 'สัญชาตญาณราชันหมาป่า', text: 'คริติคอล 30% สวนกลับ 35%', crit: .3, counter: .35 } },
+      ult:     { name: 'คลั่งใต้จันทร์เพ็ญ', text: 'ข่วนศัตรูตัวหน้าสุด 7 ครั้ง ครั้งละ 1 เท่า และศัตรูทุกตัวเจ็บเพิ่ม 10% นาน 5 วินาที', do: ['hitFront', 'debuff'], look: 'claw', n: 7, mul: 1, chance: .25, critMul: 2.4, vuln: .1, vulnT: 5, awake: { name: 'ราชันหมาป่าจันทร์เลือด', text: 'ข่วน 10 ครั้ง เจ็บเพิ่ม 18%', n: 10, vuln: .18 } },
     } },
     hypnos:    { name: 'ฮิปนอส', rare: 'N', cls: 'defense', role: 'ผู้พิทักษ์ฝัน', element: 'ธาตุจันทร์', kind: 'moon', atk: 8, hp: 215, every: 1.55, melee: true, reach: 58, cd: 12, skills: {
-      normal:  { name: 'กระแทกโล่จันทร์', text: 'กระแทกศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { text: 'แรง 1.3 เท่า', mul: 1.3 } },
-      passive: { name: 'ชวนง่วง', text: 'ตีโดนมีโอกาส 25% ทำให้เป้าโจมตีเบาลง 10% นาน 4 วินาที', odds: .25, weak: .1, weakT: 4, awake: { text: 'โอกาส 40% เบาลง 18%', odds: .4, weak: .18 } },
-      ult:     { name: 'นิทราใต้แสงจันทร์', text: 'ยั่วยุ 4 วินาที และศัตรูทุกตัวโจมตีเบาลง 20% นาน 5 วินาที', do: ['taunt', 'debuff'], look: 'moonbeam', taunt: 4, weak: .2, weakT: 5, awake: { text: 'ยั่วยุ 6 วินาที เบาลง 32%', taunt: 6, weak: .32 } },
+      normal:  { name: 'กระแทกโล่จันทร์', text: 'กระแทกศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'โล่จันทราสะกด', text: 'แรง 1.3 เท่า', mul: 1.3 } },
+      passive: { name: 'ชวนง่วง', text: 'ตีโดนมีโอกาส 25% ทำให้เป้าโจมตีเบาลง 10% นาน 4 วินาที', odds: .25, weak: .1, weakT: 4, awake: { name: 'มนตร์นิทรา', text: 'โอกาส 40% เบาลง 18%', odds: .4, weak: .18 } },
+      ult:     { name: 'นิทราใต้แสงจันทร์', text: 'ยั่วยุ 4 วินาที และศัตรูทุกตัวโจมตีเบาลง 20% นาน 5 วินาที', do: ['taunt', 'debuff'], look: 'moonbeam', taunt: 4, weak: .2, weakT: 5, awake: { name: 'นิทรานิรันดร์', text: 'ยั่วยุ 6 วินาที เบาลง 32%', taunt: 6, weak: .32 } },
     } },
   },
   // สมบัติ: พาสซีฟทั้งทีม อัปด้วยทองอย่างเดียว  per = ผลต่อเลเวล, cost = ราคาเลเวลแรก, grow = ราคาคูณต่อเลเวล
@@ -699,7 +699,7 @@ class Game {
     if (!u || u.dead || u.sk > 0 || this.phase !== 'fight' || !this.alive().length) return false;
     const q = this.sk(id, 'ult'), a = this.atk(u);
     this.s.quest.ult++; u.sk = this.stat(id).cd; u.act = 'attack'; u.t = 0; u.pending = false; u.cd = Math.max(u.cd, .9);
-    this.emit('skill', { id, x: u.x, y: u.y, name: q.name + (this.awake(id) ? ' +' : ''), awake: this.awake(id), n: q.n, look: q.look });
+    this.emit('skill', { id, x: u.x, y: u.y, name: q.name, awake: this.awake(id), n: q.n, look: q.look });
     for (const k of q.do) EFFECT[k](this, u, q, a);
     for (const w of this.up()) { const h = w !== u && this.sk(w.id, 'passive').allyUlt; if (h && this.healLow(h)) this.passive(w); }
     return true;
