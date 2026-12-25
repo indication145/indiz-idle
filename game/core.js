@@ -255,9 +255,10 @@ const EFFECT = {
 const SAVE_VERSION = 1;
 const newSave = () => ({
   v: SAVE_VERSION, gold: 0, gems: 900, stage: 1, best: 1, push: true,
-  heroes: { suriyan: { lv: 1, star: 1, dup: 0 } }, team: [], relics: {}, pity: 0, pulls: 0, ssr: 0, banner: 'tharawadi', freeDay: '', // pity = สุ่มมากี่ครั้งแล้วตั้งแต่ได้ตัวใหม่, ssr = ตั้งแต่ได้ SSR (นับรวมทุกตู้), banner = ตู้ที่เลือกอยู่
+  heroes: { suriyan: { lv: 1, star: 1, dup: 0 } }, team: [], teams: [[], [], []], teamNo: 0, relics: {}, pity: 0, pulls: 0, ssr: 0, banner: 'tharawadi', freeDay: '', // pity = สุ่มมากี่ครั้งแล้วตั้งแต่ได้ตัวใหม่, ssr = ตั้งแต่ได้ SSR (นับรวมทุกตู้), banner = ตู้ที่เลือกอยู่
   quest: { day: '', kill: 0, ult: 0, boss: 0, got: [] }, lvGem: 1, // lvGem = เลเวลผู้เล่นที่รับเพชรไปแล้ว
   shop: { starter: false, until: 0, day: '', receipts: [], player: '' },
+  // teams = ทีมสำเร็จรูป 3 ทีม, teamNo = ทีมที่ใช้ลงด่าน, team = ทีมที่อยู่ในสนามตอนนี้ (ในดันเจี้ยนอาจเป็นอีกทีม)
   matKeys: { keys: DATA.dungeon.keyCap, keyT: 0 }, // กุญแจดันเจี้ยนวัตถุดิบ (ของดันเจี้ยนรูนอยู่ใน runes)
   mats: {}, // วัตถุดิบอัพดาว (ชื่อใน DATA.mats)  ตัวซ้ำที่ยังไม่ใช้อยู่ใน heroes.<id>.dup
   runes: { list: [], next: 1, stone: 0, keys: DATA.dungeon.keyCap, keyT: 0, floor: {} }, // floor = ชั้นสูงสุดที่ผ่านแล้วของแต่ละดันเจี้ยน
@@ -273,7 +274,7 @@ function cleanSave(j) {
   if (obj(j).v !== SAVE_VERSION) return null;
   const s = newSave(), hero = k => has(DATA.heroes, k), R = DATA.runes;
   const heroes = pick(j.heroes, DATA.heroes, h => ({ lv: int(obj(h).lv, 1, 1, 1e5), star: int(obj(h).star, 1, 1, DATA.maxStar), dup: int(obj(h).dup, 0, 0, dupLeft(1)) })); if (!Object.keys(heroes).length) return null;
-  s.heroes = heroes; s.team = arr(j.team).filter(k => has(heroes, k)); s.relics = pick(j.relics, DATA.relics, v => int(v, 0, 0, 1e5)); s.mats = pick(j.mats, DATA.mats, v => int(v, 0, 0, 1e9));
+  s.heroes = heroes; s.team = arr(j.team).filter(k => has(heroes, k)); s.teams = s.teams.map((_, i) => arr(arr(j.teams)[i]).filter(k => has(heroes, k))); s.teamNo = int(j.teamNo, 0, 0, s.teams.length - 1); s.relics = pick(j.relics, DATA.relics, v => int(v, 0, 0, 1e5)); s.mats = pick(j.mats, DATA.mats, v => int(v, 0, 0, 1e9));
   for (const k of ['gold', 'rate', 'last']) s[k] = num(j[k], s[k]);
   for (const k of ['gems', 'pity', 'pulls', 'ssr', 'kills']) s[k] = int(j[k], s[k], 0, 1e12);
   for (const k of ['stage', 'best', 'lvGem']) s[k] = int(j[k], 1, 1, 1e6); s.stage = Math.min(s.stage, s.best);
@@ -415,21 +416,29 @@ class Game {
   goldMul() { return (1 + this.relic('purse') + (this.premium() ? DATA.premium.gold : 0)) * this.relicMul('hourglass'); }
   killGold(st = this.level()) { return DATA.gold * Math.pow(DATA.goldGrow, st - 1) * this.goldMul(); }
 
-  // ---------- ทีมลงสนาม  s.team เรียงจากหน้าสุดไปหลังสุดเสมอ: สายป้องกัน > ตีใกล้ > ตีไกล
+  // ---------- ทีมลงสนาม  s.team เรียงจากหน้าสุดไปหลังสุด ผู้เล่นจัดลำดับเองได้
+  // lineUp = ลำดับแนะนำ: สายป้องกัน > ตีใกล้ > ตีไกล
   lineUp(ids) { const all = Object.keys(DATA.heroes), rank = id => (DATA.heroes[id].cls === 'defense' ? 0 : DATA.heroes[id].melee ? 1 : 2) * 100 + all.indexOf(id); return ids.slice().sort((a, b) => rank(a) - rank(b)); }
+  // แทรกคนใหม่ในจุดที่เหมาะ โดยไม่ขยับลำดับที่จัดไว้
+  joinTeam(ids, id) { const i = ids.findIndex(k => this.lineUp([k, id])[0] === id); return i < 0 ? [...ids, id] : [...ids.slice(0, i), id, ...ids.slice(i)]; }
   owned() { return Object.keys(DATA.heroes).filter(id => this.s.heroes[id]); }
   bench() { return this.owned().filter(id => !this.s.team.includes(id)); }
   // เซฟเก่าที่ยังไม่มีทีม: เอาตัวที่พลังสูงสุดลงให้เอง
   fixTeam() {
-    const own = this.owned(), t = [...new Set(Array.isArray(this.s.team) ? this.s.team : [])].filter(id => own.includes(id));
-    this.s.team = this.lineUp((t.length ? t : own.sort((a, b) => this.power([b]) - this.power([a]))).slice(0, DATA.slots.length));
+    const s = this.s, own = this.owned(), n = DATA.slots.length, ok = l => [...new Set(Array.isArray(l) ? l : [])].filter(id => own.includes(id)).slice(0, n);
+    s.teams = [0, 1, 2].map(i => ok((s.teams || [])[i])); if (!s.teams[s.teamNo]) s.teamNo = 0;
+    if (!s.teams[s.teamNo].length) { const t = ok(s.team); s.teams[s.teamNo] = t.length ? t : this.lineUp(own.sort((a, b) => this.power([b]) - this.power([a])).slice(0, n)); }
+    s.team = s.teams[s.teamNo];
   }
-  // เปลี่ยนทีมแล้วเริ่มด่านเดิมใหม่ (ระหว่างสู้ดันเจี้ยนเปลี่ยนไม่ได้)
-  setTeam(ids) {
-    const t = this.lineUp([...new Set(ids)]);
-    if (this.dg || !t.length || t.length > DATA.slots.length || t.some(id => !this.s.heroes[id] || !DATA.heroes[id])) return false;
-    if (t.join() === this.s.team.join()) return true;
-    this.s.team = t; this.syncUnits(); this.startStage(this.s.stage, true); return true;
+  // เปลี่ยนทีมที่ใช้ลงด่าน แล้วเริ่มด่านเดิมใหม่ (ระหว่างสู้ดันเจี้ยนเปลี่ยนไม่ได้)
+  setTeam(ids) { return !this.dg && this.setTeams(this.s.teams.map((t, i) => i === this.s.teamNo ? ids : t), this.s.teamNo); }
+  // บันทึกทั้ง 3 ทีม  no = ทีมที่ใช้ลงด่าน (ห้ามว่าง) ถ้ากำลังสู้ดันเจี้ยน ทีมใหม่จะลงสนามเมื่อจบ
+  setTeams(teams, no) {
+    const l = teams.map(t => [...new Set(t)]);
+    if (l.length !== this.s.teams.length || !l[no] || !l[no].length || l.some(t => t.length > DATA.slots.length || t.some(id => !this.s.heroes[id] || !DATA.heroes[id]))) return false;
+    this.s.teams = l; this.s.teamNo = no;
+    if (!this.dg && l[no].join() !== this.s.team.join()) this.startStage(this.s.stage, true);
+    return true;
   }
   spot(id) { return DATA.slots[this.s.team.indexOf(id)]; }
   syncUnits() {
@@ -443,6 +452,7 @@ class Game {
     this.units.sort((a, b) => this.s.team.indexOf(a.id) - this.s.team.indexOf(b.id));
   }
   startStage(st, quiet, dg = null) {
+    const t = this.s.teams[dg ? dg.team : this.s.teamNo]; if (t !== this.s.team) { this.s.team = t; this.syncUnits(); } // เข้าออกดันเจี้ยนสลับทีมให้เอง
     this.dg = dg; this.s.stage = st; this.wave = 0; this.mons = []; this.shots = []; this.jobs = [];
     this.stageT = 0; this.stageGold = 0; this.boss = null;
     for (const u of this.units) { u.max = this.stat(u.id).hp; u.hp = u.max; this.clearFx(u); if (u.dead) { u.dead = false; u.x = -60; } }
@@ -678,8 +688,9 @@ class Game {
     return s.keys;
   }
   keyWait(type, now = Date.now()) { return this.keys(type, now) >= DATA.dungeon.keyCap ? 0 : Math.ceil(this.keyEvery(type) - (now - this.keyBox(type).keyT) / 1000); }
+  // no = ทีมสำเร็จรูปที่ส่งไป ไม่ระบุ = ทีมที่ใช้ลงด่าน จบแล้วกลับเป็นทีมลงด่านเอง
   canEnter(id, f) { return !!DATA.dungeons[id] && this.dungeonOpen() && !this.dg && f >= 1 && f <= this.floorTop(id) && this.keys(this.dgType(id)) > 0; }
-  enterDungeon(id, f) { if (!this.canEnter(id, f)) return false; this.startStage(this.s.stage, true, { id, f }); return true; }
+  enterDungeon(id, f, no = this.s.teamNo) { if (!this.canEnter(id, f) || !(this.s.teams[no] || []).length) return false; this.startStage(this.s.stage, true, { id, f, team: no }); return true; }
   leaveDungeon() { if (this.dg) this.startStage(this.s.stage); }
   // เก็บของทันทีจากชั้นที่เคยผ่านแล้ว
   sweep(id, f) { return this.canEnter(id, f) && f <= (this.s.runes.floor[id] || 0) ? this.loot(id, f, false) : null; }
@@ -821,7 +832,7 @@ class Game {
     this.s.pulls++; this.s.pity++;
     if (!h) {
       this.s.pity = 0; const lv = Math.max(1, Math.floor(Math.max(...Object.values(this.s.heroes).map(h => h.lv)) * .7));
-      this.s.heroes[id] = { lv, star: 1, dup: 0 }; if (this.s.team.length < DATA.slots.length) this.s.team = this.lineUp([...this.s.team, id]); return { t: 'hero', id, isNew: true, star: 1 };
+      this.s.heroes[id] = { lv, star: 1, dup: 0 }; const s = this.s, t = s.teams[s.teamNo]; if (t.length < DATA.slots.length) { s.teams[s.teamNo] = this.joinTeam(t, id); if (!this.dg) s.team = s.teams[s.teamNo]; } return { t: 'hero', id, isNew: true, star: 1 };
     }
     if ((h.dup || 0) < dupLeft(h.star)) { h.dup = (h.dup || 0) + 1; return { t: 'hero', id, star: h.star, dup: h.dup }; } // เก็บตัวซ้ำไว้กดอัพดาวเอง
     this.s.gems += DATA.pull.overflowGems; return { t: 'hero', id, star: h.star, gems: DATA.pull.overflowGems };

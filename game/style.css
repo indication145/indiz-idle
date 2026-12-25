@@ -137,16 +137,29 @@ nav [aria-selected=true] .ico{filter:drop-shadow(0 0 5px #ffd77acc);transform:tr
 .seg{display:flex;background:var(--violet);padding:2px;border-radius:4px;color:var(--dim)}
 .seg button{min-height:40px;min-width:50px;padding:0 8px;border-radius:3px}.seg button[aria-pressed=true]{background:var(--gold);color:var(--dark)}
 .note{font-size:14px;font-weight:500;color:var(--pdim);margin:10px 0 0}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px;padding:2px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 12px;padding:4px 3px}
 .ghead{display:flex;align-items:baseline;gap:6px;margin:0 2px 4px;font:700 14px/1.5 Trirong,serif}.ghead b{color:#8a3d12}.ghead small{margin-left:auto;font-size:12px;font-weight:500;color:var(--pdim)}.grid+.ghead{margin-top:12px}
 .hbar .mini{min-height:40px;padding:0 8px;font-size:14px;white-space:nowrap}.hbar .mini .ico{width:20px;height:20px}.hbar .seg button{min-width:36px;padding:0 6px}
 .lines{margin-bottom:4px}.seg.lines button{min-width:0;padding:0 2px;font-size:12px;line-height:1.2;flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap}.lines .ico{width:16px;height:16px}.grid .none{grid-column:1/-1;text-align:center;padding:40px 0}
-.grid .hc{aspect-ratio:3/4;border-width:2px}.grid .hc>img{height:112%}
-.grid .el{left:2px;top:2px;scale:.72;transform-origin:0 0}.grid .hc>.rar{left:3px;top:auto;bottom:37px;padding:0 4px;font-size:10px;line-height:1.4}.grid .lv{right:4px;top:0;font-size:14px}
-.grid .upstar{right:3px;top:auto;bottom:37px;width:17px;padding:0;border-radius:50%;font-size:11px;line-height:17px;text-align:center}
-.grid .foot{padding:16px 1px 3px;font-size:11px}.grid .cls{gap:2px;font-size:11px}.grid .cls .ico{width:13px;height:13px}.grid .stars{font-size:11px}
-.grid .foot b{font:400 clamp(11px,3.2vw,13px)/1.35 Chonburi,serif;display:block;white-space:nowrap}
-.grid .btn{width:100%;margin-top:4px;min-height:44px;flex-direction:column;gap:0;font-size:14px;padding:3px 8px;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)}.grid .btn::before{inset:2px 3px;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%)}.grid .btn small{font-size:12px;gap:2px;white-space:nowrap}
+.grid .hc{aspect-ratio:3/4;border:0}.grid .hc>img{height:112%}
+/* กรอบตามความหายาก วาดจาก sprites/ui/make_frames.py */
+.fr{position:absolute;inset:0;pointer-events:none;background:var(--fr) 0 0/100% 100% no-repeat}.grid .fr{background:var(--fr) 0 0/100% 100% no-repeat,linear-gradient(#0000 55%,#120a22e0 78%)}
+.fr.N{--fr:url(assets/frame_N.svg)}.fr.R{--fr:url(assets/frame_R.svg)}.fr.SR{--fr:url(assets/frame_SR.webp)}.fr.SSR{--fr:url(assets/frame_SSR.webp)}
+.fr.sq.N{--fr:url(assets/frame_N_sq.svg)}.fr.sq.R{--fr:url(assets/frame_R_sq.svg)}.fr.sq.SR{--fr:url(assets/frame_SR_sq.webp)}.fr.sq.SSR{--fr:url(assets/frame_SSR_sq.webp)}
+.tile:has(>.fr){border-color:#0000;overflow:visible!important}.tile>.fr{inset:-2px}.tile>.clip{position:absolute;inset:0;overflow:hidden}
+/* SR SSR: ลายล้นนอกการ์ดด้านละ 10/120 ของความกว้าง (M ใน make_frames.py) รูปจึงต้องตัดขอบเองแทน overflow */
+.grid .hc:has(>.fr){overflow:visible}.grid .hc:has(>.fr)>img{clip-path:inset(0 0 10.7% 0)}
+.grid .fr.SR,.grid .fr.SSR{inset:-6.25% -8.333%;background:var(--fr) 0 0/100% 100% no-repeat,linear-gradient(#0000 55%,#120a22e0 78%) 50% 50%/85.7% 88.8% no-repeat}
+.tile>.fr.SR,.tile>.fr.SSR{inset:calc(-8.333% - 2px)}
+.picks [aria-pressed=true] .tile:has(>.fr)::after{content:"✓";position:absolute;z-index:1;left:-5px;top:-5px;width:22px;height:22px;border-radius:50%;background:#1f9d4d;border:2px solid #fff;box-shadow:0 0 0 1.5px var(--dark);color:#fff;font:800 13px/18px sans-serif;text-align:center}.tedit .tslots{margin-top:14px}
+.grid .hc:has(>.fr.SR){box-shadow:0 0 0 1px var(--dark),0 0 7px 1px #a45ce6}.grid .hc:has(>.fr.SSR){box-shadow:0 0 0 1px var(--dark),0 0 10px 2px #ffb324}.grid .hc.locked:has(>.fr){box-shadow:0 0 0 1px var(--dark)}.locked>.fr{filter:brightness(.72) saturate(.8)}
+.grid .hc:not(.locked)>.fr.SSR::after{content:"";position:absolute;inset:6% 7.5%;background:linear-gradient(110deg,#0000 44%,#fff8d8a6 50%,#0000 56%) 100% 0/300% 100% no-repeat;animation:sheen 4.5s ease-in-out infinite}
+@keyframes sheen{0%,60%{background-position:100% 0}100%{background-position:0 0}}
+.grid .el{left:5px;top:5px;scale:.66;transform-origin:0 0}.grid .hc>.rar{left:5px;top:auto;bottom:44px;padding:0 4px;font-size:10px;line-height:1.4}.grid .lv{right:8px;top:6px;font-size:14px;line-height:1.2;text-shadow:0 0 2px #000,0 0 3px #000,0 0 4px #000,0 1px 2px #000}
+.grid .upstar{right:5px;top:auto;bottom:44px;width:17px;padding:0;border-radius:50%;font-size:11px;line-height:17px;text-align:center}
+.grid .foot{background:none;text-shadow:0 0 2px #120a22,0 0 3px #120a22,0 1px 2px #000;padding:16px 1px 11px;font-size:11px}.grid .cls{gap:2px;font-size:11px}.grid .cls .ico{width:13px;height:13px}.grid .stars{font-size:11px}
+.grid .foot b{font:400 clamp(10.5px,3vw,13px)/1.35 Chonburi,serif;display:block;white-space:nowrap}
+.grid .btn{width:100%;margin-top:7px;min-height:44px;flex-direction:column;gap:0;font-size:14px;padding:3px 8px;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)}.grid .btn::before{inset:2px 3px;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%)}.grid .btn small{font-size:12px;gap:2px;white-space:nowrap}
 .stars{font-size:15px;letter-spacing:0;white-space:nowrap;color:#ffcf4a;text-shadow:0 0 2px #000,0 1px 1px #000}.stars i{font-style:normal}
 .stars .purple{color:#d3a4ff}.stars .red{color:#ff7a6c}.stars .none{color:#cfc8e4}
 .item{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 10px;margin-bottom:9px;background:linear-gradient(90deg,#f5f4fa,#cfcde0);border:1px solid var(--pline);box-shadow:inset 0 0 0 2px #fff8}
@@ -265,13 +278,18 @@ button.dgb:active .art{filter:brightness(1.15)}button.dgb:focus-visible{outline:
 .fl.here{border-color:#fff3b8;box-shadow:0 0 0 2px var(--ember),0 0 10px #ff9a4a}.fl:disabled .art{filter:grayscale(1) brightness(.5)}.fl:disabled .lvl,.fl:disabled .get{opacity:.65}.fl:focus-visible{outline:3px solid #fff;outline-offset:-4px}
 /* เตรียมสู้ */
 .prep h2{margin:0;font:400 20px/1.35 Chonburi,serif}.prep h2 span{color:#7a3d10}.prep h2 .h1{color:#24683a}.prep h2 .h4{color:#a01434}
-.squad{margin:8px 0;padding:6px 10px 10px;color:var(--ink);background:linear-gradient(#33245a,#1a1230);border:2px solid var(--gold2);box-shadow:0 0 0 1px var(--dark)}.squad .picks{gap:7px;margin:6px -4px 0;font-size:13px}.squad .picks .tile{position:relative}.squad .plain{color:var(--pink)}
+.squad{margin:8px 0;padding:6px 10px 10px;color:var(--ink);background:linear-gradient(#33245a,#1a1230);border:2px solid var(--gold2);box-shadow:0 0 0 1px var(--dark)}.squad .picks{gap:10px;margin:14px -2px 0;font-size:13px}.squad .picks .tile{position:relative}.squad .plain{color:var(--pink)}
 .adv{position:absolute;inset:auto 0 0;font-style:normal;font-size:12px;line-height:1.5;color:#fff;background:#24683ae6}.adv.no{background:#97202ae6}
 .go{position:sticky;bottom:-18px;margin:0 -18px -18px;padding:0 18px 12px;background:var(--paper)}.go.two .btn{padding-inline:18px}
 .go{z-index:2;box-shadow:0 -8px 12px -8px #1a123066}.go .note{margin:8px 0 -6px;text-align:center}#dlgBody .paper .go .btn{margin-top:10px}
 /* หน้าจัดทีม: ทีมค้างด้านบน ปุ่มใช้ทีมค้างด้านล่าง เลื่อนเฉพาะรายชื่อ */
 .tedit .thead{position:sticky;top:-26px;z-index:2;margin:-26px -18px 0;padding:24px 18px 6px;background:#eceaf4;box-shadow:0 8px 12px -8px #1a123066}
-.tedit .tslots{padding-bottom:4px;border:0;font-size:13px;line-height:1.3}.tedit .tslots small{font-size:12px}.tedit .thead .row{margin:0}.tedit .foerow{margin:6px 0 10px}
+.tedit .tslots{padding-bottom:4px;border:0;font-size:13px;line-height:1.3}.tedit .tslots small{font-size:12px}
+/* แท็บทีมสำเร็จรูป 3 ทีม */
+.tnos{margin-bottom:8px}.tnos button{display:flex;align-items:center;justify-content:center;gap:5px;color:inherit}.tnos button[aria-pressed=true]{color:var(--dark)}.tnos small{font-size:11px;font-weight:500}.tnos button:disabled{opacity:.5}.squad .tnos{margin:6px 0 0}
+/* ลากสลับตำแหน่งในทีม */
+.tslots [data-pos]{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.tslots [data-pos] img{-webkit-user-drag:none;pointer-events:none}.tslots .drag{position:relative;z-index:3;cursor:grabbing;filter:drop-shadow(0 6px 6px #1a123088)}.tslots .drop .tile{border-color:#fff;box-shadow:0 0 0 3px var(--ember)}.tedit .thead .mini{min-height:36px}
+.tedit .thead .row{margin:0}.tedit .foerow{margin:6px 0 10px}
 @media (max-height:560px){.tedit .thead{position:static;box-shadow:none}}
 @media (max-height:540px) and (orientation:landscape){.dgs{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}}
 .dglock{display:grid;justify-items:center;gap:8px;padding:50px 10px;text-align:center}.dglock .ico{width:64px;height:64px}.dglock p{margin:0}

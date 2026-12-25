@@ -14,7 +14,7 @@ for (let k = 0; k < RUNS; k++) {
       if (!g.s.push && i % 2400 === 0) g.setPush(true);
       while (g.canPull(1, t)) { g.setBanner(Object.keys(DATA.banners).find(b => !g.s.heroes[b]) || 'chandra'); g.pull(1, t); } // สุ่มทันทีที่พอ ไล่เก็บ SSR ทีละตู้ก่อน
       for (const q of Object.keys(DATA.quests)) g.claimQuest(q, t);
-      const best = g.owned().sort((a, b) => g.power([b]) - g.power([a])).slice(0, 4); if (best.some(i => !g.s.team.includes(i))) g.setTeam(best);
+      const best = g.owned().sort((a, b) => g.power([b]) - g.power([a])).slice(0, 4); if (best.some(i => !g.s.team.includes(i))) g.setTeam(g.lineUp(best));
       for (let q = 0; q < 200; q++) { const c = [...g.s.team.map(i => [g.cost(i), () => g.levelUp(i, 1)]), ...Object.keys(DATA.relics).filter(r => g.relicOpen(r) && g.relicLeft(r)).map(r => [g.relicCost(r), () => g.relicUp(r)])].sort((a, b) => a[0] - b[0])[0]; if (!c[1]()) break; }
     }
     if (!full && g.owned().length === N) { full = d; done.push(`วันที่ ${d} (${g.s.pulls} ครั้ง)`); }
