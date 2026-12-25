@@ -259,16 +259,16 @@ function upAll() {
 // ---------- จัดทีม: draft คือทีมที่กำลังเลือก มีผลเมื่อกดใช้ทีมนี้
 let draft = [];
 function teamEdit(msg = '') {
-  const n = DATA.slots.length, l = draft = game.lineUp(draft), same = l.join() === game.s.team.join();
-  show('จัดทีม', `<div class="picks tslots">${DATA.slots.map((_, i) => { const id = l[i], at = i ? i === n - 1 ? 'หลังสุด' : 'ลำดับ ' + (i + 1) : 'หน้าสุด'; return id
+  const n = DATA.slots.length, l = draft = game.lineUp(draft), same = l.join() === game.s.team.join(), hint = msg || (game.dg ? 'กำลังสู้ดันเจี้ยนอยู่ จบแล้วค่อยเปลี่ยนทีม' : '');
+  show('จัดทีม', `<div class="tedit"><div class="thead"><div class="picks tslots">${DATA.slots.map((_, i) => { const id = l[i], at = i ? i === n - 1 ? 'หลังสุด' : 'ลำดับ ' + (i + 1) : 'หน้าสุด'; return id
     ? `<button data-pick="${id}" aria-label="เอา${H[id].name}ออกจากทีม"><div class="tile">${portrait(id)}${rar(id)}</div>${H[id].name}<small>${at}</small></button>`
     : `<div class="none"><div class="tile">+</div>ว่าง<small>${at}</small></div>`; }).join('')}</div>
-    <div class="row"><span>เลือกแล้ว ${l.length}/${n}</span><span class="pw">${ico('battle')}พลัง <b>${fmt(game.power(l))}</b></span></div>
+    <div class="row"><span>เลือกแล้ว ${l.length}/${n}</span><span class="pw">${ico('battle')}พลัง <b>${fmt(game.power(l))}</b></span></div></div>
     <div class="bonds">${bondList(l)}</div>
     <div class="row foerow"><span>ศัตรูด่านนี้ ${foes(game.biome())}</span><button class="plain mini" data-act="bondInfo">${ico('info')}ธาตุและโบนัส</button></div>
     <div class="picks">${game.owned().map(id => `<button data-pick="${id}" aria-pressed="${l.includes(id)}"><div class="tile">${portrait(id)}${rar(id)}</div>${H[id].name}<small>เลเวล ${game.s.heroes[id].lv}</small>${cls(id).replace('สาย', '')}</button>`).join('')}</div>
-    <p class="note">${msg || (game.dg ? 'กำลังสู้ดันเจี้ยนอยู่ จบแล้วค่อยเปลี่ยนทีม' : 'ตำแหน่งยืนจัดให้เอง สายป้องกันอยู่หน้าสุดและโดนตีก่อน เปลี่ยนทีมแล้วจะเริ่มด่านนี้ใหม่')}</p>
-    <button class="btn gold" data-act="teamUse" ${same || !l.length || game.dg ? 'disabled' : ''}>ใช้ทีมนี้</button>`);
+    <p class="note">ตำแหน่งยืนจัดให้เอง สายป้องกันอยู่หน้าสุดและโดนตีก่อน เปลี่ยนทีมแล้วจะเริ่มด่านนี้ใหม่</p></div>
+    <div class="go">${hint ? `<p class="note" role="status"><b>${hint}</b></p>` : ''}<button class="btn gold" data-act="teamUse" ${same || !l.length || game.dg ? 'disabled' : ''}>${same && l.length ? 'ใช้ทีมนี้อยู่' : 'ใช้ทีมนี้'}</button></div>`);
 }
 // ตารางธาตุแพ้ทางและโบนัสทีมทั้งหมด
 function bondInfo() {
@@ -276,7 +276,7 @@ function bondInfo() {
   show('ธาตุและโบนัสทีม', `<h3 class="shead">ธาตุแพ้ทาง</h3><table class="btab"><tbody>${Object.keys(EL).map(k => row(elk(k), EL[k].name, EL[k].beats ? `ชนะ ${elk(EL[k].beats)} แพ้ ${elk(loses(k))}` : 'เป็นกลาง')).join('')}</tbody></table>
     <p class="note">ตีธาตุที่ชนะแรง x${DATA.elemMul.adv} (เลข ▲) ตีธาตุที่แพ้เหลือ x${DATA.elemMul.weak} (เลข ▼) ตอนมอนสเตอร์ตีเราก็คิดแบบเดียวกัน ดูธาตุมอนสเตอร์ได้จากเม็ดสีข้างแถบเลือด</p>
     <h3 class="shead">โบนัสทีม</h3><table class="btab"><tbody>${Object.keys(B.cls).map(k => row(ico(CLS[k]), 'สาย' + DATA.classes[k].name, two(B.cls[k]))).join('')}${row(ico('form'), 'ธาตุเดียวกัน', two(B.same))}${row(ico('hero'), 'ครบ 4 สาย', bondAdd(B.allCls))}${row(ico('form'), 'ครบ 4 ธาตุ', bondAdd(B.allEl))}</tbody></table>
-    <p class="note">มีผลกับทุกคนในทีม และได้หลายโบนัสพร้อมกันได้</p><button class="btn gold" data-act="teamBack">กลับไปจัดทีม</button>`);
+    <p class="note">มีผลกับทุกคนในทีม และได้หลายโบนัสพร้อมกันได้</p><div class="go"><button class="btn gold" data-act="teamBack">กลับไปจัดทีม</button></div>`);
 }
 function teamPick(id) {
   const box = () => [dlg, $('dlgBody'), dlg.querySelector('.paper')], y = box().map(e => e.scrollTop), has = draft.includes(id), full = !has && draft.length >= DATA.slots.length;
