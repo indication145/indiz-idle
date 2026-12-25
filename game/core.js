@@ -113,8 +113,9 @@ const DATA = {
   lvAtk: 1.075, lvHp: 1.075, starMul: .3,
   // ดาวฮีโร่: กดอัพเอง ใช้ตัวซ้ำหรือวัตถุดิบตาม starUp ครบ 5 แล้วขึ้นสีถัดไป (h.star นับต่อเนื่อง 1-15) maxStar คำนวณให้เองด้านล่าง
   starsPerTier: 5, starTiers: [{ id: 'gold', name: 'ดาวเหลือง' }, { id: 'purple', name: 'ดาวม่วง' }, { id: 'red', name: 'ดาวแดง' }],
-  // ราคาต่อดาวที่ 1-5 ของสีนั้น  dup = ตัวซ้ำที่ใช้ (เหลือง 1 ตัวเสมอ) หรือใช้วัตถุดิบ n จากดันเจี้ยนแทน  seal = หินธาตุเดียวกับฮีโร่, soul = หินอเวค  gold = ทองเท่ากับมอนสเตอร์กี่ตัวในด่านสูงสุด
-  starUp: { purple: { mat: 'seal', dup: [2, 3, 5, 8, 11], n: [300, 700, 1300, 2500, 4000], gold: [300, 400, 500, 600, 700] }, red: { mat: 'soul', dup: [15, 15, 16, 16, 17], n: [5500, 5700, 5900, 6200, 6500], gold: [800, 1000, 1200, 1400, 1600] } },
+  // ราคาต่อดาวที่ 1-5 ของสีนั้น  dup = ตัวซ้ำที่ใช้ (เหลือง 1 ตัวเสมอ) หรือใช้วัตถุดิบ n จากดันเจี้ยนแทน  seal = หินธาตุเดียวกับฮีโร่, soul = หินอเวค  (ไม่ใช้ทอง)
+  // แดงดวงแรกแพงเป็นพิเศษ เพราะเป็นด่านปลดร่างแดงและสกิลอเวค (ฟาร์มครบทุกวันได้ราววันที่ 20) หลังจากนั้นถูกลง
+  starUp: { purple: { mat: 'seal', dup: [1, 1, 2, 3, 4], n: [100, 220, 450, 850, 1400] }, red: { mat: 'soul', dup: [12, 4, 5, 5, 6], n: [4250, 1500, 1650, 1800, 2000] } },
   mats: { fire: 'หินธาตุไฟ', water: 'หินธาตุน้ำ', leaf: 'หินธาตุไม้', moon: 'หินธาตุจันทร์', soul: 'หินอเวค' },
   costBase: 9, costGrow: 1.115,
   monHp: 26, monHpGrow: 1.155, monAtk: 5, monAtkGrow: 1.125, bossHp: 9, bossAtk: 2.2,
@@ -122,7 +123,7 @@ const DATA = {
   gemStage: 15, gemBoss: 100,
   // กาชาออกฮีโร่ทุกครั้ง  pity = ถ้ายังไม่ครบทุกตัว ได้ตัวใหม่แน่นอนภายในกี่ครั้ง (ครั้งแรกสุดได้ตัวใหม่เสมอ)
   // rates = โอกาสออกของแต่ละระดับ (%) รวมกันต้องได้ 100 ในระดับเดียวกันทุกตัวออกเท่ากัน  ssr = ได้ SSR แน่นอนภายในกี่ครั้ง
-  pull: { cost1: 300, cost10: 2700, pity: 5, ssr: 20, rates: { SSR: 12, SR: 34, R: 27, N: 27 }, overflowGems: 100 },
+  pull: { cost1: 300, cost10: 2700, pity: 5, ssr: 20, rates: { SSR: 10, SR: 36, R: 27, N: 27 }, overflowGems: 100 },
   // ตู้กาชา: ตู้ละ 1 SSR (id = SSR ประจำตู้)  SR R N ออกได้ทุกตู้เหมือนกัน  SSR ตัวใหม่ต้องเพิ่มตู้ของตัวเองที่นี่
   banners: { tharawadi: 'ราชินีเจ็ดสมุทร', chandra: 'เวทราตรีสามทาง', phana: 'พรานแห่งหมู่ดาว', selene: 'พรแห่งจันทรา', suriyan: 'ดาบสุริยันเพลิง' },
   // ภารกิจรายวัน: ทำครบ n แล้วกดรับเพชร เริ่มนับใหม่ทุกวัน
@@ -202,9 +203,9 @@ const DATA = {
   },
   // lv = ความยากเทียบเท่าด่านนั้น, stars = โอกาสได้ดาวต่างๆ (%)  กุญแจเสียเมื่อชนะเท่านั้น
   dungeon: {
-    need: 10, keyCap: 20, keyEvery: 15 * 60, matKeyEvery: 60 * 60, bonus: .25, // กุญแจวัตถุดิบเติมช้ากว่า: วันละไม่เกิน 24 ดอก คุมเวลาไปถึงดาวแดง
+    need: 10, keyCap: 20, keyEvery: 15 * 60, matKeyEvery: 120 * 60, bonus: .25, // กุญแจวัตถุดิบเติมช้ากว่า: วันละไม่เกิน 12 ดอก คุมเวลาไปถึงดาวแดง
     goldDaily: 2, goldKills: f => 150 + 150 * f, // ดันเจี้ยนทอง: ชนะได้วันละกี่ครั้ง / ทองที่ได้เท่ากับมอนสเตอร์กี่ตัวของด่านสูงสุดที่ไปถึง (ชั้น f)
-    seal: f => Math.ceil(f * .7), soul: f => Math.max(Math.ceil(f / 3), f - 3), // จำนวนวัตถุดิบต่อครั้งของชั้น f (โชคดีหรือผ่านครั้งแรกได้ 2 เท่า)
+    seal: f => 2 * Math.ceil(f * .7), soul: f => 2 * Math.max(Math.ceil(f / 3), f - 3), // จำนวนวัตถุดิบต่อครั้งของชั้น f (โชคดีหรือผ่านครั้งแรกได้ 2 เท่า)
     floors: [
       { lv: 10, stars: { 1: 70, 2: 30 } }, { lv: 20, stars: { 1: 40, 2: 60 } }, { lv: 35, stars: { 2: 60, 3: 40 } }, { lv: 50, stars: { 2: 30, 3: 70 } }, { lv: 70, stars: { 3: 60, 4: 40 } },
       { lv: 90, stars: { 3: 30, 4: 70 } }, { lv: 115, stars: { 4: 75, 5: 25 } }, { lv: 145, stars: { 4: 50, 5: 50 } }, { lv: 180, stars: { 5: 85, 6: 15 } }, { lv: 220, stars: { 5: 65, 6: 35 } },
@@ -373,14 +374,14 @@ class Game {
   starCost(id) {
     const h = this.s.heroes[id]; if (!h || h.star >= DATA.maxStar) return null;
     const i = starInfo(h.star + 1), q = DATA.starUp[i.id], o = { dup: h.dup || 0, need: dupNeed(h.star) }; if (!q) return o;
-    o.mat = q.mat === 'seal' ? DATA.heroes[id].kind : q.mat; o.n = q.n[i.n - 1]; o.have = this.mat(o.mat); o.gold = Math.ceil(this.killGold(this.s.best) * q.gold[i.n - 1]); return o;
+    o.mat = q.mat === 'seal' ? DATA.heroes[id].kind : q.mat; o.n = q.n[i.n - 1]; o.have = this.mat(o.mat); return o;
   }
-  canStar(id, how) { const c = this.starCost(id); return !!c && (how === 'dup' ? c.dup >= c.need : !!c.mat && c.have >= c.n && this.s.gold >= c.gold); }
+  canStar(id, how) { const c = this.starCost(id); return !!c && (how === 'dup' ? c.dup >= c.need : !!c.mat && c.have >= c.n); }
   starReady(id) { return this.canStar(id, 'dup') || this.canStar(id, 'mat'); }
-  // how = 'dup' ใช้ตัวซ้ำ (times ดาวรวดเดียวได้), 'mat' ใช้วัตถุดิบกับทอง  สำเร็จเสมอ
+  // how = 'dup' ใช้ตัวซ้ำ (times ดาวรวดเดียวได้), 'mat' ใช้วัตถุดิบ  สำเร็จเสมอ
   starUp(id, how, times = 1) {
     if (!this.canStar(id, how)) return null; const h = this.s.heroes[id], from = h.star, a = this.stat(id);
-    for (let i = 0; i < times && this.canStar(id, how); i++) { const c = this.starCost(id); if (how === 'dup') h.dup -= c.need; else { this.s.mats[c.mat] -= c.n; this.s.gold -= c.gold; } h.star++; }
+    for (let i = 0; i < times && this.canStar(id, how); i++) { const c = this.starCost(id); if (how === 'dup') h.dup -= c.need; else this.s.mats[c.mat] -= c.n; h.star++; }
     this.runeChanged(); const b = this.stat(id); return { id, from, star: h.star, tierUp: starInfo(h.star).tier > starInfo(from).tier, a, b };
   }
   sk(id, kind) { const k = DATA.heroes[id].skills[kind]; return this.awake(id) ? Object.assign({}, k, k.awake) : k; }
