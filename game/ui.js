@@ -243,22 +243,24 @@ function peersHtml(c) {
 }
 // แถวผู้เล่น: แตะเพื่อดูทีม  rows = แถวที่วาดในหน้าต่างล่าสุด, rowsBack = วาดหน้าต่างเดิมเมื่อกดกลับ
 let rows = [], rowsBack = null;
-const peerRow = (p, i) => `<button class="prow ${p.me ? 'me1' : ''}" data-peer="${rows.push(p) - 1}">${i ? `<em>${i}</em>` : ''}<span class="ppic">${portrait(p.icon, p.form)}</span><div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>เลเวล ${p.lv}</small></div><span class="pst">ด่าน ${stg(p.best)}</span>${ico('next')}</button>`;
-// ทีมลงด่านของผู้เล่น (ทีมที่เลือกไว้ใช้ลุยด่าน ไม่ใช่ทีมดันเจี้ยน)
+const peerList = draw => { rows = []; rowsBack = draw; }, peerAt = p => rows.push(p) - 1; // เริ่มวาดรายชื่อใหม่ / เลขแถวสำหรับ data-peer
+const peerRow = (p, i) => `<button class="prow ${p.me ? 'me1' : ''}" data-peer="${peerAt(p)}">${i ? `<em>${i}</em>` : ''}<span class="ppic">${portrait(p.icon, p.form)}</span><div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>เลเวล ${p.lv}</small></div><span class="pst">ด่าน ${stg(p.best)}</span>${ico('next')}</button>`;
+// ทีมลงด่านของผู้เล่น (ทีมที่เลือกไว้ใช้ลุยด่าน ไม่ใช่ทีมดันเจี้ยน)  p.arena = { sub, right } มาจากอันดับอารีน่า: เป็นทีมตั้งรับ ไม่มีเลเวล
 function peerShow(p) {
+  const a = p.arena;
   const sc = dlg.querySelector('.paper'), y = sc.scrollTop, back = rowsBack;
-  show('ทีมของผู้เล่น', `<div class="prow"><span class="ppic">${portrait(p.icon, p.form)}</span><div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>เลเวล ${p.lv}</small></div><span class="pst">ด่าน ${stg(p.best)}</span></div><h3 class="shead">ทีมลงด่าน</h3>
-    ${p.team.length ? `<span class="afaces">${p.team.map(u => `<span class="af"><span class="tile">${portrait(u.id, formOf(u.star))}${rim(u.id, 1)}${elem(u.id)}</span>${stars(u.star)}<small>${H[u.id].name}</small><small>Lv.${u.lv}</small></span>`).join('')}</span><p class="note">เรียงจากแถวหน้าไปแถวหลัง</p>` : '<p class="note">ยังไม่มีข้อมูลทีมของผู้เล่นคนนี้</p>'}<div class="go"><button class="btn gold" data-peer="back">กลับ</button></div>`);
+  show('ทีมของผู้เล่น', `<div class="prow"><span class="ppic">${portrait(p.icon, p.form)}</span><div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>${a ? a.sub : 'เลเวล ' + p.lv}</small></div><span class="pst">${a ? a.right : 'ด่าน ' + stg(p.best)}</span></div><h3 class="shead">${a ? 'ทีมตั้งรับ' : 'ทีมลงด่าน'}</h3>
+    ${p.team.length ? `<span class="afaces">${p.team.map(u => `<span class="af"><span class="tile">${portrait(u.id, formOf(u.star))}${rim(u.id, 1)}${elem(u.id)}</span>${stars(u.star)}<small>${H[u.id].name}</small>${a ? '' : `<small>Lv.${u.lv}</small>`}</span>`).join('')}</span><p class="note">เรียงจากแถวหน้าไปแถวหลัง${a ? ' ในอารีน่าทุกคนเลเวลเท่ากัน' : ''}</p>` : '<p class="note">ยังไม่มีข้อมูลทีมของผู้เล่นคนนี้</p>'}<div class="go"><button class="btn gold" data-peer="back">กลับ</button></div>`);
   dlg.querySelector('.paper').scrollTop = 0; rowsBack = () => { back(); dlg.querySelector('.paper').scrollTop = y; };
 }
 async function rankShow() {
   if (!Member.email) return signup('เข้าบัญชีก่อน จึงจะเห็นผู้เล่นคนอื่น');
   show('อันดับผู้เล่น', '<p class="note" id="rankMsg">กำลังโหลด...</p>'); const l = await getPeers(null); if (!dlg.open || !$('rankMsg')) return;
-  const draw = () => { rows = []; rowsBack = draw; show('อันดับผู้เล่น', l ? `<p class="note">เรียงตามด่านไกลสุด 50 คนแรก แตะชื่อเพื่อดูทีม</p>${l.map((p, i) => peerRow(p, i + 1)).join('')}` : `<p class="note">ดึงรายชื่อไม่ได้ ลองใหม่อีกครั้ง</p>${OK('ปิด')}`); }; draw();
+  const draw = () => { peerList(draw); show('อันดับผู้เล่น', l ? `<p class="note">เรียงตามด่านไกลสุด 50 คนแรก แตะชื่อเพื่อดูทีม</p>${l.map((p, i) => peerRow(p, i + 1)).join('')}` : `<p class="note">ดึงรายชื่อไม่ได้ ลองใหม่อีกครั้ง</p>${OK('ปิด')}`); }; draw();
 }
 // แตะหมุด: ดูศัตรูและรางวัลก่อนไป
 function nodeInfo(n) {
-  const s = game.s, b = game.biome(n), sc = Core.sceneOf(n), boss = game.isBossStage(n), lock = n > s.best, now = n === s.stage; rows = []; rowsBack = () => nodeInfo(n);
+  const s = game.s, b = game.biome(n), sc = Core.sceneOf(n), boss = game.isBossStage(n), lock = n > s.best, now = n === s.stage; peerList(() => nodeInfo(n));
   show('ด่าน ' + stg(n), `<div class="ndi"><div class="ndv" style="background-image:${['mid', 'hill', 'far', 'sky'].map(l => `url(assets/bg_${sc.id}_${l}.png)`).join()}"><b>${sc.name}</b></div>
     <table><tbody><tr><td>ศัตรู</td><td>${foes(b)}</td></tr>${boss ? `<tr><td>บอส</td><td>${b.bossName}</td></tr>` : ''}<tr><td>รางวัลผ่านครั้งแรก</td><td>${n < s.best ? 'รับแล้ว' : `<i class="gem"></i> ${boss ? DATA.gemBoss : DATA.gemStage}`}</td></tr></tbody></table>
     ${peersAt(n).length ? `<div class="plist"><h3 class="shead">ผู้เล่นที่ถึงด่านนี้</h3>${peersAt(n).map(p => peerRow(p)).join('')}</div>` : ''}
@@ -695,7 +697,7 @@ addEventListener('pageshow', e => { if (e.persisted) { paying = false; if (dlg.o
 Pay.ready.then(() => { if (tab === 'shop') redraw(); });
 const swap = s => { game = new Game(s); view.g = game; store(); drawSkills(); openTab(tab); };
 // อารีน่า: หน้าจอทั้งหมดอยู่ใน arena_ui.js
-const arenaUI = ArenaUI({ $, ico, show, open, sheet, toast, portrait, rim, elem, stars, esc, SND, dlg, OK, formOf, runeName, cleanPeer, mapSeg, store, redraw, sync, game: () => game, tab: () => tab, get NONAME() { return NONAME; } });
+const arenaUI = ArenaUI({ $, ico, show, open, sheet, toast, portrait, rim, elem, stars, esc, SND, dlg, OK, formOf, runeName, cleanPeer, peerList, peerAt, mapSeg, store, redraw, sync, game: () => game, tab: () => tab, get NONAME() { return NONAME; } });
 let armed = 0;
 const ACT = {
   team() { teamOpen(game.s.teamNo); },

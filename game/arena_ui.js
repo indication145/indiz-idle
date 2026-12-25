@@ -39,7 +39,7 @@ window.ArenaUI = function (ui) {
     if (r && r.error) toast(r.error); const a = g.arenaBox(), int = v => Number.isFinite(v) ? Math.floor(v) : 0;
     if (r && !r.error) { // คะแนนและสิทธิ์ยึดตามเซิร์ฟเวอร์
       Object.assign(a, { pts: Math.max(A.floor, int(r.pts)), n: Math.max(0, Math.min(A.daily, int(r.n))), win: Math.max(0, int(r.win)), lose: Math.max(0, int(r.lose)) }); rank = r.rank ? int(r.rank) : null;
-      top = (Array.isArray(r.top) ? r.top : []).slice(0, 50).map(p => Object.assign(ui.cleanPeer(p), { pts: int(p.pts), w: int(p.win), l: int(p.lose) })); log = (Array.isArray(r.log) ? r.log : []).slice(0, 10).map(l => ({ name: Core.cleanName(l.name) || ui.NONAME, def: l.def === true, win: l.win === true, delta: int(l.delta) }));
+      top = (Array.isArray(r.top) ? r.top : []).slice(0, 50).map(p => Object.assign(ui.cleanPeer(p), { arena: { sub: `ชนะ ${int(p.win)} แพ้ ${int(p.lose)}`, right: badge(int(p.pts)) + fmt(int(p.pts)) } })); log = (Array.isArray(r.log) ? r.log : []).slice(0, 10).map(l => ({ name: Core.cleanName(l.name) || ui.NONAME, def: l.def === true, win: l.win === true, delta: int(l.delta) }));
       fill((Array.isArray(r.foes) ? r.foes : []).map(cleanSnap).filter(Boolean).slice(0, 3)); ui.store();
     } else { top = null; rank = null; log = a.log.map(([name, win, delta]) => ({ name: name || ui.NONAME, win, delta })); fill([]); }
     if (ui.tab() === 'arena') ui.redraw();
@@ -99,7 +99,8 @@ window.ArenaUI = function (ui) {
     if (out.win) SND.first(); show(out.win ? 'ชนะ!' : 'แพ้', `<div class="ares ${out.win ? 'w' : ''}">${ico('arena')}<b>${out.delta >= 0 ? '+' : ''}${out.delta} คะแนน</b><p>${badge(a.pts)} ${fmt(a.pts)} คะแนน</p><p>${coin} เหรียญอารีน่า +${out.coin} (มี ${fmt(a.coin)})</p>${out.win ? '' : '<p class="note">ลองสลับธาตุให้ได้เปรียบ เปลี่ยนคนยืนหน้า หรือใส่รูนให้ครบชุด</p>'}</div>${ui.OK('ตกลง')}`);
   }
   function rankShow() {
-    show('อันดับสัปดาห์นี้', `${top ? top.length ? top.map((p, i) => `<div class="prow ${p.me ? 'me1' : ''}"><em>${i + 1}</em><span class="ppic">${portrait(p.icon, p.form)}</span><div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>ชนะ ${p.w} แพ้ ${p.l}</small></div><span class="pst">${badge(p.pts)}${fmt(p.pts)}</span></div>`).join('') : '<p class="note">สัปดาห์นี้ยังไม่มีใครสู้ มาเป็นคนแรกกัน</p>' : '<p class="note">เข้าบัญชีก่อน จึงจะเห็นอันดับผู้เล่น ตอนนี้สู้กับคู่ซ้อมได้</p>'}
+    ui.peerList(rankShow);
+    show('อันดับสัปดาห์นี้', `${top ? top.length ? '<p class="note">แตะชื่อเพื่อดูทีมตั้งรับ</p>' + top.map((p, i) => `<button class="prow ${p.me ? 'me1' : ''}" data-peer="${ui.peerAt(p)}"><em>${i + 1}</em><span class="ppic">${portrait(p.icon, p.form)}</span><div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>${p.arena.sub}</small></div><span class="pst">${p.arena.right}</span>${ico('next')}</button>`).join('') : '<p class="note">สัปดาห์นี้ยังไม่มีใครสู้ มาเป็นคนแรกกัน</p>' : '<p class="note">เข้าบัญชีก่อน จึงจะเห็นอันดับผู้เล่น ตอนนี้สู้กับคู่ซ้อมได้</p>'}
       <h3 class="shead">รางวัลจบสัปดาห์</h3><table><tbody>${A.tiers.slice().reverse().map(t => `<tr><td>${badge(t.from)} ${t.from ? fmt(t.from) + ' ขึ้นไป' : ''}</td><td>${coin} ${t.coin}</td></tr>`).join('')}</tbody></table>${ui.OK('ปิด')}`);
   }
   function shop(msg = '') {
