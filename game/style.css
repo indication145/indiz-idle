@@ -151,7 +151,7 @@ nav [aria-selected=true] .ico{filter:drop-shadow(0 0 5px #ffd77acc);transform:tr
 .grid .hc:has(>.fr){overflow:visible}.grid .hc:has(>.fr)>img{clip-path:inset(0 0 10.7% 0)}
 .grid .fr.SR,.grid .fr.SSR{inset:-6.25% -8.333%;background:var(--fr) 0 0/100% 100% no-repeat,linear-gradient(#0000 55%,#120a22e0 78%) 50% 50%/85.7% 88.8% no-repeat}
 .tile>.fr.SR,.tile>.fr.SSR{inset:calc(-8.333% - 2px)}
-.picks [aria-pressed=true] .tile:has(>.fr)::after{content:"✓";position:absolute;z-index:1;left:-5px;top:-5px;width:22px;height:22px;border-radius:50%;background:#1f9d4d;border:2px solid #fff;box-shadow:0 0 0 1.5px var(--dark);color:#fff;font:800 13px/18px sans-serif;text-align:center}.tedit .tslots{margin-top:14px}
+.picks [aria-pressed=true] .tile:has(>.fr)::after{content:"✓";position:absolute;z-index:1;right:-5px;top:-5px;width:22px;height:22px;border-radius:50%;background:#1f9d4d;border:2px solid #fff;box-shadow:0 0 0 1.5px var(--dark);color:#fff;font:800 13px/18px sans-serif;text-align:center}.tedit .tslots{margin-top:14px}.picks .tile>.el{position:absolute;left:3px;top:3px;scale:.62;transform-origin:0 0}
 .grid .hc:has(>.fr.SR){box-shadow:0 0 0 1px var(--dark),0 0 7px 1px #a45ce6}.grid .hc:has(>.fr.SSR){box-shadow:0 0 0 1px var(--dark),0 0 10px 2px #ffb324}.grid .hc.locked:has(>.fr){box-shadow:0 0 0 1px var(--dark)}.locked>.fr{filter:brightness(.72) saturate(.8)}
 .grid .hc:not(.locked)>.fr.SSR::after{content:"";position:absolute;inset:6% 7.5%;background:linear-gradient(110deg,#0000 44%,#fff8d8a6 50%,#0000 56%) 100% 0/300% 100% no-repeat;animation:sheen 4.5s ease-in-out infinite}
 /* การ์ดในสนามรบสูงไม่เท่ากันทุกจอ: วาดกรอบเป็นครึ่งบนกับครึ่งล่างตามสัดส่วนจริง ลายจึงไม่ยืด */
