@@ -18,7 +18,7 @@ const SHEET = {
   chandra:   { idle: [0, 4, .2], run: [1, 8, .08], attack: [2, 9, .08] },
   phana:     { idle: [0, 8, .16], run: [1, 8, .08], attack: [2, 8, .08] },
   pan:       { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .08] },
-  chloris:   { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 6, .08], h: 108 }, // h = ความสูงแถบเลือด (ไม่ใส่ = 136)
+  chloris:   { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .055], h: 124 }, // h = ความสูงแถบเลือด (ไม่ใส่ = 136)
   triton:    { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .08] },
   hestia:    { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 6, .08], h: 124 },
   thetis:    { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 9, .08], h: 117 },
