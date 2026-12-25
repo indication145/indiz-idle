@@ -20,7 +20,7 @@ const beep = (f, d, type = 'square', v = .035, to) => {
   if (!game.s.sound) return; const n = performance.now(); if (n - (lastPlay[f] || 0) < 70) return; lastPlay[f] = n;
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); } catch (e) { /* ไม่มีเสียงก็เล่นต่อได้ */ }
 };
-const SND = { dmg: () => beep(170, .07, 'square', .018, 90), kill: () => beep(620, .12, 'square', .03, 990), skill: () => beep(330, .3, 'sawtooth', .03, 880), first: () => { beep(660, .12); setTimeout(() => beep(880, .2), 110); }, fail: () => beep(260, .5, 'triangle', .06, 90), boss: () => beep(110, .6, 'sawtooth', .05, 70) };
+const SND = { dmg: () => beep(170, .07, 'square', .018, 90), kill: () => beep(620, .12, 'square', .03, 990), skill: () => { beep(330, .3, 'sawtooth', .03, 880); setTimeout(() => beep(120, .4, 'sawtooth', .04, 45), 480 / game.s.speed); }, first: () => { beep(660, .12); setTimeout(() => beep(880, .2), 110); }, fail: () => beep(260, .5, 'triangle', .06, 90), boss: () => beep(110, .6, 'sawtooth', .05, 70) };
 
 // ---------- ภาพฮีโร่และไอคอน
 const ico = n => `<svg class="ico" aria-hidden="true"><use href="#i-${n}"/></svg>`;
@@ -152,7 +152,7 @@ const showSub = () => { const e = document.querySelector('.sub'); e.innerHTML = 
 function fit() {
   const f = $('field'), w = f.clientWidth, h = f.clientHeight; if (!w || !h) return;
   const cw = Math.min(w, h * 480 / 330), top = Math.max(60, Math.min(420, Math.ceil(h / cw * 480) - 270));
-  view.resize(top); $('cv').style.width = cw + 'px'; $('cv').style.height = cw / 480 * (270 + top) + 'px';
+  view.resize(top); $('cv').style.width = cw + 'px'; $('cv').style.height = cw / 480 * (270 + top) + 'px'; f.style.setProperty('--px', cw / 480 + 'px');
 }
 new ResizeObserver(fit).observe($('field'));
 
@@ -161,6 +161,10 @@ const html = (id, v) => { const e = $(id); if (e && e._h !== v) { e._h = v; e.in
 // ---------- รูปโปรไฟล์: เก็บใน s.icon ใช้ภาพร่างปัจจุบันของฮีโร่ตัวนั้น
 const FACE = { suriyan: [.46, .35], tharawadi: [.5, .28], chandra: [.46, .28], phana: [.48, .27], suriyan_form: [.46, .27], chandra_form: [.53, .27], pan: [.49, .21], chloris: [.54, .26], pan_form: [.47, .2], chloris_form: [.5, .26], thetis: [.53, .22], thetis_form: [.52, .23], nyx: [.52, .28], nyx_form: [.53, .29], hephaestus: [.52, .26], hephaestus_form: [.5, .26], selene: [.51, .22], selene_form: [.5, .27], triton: [.46, .21], hestia: [.52, .24], triton_form: [.46, .22], hestia_form: [.48, .22] };
 const portrait = id => { const f = game.form(id), [x, y] = f && FACE[id + '_form'] || FACE[id] || [.5, .28]; return `<span class="pf ${ELEM[id]}" style="--fx:${x};--fy:${y}">${pic(id, f)}</span>`; };
+// แถบภาพตัวละครพุ่งเข้ามาตอนใช้อัลติ
+let cutT; const cutin = e => {
+  clearTimeout(cutT); $('cutin').innerHTML = `<div class="cut ${ELEM[e.id]}${e.awake ? ' awake' : ''}">${portrait(e.id)}<span><small>${H[e.id].name}</small><b>${e.name}</b></span></div>`; cutT = setTimeout(() => { $('cutin').innerHTML = ''; }, 1150);
+};
 const iconId = () => game.s.heroes[game.s.icon] ? game.s.icon : Object.keys(game.s.heroes)[0];
 const pickIcon = () => show('รูปโปรไฟล์', `<div class="picks">${Object.keys(H).map(id => { const own = !!game.s.heroes[id], on = own && id === iconId(); return `<button data-icon="${id}" aria-pressed="${on}" ${own ? '' : 'disabled'}><div class="tile">${portrait(id)}</div>${H[id].name}<small>${on ? 'ใช้อยู่' : own ? 'เลือก' : 'ยังไม่มี'}</small></button>`; }).join('')}</div><p class="note">เลือกได้จากฮีโร่ที่มี รูปจะเปลี่ยนตามร่างดาวของฮีโร่</p>`);
 let bestSeen = 0;
@@ -499,7 +503,7 @@ function frame(now) {
   real = Math.min(real, .1); let dt = dlg.open && queue.length ? 0 : real * game.s.speed;
   while (dt > 0) { const s = Math.min(dt, 1 / 30); game.tick(s); dt -= s; }
   for (const e of game.ev) {
-    if (tab === 'battle') view.event(e); SND[e.type] && SND[e.type]();
+    if (tab === 'battle') { view.event(e); if (e.type === 'skill') cutin(e); } SND[e.type] && SND[e.type]();
     if (e.type === 'first') toast(`ผ่านด่าน ${e.st} ได้เพชร ${e.gems}`);
     if (e.type === 'plevel') { toast(`เลเวลผู้เล่นเพิ่มเป็น ${e.lv} ได้เพชร ${e.gems}`); SND.first(); }
     if (e.type === 'loot') { SND.first(); store(); if (tab === 'battle' && !dlg.open) lootShow(e); else { toast(`ชนะ${DG[e.id].name} ได้รูน ${e.runes.length} เม็ด`); if (tab === 'dungeon' || tab === 'runes') redraw(); } }

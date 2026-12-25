@@ -10,6 +10,7 @@
 - HTML/CSS/JavaScript ล้วน เปิด `game/index.html` แล้วเล่นได้ทันที ไม่ต้องติดตั้งอะไร
 - `game/core.js` ระบบเกมล้วน ไม่ยุ่งกับหน้าจอ ตัวเลขสมดุลอยู่ใน `DATA`
 - `game/view.js` วาดฉาก ตัวละคร เอฟเฟกต์ แถวและจำนวนเฟรมอยู่ในตาราง `SHEET`
+- `game/ult.js` ภาพตอนใช้อัลติ: `ULT` = ท่าของแต่ละ `look`, `DRAW` = วิธีวาดเอฟเฟกต์แต่ละชนิด, `ultBack` = ฉากมืด วงเวท ดวงอาทิตย์/จันทร์ แถบภาพตัวละครคือ `cutin()` ใน `ui.js`
 - `game/scene.js` ฉากหลังของด่าน (พารัลแลกซ์ แสง อากาศ)
 - `game/ui.js` ปุ่ม เมนู การบันทึก (localStorage) เสียง
 - ไอคอนเมนูเป็นภาพ PixelLab `game/assets/ic_<ชื่อ>.png` เรียกผ่าน `#i-ชื่อ` ใน `game/index.html` ต้นฉบับ `sprites/ui/pixellab_sheet1-2.png` เลือกช่องที่ `PICK` ใน `sprites/ui/make_icons.py` แล้วรันใหม่
@@ -66,7 +67,7 @@
 ## สกิล
 - ฮีโร่ตัวละ 3 สกิล: `normal` โจมตีปกติ, `passive` พาสซีฟ, `ult` อัลติ ข้อมูลอยู่ใน `DATA.heroes.<id>.skills`
 - อัลติประกอบจาก `do: ['hitAll', 'heal', ...]` ผลทั้งหมดอยู่ใน `EFFECT` พาสซีฟผสมจากค่าที่ลิสต์ไว้ใต้ `EFFECT` ใน `game/core.js` อย่าเช็กชื่อตัวละครในโค้ดสกิล
-- `kind` = สีเอฟเฟกต์และธาตุ, `look` = ภาพอัลติ (`slash` `wave` `meteor` `rain` `vines` `bloom` `dance` `firework` `song` `eclipse` `quake` `moonbeam`), `shot` = เวลากระสุน ป้ายสถานะเหนือหัวอยู่ใน `MARK` ของ `game/view.js`
+- `kind` = สีเอฟเฟกต์และธาตุ, `look` = ภาพอัลติ (`slash` `wave` `meteor` `rain` `vines` `bloom` `dance` `firework` `song` `eclipse` `quake` `moonbeam`), `shot` = เวลากระสุน (ภาพของ `look` อยู่ใน `game/ult.js` จังหวะระเบิดต้องตรงกับดาเมจที่ราววินาทีที่ .5) ป้ายสถานะเหนือหัวอยู่ใน `MARK` ของ `game/view.js`
 - ทดสอบสกิล: `node --test tests/skills.test.js` จำลองสมดุลทีม: `node tests/balance.js id,id,id,id`
 - ไอคอน 48x48: `game/assets/sk_<id>_<normal|passive|ult>.png` ต้นฉบับอยู่ใน `sprites/skills/`
 
