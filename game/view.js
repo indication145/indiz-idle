@@ -5,7 +5,7 @@ const { DATA, fmt } = Core, W = 480, H = 270, GY = 228, FOOT = 159, CELL = 192;
 const names = [];
 names.push(...Scene.names);
 for (const m of Object.keys(DATA.monsters)) names.push('m_' + m);
-for (const b of DATA.biomes) names.push('b_' + b.boss);
+for (const b of new Set([...DATA.biomes, ...Object.values(DATA.dungeons)].map(b => b.boss).filter(Boolean))) names.push('b_' + b);
 for (const h of Object.keys(DATA.heroes)) for (const f of ['', '_purple', '_red']) names.push('h_' + h + f);
 for (const h of Object.keys(DATA.heroes)) for (const s of ['normal', 'passive', 'ult']) names.push(`sk_${h}_${s}`);
 const img = {};
@@ -43,6 +43,7 @@ const MON = {
   reef:   { idle: [6, .2],  attack: [9, .1, 6], h: 120 },
   night:  { idle: [8, .16], attack: [9, .1, 6], h: 123 },
 };
+MON.magma = MON.golem; MON.doom = MON.night; // ภาพย้อมสี เฟรมเหมือนต้นแบบ (make_variants.py)
 // ภาพฮีโร่ตามร่าง ถ้าไม่มีไฟล์ร่างนั้นใช้ร่างปกติ
 const heroImg = (id, form) => { const i = form && img[`h_${id}_${form}`]; return i && i.width ? i : img['h_' + id]; };
 const KIND = { fire: ['#ffd24a', '#ff7a2a', '#fff6c8'], water: ['#5fe0ff', '#2a8fe0', '#e6fbff'], moon: ['#c9a6ff', '#7a4fe0', '#fff1b8'], leaf: ['#b8ec6a', '#4fa050', '#f4ffd0'], petal: ['#ff9ec4', '#d9447f', '#fff0f6'], tap: ['#ffffff', '#ffd24a', '#ffffff'] };
@@ -96,7 +97,7 @@ class View {
       case 'down': this.burst(e.x, y - 40, 'tap', 12, 60); break;
       case 'boss': this.banner = { text: e.name, sub: 'บอสปรากฏตัว!', t: 0, c: '#ff8d7a' }; this.shake = 5; break;
       case 'stage': this.banner = { text: 'ด่าน ' + e.st, sub: (s => s.name + ' · ' + s.mood.name)(Scene.info(e.st)), t: 0, c: '#ffe07a' }; break;
-      case 'dungeon': this.banner = { text: DATA.dungeons[e.id].name, sub: 'ดันเจี้ยนรูน ชั้น ' + e.f, t: 0, c: '#d6b4ff' }; break;
+      case 'dungeon': this.banner = { text: DATA.dungeons[e.id].name, sub: (DATA.dungeons[e.id].mat ? 'ดันเจี้ยนวัตถุดิบ ชั้น ' : 'ดันเจี้ยนรูน ชั้น ') + e.f, t: 0, c: '#d6b4ff' }; break;
       case 'proc': this.popup(e.x, y - 118, e.text, '#9beeff', 12); break;
       case 'fail': this.banner = { text: e.why, sub: e.dg ? 'ไม่เสียกุญแจ อัปทีมแล้วลองใหม่' : 'ถอยไปเก็บทองก่อน แล้วค่อยลุยใหม่', t: 0, c: '#ffb3a4' }; break;
     }

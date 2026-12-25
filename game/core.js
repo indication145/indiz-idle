@@ -95,7 +95,7 @@ const DATA = {
   // ธาตุ: beats = ธาตุที่ชนะ (จันทร์เป็นกลาง)  adv = ตีธาตุที่ชนะแรงกี่เท่า, weak = ตีธาตุที่แพ้ ใช้ทั้งฮีโร่ตีมอนสเตอร์และมอนสเตอร์ตีฮีโร่
   elements: { fire: { name: 'ไฟ', beats: 'leaf' }, water: { name: 'น้ำ', beats: 'fire' }, leaf: { name: 'ไม้', beats: 'water' }, moon: { name: 'จันทร์', beats: '' } },
   elemMul: { adv: 1.25, weak: .8 },
-  monEl: { lotus: 'leaf', shroom: 'leaf', bat: 'moon', crab: 'fire', slime: 'water', wisp: 'fire', golem: 'leaf', reef: 'water', night: 'moon' },
+  monEl: { lotus: 'leaf', shroom: 'leaf', bat: 'moon', crab: 'fire', slime: 'water', wisp: 'fire', golem: 'leaf', reef: 'water', night: 'moon', magma: 'fire', doom: 'moon' },
   // โบนัสทีม: มีผลกับทุกคนที่ลงสนาม  cls = สายเดียวกัน, same = ธาตุเดียวกัน  v = [ครบ 2 คน, ครบ 3 คน]  allCls/allEl = ครบทั้ง 4 แบบ
   // stat: atk โจมตี, hp ชีวิต, crit โอกาสคริ, guard เจ็บน้อยลง, cd รออัลติสั้นลง
   bonds: {
@@ -175,16 +175,22 @@ const DATA = {
     // แปลงรูน: ดาวเท่ากัน fuse เม็ด -> ดาวสูงขึ้น 1 (ได้ไม่เกิน fuseMax ดาว 6 ต้องหาจากดันเจี้ยน)
     fuse: 3, fuseMax: 5,
   },
-  // ดันเจี้ยนรูน: scene = เลขด่านที่ยืมฉากมาใช้, sets = ชุดที่ดรอป, seals = ตราธาตุที่ดรอป
+  // ดันเจี้ยน 2 แบบ กุญแจแยกกัน: รูน (มี sets = ชุดที่ดรอป บอสชื่อเดียวกับ id) และวัตถุดิบอัพดาว (มี mat = ของที่ดรอป)
+  // scene = เลขด่านที่ยืมฉากมาใช้
   dungeons: {
-    golem: { name: 'ถ้ำศิลา',     scene: 10, sets: ['protect', 'life', 'revenge'], seals: ['leaf', 'fire'] },
-    reef:  { name: 'วิหารปะการัง', scene: 20, sets: ['assault', 'agility', 'speed'], seals: ['water'] },
-    night: { name: 'หอรัตติกาล',   scene: 30, sets: ['rage', 'ruin', 'assault'], seals: ['moon'] },
+    golem: { name: 'ถ้ำศิลา',     scene: 10, sets: ['protect', 'life', 'revenge'] },
+    reef:  { name: 'วิหารปะการัง', scene: 20, sets: ['assault', 'agility', 'speed'] },
+    night: { name: 'หอรัตติกาล',   scene: 30, sets: ['rage', 'ruin', 'assault'] },
+    m_fire:  { name: 'ปล่องเพลิง',  scene: 14, mat: 'fire',  boss: 'magma', bossName: 'ยักษ์ลาวา',       mons: ['crab', 'wisp'] },
+    m_water: { name: 'วังวนคราม',   scene: 18, mat: 'water', boss: 'reef',  bossName: 'ยักษ์ปะการัง',     mons: ['slime'] },
+    m_leaf:  { name: 'สวนโบราณ',   scene: 3,  mat: 'leaf',  boss: 'golem', bossName: 'ยักษ์ศิลาเฝ้าปรางค์', mons: ['lotus', 'shroom'] },
+    m_moon:  { name: 'ลานจันทรา',   scene: 23, mat: 'moon',  boss: 'night', bossName: 'ยักษ์รัตติกาล',     mons: ['bat'] },
+    m_soul:  { name: 'แท่นอเวค',    scene: 28, mat: 'soul',  boss: 'doom',  bossName: 'จอมมารอเวค',     mons: ['bat', 'wisp'] },
   },
   // lv = ความยากเทียบเท่าด่านนั้น, stars = โอกาสได้ดาวต่างๆ (%)  กุญแจเสียเมื่อชนะเท่านั้น
   dungeon: {
     need: 10, keyCap: 20, keyEvery: 15 * 60, bonus: .25,
-    seal: f => Math.ceil(f / 2), soul: f => Math.max(0, f - 5), // จำนวนวัตถุดิบอัพดาวต่อครั้งของชั้น f
+    seal: f => Math.ceil(f * .7), soul: f => Math.max(Math.ceil(f / 3), f - 3), // จำนวนวัตถุดิบต่อครั้งของชั้น f (โชคดีหรือผ่านครั้งแรกได้ 2 เท่า)
     floors: [
       { lv: 10, stars: { 1: 70, 2: 30 } }, { lv: 20, stars: { 1: 40, 2: 60 } }, { lv: 35, stars: { 2: 60, 3: 40 } }, { lv: 50, stars: { 2: 30, 3: 70 } }, { lv: 70, stars: { 3: 60, 4: 40 } },
       { lv: 90, stars: { 3: 30, 4: 70 } }, { lv: 115, stars: { 4: 75, 5: 25 } }, { lv: 145, stars: { 4: 50, 5: 50 } }, { lv: 180, stars: { 5: 85, 6: 15 } }, { lv: 220, stars: { 5: 65, 6: 35 } },
@@ -247,6 +253,7 @@ const newSave = () => ({
   heroes: { suriyan: { lv: 1, star: 1, dup: 0 } }, team: [], relics: {}, pity: 0, pulls: 0, ssr: 0, freeDay: '', // pity = สุ่มมากี่ครั้งแล้วตั้งแต่ได้ตัวใหม่, ssr = ตั้งแต่ได้ SSR
   quest: { day: '', kill: 0, ult: 0, boss: 0, got: [] }, lvGem: 1, // lvGem = เลเวลผู้เล่นที่รับเพชรไปแล้ว
   shop: { starter: false, until: 0, day: '', receipts: [], player: '' },
+  matKeys: { keys: DATA.dungeon.keyCap, keyT: 0 }, // กุญแจดันเจี้ยนวัตถุดิบ (ของดันเจี้ยนรูนอยู่ใน runes)
   mats: {}, // วัตถุดิบอัพดาว (ชื่อใน DATA.mats)  ตัวซ้ำที่ยังไม่ใช้อยู่ใน heroes.<id>.dup
   runes: { list: [], next: 1, stone: 0, keys: DATA.dungeon.keyCap, keyT: 0, floor: {} }, // floor = ชั้นสูงสุดที่ผ่านแล้วของแต่ละดันเจี้ยน
   rate: 0, last: 0, auto: true, speed: 1, sound: false, kills: 0,
@@ -274,6 +281,7 @@ function cleanSave(j) {
     const o = { id: x.id, set: x.set, c: x.c, star: int(x.star, 1, 1, R.maxStar), lv: int(x.lv, 0, 0, R.rate.length), sub: arr(x.sub).filter(p => Array.isArray(p) && has(R.stats, p[0])).slice(0, 3).map(p => [p[0], num(p[1], 0, 0, 1)]), by: '', at: 0, lock: x.lock === true }, slot = x.by + ':' + x.at;
     if (has(heroes, x.by) && R.slots[x.at] === x.c && !at.has(slot)) { at.add(slot); o.by = x.by; o.at = x.at; } return o; });
   s.runes = { list, next: Math.max(int(r.next, 1, 1, 1e12), ...list.map(x => x.id + 1)), stone: int(r.stone), keys: int(r.keys, 0, 0, DATA.dungeon.keyCap), keyT: num(r.keyT), floor: pick(r.floor, DATA.dungeons, v => int(v, 0, 0, DATA.dungeon.floors.length)) };
+  const mk = obj(j.matKeys); s.matKeys = { keys: int(mk.keys, DATA.dungeon.keyCap, 0, DATA.dungeon.keyCap), keyT: num(mk.keyT) };
   return s;
 }
 
@@ -397,7 +405,7 @@ class Game {
   claimQuest(k, today) { if (!this.canQuest(k, today)) return 0; this.s.quest.got.push(k); this.s.gems += DATA.quests[k].gems; return DATA.quests[k].gems; }
   level() { return this.dg ? DATA.dungeon.floors[this.dg.f - 1].lv : this.s.stage; }
   sceneStage() { return this.dg ? DATA.dungeons[this.dg.id].scene : this.s.stage; }
-  biome(st) { if (st === undefined) { if (this.dg) return DATA.biomes.find(b => b.boss === this.dg.id); st = this.s.stage; } return DATA.biomes[Math.floor((st - 1) / DATA.perBiome) % DATA.biomes.length]; }
+  biome(st) { if (st === undefined) { if (this.dg) { const d = DATA.dungeons[this.dg.id]; return d.mat ? d : DATA.biomes.find(b => b.boss === this.dg.id); } st = this.s.stage; } return DATA.biomes[Math.floor((st - 1) / DATA.perBiome) % DATA.biomes.length]; }
   isBossStage(st) { if (st === undefined) { if (this.dg) return true; st = this.s.stage; } return st % DATA.bossEvery === 0; }
   goldMul() { return (1 + this.relic('purse') + (this.premium() ? DATA.premium.gold : 0)) * this.relicMul('hourglass'); }
   killGold(st = this.level()) { return DATA.gold * Math.pow(DATA.goldGrow, st - 1) * this.goldMul(); }
@@ -650,18 +658,21 @@ class Game {
   goStage(st) { st = Math.max(1, Math.min(st, this.s.best)); this.startStage(st); }
   setPush(on) { this.s.push = on; if (on && this.s.stage < this.s.best) this.startStage(this.s.stage + 1); }
 
-  // ---------- ดันเจี้ยนรูน
+  // ---------- ดันเจี้ยน (รูน และวัตถุดิบ)
+  dgType(id) { return DATA.dungeons[id].mat ? 'mat' : 'rune'; }
+  matDrop(id, f) { const D = DATA.dungeon; return DATA.dungeons[id].mat === 'soul' ? D.soul(f) : D.seal(f); }
   dungeonOpen() { return this.s.best > DATA.dungeon.need; }
   floorTop(id) { return Math.min(DATA.dungeon.floors.length, (this.s.runes.floor[id] || 0) + 1); }
-  // กุญแจตอนนี้ (เติมตามเวลาจริง รวมตอนปิดเกม)
-  keys(now = Date.now()) {
-    const s = this.s.runes, D = DATA.dungeon, ms = D.keyEvery * 1000;
+  // กุญแจตอนนี้ (เติมตามเวลาจริง รวมตอนปิดเกม)  type = 'rune' | 'mat'
+  keyBox(type) { return type === 'mat' ? this.s.matKeys : this.s.runes; }
+  keys(type, now = Date.now()) {
+    const s = this.keyBox(type), D = DATA.dungeon, ms = D.keyEvery * 1000;
     if (s.keys >= D.keyCap || !s.keyT || now < s.keyT) s.keyT = now;
     else { const n = Math.floor((now - s.keyT) / ms); s.keys = Math.min(D.keyCap, s.keys + n); s.keyT = s.keys >= D.keyCap ? now : s.keyT + n * ms; }
     return s.keys;
   }
-  keyWait(now = Date.now()) { return this.keys(now) >= DATA.dungeon.keyCap ? 0 : Math.ceil(DATA.dungeon.keyEvery - (now - this.s.runes.keyT) / 1000); }
-  canEnter(id, f) { return !!DATA.dungeons[id] && this.dungeonOpen() && !this.dg && f >= 1 && f <= this.floorTop(id) && this.keys() > 0; }
+  keyWait(type, now = Date.now()) { return this.keys(type, now) >= DATA.dungeon.keyCap ? 0 : Math.ceil(DATA.dungeon.keyEvery - (now - this.keyBox(type).keyT) / 1000); }
+  canEnter(id, f) { return !!DATA.dungeons[id] && this.dungeonOpen() && !this.dg && f >= 1 && f <= this.floorTop(id) && this.keys(this.dgType(id)) > 0; }
   enterDungeon(id, f) { if (!this.canEnter(id, f)) return false; this.startStage(this.s.stage, true, { id, f }); return true; }
   leaveDungeon() { if (this.dg) this.startStage(this.s.stage); }
   // เก็บของทันทีจากชั้นที่เคยผ่านแล้ว
@@ -671,17 +682,17 @@ class Game {
     this.emit('loot', this.loot(id, f, first));
   }
   loot(id, f, first) {
-    const s = this.s.runes, D = DATA.dungeon, t = D.floors[f - 1].stars, sets = DATA.dungeons[id].sets, out = [];
-    this.keys(); s.keys = Math.max(0, s.keys - 1);
-    let stone = 4 + f * 2; const n = 1 + (first || this.rnd() < D.bonus ? 1 : 0);
+    const s = this.s.runes, D = DATA.dungeon, t = D.floors[f - 1].stars, { sets, mat } = DATA.dungeons[id], type = this.dgType(id), box = this.keyBox(type), out = [];
+    this.keys(type); box.keys = Math.max(0, box.keys - 1);
+    const n = 1 + (first || this.rnd() < D.bonus ? 1 : 0);
+    if (mat) { const v = this.matDrop(id, f) * n; this.s.mats[mat] = this.mat(mat) + v; return { id, f, first, mat, n: v, lucky: n > 1 && !first }; }
+    let stone = 4 + f * 2;
     for (let i = 0; i < n; i++) {
       let x = this.rnd() * 100, star = 1; for (const k of Object.keys(t)) { star = +k; if ((x -= t[k]) < 0) break; }
       const r = this.newRune(star, sets[Math.floor(this.rnd() * sets.length)]);
       if (s.list.length < DATA.runes.bag) { s.list.push(r); out.push(r); } else { r.melted = true; stone += this.runeStones(r); out.push(r); } // คลังเต็ม: แยกเป็นหินให้เอง
     }
-    s.stone += stone; const mats = {}; for (const k of DATA.dungeons[id].seals) mats[k] = D.seal(f); if (D.soul(f)) mats.soul = D.soul(f);
-    for (const k of Object.keys(mats)) this.s.mats[k] = this.mat(k) + mats[k];
-    return { id, f, first, runes: out, stone, mats };
+    s.stone += stone; return { id, f, first, runes: out, stone };
   }
 
   // ---------- รูน  { id, set, c: สี, star, lv, sub: [[ออปชัน, ค่า]], by: ฮีโร่ที่ใส่, at: ช่อง, lock }
