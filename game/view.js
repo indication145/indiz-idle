@@ -46,20 +46,20 @@ const MON = (BIG => ({
   reef:     { idle: [8, .16], attack: [8, .1, 4], h: 177 },
   night:    { idle: [8, .16], attack: [9, .1, 7], h: 177 },
   // บอสดันเจี้ยน
-  cyclops:  { idle: [8, .18], attack: [8, .1, 5], h: 172 },
-  hydra:    { idle: [8, .16], attack: [9, .1, 6], h: 179 },
-  medusa:   { idle: [8, .14], attack: [9, .1, 5], h: 174 },
+  cyclops:  { idle: [8, .18], attack: [8, .1, 5], h: 232, ...BIG },
+  hydra:    { idle: [8, .16], attack: [9, .1, 6], h: 242, ...BIG },
+  medusa:   { idle: [8, .14], attack: [9, .1, 5], h: 235, ...BIG },
   cerberus: { idle: [4, .14], attack: [9, .1, 6], h: 223, ...BIG },
   kraken:   { idle: [8, .16], attack: [9, .1, 6], h: 238, ...BIG },
   ladon:    { idle: [8, .16], attack: [9, .1, 5], h: 244, ...BIG },
   sphinx:   { idle: [8, .18], attack: [9, .1, 5], h: 224, ...BIG },
   typhon:   { idle: [8, .16], attack: [9, .1, 7], h: 239, ...BIG },
-  mimic:    { idle: [6, .16], attack: [7, .1, 5], h: 154 },
+  mimic:    { idle: [6, .16], attack: [7, .1, 5], h: 208, ...BIG },
   chimera:  { idle: [4, .2], attack: [8, .1, 5], h: 176 },
   boreas:   { idle: [8, .16], attack: [8, .1, 5], h: 188 },
   talos:    { idle: [8, .16], attack: [9, .1, 7], h: 192 },
   minotaur: { idle: [8, .18], attack: [8, .1, 5], h: 185 },
-}))({ c: 288, f: 276, o: 4 }); // BIG = บอสดันเจี้ยนวัตถุดิบ ใหญ่กว่าบอสอื่น 1.35 เท่า (ตั้งที่ BIG ใน make_bosses.py ด้วย)
+}))({ c: 288, f: 276, o: 4 }); // BIG = บอสดันเจี้ยนทุกแห่ง ใหญ่กว่าบอสอื่น 1.35 เท่า (ตั้งที่ BIG ใน make_bosses.py ด้วย)
 // ภาพฮีโร่ตามร่าง ถ้าไม่มีไฟล์ร่างนั้นใช้ร่างปกติ
 const heroImg = (id, form) => { const i = form && img[`h_${id}_${form}`]; return i && i.width ? i : img['h_' + id]; };
 const KIND = { fire: ['#ffd24a', '#ff7a2a', '#fff6c8'], water: ['#5fe0ff', '#2a8fe0', '#e6fbff'], moon: ['#c9a6ff', '#7a4fe0', '#fff1b8'], leaf: ['#b8ec6a', '#4fa050', '#f4ffd0'], petal: ['#ff9ec4', '#d9447f', '#fff0f6'], tap: ['#ffffff', '#ffd24a', '#ffffff'] };

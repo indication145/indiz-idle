@@ -277,12 +277,13 @@ function nodeInfo(n) {
 
 // มือถือแนวนอน (หน้าตาอยู่ใน land.css): ฉากเต็มความกว้างจอ ให้เห็นสูงราว 250 หน่วย ถ้าจอกว้างเกินก็เห็นฉากกว้างขึ้นแทน  คืน [ฟ้าที่ต่อเพิ่ม, ความกว้างฉาก, จำนวนพิกเซลจอต่อ 1 หน่วย]
 const land = matchMedia('(max-height:540px) and (orientation:landscape)');
-const wide = (w, h) => { const z = Math.max(w / 960, Math.min(w / 540, h / 250)); return [Math.max(0, Math.ceil(h / z) - 270), Math.ceil(w / z), z]; };
+const wide = (w, h, tall = 250) => { const z = Math.max(w / 960, Math.min(w / 540, h / tall)); // tall = ความสูงฉากที่อยากเห็น ในดันเจี้ยนถอยกล้องให้เห็นหัวบอสตัวใหญ่
+  return [Math.max(0, Math.ceil(h / z) - 270), Math.ceil(w / z), z]; };
 // ปรับ canvas ให้เต็มสนามรบ ส่วนที่สูงเกินฉากเดิมจะเป็นท้องฟ้า
 function fit() {
   const f = $('field'), w = f.clientWidth, h = f.clientHeight; if (!w || !h) return; view.land = land.matches;
   if (land.matches) {
-    const [top, W, z] = wide(w, h); $('battle').className = game.dg ? 'norib' : ''; view.resize(top, W); view.hud = Math.max(0, 270 - h / z) + 66 / z - 10; // แถบบอสอยู่ใต้ป้ายชื่อด่าน
+    const [top, W, z] = wide(w, h, game.dg ? 292 : 250); $('battle').className = game.dg ? 'norib' : ''; view.resize(top, W); view.hud = (game.dg ? 270 - h / z : Math.max(0, 270 - h / z)) + 66 / z - 10; // แถบบอสอยู่ใต้ป้ายชื่อด่าน
     $('cv').style.width = W * z + 'px'; $('cv').style.height = (270 + top) * z + 'px'; f.style.setProperty('--px', z + 'px'); return;
   }
   // ป้ายปุ่มสองข้าง (.rib) ซ่อนในดันเจี้ยนและจอเตี้ย
