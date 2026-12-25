@@ -129,6 +129,8 @@ const DATA = {
   // ราคาต่อดาวที่ 1-6 ของสีนั้น ใช้ทั้งสองอย่าง: slot = จำนวนตัวละคร (1 ตัว = 1 ช่อง ตัวเดียวกันหรือตัวช่วยก็ได้), n = หิน  seal = หินธาตุเดียวกับฮีโร่, soul = หินอเวค
   // ดาวเหลืองใช้ตัวเดียวกัน 1 ตัว ไม่ใช้หิน  แดงดวงแรกแพงเป็นพิเศษ เพราะปลดร่างแดงและสกิลอเวค
   starUp: { purple: { mat: 'seal', slot: [1, 1, 2, 3, 3, 4], n: [80, 120, 180, 250, 350, 450] }, red: { mat: 'soul', slot: [9, 4, 4, 5, 5, 6], n: [1400, 700, 750, 800, 850, 900] } },
+  // ย่อยตัวซ้ำ 1 ตัวได้หินกี่ก้อน: N R SR ได้หินธาตุของฮีโร่ตัวนั้น SSR ได้หินอเวค
+  melt: { N: 10, R: 15, SR: 25, SSR: 50 },
   mats: { fire: 'หินธาตุไฟ', water: 'หินธาตุน้ำ', leaf: 'หินธาตุไม้', moon: 'หินธาตุจันทร์', soul: 'หินอเวค' },
   costBase: 9, costGrow: 1.115,
   monHp: 26, monHpGrow: 1.155, monAtk: 5, monAtkGrow: 1.125, bossHp: 9, bossAtk: 2.2,
@@ -426,6 +428,22 @@ class Game {
     if (pick.length !== c.slot || pick.some(k => { const x = l.find(x => x.id === k); return !x || --x.have < 0; })) return null;
     const from = h.star, a = this.stat(id); for (const k of pick) this.s.heroes[k].dup--; if (c.mat) this.s.mats[c.mat] -= c.n; h.star++;
     this.runeChanged(); return { id, from, star: h.star, tierUp: starInfo(h.star).tier > starInfo(from).tier, a, b: this.stat(id) };
+  }
+  // ---------- ย่อยฮีโร่: เฉพาะตัวซ้ำ ฮีโร่ที่มีอยู่ไม่หาย
+  // spare = ส่วนที่เหลือใช้: N R SR เก็บไว้พออัพดาวเหลืองของตัวเอง SSR เก็บไว้พออัพจนดาวเต็ม (ไม่มีตัวอื่นแทนได้เท่าตัวเอง)
+  meltList() {
+    return this.owned().filter(id => this.s.heroes[id].dup > 0).map(id => {
+      const h = this.s.heroes[id], H = DATA.heroes[id], ssr = H.rare === 'SSR', keep = ssr ? slotLeft(h.star) : Math.max(0, DATA.starsPerTier - DATA.starStart + 1 - h.star);
+      return { id, have: h.dup, val: DATA.melt[H.rare], mat: ssr ? 'soul' : H.kind, spare: Math.max(0, h.dup - keep) }; });
+  }
+  // pick = { id: จำนวน }  คืนหินที่จะได้ { ชื่อหิน: จำนวน } หรือ null ถ้าเลือกไม่ถูกต้อง
+  meltGain(pick) {
+    const l = this.meltList(), o = {}; for (const [id, n] of Object.entries(pick)) { const x = l.find(x => x.id === id); if (!x || !Number.isInteger(n) || n < 1 || n > x.have) return null; o[x.mat] = (o[x.mat] || 0) + n * x.val; }
+    return Object.keys(o).length ? o : null;
+  }
+  meltHeroes(pick) {
+    const o = this.meltGain(pick); if (!o) return null;
+    for (const id in pick) this.s.heroes[id].dup -= pick[id]; for (const k in o) this.s.mats[k] = this.mat(k) + o[k]; return o;
   }
   sk(id, kind) { const k = DATA.heroes[id].skills[kind]; return this.awake(id) ? Object.assign({}, k, k.awake) : k; }
   power(ids = this.s.team) { const bo = this.bondSum(ids); return ids.reduce((a, id) => { const t = this.stat(id, ids), r = this.runeStat(id); return a + t.atk / DATA.heroes[id].every * 8 * (1 + r.aspd) * (1 + r.multi) * (1 + Math.min(1, r.crit + bo.crit) * (1 + r.cdmg)) + t.hp * (1 + r.def) / (1 - bo.guard); }, 0); }

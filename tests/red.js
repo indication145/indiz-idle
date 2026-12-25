@@ -16,9 +16,11 @@ function run(seed, perDay, k) {
   for (let d = 1; d <= DAYS; d++) {
     while (g.s.pulls < Math.floor(at(PULLS, d) * k)) for (const r of g.pull(1, 'x')) if (!r.isNew) dup[r.id] = (dup[r.id] || 0) + 1;
     const fl = D.floors.filter(f => f.lv <= at(BEST, d) * .8).length; power += fl ? (perDay + bank) * avg * D.seal(fl) / D.seal(10) : 0; if (fl) bank = 0;
-    for (const [name, n] of Object.entries(goals)) if (!out[name] && sum(n, 1) <= power) for (const h of process.env.HERO ? [process.env.HERO] : g.owned()) {
+    for (const [name, n] of Object.entries(goals)) if (!out[name]) for (const h of process.env.HERO ? [process.env.HERO] : g.owned()) {
       const own = (dup[h] || 0) - 2; if (own < 0) continue; // เหลือง 4 > 6 ใช้ตัวเดียวกัน 2 ตัว
-      if (own + g.owned().reduce((a, q) => a + (q !== h && H[q].kind === H[h].kind && DATA.helper.includes(H[q].rare) ? dup[q] || 0 : 0), 0) >= sum(n, 0)) { out[name] = d; break; }
+      const pool = own + g.owned().reduce((a, q) => a + (q !== h && H[q].kind === H[h].kind && DATA.helper.includes(H[q].rare) ? dup[q] || 0 : 0), 0); // ย่อยตัวที่เหลือ: จากช่อง = หินธาตุ (คิดเฉลี่ยราคา R) SSR ตัวอื่นที่เกินดาวเหลือง = หินอเวค
+      const seal = sum(Math.min(n, 6), 1), soul = sum(n, 1) - seal, ssr = g.owned().reduce((a, q) => a + (q !== h && H[q].rare === 'SSR' ? Math.max(0, (dup[q] || 0) - 2) : 0), 0);
+      if (pool >= sum(n, 0) && Math.max(0, seal - (pool - sum(n, 0)) * DATA.melt.R / D.seal(10)) + Math.max(0, soul - ssr * DATA.melt.SSR / D.soul(10)) <= power) { out[name] = d; break; }
     }
   }
   return out;

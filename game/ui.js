@@ -48,8 +48,9 @@ const sprite = (cv, id, form) => { const i = heroImg(id, form), k = cv.getContex
 const sprites = root => root.querySelectorAll('canvas[data-face]').forEach(c => sprite(c, c.dataset.face, c.dataset.form));
 // มี 5 ช่องเสมอ: สีใหม่ค่อยๆ ทับสีเดิมทีละดวง
 const starName = n => { const i = Core.starInfo(n); return i.name + ' ' + i.n; };
-const stars = (n, fresh) => { const i = Core.starInfo(n), T = DATA.starTiers, rest = DATA.starsPerTier - i.n;
-  return `<span class="stars" role="img" aria-label="${starName(n)}"><i class="${i.id}">${'★'.repeat(i.n - (fresh ? 1 : 0))}${fresh ? '<em class="fresh">★</em>' : ''}</i>${rest ? `<i class="${i.tier ? T[i.tier - 1].id : 'none'}">${(i.tier ? '★' : '☆').repeat(rest)}</i>` : ''}</span>`; };
+// ภาพดาวจาก sprites/ui/make_stars.py วางซ้ำตามจำนวน (--n) ขนาดตาม font-size
+const stars = (n, fresh) => { const i = Core.starInfo(n), T = DATA.starTiers, rest = DATA.starsPerTier - i.n, row = (c, k) => k ? `<i class="${c}" style="--n:${k}"></i>` : '';
+  return `<span class="stars" role="img" aria-label="${starName(n)}">${row(i.id, i.n - (fresh ? 1 : 0))}${fresh ? row(i.id + ' fresh', 1) : ''}${row(i.tier ? T[i.tier - 1].id : 'none', rest)}</span>`; };
 
 // ---------- รูน
 const RU = DATA.runes, DG = DATA.dungeons, FL = DATA.dungeon.floors;
@@ -162,7 +163,7 @@ const PANEL = {
   runes: () => { const l = sortRunes(game.s.runes.list.filter(r => !bagC || r.c === bagC));
     return sheet('คลังรูน', l.length ? `<div class="bag">${l.map(r => tile(r)).join('')}</div>` : `<div class="dglock">${ico('rune')}<p>ยังไม่มีรูน${bagC ? 'สีนี้' : ''}<br>หาได้จากดันเจี้ยนรูน</p><button class="btn gold" data-tab="dungeon">ไปดันเจี้ยน</button></div>`,
       `<div class="seg wide" role="group" aria-label="กรองสีรูน">${[['', 'ทั้งหมด'], ['red', 'แดง'], ['blue', 'น้ำเงิน'], ['green', 'เขียว']].map(([c, n]) => `<button data-bag="${c}" aria-pressed="${c === bagC}">${n}</button>`).join('')}</div><div class="row"><span class="keys">${ico('stone')}<b>${fmt(game.s.runes.stone)}</b> <small>${game.s.runes.list.length}/${RU.bag} เม็ด</small></span><span class="minis"><button class="plain mini" data-act="setInfo" aria-label="ดูโบนัสชุดรูน">${ico('info')}ชุด</button><button class="plain mini" data-act="runeBulk">แยก/แปลง</button><button class="plain mini" data-tab="dungeon">ดันเจี้ยน</button></span></div>`); },
-  heroes: () => sheet('ฮีโร่', heroGrid(), `<div class="seg wide lines" role="group" aria-label="กรองตามสาย">${[['', 'ทั้งหมด'], ...Object.entries(DATA.classes).map(([k, c]) => [k, c.name])].map(([k, n]) => `<button data-line="${k}" aria-pressed="${k === line}">${k ? ico(CLS[k]) : ''}${n}</button>`).join('')}</div><div class="row hbar"><span class="minis"><button class="plain mini" data-act="team">${ico('hero')}จัดทีม ${game.s.team.length}/${DATA.slots.length}</button>${dupReady().length ? `<button class="plain mini" data-act="starAll" aria-label="อัพดาวจากตัวซ้ำ ${dupReady().length} ตัว">${ico('form')}${dupReady().length}</button>` : ''}</span>${qtySeg()}</div>`),
+  heroes: () => sheet('ฮีโร่', heroGrid(), `<div class="seg wide lines" role="group" aria-label="กรองตามสาย">${[['', 'ทั้งหมด'], ...Object.entries(DATA.classes).map(([k, c]) => [k, c.name])].map(([k, n]) => `<button data-line="${k}" aria-pressed="${k === line}">${k ? ico(CLS[k]) : ''}${n}</button>`).join('')}</div><div class="row hbar"><span class="minis"><button class="plain mini" data-act="team">${ico('hero')}จัดทีม</button><button class="plain mini" data-act="melt">${ico('stone')}ย่อย</button>${dupReady().length ? `<button class="plain mini" data-act="starAll" aria-label="อัพดาวจากตัวซ้ำ ${dupReady().length} ตัว">${ico('form')}${dupReady().length}</button>` : ''}</span>${qtySeg()}</div>`),
   hero: () => `<div class="hpage ${ELEM[hid]}"><div class="stand"><div class="ring"></div>${pic(hid, peek ?? game.form(hid))}${peekTag(hid)}<div class="head"><div class="plaque">${elem(hid)}<h2>${H[hid].name}</h2></div><span>${rar(hid)}${stars(game.s.heroes[hid].star)}<b id="lv-${hid}"></b></span></div>${Object.keys(game.s.heroes).length > 1 ? `<button class="arrow" data-step="-1" aria-label="ฮีโร่ก่อนหน้า">${ico('prev')}</button><button class="arrow" data-step="1" aria-label="ฮีโร่ถัดไป">${ico('next')}</button>` : ''}</div><div class="sheetd"><div class="sub">${SUB[sub](hid)}</div><button class="btn gold" data-up="${hid}" id="up-${hid}"></button></div></div>`,
   relics: () => sheet('สมบัติ', Object.entries(R).map(([id, r]) => { const lv = game.s.relics[id] || 0;
     if (!game.relicOpen(id)) return `<div class="item locked"><div class="rel off"><img class="tile" src="assets/relic_${id}.png" alt="">${ico('lock')}</div><div><h3>${r.name}</h3><p>${r.text}</p><p class="need">ปลดล็อกเมื่อมีฮีโร่ถึงเลเวล ${r.need}</p><div class="bar"><i id="rl-${id}"></i></div></div></div>`;
@@ -503,10 +504,22 @@ function starHelp(back) {
     ${step(3, `ดาวแดง 1 ถึง ${P}`, 'ใช้หินอเวคกับตัวละคร ดวงแรกได้ร่างแดง และสกิลทั้ง 3 แรงขึ้น')}
     <h3 class="shead">ตัวละครที่ใช้ได้</h3><p class="note" style="margin:0">ตัวซ้ำของฮีโร่ตัวนั้น หรือตัวซ้ำของ ${R} ธาตุเดียวกัน (ม่วงและแดงเท่านั้น) ตัวละ 1 ช่อง ฮีโร่ที่เล่นอยู่ไม่หาย</p>
     <p class="note" style="margin:4px 0 8px">ตัวช่วยของ${H[hid].name} (${el}): <b>${help.map(k => H[k].name).join(' ') || 'ยังไม่มี'}</b></p>
-    <h3 class="shead">หินหาได้จากไหน</h3><p class="note" style="margin:0 0 8px">ดันเจี้ยนวัตถุดิบ: ${DATA.mats[H[hid].kind]}จาก${matFrom(H[hid].kind)} หินอเวคจาก${matFrom('soul')}</p>
+    <h3 class="shead">หินหาได้จากไหน</h3><p class="note" style="margin:0 0 8px">ดันเจี้ยนวัตถุดิบ: ${DATA.mats[H[hid].kind]}จาก${matFrom(H[hid].kind)} หินอเวคจาก${matFrom('soul')} หรือย่อยตัวซ้ำ (N R SR ได้หินธาตุ SSR ได้หินอเวค) <button class="plain mini" data-act="melt">ย่อยฮีโร่</button></p>
     <h3 class="shead">ใช้เท่าไรต่อดาว</h3>${price('purple', 'ม่วง', 'หินธาตุ')}${price('red', 'แดง', 'หินอเวค')}${nx && nx.id !== 'gold' ? `<p class="note">ช่องสีทองคือดาวถัดไปของ${H[hid].name}</p>` : ''}
     <div class="go two"><button class="btn blue" data-go="mats">ไปหาหิน</button>${back ? '<button class="btn gold" data-act="feedBack">กลับ</button>' : '<button class="btn gold" data-close>เข้าใจแล้ว</button>'}</div>`);
 }
+// หน้าต่างย่อยตัวซ้ำ: N R SR เป็นหินธาตุ SSR เป็นหินอเวค
+let melt = {};
+function meltShow(msg = '') {
+  const l = game.meltList(), n = Object.values(melt).reduce((a, x) => a + x, 0), gain = n ? game.meltGain(melt) : null, y = dlg.querySelector('.melts') ? dlg.querySelector('.paper').scrollTop : 0;
+  const low = l.some(x => (melt[x.id] || 0) > x.spare);
+  show('ย่อยฮีโร่', `<p class="note" style="margin:0 0 6px">ใช้เฉพาะตัวซ้ำ ฮีโร่ที่เล่นอยู่ไม่หาย<br>N R SR ได้หินธาตุของตัวนั้น SSR ได้หินอเวค</p>${msg ? `<p class="rmsg" role="status">${msg}</p>` : ''}
+    <div class="melts">${l.map(x => { const k = melt[x.id] || 0; return `<div><span class="tile">${portrait(x.id, '')}${rim(x.id, 1)}${rar(x.id)}</span><span class="mname"><b>${H[x.id].name}</b><small>ตัวละ ${matIco(x.mat)}${x.val}</small></span><span class="mstep"><button class="plain" data-melth="${x.id}:-1" aria-label="ลด${H[x.id].name}" ${k ? '' : 'disabled'}>−</button><b>${k}/${x.have}</b><button class="plain" data-melth="${x.id}:1" aria-label="เพิ่ม${H[x.id].name}" ${k < x.have ? '' : 'disabled'}>+</button></span></div>`; }).join('') || '<p class="kce">ยังไม่มีตัวซ้ำให้ย่อย<br>ได้ตัวซ้ำจากการอัญเชิญเจอตัวเดิม</p>'}</div>
+    ${low ? '<p class="note warnt">บางตัวที่เลือกยังใช้อัพดาวของตัวเองได้ ย่อยแล้วเอาคืนไม่ได้</p>' : ''}
+    <div class="go"><p class="mgain">${gain ? `ได้ ${Object.entries(gain).map(([k, v]) => `<span>${matIco(k)}+${fmt(v)}</span>`).join('')}` : 'ตัวซ้ำใช้อัพดาวตัวธาตุเดียวกันได้ด้วย'}</p><div class="two"><button class="btn blue" data-act="meltAll" ${l.some(x => x.spare) || n ? '' : 'disabled'}>${n ? 'ล้างที่เลือก' : 'เลือกให้'}</button><button class="btn gold" data-act="meltGo" ${gain ? '' : 'disabled'}>ย่อย${n ? ` ${n} ตัว` : ''}</button></div></div>`);
+  dlg.querySelector('.paper').scrollTop = y;
+}
+function meltAdd(id, n) { const x = game.meltList().find(x => x.id === id); if (!x) return; const k = Math.max(0, Math.min(x.have, (melt[id] || 0) + n)); if (k) melt[id] = k; else delete melt[id]; meltShow(); const b = dlg.querySelector(`[data-melth="${id}:${n}"]`); if (b && !b.disabled) b.focus({ preventScroll: true, focusVisible: false }); }
 // วาดใหม่แล้วคงตำแหน่งเลื่อนและโฟกัสไว้
 function feedDraw(sel) { const y = dlg.querySelector('.paper')?.scrollTop || 0; feedShow(); dlg.querySelector('.paper').scrollTop = y; const b = dlg.querySelector(sel); if (b && !b.disabled) b.focus({ preventScroll: true, focusVisible: false }); }
 // ฉากดาวขึ้น ถ้าเปลี่ยนสีดาวจะขึ้นเงาดำก่อนแล้วเปิดร่างใหม่
@@ -651,6 +664,8 @@ const ACT = {
   teamSave() { if (!teamSave(game.s.teamNo)) return; if (teamFrom) { const [id, f] = teamFrom.split(':'); dgPick[id] = dno; floorInfo(id, +f); } else { teamDraw(); toast(`บันทึกทีม ${dno + 1} แล้ว`); } },
   signup: () => signup(), async leave() { await Member.save(game.s); await Member.leave(); settings('ออกจากบัญชีแล้ว เซฟยังอยู่ในเครื่องนี้'); },
   rates, quest: questShow, runeBulk: () => runeBulk(), starAll, setInfo: () => setInfo(),
+  melt: () => { melt = {}; meltShow(); }, meltAll: () => { melt = Object.keys(melt).length ? {} : Object.fromEntries(game.meltList().filter(x => x.spare).map(x => [x.id, x.spare])); meltShow(); },
+  meltGo(b) { if (!game.meltGain(melt) || !twice(b, 'กดอีกครั้ง')) return; const o = game.meltHeroes(melt); melt = {}; after(); drawSkills(); meltShow(`ได้ ${Object.entries(o).map(([k, v]) => `${DATA.mats[k]} ${fmt(v)}`).join(' · ')}`); },
   starHelp: () => starHelp(), starHelpIn: () => starHelp(true), feedBack: () => feedShow(),
   feedAuto: () => { feed = game.feedPlan(hid); feedDraw('[data-act=feedGo]'); }, feedGo: () => starUp(feed),
   daily() { const n = game.claimDaily(today()); if (n) { store(); SND.first(); toast(`ได้เพชร ${n}`); } redraw(); },
@@ -684,6 +699,7 @@ document.addEventListener('click', e => {
   else if (d.melt) { const r = game.rune(+d.melt); if (r && (r.star < 4 && !r.lv || twice(b, 'กดอีกครั้งเพื่อแยก'))) { const n = game.salvage([r.id]); after(); dlg.close(); toast('ได้หินเสริมรูน ' + n); } }
   else if (d.meltall) { if (twice(b, 'กดอีกครั้ง')) { const n = game.salvage(game.spare(+d.meltall).map(r => r.id)); after(); runeBulk('ได้หินเสริมรูน ' + n); } }
   else if (d.fuse) { const r = game.fuse(+d.fuse); if (r) { SND.first(); after(); runeBulk(`ได้${runeName(r)} ${r.star} ดาว`); } }
+  else if (d.melth) { const [id, n] = d.melth.split(':'); meltAdd(id, +n); }
   else if (d.star) feedShow(true);
   else if (d.fput) { feed.push(d.fput); feedDraw(`[data-fput=${d.fput}]`); }
   else if (d.fout) { feed.splice(+d.fout, 1); feedDraw('[data-act=feedAuto]'); }

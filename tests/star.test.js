@@ -52,3 +52,11 @@ test('เซฟเก่าใช้ได้ และของใหม่ไ�
   assert.deepEqual(cleanSave({ ...g.s, mats: { fire: '<b>', bad: 3 } }).mats, { fire: 0 });
 });
 test('ดันเจี้ยนวัตถุดิบ: ชั้นสูงกว่าได้ของมากกว่าเสมอ', () => { const D = DATA.dungeon; for (const k of ['seal', 'soul']) D.floors.forEach((_, i) => assert.ok(D[k](i + 1) > (i ? D[k](i) : 0), k + ' ชั้น ' + (i + 1))); });
+test('ย่อยฮีโร่: เฉพาะตัวซ้ำ N R SR ได้หินธาตุ SSR ได้หินอเวค เลือกผิดไม่เสียอะไร', () => {
+  assert.ok(Object.values(DATA.heroes).every(h => DATA.melt[h.rare] > 0));
+  const g = make(3, { heroes: { suriyan: { lv: 1, star: 3, dup: 5 }, hestia: { lv: 9, star: 1, dup: 5 }, hephaestus: { lv: 1, star: 4, dup: 2 }, triton: { lv: 1, star: 3, dup: 1 }, pan: { lv: 1, star: 1, dup: 0 } }, mats: { fire: 3 } }), M = DATA.melt;
+  assert.deepEqual(g.meltList().map(x => [x.id, x.have, x.spare]).sort(), [['hephaestus', 2, 2], ['hestia', 5, 3], ['suriyan', 5, 0], ['triton', 1, 1]]); const was = JSON.stringify(g.s);
+  for (const bad of [{}, { suriyan: 6 }, { pan: 1 }, { hestia: 6 }, { hestia: 0 }, { hestia: -1 }, { hestia: 1.5 }, { hestia: 1, pan: 1 }, { x: 1 }]) assert.equal(g.meltHeroes(bad), null); assert.equal(JSON.stringify(g.s), was);
+  assert.deepEqual(g.meltHeroes({ hestia: 4, hephaestus: 1, triton: 1, suriyan: 2 }), { fire: 4 * M.N + M.SR, water: M.N, soul: 2 * M.SSR });
+  assert.deepEqual([g.s.mats.soul, g.s.heroes.suriyan.dup, g.s.heroes.hestia, g.s.heroes.hephaestus.dup, g.s.mats.fire, g.s.mats.water], [2 * M.SSR, 3, { lv: 9, star: 1, dup: 1 }, 1, 3 + 4 * M.N + M.SR, M.N]);
+});
