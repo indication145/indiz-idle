@@ -1,10 +1,19 @@
-// สมาชิกช่วง CBT: ใช้แค่อีเมล ไม่มีรหัสผ่าน เซฟเก็บบนเซิร์ฟเวอร์ (server/server.js) ทีละเครื่อง เครื่องล่าสุดที่เข้าคือเครื่องที่ใช้ได้
+// สมาชิกช่วง CBT: ใช้แค่อีเมล ไม่มีรหัสผ่าน เซฟเก็บบน Supabase (supabase/setup.sql) หรือเซิร์ฟเวอร์ของเรา (server/server.js) ทีละเครื่อง เครื่องล่าสุดที่เข้าคือเครื่องที่ใช้ได้
 // ถ้าไม่มีเซิร์ฟเวอร์ Member.open = false แล้วเกมเล่นแบบเดิม (เซฟในเบราว์เซอร์)
 (function () {
 'use strict';
-const KEY = 'indiz-idle-member', BASE = (document.querySelector('meta[name="indiz-api"]') || {}).content || '';
-const web = !!BASE || location.protocol.startsWith('http');
+const KEY = 'indiz-idle-member', meta = n => (document.querySelector(`meta[name="${n}"]`) || {}).content || '', BASE = meta('indiz-api');
+// Supabase ใช้เฉพาะบนเว็บจริง เปิดจากไฟล์หรือ localhost จะไม่ไปยุ่งกับข้อมูลผู้เล่น
+const local = !location.protocol.startsWith('http') || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname), SB = local ? '' : meta('indiz-supabase').replace(/\/+$/, ''), SB_KEY = meta('indiz-supabase-key');
+const web = !!SB || !!BASE || location.protocol.startsWith('http');
+async function supabase(name, body, keepalive) {
+  const r = await fetch(`${SB}/rest/v1/rpc/indiz_${name}`, { method: 'POST', keepalive, signal: name === 'config' ? AbortSignal.timeout(8000) : undefined, headers: { 'Content-Type': 'application/json', apikey: SB_KEY }, body: JSON.stringify(body || {}) });
+  const j = await r.json().catch(() => ({})); if (r.ok) return j;
+  // PT4xx = ข้อความจากฟังก์ชันของเรา อย่างอื่น (เช่นคีย์ผิด) ไม่ใส่ code เพื่อไม่ให้ผู้เล่นหลุดจากบัญชี
+  const ours = /^PT4\d\d$/.test(j.code); throw Object.assign(new Error(ours ? j.message : 'ติดต่อเซิร์ฟเวอร์ไม่ได้'), ours ? { code: +j.code.slice(2) } : {});
+}
 async function call(name, body, keepalive) {
+  if (SB) return supabase(name, body, keepalive);
   const r = await fetch(BASE + '/api/member/' + name, body && { method: 'POST', keepalive, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'ติดต่อเซิร์ฟเวอร์ไม่ได้'), { code: r.status }); return j;
 }

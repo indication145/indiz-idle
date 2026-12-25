@@ -97,11 +97,12 @@
 - ทดสอบเซิร์ฟเวอร์: `npm test` ใน `server/`
 
 ## สมาชิก (CBT)
+- เว็บจริงใช้ Supabase (แผนฟรี): `supabase/setup.sql` มีตารางและฟังก์ชัน `indiz_*` ทั้งหมด แก้แล้วต้องวางรันใหม่ใน SQL Editor ที่อยู่กับ Publishable key อยู่ใน meta `indiz-supabase` `indiz-supabase-key` ของ `game/index.html` (ห้ามใส่ Secret key) เปิดจากไฟล์หรือ localhost จะไม่ต่อ Supabase ทดสอบ: ดูหัวไฟล์ `supabase/test.js`
 - ใช้แค่อีเมล ไม่มีรหัสผ่าน: `game/member.js` คุยกับ `/api/member/` ใน `server/server.js` หน้าจอคือ `signup()` `join()` `sync()` ใน `ui.js` ไม่มีเซิร์ฟเวอร์ = เล่นแบบเดิม ไม่ขึ้นหน้าสมัคร
 - ของขวัญสมัคร CBT (เพชร 88,888 + แพ็กพรีเมียม) อยู่ที่ `DATA.cbt` ให้ผ่าน `game.claimGift()` ครั้งเดียวต่อเซฟ จบ CBT ให้ตั้งเป็น `null`
 - บัญชีใช้ได้ทีละเครื่อง (เครื่องล่าสุด) ส่งเซฟทุก 60 วินาทีและตอนปิดหน้า `shop.player` ต้องไม่ถูกส่งขึ้นเซิร์ฟเวอร์
 - เซฟจากภายนอกต้องผ่าน `Core.cleanSave` เสมอ **เพิ่มช่องใน `newSave` ต้องเพิ่มใน `cleanSave` ด้วย** ไม่งั้นค่าหาย
-- ดูรายชื่อ กู้เซฟ ลบบัญชี: `server/members.js` ก่อนเปิดจริงต้องเพิ่มการยืนยันอีเมล
+- ดูรายชื่อ กู้เซฟ ลบบัญชี: คำสั่งท้ายไฟล์ `supabase/setup.sql` (เซิร์ฟเวอร์ Node ใช้ `server/members.js`) ก่อนเปิดจริงต้องเพิ่มการยืนยันอีเมล
 
 ## ดาวและร่าง
 - `h.star` นับ 1-15: เหลือง 1-5, ม่วง 6-10, แดง 11-15 (`Core.starInfo`) กดอัพเองที่แท็บอัพดาว (`starBox` `starShow` ใน `ui.js`)
