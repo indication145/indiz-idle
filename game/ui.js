@@ -129,6 +129,10 @@ const dgPanel = (type, top, note, side) => sheet(DNAME[type], game.dungeonOpen()
   : `<div class="dglock">${ico('lock')}<p>ผ่านด่าน ${DATA.dungeon.need} เพื่อเปิด${DNAME[type]}<br>ตอนนี้ผ่านถึงด่าน ${game.s.best - 1}</p></div>`,
   mapSeg() + `<div class="row"><span class="keys">${keyIco(type)}<b id="keyN"></b> <small id="keyT"></small></span>${side}</div>`);
 let bagC = '';
+// หน้าอัญเชิญ: ฮีโร่ SSR ยืนหน้าวงเวท ผลัดกันมาอยู่ตรงกลางทุก 4.5 วินาที (.p0 = คนกลาง)
+const STAR = Object.keys(H).filter(id => H[id].rare === 'SSR'); let feat = 0;
+const featName = () => { const id = STAR[feat]; return `${rar(id)}<b>${H[id].name}</b>${elk(H[id].kind)}<small>${H[id].role}</small>`; };
+setInterval(() => { if (tab !== 'gacha' || document.hidden || dlg.open || still.matches) return; feat = (feat + 1) % STAR.length; document.querySelectorAll('.stagebox .cast img').forEach((e, i) => { e.className = 'p' + (i - feat + STAR.length) % STAR.length; }); $('feat').innerHTML = featName(); }, 4500);
 const PANEL = {
   dungeon: () => dgPanel('rune', '', 'ชนะบอสได้รูนและหินเสริมรูน', `<button class="plain mini" data-tab="runes">${ico('rune')}คลังรูน</button>`),
   mats: () => dgPanel('mat', `<div class="matbar">${Object.keys(DATA.mats).map(k => `<span>${matIco(k)}<b>${fmt(game.mat(k))}</b><small>${DATA.mats[k]}</small></span>`).join('')}</div>`, 'ชนะบอสได้วัตถุดิบอัพดาว หินธาตุใช้กับดาวม่วง หินอเวคใช้กับดาวแดง', `<button class="plain mini" data-tab="heroes">${ico('form')}ไปอัพดาว</button>`),
@@ -154,7 +158,7 @@ const PANEL = {
       return `<div class="zone ${here ? 'now' : ''} ${from > s.best ? 'lock' : ''}" style="background-image:${['mid', 'hill', 'far', 'sky'].map(l => `url(assets/bg_${z.id}_${l}.png)`).join()}"><h3>${z.name}</h3>${foes(game.biome(from))}<div class="nodes">${Array.from({ length: PER }, (_, j) => { const n = from + j, b = game.isBossStage(n); return `<button data-stage="${n}" class="${n === s.stage ? 'here' : b ? 'boss' : ''}" ${n > s.best ? 'disabled' : ''} aria-label="ด่าน ${n}${b ? ' บอส' : ''}${n > s.best ? ' ยังไม่ปลดล็อก' : ''}">${n > s.best ? ico('lock') : n}</button>`; }).join('')}</div></div>`; }).join(''),
       mapSeg() + (top ? `<div class="row"><button class="plain" style="width:auto;margin:0;padding:0 14px" data-round="-1" ${round ? '' : 'disabled'}>ก่อนหน้า</button><b>รอบที่ ${round + 1}</b><button class="plain" style="width:auto;margin:0;padding:0 14px" data-round="1" ${round < top ? '' : 'disabled'}>ถัดไป</button></div>` : '')); },
   gacha: () => `<div class="summon"><div class="sky"></div><div class="head"><div class="plaque"><h2>วีรชนแห่งอินดิซ</h2></div></div><button class="orb rate" data-act="rates" aria-label="ดูอัตราสุ่ม">${ico('info')}</button>
-    <div class="stagebox"><div class="ring"></div><div class="cast">${['pan', 'hestia', 'thetis', 'triton', 'chloris', 'hephaestus', 'tharawadi', 'phana', 'nyx', 'selene', 'chandra', 'suriyan'].map((id, i) => `<img class="c${i + 1}" src="assets/cover_${id}.webp" alt="${H[id].name}">`).join('')}</div></div>
+    <div class="stagebox"><div class="cast">${STAR.map((id, i) => `<img class="p${(i - feat + STAR.length) % STAR.length}" src="assets/cover_${id}.webp" alt="${H[id].name}">`).join('')}</div><div class="feat" id="feat">${featName()}</div></div>
     <div class="altar"><button class="odds" data-act="rates" aria-label="ดูอัตราออกทั้งหมด">${RARE.map(k => `<span class="rar ${k}">${k}</span>${DATA.pull.rates[k]}%`).join(' ')}</button><p id="ssrT"></p><p id="pityT"></p><div class="pity" id="pity"><i id="pityB"></i></div><div class="pulls"><button class="btn blue" data-pull="1" id="p1"></button><button class="btn red" data-pull="10" id="p10"></button></div></div></div>`,
 };
 function openTab(t) {
