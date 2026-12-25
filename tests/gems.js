@@ -3,6 +3,7 @@
 const { Game, DATA } = require('../game/core.js'), MIN = +process.argv[2] || 60, DAYS = +process.argv[3] || 30, DG = +process.argv[4] || 0, RUNS = 4, N = Object.keys(DATA.heroes).length, log = {}, done = [];
 function run(k) {
   let x = k * 97 + 5, full = 0; const g = new Game(null, () => (x = x * 16807 % 2147483647) / 2147483647);
+  g.setBanner('suriyan'); g.pull(1, 'd1'); // ฮีโร่คนแรก SSR ของตู้ที่เลือก
   for (let d = 1; d <= DAYS; d++) {
     const t = 'd' + d; g.quest(t); g.offline(8 * 3600);
     // ฟาร์มดันเจี้ยนชั้นที่ไหวให้ฮีโร่ดาวสูงสุด แล้วอัพดาวด้วยตัวซ้ำก่อน วัตถุดิบทีหลัง

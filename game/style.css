@@ -501,3 +501,4 @@ dialog.full #dlgBody{flex:1}
 @media (prefers-reduced-motion:reduce){.hint{animation:none;outline:3px solid var(--gold)}}
 @media (max-height:540px) and (orientation:landscape){.tale{background-image:linear-gradient(90deg,#120a2200,#120a22c0),url(assets/bg_login_wide.webp)}.tale>img{left:22%;top:2%;height:98%}.say{margin-left:42%}.say p{font-size:15px;margin-bottom:6px}#guide{min-height:36px}.gface{width:28px;height:28px}.gtext{display:flex;gap:10px;align-items:center}}
 .exp{display:flex}.exp #expName{flex:0 1 auto;min-width:0;padding-right:0;overflow:hidden;text-overflow:ellipsis;color:var(--gold);font-weight:700}.exp #expName:empty{display:none}.exp #expText{flex:none}
+@media (max-height:540px) and (orientation:landscape){.tabsv{bottom:6px;gap:4px}}

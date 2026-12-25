@@ -181,6 +181,7 @@ const PANEL = {
     <div class="altar"><button class="odds" data-act="rates" aria-label="ดูอัตราออกทั้งหมด">${RARE.map(k => `<span class="rar ${k}">${k}</span>${DATA.pull.rates[k]}%`).join(' ')}</button><p id="ssrT"></p><p id="pityT"></p><div class="pity" id="pity"><i id="pityB"></i></div><div class="pulls"><button class="btn blue" data-pull="1" id="p1"></button><button class="btn red" data-pull="10" id="p10"></button></div></div></div>`; },
 };
 function openTab(t) {
+  if (game.noHero() && t !== 'gacha' && t !== 'shop') { if (tab === 'gacha' && !dlg.open) toast('อัญเชิญฮีโร่คนแรกก่อน'); t = 'gacha'; } // ยังไม่มีฮีโร่: อยู่ที่ตู้กาชาจนกว่าจะอัญเชิญ
   tab = t; peek = null; const nav = { hero: 'heroes', dungeon: 'map', mats: 'map', golds: 'map', runes: 'map' }[t] || t; 
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === nav));
   $('nav').hidden = t === 'hero'; $('subnav').hidden = t !== 'hero'; $('battle').hidden = t !== 'battle'; $('panel').hidden = t === 'battle';
@@ -260,7 +261,7 @@ const portrait = id => { const f = game.form(id), [x, y] = f && (FACE[id + '_' +
 let cutT; const cutin = e => {
   clearTimeout(cutT); $('cutin').innerHTML = `<div class="cut ${ELEM[e.id]}${e.awake ? ' awake' : ''}">${portrait(e.id)}<span><small>${H[e.id].name}</small><b>${e.name}</b></span></div>`; cutT = setTimeout(() => { $('cutin').innerHTML = ''; }, 1150);
 };
-const iconId = () => game.s.heroes[game.s.icon] ? game.s.icon : Object.keys(game.s.heroes)[0];
+const iconId = () => game.s.heroes[game.s.icon] ? game.s.icon : Object.keys(game.s.heroes)[0] || GUIDE;
 const pickIcon = () => show('โปรไฟล์', `<div class="namerow"><b>${esc(game.s.name || NONAME)}</b><button class="plain mini" data-act="rename">เปลี่ยนชื่อ</button></div><div class="picks">${Object.keys(H).map(id => { const own = !!game.s.heroes[id], on = own && id === iconId(); return `<button data-icon="${id}" aria-pressed="${on}" ${own ? '' : 'disabled'}><div class="tile">${portrait(id)}</div>${H[id].name}<small>${on ? 'ใช้อยู่' : own ? 'เลือก' : 'ยังไม่มี'}</small></button>`; }).join('')}</div><p class="note">เลือกได้จากฮีโร่ที่มี รูปจะเปลี่ยนตามร่างดาวของฮีโร่</p>`);
 let bestSeen = 0, dgSeen = null;
 function drawExp() {
@@ -312,12 +313,12 @@ function refresh() {
   if (tab === 'hero') { const a = game.stat(hid); set('d-atk', fmt(a.atk)); set('d-hp', fmt(a.hp)); }
   if (tab === 'map' && bestSeen !== s.best * 1e6 + s.stage) { const first = !bestSeen; bestSeen = s.best * 1e6 + s.stage; if (!first) redraw(); }
   if (tab === 'gacha') {
-    const free = game.canPull(1, today()) === 'free';
-    html('p1', free ? 'อัญเชิญ 1 ครั้ง<small>ฟรีวันนี้</small>' : `อัญเชิญ 1 ครั้ง<small><i class="gem"></i> ${DATA.pull.cost1}</small>`);
+    const free = game.canPull(1, today()) === 'free', first = game.noHero();
+    html('p1', first && free ? 'อัญเชิญครั้งแรก<small>ฟรี ได้ SSR แน่นอน</small>' : free ? 'อัญเชิญ 1 ครั้ง<small>ฟรีวันนี้</small>' : `อัญเชิญ 1 ครั้ง<small><i class="gem"></i> ${DATA.pull.cost1}</small>`);
     html('p10', `อัญเชิญ 10 ครั้ง<small><i class="gem"></i> ${DATA.pull.cost10}</small>`);
     $('p1').disabled = !game.canPull(1, today()); $('p10').disabled = !game.canPull(10);
-    const left = game.pityLeft(); html('pityT', left ? `ได้ฮีโร่ใหม่แน่นอนภายใน <b>${left}</b> ครั้ง` : 'มีครบทุกตัวในตู้นี้แล้ว ตัวซ้ำใช้อัพดาว'); $('pity').hidden = !left;
-    html('ssrT', `ได้ <span class="rar SSR">SSR</span> <b>${H[s.banner].name}</b> แน่นอนภายใน <b>${game.ssrLeft()}</b> ครั้ง`);
+    const left = game.pityLeft(); html('pityT', first ? 'เลือกตู้ทางซ้าย แล้วอัญเชิญฮีโร่คนแรกของคุณ' : left ? `ได้ฮีโร่ใหม่แน่นอนภายใน <b>${left}</b> ครั้ง` : 'มีครบทุกตัวในตู้นี้แล้ว ตัวซ้ำใช้อัพดาว'); $('pity').hidden = !left || first;
+    html('ssrT', `${first ? 'ครั้งแรก' : ''}ได้ <span class="rar SSR">SSR</span> <b>${H[s.banner].name}</b> แน่นอน${first ? '' : `ภายใน <b>${game.ssrLeft()}</b> ครั้ง`}`);
     $('pityB').style.width = (1 - (left - 1) / DATA.pull.pity) * 100 + '%';
   }
 }
@@ -485,7 +486,7 @@ function questShow() {
 }
 let sumNow = null; // ข้ามไปหน้าสรุป
 function doPull(n) {
-  const r = game.pull(n, today()); if (!r) return toast('เพชรไม่พอ'); store(); drawSkills(); redraw();
+  const first = game.noHero(), r = game.pull(n, today()); if (!r) return toast('เพชรไม่พอ'); store(); if (first) sync(); drawSkills(); redraw();
   const item = (o, i) => { const d = `style="animation-delay:${i * 60}ms"`;
     return `<div class="it hero ${ELEM[o.id]} ${H[o.id].rare}" ${d}><div class="tile"><span class="clip"><img src="assets/cover_${o.id}.webp" alt=""></span>${rim(o.id, 1)}${rar(o.id)}</div>${H[o.id].name}<br><b>${o.isNew ? 'ใหม่!' : o.gems ? 'เพชร +' + o.gems : 'ตัวซ้ำ +1'}</b></div>`; };
   const sum = () => open(`<div class="congrats"><h2>ยินดีด้วย!</h2><div class="res ${n === 1 ? 'one' : ''}">${r.map(item).join('')}</div><div class="btns">${game.canPull(n) ? `<button class="btn red" data-pull="${n}">อัญเชิญอีก ${n} ครั้ง<small><i class="gem"></i> ${n === 10 ? DATA.pull.cost10 : DATA.pull.cost1}</small></button>` : ''}${dupReady().length ? `<button class="btn blue" data-act="starAll">อัพดาวจากตัวซ้ำ (${dupReady().length} ตัว)</button>` : ''}<button class="btn gold" data-close>ตกลง</button></div></div>`, true);
@@ -501,9 +502,10 @@ function doPull(n) {
   tapFx = Summon.play($('gate'), r.map(o => H[o.id].rare), { step: SND.rise, burst: SND.burst, done: () => { tapFx = null; nextReveal(); } });
 }
 const rates = () => show('อัตราอัญเชิญ', `<p class="note">ตู้ <b>${DATA.banners[game.s.banner]}</b> มี SSR ตัวเดียวคือ <b>${H[game.s.banner].name}</b> ส่วน SR R N ออกได้เหมือนกันทุกตู้</p>${RARE.map(k => { const o = game.odds(), l = Object.keys(o).filter(id => H[id].rare === k); return `<h3 class="shead"><span class="rar ${k}">${k}</span> รวม ${p2(l.reduce((a, id) => a + o[id], 0))}</h3><table><tbody>${l.map(id => `<tr><td>${H[id].name}</td><td>${p2(o[id])}</td></tr>`).join('')}</tbody></table>`; }).join('')}
+    <p class="note"><b>ครั้งแรกของเกมใหม่</b> ผู้เล่นที่ยังไม่มีฮีโร่เลย อัญเชิญครั้งแรกได้ SSR ของตู้ที่เลือกแน่นอน</p>
     <p class="note"><b>การันตี SSR</b> ไม่ได้ SSR ติดกัน ${DATA.pull.ssr - 1} ครั้ง ครั้งที่ ${DATA.pull.ssr} ได้ SSR ของตู้ที่สุ่มแน่นอน ตอนนี้เหลืออีก ${game.ssrLeft()} ครั้ง จำนวนครั้งนับรวมทุกตู้ เปลี่ยนตู้แล้วไม่หาย</p>
     <p class="note"><b>การันตีตัวใหม่</b> ครั้งที่การันตีจะออกเฉพาะตัวในตู้นี้ที่ยังไม่มี ตามสัดส่วนของระดับที่เหลือ อัตราในตารางคือครั้งที่ไม่ได้การันตี</p>
-    <p class="note">ได้ฮีโร่ทุกครั้ง ใช้เพชรจากการผ่านด่านหรือร้านค้า ครั้งแรกได้ตัวใหม่เสมอ และถ้ายังไม่ครบทุกตัวในตู้ จะได้ตัวใหม่แน่นอนภายใน ${DATA.pull.pity} ครั้ง</p><p class="note">ฮีโร่ซ้ำเพิ่ม 1 ดาว ครบ ${DATA.starsPerTier} ดาวเหลืองแล้วขึ้นดาวม่วง (ชุดใหม่) และดาวแดง (ร่างใหม่และสกิลอเวค) ถ้าดาวแดงเต็มแล้วได้เพชรคืน ${DATA.pull.overflowGems} เม็ด</p>${OK('ปิด')}`);
+    <p class="note">ได้ฮีโร่ทุกครั้ง ใช้เพชรจากการผ่านด่านหรือร้านค้า ถ้ายังไม่ครบทุกตัวในตู้ จะได้ตัวใหม่แน่นอนภายใน ${DATA.pull.pity} ครั้ง</p><p class="note">ฮีโร่ซ้ำเพิ่ม 1 ดาว ครบ ${DATA.starsPerTier} ดาวเหลืองแล้วขึ้นดาวม่วง (ชุดใหม่) และดาวแดง (ร่างใหม่และสกิลอเวค) ถ้าดาวแดงเต็มแล้วได้เพชรคืน ${DATA.pull.overflowGems} เม็ด</p>${OK('ปิด')}`);
 function info(id) { if (tab !== 'hero') sub = 'stat'; hid = id; openTab('hero'); }
 function settings(msg = '') {
   show('ตั้งค่า', `${account()}<button class="plain" data-act="sound">เสียง: ${game.s.sound ? 'เปิด' : 'ปิด'}</button>
@@ -695,7 +697,7 @@ function frame(now) {
 document.addEventListener('visibilitychange', () => { if (started && document.hidden) { store(); sync(true); } }); addEventListener('pagehide', () => { if (started && !document.hidden) store(); }); // ปิดแท็บที่ซ่อนอยู่: คงเวลาเดิมไว้ ทองออฟไลน์จะได้ไม่หาย
 // หน้าปก: เกมเริ่มเดินเมื่อกดเริ่มเท่านั้น เวลาที่ค้างหน้าปกนับเป็นทองออฟไลน์
 let started = false;
-viewReady.then(() => { $('startText').textContent = old ? 'เล่นต่อ ด่าน ' + stg(old.stage) : 'แตะเพื่อเริ่มเกม'; $('start').disabled = false; $('start').focus({ focusVisible: false }); });
+viewReady.then(() => { $('startText').textContent = old && !game.noHero() ? 'เล่นต่อ ด่าน ' + stg(old.stage) : 'แตะเพื่อเริ่มเกม'; $('start').disabled = false; $('start').focus({ focusVisible: false }); });
 function start() {
   if (started) return; started = true; $('cover').classList.add('off'); $('app').inert = false; SND.first();
   drawSkills(); openTab('battle'); last = performance.now(); requestAnimationFrame(frame);
@@ -725,9 +727,9 @@ function nameSave() {
 function tale(n) {
   noName(); const free = game.canPull(1, today()) === 'free', me = `<b>${esc(game.s.name)}</b>`;
   const [text, foot] = [
-    () => ['จันทรคราสกลืนแสงของอินดิซไปแล้ว ปีศาจตื่นขึ้นทุกดินแดน เหลือแค่เฮลิออสที่ยังยืนสู้อยู่คนเดียว', '<button class="btn gold" data-tale="1">ให้ฉันช่วย</button>'],
+    () => ['จันทรคราสกลืนแสงของอินดิซไปแล้ว ปีศาจตื่นขึ้นทุกดินแดน เหล่าเทพผู้พิทักษ์ถูกผนึกไว้หลังประตูอัญเชิญ รอใครสักคนมาปลุก', '<button class="btn gold" data-tale="1">ให้ฉันช่วย</button>'],
     () => [`ฉันคือ${H[GUIDE].name} จะคอยแนะนำทางให้ แล้วคุณล่ะ ชื่ออะไร`, nameForm('ตกลง')],
-    () => [`ยินดีที่ได้รู้จัก ${me} เฮลิออสสู้คนเดียวไม่ไหวแน่ ไปเรียกเพื่อนที่ตู้อัญเชิญกัน ${free ? 'ครั้งแรกฟรี และ' : 'ครั้งแรก'}ได้ฮีโร่ใหม่แน่นอน`, '<button class="btn red" data-go="gacha">ไปเปิดตู้กาชา</button><button class="btn quiet" data-close>ดูสนามรบก่อน</button>'],
+    () => [`ยินดีที่ได้รู้จัก ${me} มีเทพ SSR รออยู่ ${Object.keys(DATA.banners).length} ตู้ ตู้ละองค์ เลือกองค์ที่ชอบเป็นฮีโร่คนแรกได้เลย ครั้งแรก${free ? 'ฟรีและ' : ''}ได้ SSR ของตู้นั้นแน่นอน`, '<button class="btn red" data-go="gacha">ไปเลือกฮีโร่คนแรก</button>'],
     () => [`เก่งมาก ${me} ภารกิจเริ่มต้นครบแล้ว จากนี้ทำภารกิจรายวันเก็บเพชร และสะสมทีมให้พร้อมก่อนถึงบอสถัดไป`, '<button class="btn gold" data-close>ลุยต่อ</button>'],
   ][n]();
   open(`<div class="tale"><img src="assets/cover_${GUIDE}.webp" alt=""><div class="say"><span class="who">${H[GUIDE].name}</span><p>${text}</p>${foot}</div></div>`, true);

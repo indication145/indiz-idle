@@ -50,7 +50,7 @@ function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.str
     },
     async save(body) {
       const u = auth(body); limit('save:' + u.email, 200);
-      const s = cleanSave(body.save); if (!s) throw new Bad(400, 'เซฟไม่ถูกต้อง'); s.shop.player = '';
+      const s = cleanSave(body.save); if (!s || !Object.keys(s.heroes).length) throw new Bad(400, 'เซฟไม่ถูกต้อง'); s.shop.player = '';
       if (s.best < u.best) backup(u); // เริ่มใหม่หรือใช้เซฟที่ด้อยกว่า: เก็บของเดิมไว้ก่อน
       m.save.run(JSON.stringify(s), s.best, Date.now(), u.email); return { ok: true };
     },

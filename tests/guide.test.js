@@ -3,7 +3,7 @@ const { test } = require('node:test'), assert = require('node:assert'), { Game, 
 const copy = o => JSON.parse(JSON.stringify(o));
 test('ภารกิจเริ่มต้นทำได้ครบทุกข้อตามลำดับ และรับเพชรข้อละครั้ง', () => {
   const g = new Game(null, () => .5), act = {
-    pull: n => { g.s.gems += 1e5; while (g.s.pulls < n) g.pull(1, 'x'); }, lv: n => { g.s.gold = 1e9; g.levelUp('suriyan', n - 1); },
+    pull: n => { g.s.gems += 1e5; while (g.s.pulls < n) g.pull(1, 'x'); }, lv: n => { g.s.gold = 1e9; g.levelUp(g.owned()[0], n - 1); },
     stage: n => { g.s.best = n + 1; }, relic: () => { g.s.gold = 1e9; g.relicUp('sword' in DATA.relics ? 'sword' : Object.keys(DATA.relics)[0], 1); }, rune: () => { g.s.runes.floor[Object.keys(DATA.dungeons).find(id => g.dgType(id) === 'rune')] = 1; } };
   for (const d of DATA.guide) { assert.equal(g.claimGuide(), 0, d.text); act[d.id](d.n); const was = g.s.gems; assert.equal(g.claimGuide(), d.gems, d.text); assert.equal(g.s.gems, was + d.gems); }
   assert.equal(g.guideNow(), null); assert.equal(g.claimGuide(), 0);
@@ -13,7 +13,7 @@ test('ดันเจี้ยนวัตถุดิบและทองไ�
   assert.equal(g.guideNow().now, 0);
 });
 test('เซฟเก่า: พ้นบทแรกแล้วไม่ต้องทำ ยังอยู่บทแรกได้ทำ', () => {
-  const old = best => { const s = copy(new Game(null).s); delete s.guide; delete s.name; s.best = best; s.stage = best; return s; };
+  const old = best => { const g = new Game(null); g.pull(1, 'x'); const s = copy(g.s); delete s.guide; delete s.name; s.best = best; s.stage = best; return s; };
   for (const [best, n] of [[50, DATA.guide.length], [3, 0]]) { assert.equal(new Game(old(best)).s.guide, n); assert.equal(cleanSave(old(best)).guide, n); }
 });
 test('ชื่อผู้เล่น: ตัดอักขระอันตราย ยาวไม่เกิน 16 และชื่อว่างไม่รับ', () => {

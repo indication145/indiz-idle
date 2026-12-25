@@ -1,6 +1,6 @@
 // ดันเจี้ยนทอง: วันละ 2 ครั้ง
 const test = require('node:test'), assert = require('node:assert/strict'), { Game, DATA, cleanSave } = require('../game/core.js');
-const make = (o = {}) => new Game(Object.assign({ gems: 0, best: 40, stage: 40, push: false }, o), () => .9); // .9 = ไม่โชคดี
+const make = (o = {}) => new Game(Object.assign({ heroes: { suriyan: { lv: 1, star: 1, dup: 0 } }, gems: 0, best: 40, stage: 40, push: false }, o), () => .9); // .9 = ไม่โชคดี
 test('เก็บทองได้วันละ 2 ครั้ง แล้วเริ่มใหม่วันถัดไป', () => {
   const g = make(); g.s.runes.floor.g_gold = 3; assert.equal(g.keys('gold'), 2);
   const want = g.goldDrop(3), o = g.sweep('g_gold', 3); assert.equal(o.gold, want); assert.equal(g.s.gold, want);

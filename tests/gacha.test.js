@@ -26,6 +26,15 @@ test('ตู้ที่เลือกจำไว้ในเซฟ เซฟ�
   const { cleanSave } = require('../game/core.js'), g = new Game(); g.setBanner('selene'); g.setBanner('pan'); g.setBanner('toString'); assert.equal(g.s.banner, 'selene');
   const j = JSON.parse(JSON.stringify(g.s)); assert.equal(cleanSave(j).banner, 'selene'); j.banner = '<b>'; assert.ok(DATA.banners[cleanSave(j).banner]); delete j.banner; assert.ok(DATA.banners[new Game(cleanSave(j)).s.banner]);
 });
+test('เกมใหม่ไม่มีฮีโร่ ครั้งแรกได้ SSR ของตู้ที่เลือกทุกตู้ แล้วจึงเริ่มสู้', () => {
+  const { cleanSave } = require('../game/core.js');
+  for (const b of Object.keys(DATA.banners)) for (let k = 1; k < 60; k++) {
+    let g = new Game(null, rng(k * 31)); assert.ok(g.noHero()); g.setBanner(b); g = new Game(cleanSave(JSON.parse(JSON.stringify(g.s))), rng(k * 31)); assert.equal(g.canPull(1, 'x'), 'free');
+    g.tick(5); assert.equal(g.phase, 'run'); assert.equal(g.power(), 0); const r = g.pull(1, 'x')[0]; assert.deepEqual([r.id, r.isNew, g.s.heroes[b].lv, g.s.team, g.units.length], [b, true, 1, [b], 1]);
+    assert.equal(g.ssrLeft(), DATA.pull.ssr); assert.ok(Object.values(g.odds(g.pullPool())).length > 1);
+  }
+  assert.equal(cleanSave({ v: 1, heroes: {}, pulls: 3 }), null); assert.equal(cleanSave({ v: 1, heroes: {}, best: 9 }), null);
+});
 test('การันตีตัวใหม่และ SSR ทำงานครบพร้อมกันเสมอ', () => {
   const P = DATA.pull;
   for (let k = 1; k <= 4000; k++) {
@@ -45,7 +54,7 @@ test('เซฟเก่าเล่นต่อได้ และได้เ�
   assert.ok(g.pull(1, 'x')[0].isNew);
 });
 test('ภารกิจรายวัน: นับ รับได้ครั้งเดียว และเริ่มใหม่ทุกวัน', () => {
-  const g = new Game(null, rng(5)), K = DATA.quests; g.quest('a'); assert.equal(g.claimQuest('kill', 'a'), 0);
+  const g = new Game(null, rng(5)), K = DATA.quests; g.setBanner('suriyan'); g.pull(1, 'x'); g.quest('a'); assert.equal(g.claimQuest('kill', 'a'), 0);
   for (let i = 0; i < 20 * 60 * 20; i++) { g.tick(.05); g.ev.length = 0; if (i % 20 === 0) g.levelUp('suriyan', 1); }
   assert.ok(g.s.quest.kill > 0 && g.s.quest.ult > 0); g.s.quest.kill = K.kill.n; const b = g.s.gems;
   assert.equal(g.claimQuest('kill', 'a'), K.kill.gems); assert.equal(g.claimQuest('kill', 'a'), 0); assert.equal(g.s.gems, b + K.kill.gems);

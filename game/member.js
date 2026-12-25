@@ -28,7 +28,8 @@ const Member = window.Member = {
   async join(email) { const r = await call('join', { email }); keep({ email: r.email, token: r.token }); return r; }, // -> { email, isNew, save }
   // คืน false = บัญชีถูกใช้ที่เครื่องอื่นแล้ว
   async save(s, leaving) {
-    if (!me || !me.token || Member.hold) return true; const token = me.token, body = { token, save: pack(s) };
+    if (!me || !me.token || Member.hold || !Object.keys(s.heroes).length) return true; // เซฟที่ยังไม่มีฮีโร่ เซิร์ฟเวอร์ไม่รับ รอส่งหลังอัญเชิญครั้งแรก
+    const token = me.token, body = { token, save: pack(s) };
     // เบราว์เซอร์จำกัดคำขอตอนปิดหน้าไว้ที่ 64KB
     try { await call('save', body, !!leaving && JSON.stringify(body).length < 6e4); Member.savedAt = Date.now(); }
     catch (e) { if (e.code === 401 && me && me.token === token) { keep(null); return false; } }

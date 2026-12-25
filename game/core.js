@@ -133,7 +133,7 @@ const DATA = {
   },
   // ภารกิจเริ่มต้น: ทำทีละข้อตามลำดับ รับเพชรครั้งเดียวต่อเซฟ  ความคืบหน้าอ่านจากเซฟที่ guideNow  tab = หน้าที่พาไป  ห้ามสลับหรือแทรกกลางหลังเปิดจริง (เซฟเก็บแค่ว่ารับไปกี่ข้อ)
   guide: [
-    { id: 'pull',  text: 'เปิดตู้กาชาครั้งแรก',      n: 1,  gems: 50,  tab: 'gacha',   hint: 'วันนี้อัญเชิญฟรี 1 ครั้ง ได้ฮีโร่ใหม่แน่นอน' },
+    { id: 'pull',  text: 'เปิดตู้กาชาครั้งแรก',      n: 1,  gems: 50,  tab: 'gacha',   hint: 'เลือกตู้ที่ชอบทางซ้าย ครั้งแรกได้ SSR แน่นอน' },
     { id: 'lv',    text: 'อัปฮีโร่ให้ถึงเลเวล 5',     n: 5,  gems: 30,  tab: 'heroes',  hint: 'สู้แล้วได้ทอง กดปุ่มใต้การ์ดเพื่ออัปเลเวล' },
     { id: 'stage', text: 'ชนะบอสด่าน 1-5',         n: 5,  gems: 100, tab: 'battle',  hint: 'ทีมสู้เอง แตะการ์ดฮีโร่เพื่อใช้อัลติ' },
     { id: 'relic', text: 'อัปสมบัติ 1 ครั้ง',         n: 1,  gems: 50,  tab: 'relics',  hint: 'สมบัติช่วยทั้งทีม ใช้ทองอัป' },
@@ -270,7 +270,8 @@ const EFFECT = {
 const SAVE_VERSION = 1;
 const newSave = () => ({
   v: SAVE_VERSION, gold: 0, gems: 900, stage: 1, best: 1, push: true,
-  heroes: { suriyan: { lv: 1, star: 1, dup: 0 } }, team: [], teams: [[], [], []], teamNo: 0, relics: {}, pity: 0, pulls: 0, ssr: 0, banner: 'tharawadi', freeDay: '', // pity = สุ่มมากี่ครั้งแล้วตั้งแต่ได้ตัวใหม่, ssr = ตั้งแต่ได้ SSR (นับรวมทุกตู้), banner = ตู้ที่เลือกอยู่
+  heroes: {}, // เริ่มเกมยังไม่มีฮีโร่ อัญเชิญครั้งแรกได้ SSR ของตู้ที่เลือกแน่นอน (ssrLeft)
+  team: [], teams: [[], [], []], teamNo: 0, relics: {}, pity: 0, pulls: 0, ssr: 0, banner: 'tharawadi', freeDay: '', // pity = สุ่มมากี่ครั้งแล้วตั้งแต่ได้ตัวใหม่, ssr = ตั้งแต่ได้ SSR (นับรวมทุกตู้), banner = ตู้ที่เลือกอยู่
   quest: { day: '', kill: 0, ult: 0, boss: 0, got: [] }, lvGem: 1, // lvGem = เลเวลผู้เล่นที่รับเพชรไปแล้ว
   shop: { starter: false, until: 0, day: '', receipts: [], player: '' },
   // teams = ทีมสำเร็จรูป 3 ทีม, teamNo = ทีมที่ใช้ลงด่าน, team = ทีมที่อยู่ในสนามตอนนี้ (ในดันเจี้ยนอาจเป็นอีกทีม)
@@ -295,7 +296,7 @@ function cleanSave(j) {
   const day = v => typeof v === 'string' && /^[\d-]{1,10}$/.test(v) ? v : '', pick = (v, D, f) => Object.fromEntries(Object.keys(obj(v)).filter(k => has(D, k)).map(k => [k, f(v[k])]));
   if (obj(j).v !== SAVE_VERSION) return null;
   const s = newSave(), hero = k => has(DATA.heroes, k), R = DATA.runes;
-  const heroes = pick(j.heroes, DATA.heroes, h => ({ lv: int(obj(h).lv, 1, 1, 1e5), star: int(obj(h).star, 1, 1, DATA.maxStar), dup: int(obj(h).dup, 0, 0, dupLeft(1)) })); if (!Object.keys(heroes).length) return null;
+  const heroes = pick(j.heroes, DATA.heroes, h => ({ lv: int(obj(h).lv, 1, 1, 1e5), star: int(obj(h).star, 1, 1, DATA.maxStar), dup: int(obj(h).dup, 0, 0, dupLeft(1)) })); if (!Object.keys(heroes).length && (!j.heroes || Object.keys(j.heroes).length || int(j.pulls) || int(j.best) > 1)) return null; // ไม่มีฮีโร่ได้เฉพาะเซฟที่ยังไม่เคยอัญเชิญ
   s.heroes = heroes; s.team = arr(j.team).filter(k => has(heroes, k)); s.teams = s.teams.map((_, i) => arr(arr(j.teams)[i]).filter(k => has(heroes, k))); s.teamNo = int(j.teamNo, 0, 0, s.teams.length - 1); s.relics = pick(j.relics, DATA.relics, v => int(v, 0, 0, 1e5)); s.mats = pick(j.mats, DATA.mats, v => int(v, 0, 0, 1e9));
   for (const k of ['gold', 'rate', 'last']) s[k] = num(j[k], s[k]);
   for (const k of ['gems', 'pity', 'pulls', 'ssr', 'kills']) s[k] = int(j[k], s[k], 0, 1e12);
@@ -333,7 +334,7 @@ class Game {
   // ---------- ค่าพลัง
   relic(id) { return (this.s.relics[id] || 0) * DATA.relics[id].per; }
   relicMul(id) { return Math.pow(DATA.relics[id].mul, this.s.relics[id] || 0); }
-  topLv() { return Math.max(...Object.values(this.s.heroes).map(h => h.lv)); }
+  topLv() { return Math.max(1, ...Object.values(this.s.heroes).map(h => h.lv)); }
   relicOpen(id) { return !!this.s.relics[id] || this.topLv() >= (DATA.relics[id].need || 0); }
   // โบนัสทีมที่ได้จากรายชื่อฮีโร่ ids  { id, type: cls|same|allCls|allEl, key, n, add: { ค่า: เท่าไร } }
   bonds(ids = this.s.team) {
@@ -579,6 +580,7 @@ class Game {
 
   // ---------- เดินเวลา
   tick(dt) {
+    if (!this.s.team.length) return; // ยังไม่ได้อัญเชิญฮีโร่คนแรก
     this.time += dt; this.stageT += dt; this.tickFx(dt);
     for (const j of this.jobs) j.t -= dt;
     const due = this.jobs.filter(j => j.t <= 0); this.jobs = this.jobs.filter(j => j.t > 0); due.forEach(j => j.fn());
@@ -848,8 +850,9 @@ class Game {
     if (this.bannerIds().every(i => this.s.heroes[i])) return 0;
     return this.s.pulls ? Math.max(1, DATA.pull.pity - this.s.pity) : 1;
   }
-  // เหลืออีกกี่ครั้งจะได้ SSR แน่นอน
-  ssrLeft() { return Math.max(1, DATA.pull.ssr - this.s.ssr); }
+  noHero() { return !this.owned().length; }
+  // เหลืออีกกี่ครั้งจะได้ SSR แน่นอน (ยังไม่มีฮีโร่เลย = ครั้งแรกได้ SSR ของตู้นั้น)
+  ssrLeft() { return this.noHero() ? 1 : Math.max(1, DATA.pull.ssr - this.s.ssr); }
   // โอกาสออก (%) ของฮีโร่แต่ละตัวในรายชื่อ ids: แบ่งตามระดับก่อน แล้วเฉลี่ยในระดับ (ระดับที่ไม่มีตัวให้ออกถูกตัดออก)
   odds(ids = this.bannerIds()) {
     const n = {}; for (const id of ids) n[DATA.heroes[id].rare] = (n[DATA.heroes[id].rare] || 0) + 1;
