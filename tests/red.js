@@ -1,5 +1,5 @@
 // วันที่ได้ดาวแดงดวงแรกถ้าไม่เติมเงิน เป้าหมาย: ฟาร์มครบได้ราววันที่ 20   node tests/red.js [จำนวนผู้เล่นจำลอง]
-// ตู้รวมตู้เดียว แต่ละแบบรันขนานกัน  ลองอัตราอื่น: RATES=8,32,30,30 node tests/red.js
+// สุ่มตู้รวม (ตู้อื่น: BANNER=up_tharawadi HERO=tharawadi) แต่ละแบบรันขนานกัน  ลองอัตราอื่น: RATES=8,32,30,30 node tests/red.js
 // ใช้ของได้คุ้มที่สุดเสมอ (ทุ่มให้ฮีโร่ตัวเดียว รวมตัวช่วยธาตุเดียวกันทั้งหมด) ผู้เล่นจริงจึงช้ากว่านี้
 // จำนวนครั้งที่สุ่มและด่านต่อวันมาจาก node tests/gems.js 60 60 ถ้าแก้รายได้เพชรต้องรันแล้วใส่เลขใหม่
 const { Game, DATA } = require('../game/core.js'), N = +process.argv[2] || 200, DAYS = 150;
@@ -12,7 +12,7 @@ const steps = [...P.slot.map((p, i) => [p, P.n[i] / D.seal(10)]), ...R.slot.map(
 const sum = (n, j) => steps.slice(0, n).reduce((a, q) => a + q[j], 0);
 function run(seed, perDay, k) {
   let x = seed; const g = new Game(null, () => (x = x * 16807 % 2147483647) / 2147483647), out = {}, dup = {}; g.s.gems = 1e9;
-  let power = 0, bank = perDay ? D.keyCap : 0; // รอบฟาร์มสะสม หน่วย = รอบของชั้น 10, bank = กุญแจเต็มถังที่ได้ตั้งแต่เปิดดันเจี้ยน
+  let power = 0, bank = perDay ? D.keyCap : 0; if (process.env.BANNER) g.setBanner(process.env.BANNER); // รอบฟาร์มสะสม หน่วย = รอบของชั้น 10, bank = กุญแจเต็มถังที่ได้ตั้งแต่เปิดดันเจี้ยน
   for (let d = 1; d <= DAYS; d++) {
     while (g.s.pulls < Math.floor(at(PULLS, d) * k)) for (const r of g.pull(1, 'x')) if (!r.isNew) dup[r.id] = (dup[r.id] || 0) + 1;
     const fl = D.floors.filter(f => f.lv <= at(BEST, d) * .8).length; power += fl ? (perDay + bank) * avg * D.seal(fl) / D.seal(10) : 0; if (fl) bank = 0;
