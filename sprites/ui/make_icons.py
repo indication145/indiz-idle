@@ -4,7 +4,7 @@
 # ui_coin.svg กับ ui_gem.svg เป็นภาพเวกเตอร์ แก้ที่ไฟล์ได้เลย (สคริปต์วาดเดิมอยู่ใน _archive/)
 import re
 from pathlib import Path
-from PIL import Image, ImageOps
+from PIL import Image, ImageColor, ImageFilter, ImageOps
 HERE = Path(__file__).resolve().parent; GAME = HERE.parents[1] / 'game'
 PICK = dict(hero=(1, 0), relic=(1, 1), battle=(1, 2), map=(1, 3), summon=(1, 4), gear=(1, 5), rune=(1, 6), skill=(1, 7),
             form=(1, 8), info=(1, 9), key=(1, 10), stone=(1, 11), lock=(1, 12), atk=(1, 13), hp=(1, 14), time=(1, 15),
@@ -17,9 +17,25 @@ for n, (s, i) in PICK.items():
     if n in FLIP: t = ImageOps.mirror(t)
     t = t.crop(t.getbbox()); w = max(t.size); o = Image.new('RGBA', (w, w)); o.paste(t, ((w - t.width) // 2, (w - t.height) // 2))
     o.save(GAME / f'assets/ic_{n}.png', optimize=True)
-names = [*PICK, *sorted(p.stem[3:] for p in (GAME / 'assets').glob('ic_s-*.png'))]
+# โล่สายป้องกัน: ในแผ่นไม่มีโล่ จึงวาดเอง (ครึ่งความกว้างของแต่ละแถว) ขอบกรม กรอบทอง พื้นน้ำเงิน แล้วขยาย 2 เท่าให้พิกเซลเท่าไอคอนอื่น
+HALF = [2, 5, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 11, 11, 11, 10, 10, 9, 8, 7, 6, 5, 4, 2]
+m = Image.new('L', (28, 28))
+for y, h in enumerate(HALF):
+    for x in range(14 - h, 14 + h): m.putpixel((x, y + 1), 255)
+gold = m.filter(ImageFilter.MinFilter(3)); field = gold.filter(ImageFilter.MinFilter(5)); t = Image.new('RGBA', m.size)
+for y in range(28):
+    for x in range(28):
+        if not m.getpixel((x, y)): continue
+        left = x < 14
+        if field.getpixel((x, y)): c = '#4aa8ff' if left else '#1f6fd6'
+        elif gold.getpixel((x, y)): c = '#ffd84a' if left or y < 6 else '#c98a12'
+        else: c = '#0a0a30'
+        t.putpixel((x, y), ImageColor.getrgb(c) + (255,))
+for x, y in ((7, 8), (8, 8), (7, 9), (7, 10), (7, 11)): t.putpixel((x, y), (255, 255, 255, 255))
+t.resize((56, 56), Image.NEAREST).save(GAME / 'assets/ic_def.png', optimize=True)
+names = [*PICK, 'def', *sorted(p.stem[3:] for p in (GAME / 'assets').glob('ic_s-*.png'))]
 out = ('<!-- ไอคอนทั้งเกม (ภาพ assets/ic_<ชื่อ>.png) เรียกใช้ด้วย <use href="#i-ชื่อ">  สร้างจาก sprites/ui/make_icons.py -->\n<svg width="0" height="0" style="position:absolute" aria-hidden="true">\n'
        + ''.join(f'  <symbol id="i-{n}" viewBox="0 0 64 64"><image href="assets/ic_{n}.png" width="64" height="64"/></symbol>\n' for n in names) + '</svg>\n')
-p = GAME / 'index.html'; b = p.read_bytes().decode()
+p = GAME / 'index.html'; b = p.read_bytes().decode(); crlf = '\r\n' in b; b = b.replace('\r\n', '\n')
 b, k = re.subn(r'<!-- ไอคอนทั้งเกม.*?</svg>\n(?=\n<div id="cover">)', lambda m: out, b, flags=re.S); assert k == 1
-p.write_bytes(b.encode())
+p.write_bytes((b.replace('\n', '\r\n') if crlf else b).encode())

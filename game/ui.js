@@ -24,7 +24,7 @@ const SND = { dmg: () => beep(170, .07, 'square', .018, 90), kill: () => beep(62
 
 // ---------- ภาพฮีโร่และไอคอน
 const ico = n => `<svg class="ico" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const CLS = { attack: 'atk', defense: 's-protect', hybrid: 'skill', support: 'hp' }; // ไอคอนสาย
+const CLS = { attack: 'atk', defense: 'def', hybrid: 'skill', support: 'hp' }; // ไอคอนสาย
 const cls = id => `<span class="cls">${ico(CLS[H[id].cls])}สาย${DATA.classes[H[id].cls].name}</span>`;
 const elem = id => `<span class="el ${ELEM[id]}">${ico(ELEM[id])}</span>`;
 const elk = k => `<span class="el ${k === 'leaf' ? 'wood' : k}">${ico(k === 'leaf' ? 'wood' : k)}</span>`, EL = DATA.elements; // ไอคอนจากรหัสธาตุ
@@ -68,7 +68,7 @@ const KINDS = { normal: 'โจมตีปกติ', passive: 'พาสซี
 // ---------- การ์ดทีมใต้สนามรบ: แตะเพื่อใช้อัลติ
 function drawSkills() {
   $('skills').innerHTML = DATA.slots.map((_, i) => game.s.team[i]).map(id => id
-    ? `<button class="hc ${ELEM[id]} ${game.form(id)}" data-skill="${id}" aria-label="ใช้อัลติ ${H[id].skills.ult.name} ของ${H[id].name}">${pic(id)}<i class="cool"></i>${elem(id)}<b class="lv" id="tl-${id}"></b><img class="ultic" style="inset:24px 4px auto auto;width:30px;height:30px" src="assets/sk_${id}_ult.png" alt=""><span class="foot">${H[id].skills.ult.name}<span class="hpb"><i></i></span></span></button>`
+    ? `<button class="hc ${ELEM[id]} ${game.form(id)}" data-skill="${id}" aria-label="ใช้อัลติ ${H[id].skills.ult.name} ของ${H[id].name}">${pic(id)}<i class="cool"></i>${elem(id)}<b class="lv" id="tl-${id}"></b><span class="foot"><img class="ultic" src="assets/sk_${id}_ult.png" alt="">${H[id].skills.ult.name}<span class="hpb"><i></i></span></span></button>`
     : game.bench().length ? `<button class="hc empty" data-act="team">${ico('hero')}จัดทีม</button>`
     : `<button class="hc empty" data-go="gacha">${ico('summon')}หาฮีโร่<br>เพิ่ม</button>`).join('');
 }
@@ -202,7 +202,7 @@ function refresh() {
   const dg = game.dg; set('stageName', dg ? DG[dg.id].name : 'ด่าน ' + s.stage); set('biome', dg ? `${DNAME[game.dgType(dg.id)]} ชั้น ${dg.f}` : Core.sceneOf(s.stage).name);
   html('waves', Array.from({ length: DATA.wavesPerStage }, (_, i) => `<i class="${i <= game.wave ? 'on' : ''} ${i === DATA.wavesPerStage - 1 && game.isBossStage() ? 'boss' : ''}"></i>`).join(''));
   $('prev').disabled = !!dg || s.stage <= 1; $('next').disabled = !!dg || s.stage >= s.best;
-  $('auto').setAttribute('aria-pressed', s.auto); $('speed').setAttribute('aria-pressed', s.speed > 1); set('speedText', 'เร็ว x' + s.speed);
+  $('auto').setAttribute('aria-pressed', s.auto); set('autoText', s.auto ? 'ออโต้ เปิด' : 'ออโต้ ปิด'); $('speed').setAttribute('aria-pressed', s.speed > 1); set('speedText', 'เร็ว x' + s.speed);
   set('pushText', dg ? 'ออกจากดันเจี้ยน' : s.push ? 'หยุดลุยด่าน' : 'ลุยด่านต่อ'); $('push').className = 'btn ' + (dg || s.push ? 'quiet' : 'red');
   set('rate', fmt(s.rate || game.killGold() / 3));
   const left = (DATA.bossEvery - s.stage % DATA.bossEvery) % DATA.bossEvery;
