@@ -22,17 +22,17 @@ const keep = v => { me = v; try { v ? localStorage.setItem(KEY, JSON.stringify(v
 // ไม่ส่งรหัสรับของจากร้านค้าขึ้นไป เพราะใครรู้อีเมลก็โหลดเซฟได้
 const pack = s => Object.assign({}, s, { shop: Object.assign({}, s.shop, { player: '' }) });
 const Member = window.Member = {
-  open: false, hold: false, savedAt: 0, // hold = กำลังเลือกเซฟ ห้ามบันทึกทับ
+  open: false, hold: false, savedAt: 0, onMail: null, banned: '', // hold = กำลังเลือกเซฟ ห้ามบันทึกทับ
   get email() { return me && me.token ? me.email : ''; },
   ready: !web ? Promise.resolve() : call('config').then(c => { Member.open = !!c.open; }, () => { /* ไม่มีเซิร์ฟเวอร์ */ }),
   async join(email) { const r = await call('join', { email }); keep({ email: r.email, token: r.token }); return r; }, // -> { email, isNew, save }
-  // คืน false = บัญชีถูกใช้ที่เครื่องอื่นแล้ว
+  // คืน false = บัญชีถูกใช้ที่เครื่องอื่นแล้ว หรือถูกระงับ (เหตุผลอยู่ใน Member.banned)
   async save(s, leaving) {
     if (!me || !me.token || Member.hold || !Object.keys(s.heroes).length) return true; // เซฟที่ยังไม่มีฮีโร่ เซิร์ฟเวอร์ไม่รับ รอส่งหลังอัญเชิญครั้งแรก
     const token = me.token, body = { token, save: pack(s) };
     // เบราว์เซอร์จำกัดคำขอตอนปิดหน้าไว้ที่ 64KB
-    try { await call('save', body, !!leaving && JSON.stringify(body).length < 6e4); Member.savedAt = Date.now(); }
-    catch (e) { if (e.code === 401 && me && me.token === token) { keep(null); return false; } }
+    try { const r = await call('save', body, !!leaving && JSON.stringify(body).length < 6e4); Member.savedAt = Date.now(); if (!leaving && !Member.hold && me && me.token === token && Array.isArray(r.mail) && r.mail.length && Member.onMail) Member.onMail(r.mail); }
+    catch (e) { if ((e.code === 401 || e.code === 403) && me && me.token === token) { keep(null); Member.banned = e.code === 403 ? e.message : ''; return false; } }
     return true;
   },
   // ผู้เล่นบนแผนที่ของบท page (null = อันดับรวม) ไม่ได้เข้าบัญชีหรือดึงไม่ได้ = null

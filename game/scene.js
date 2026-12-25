@@ -89,9 +89,18 @@ class Scene {
     this.now = mk(); this.old = mk();
   }
   resize(top) { TOP = top; for (const k of [this.now, this.old]) { k.canvas.height = H + top; k.setTransform(1, 0, 0, 1, 0, top); k.imageSmoothingEnabled = false; } this.fade = 0; }
-  // ต่อฟ้าด้านบน: ซ้ำแถวบนสุดของชั้น sky แล้วเติมดาว เมฆ หรือพุ่มไม้ (ป่า)
+  // ฟ้าที่ต่อเพิ่ม (วาดครั้งเดียวต่อฉาก): ปูลาย 8x4 จากมุมซ้ายบนของ sky ซึ่งไม่มีดาว แล้วทับด้วยแสงของแถวบนสุดแบบเบลอที่จางหายไปด้านบน  มุมซ้ายบน 8x4 ของภาพ sky จึงห้ามมีดาว
+  skyTop(id, sky) {
+    const key = id + TOP; if (this.capKey === key) return this.cap;
+    const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const k = c.getContext('2d'); k.imageSmoothingEnabled = false; return k; }, k = mk(W, TOP), tile = mk(8, 4), small = mk(24, 1), glow = mk(W, TOP);
+    tile.drawImage(sky, 0, 0, 8, 4, 0, 0, 8, 4); k.translate(0, TOP % 4); k.fillStyle = k.createPattern(tile.canvas, 'repeat'); k.fillRect(0, -4, W, TOP + 4); k.setTransform(1, 0, 0, 1, 0, 0);
+    small.imageSmoothingEnabled = glow.imageSmoothingEnabled = true; small.imageSmoothingQuality = 'high'; small.drawImage(sky, 0, 0, W, 4, 0, 0, 24, 1); glow.drawImage(small.canvas, 0, 0, 24, 1, 0, 0, W, TOP);
+    const g = glow.createLinearGradient(0, TOP, 0, Math.max(0, TOP - 140)); g.addColorStop(0, '#000'); g.addColorStop(1, '#0000'); glow.globalCompositeOperation = 'destination-in'; glow.fillStyle = g; glow.fillRect(0, 0, W, TOP);
+    k.drawImage(glow.canvas, 0, 0); this.capKey = key; return this.cap = k.canvas;
+  }
+  // ต่อฟ้าด้านบน: ฟ้าจาก skyTop แล้วเติมดาว เมฆ หรือพุ่มไม้ (ป่า)
   above(k, s, x, t) {
-    if (!TOP) return; const sky = this.img[`bg_${s.id}_sky`]; if (sky && sky.width) for (let y = -4; y > -TOP - 4; y -= 4) k.drawImage(sky, 0, 0, W, 4, 0, y, W, 4); // ซ้ำทีละ 4 แถวให้ลายจุดต่อกัน
+    if (!TOP) return; const sky = this.img[`bg_${s.id}_sky`]; if (sky && sky.width) k.drawImage(this.skyTop(s.id, sky), 0, -TOP);
     if (s.def.stars) { k.fillStyle = '#fff'; for (let i = 0; i < TOP / 4; i++) { k.globalAlpha = .25 + .55 * hash(i + 300) * (.7 + .3 * Math.sin(t * 2 + i)); k.fillRect(hash(i + 400) * W | 0, -(hash(i + 500) * TOP | 0) - 1, 1, 1); } k.globalAlpha = 1; }
     if (s.id !== 'forest') { k.globalAlpha = .7; this.tile(k, s.id, 'cloud', x * .7 + 300, -TOP * .5 | 0, 78); this.tile(k, s.id, 'cloud', x * .5 + 620, -TOP * .95 | 0, 78); k.globalAlpha = 1; }
   }

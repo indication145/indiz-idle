@@ -280,6 +280,7 @@ const newSave = () => ({
   goldRun: { day: '', n: 0 }, // ดันเจี้ยนทอง: วันนี้ใช้สิทธิ์ไปแล้วกี่ครั้ง
   mats: {}, // วัตถุดิบอัพดาว (ชื่อใน DATA.mats)  ตัวซ้ำที่ยังไม่ใช้อยู่ใน heroes.<id>.dup
   runes: { list: [], next: 1, stone: 0, keys: DATA.dungeon.keyCap, keyT: 0, floor: {} }, // floor = ชั้นสูงสุดที่ผ่านแล้วของแต่ละดันเจี้ยน
+  mail: [], // เลขของแจกจากแอดมินที่รับแล้ว (60 รายการล่าสุด)
   name: '', guide: 0, // ชื่อผู้เล่น และจำนวนภารกิจเริ่มต้นที่รับรางวัลแล้ว
   rate: 0, last: 0, auto: true, speed: 1, sound: false, kills: 0,
 });
@@ -303,6 +304,7 @@ function cleanSave(j) {
   for (const k of ['gems', 'pity', 'pulls', 'ssr', 'kills']) s[k] = int(j[k], s[k], 0, 1e12);
   for (const k of ['stage', 'best', 'lvGem']) s[k] = int(j[k], 1, 1, 1e6); s.stage = Math.min(s.stage, s.best);
   for (const k of ['push', 'auto', 'sound']) if (typeof j[k] === 'boolean') s[k] = j[k];
+  s.mail = [...new Set(arr(j.mail).filter(n => Number.isSafeInteger(n) && n > 0))].slice(-60);
   s.name = cleanName(j.name); s.guide = int(j.guide, oldGuide(j), 0, DATA.guide.length);
   s.speed = j.speed === 2 ? 2 : 1; s.freeDay = day(j.freeDay); if (hero(j.icon)) s.icon = j.icon; if (has(DATA.banners, j.banner)) s.banner = j.banner;
   const q = obj(j.quest), w = obj(j.shop), r = obj(j.runes), ids = new Set(), at = new Set();
@@ -315,6 +317,24 @@ function cleanSave(j) {
   const mk = obj(j.matKeys); s.matKeys = { keys: int(mk.keys, DATA.dungeon.keyCap, 0, DATA.dungeon.keyCap), keyT: num(mk.keyT) };
   const gr = obj(j.goldRun); s.goldRun = { day: day(gr.day), n: int(gr.n, 0, 0, DATA.dungeon.goldDaily) };
   return s;
+}
+
+// ค่าที่แอดมินแก้ได้ ใช้ร่วมกันทั้งเกมและหน้าแอดมิน (game/admin/)  ops = { add: { ช่อง: จำนวน }, set: { ช่อง: ค่า } }
+const OPS = { gold: ['ทอง', s => [s, 'gold']], gems: ['เพชร', s => [s, 'gems']], best: ['ด่านสูงสุด (2-1 = 11)', s => [s, 'best']], kills: ['EXP ผู้เล่น', s => [s, 'kills']],
+  stone: ['หินเสริมรูน', s => [s.runes, 'stone']], 'key.rune': ['กุญแจดันรูน', s => [s.runes, 'keys']], 'key.mat': ['กุญแจวัตถุดิบ', s => [s.matKeys, 'keys']], premium: ['วันพรีเมียม', null] };
+for (const k in DATA.mats) OPS['mat.' + k] = [DATA.mats[k], s => [s.mats, k]];
+for (const k in DATA.relics) OPS['relic.' + k] = ['สมบัติ ' + DATA.relics[k].name + ' (เลเวล)', s => [s.relics, k]];
+for (const k in DATA.heroes) for (const [f, t] of [['lv', 'เลเวล'], ['star', 'ดาว (1-15)'], ['dup', 'ตัวซ้ำ']]) OPS[`hero.${k}.${f}`] = [`${DATA.heroes[k].name} ${t}`, s => [s.heroes[k] = s.heroes[k] || { lv: 1, star: 1, dup: 0 }, f]];
+// คืน { save: เซฟใหม่ที่ล้างค่าแล้ว, list: [[ช่อง, ก่อน, หลัง]] } ไม่แตะเซฟเดิม  ช่องที่ไม่รู้จักหรือค่าที่ไม่ใช่ตัวเลขถูกข้าม
+function applyOps(save, ops, now = Date.now()) {
+  const old = cleanSave(save), s = cleanSave(save), used = []; if (!s) return null;
+  const days = x => Math.max(0, x.shop.until - now) / 864e5, read = (x, k) => { if (k === 'premium') return Math.ceil(days(x)); const h = k.startsWith('hero.') && k.split('.'); if (h && !x.heroes[h[1]]) return 0; const [o, f] = OPS[k][1](x); return o[f] || 0; };
+  for (const how of ['set', 'add']) for (const [k, v] of Object.entries((ops && ops[how]) || {})) {
+    if (!Object.hasOwn(OPS, k) || typeof v !== 'number' || !Number.isFinite(v)) continue; if (!used.includes(k)) used.push(k);
+    if (k === 'premium') { s.shop.until = Math.max(0, how === 'set' ? (v > 0 ? now + v * 864e5 : 0) : Math.max(now, s.shop.until) + v * 864e5); continue; }
+    const [o, f] = OPS[k][1](s); o[f] = how === 'set' ? v : (o[f] || 0) + v;
+  }
+  const out = cleanSave(s); return { save: out, list: used.map(k => [k, read(old, k), read(out, k)]).filter(x => x[1] !== x[2]) };
 }
 
 class Game {
@@ -894,6 +914,18 @@ class Game {
     this.s.gems += p.gems; this.s.gold += gold;
     return { gems: p.gems, gold, days: p.days || 0 };
   }
+  // ของแจกและการแก้ค่าจากแอดมิน: แต่ละเลขทำครั้งเดียวต่อเซฟ  คืน [{ note, list }] ของรายการที่เพิ่งทำ
+  takeMail(mail) {
+    const out = [], st = this.s.stage;
+    for (const m of Array.isArray(mail) ? mail : []) {
+      if (!m || !Number.isSafeInteger(m.id) || m.id < 1 || this.s.mail.includes(m.id)) continue;
+      const r = applyOps(this.s, m.ops); if (!r) continue;
+      for (const k in r.save) if (k !== 'team' && k !== 'teams') this.s[k] = r.save[k];
+      this.s.mail = [...this.s.mail, m.id].slice(-60); out.push({ note: typeof m.note === 'string' ? m.note.slice(0, 200) : '', list: r.list });
+    }
+    if (out.length) { this.syncUnits(); this.runeChanged(); if (!this.dg && this.s.stage !== st) this.startStage(this.s.stage); }
+    return out;
+  }
   // ของขวัญ CBT ใช้ใบเสร็จ 'cbt-gift' กันรับซ้ำ คืน null ถ้ารับแล้วหรือปิดแจก
   canGift() { return !!DATA.cbt && !this.s.shop.receipts.includes('cbt-gift'); }
   claimGift(now) { if (!this.canGift()) return null; const o = this.deliver(DATA.cbt.pack, 'cbt-gift', now); this.s.gems += DATA.cbt.gems; return Object.assign(o, { gems: o.gems + DATA.cbt.gems }); }
@@ -917,6 +949,6 @@ function fmt(n) {
   return (n < 9.995 ? n.toFixed(2) : n < 99.95 ? n.toFixed(1) : Math.floor(n)) + UNITS[i];
 }
 
-const api = { versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName };
+const api = { versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, applyOps };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : globalThis);
