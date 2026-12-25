@@ -34,8 +34,8 @@ const SHEET = {
   phana_form:     { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 8, .08] },
 };
 // มอนสเตอร์ช่องละ 96 (เท้า y=86) บอสช่องละ 208 (เท้า y=196) หันซ้าย แถว 0 idle แถว 1 attack
-// idle [จำนวนเฟรม, วินาทีต่อเฟรม]  attack [จำนวนเฟรม, วินาทีต่อเฟรม, เฟรมที่โดนเป้า]  h ความสูงตัว (ใช้วางแถบเลือด)
-const MON = {
+// idle [จำนวนเฟรม, วินาทีต่อเฟรม]  attack [จำนวนเฟรม, วินาทีต่อเฟรม, เฟรมที่โดนเป้า]  h ความสูงตัว (ใช้วางแถบเลือด)  บอสช่องใหญ่พิเศษ: c ขนาดช่อง, f เท้า, o เยื้องขวา
+const MON = (BIG => ({
   lotus:  { idle: [4, .16], attack: [9, .07, 6], h: 55 },
   shroom: { idle: [6, .16], attack: [8, .07, 4], h: 55 },
   bat:    { idle: [9, .08], attack: [9, .07, 4], h: 60 },
@@ -49,17 +49,17 @@ const MON = {
   cyclops:  { idle: [8, .18], attack: [8, .1, 5], h: 172 },
   hydra:    { idle: [8, .16], attack: [9, .1, 6], h: 179 },
   medusa:   { idle: [8, .14], attack: [9, .1, 5], h: 174 },
-  cerberus: { idle: [4, .14], attack: [9, .1, 6], h: 165 },
-  kraken:   { idle: [8, .16], attack: [9, .1, 6], h: 176 },
-  ladon:    { idle: [8, .16], attack: [9, .1, 5], h: 181 },
-  sphinx:   { idle: [8, .18], attack: [9, .1, 5], h: 166 },
-  typhon:   { idle: [8, .16], attack: [9, .1, 7], h: 177 },
+  cerberus: { idle: [4, .14], attack: [9, .1, 6], h: 223, ...BIG },
+  kraken:   { idle: [8, .16], attack: [9, .1, 6], h: 238, ...BIG },
+  ladon:    { idle: [8, .16], attack: [9, .1, 5], h: 244, ...BIG },
+  sphinx:   { idle: [8, .18], attack: [9, .1, 5], h: 224, ...BIG },
+  typhon:   { idle: [8, .16], attack: [9, .1, 7], h: 239, ...BIG },
   mimic:    { idle: [6, .16], attack: [7, .1, 5], h: 154 },
   chimera:  { idle: [4, .2], attack: [8, .1, 5], h: 176 },
   boreas:   { idle: [8, .16], attack: [8, .1, 5], h: 188 },
   talos:    { idle: [8, .16], attack: [9, .1, 7], h: 192 },
   minotaur: { idle: [8, .18], attack: [8, .1, 5], h: 185 },
-};
+}))({ c: 288, f: 276, o: 4 }); // BIG = บอสดันเจี้ยนวัตถุดิบ ใหญ่กว่าบอสอื่น 1.35 เท่า (ตั้งที่ BIG ใน make_bosses.py ด้วย)
 // ภาพฮีโร่ตามร่าง ถ้าไม่มีไฟล์ร่างนั้นใช้ร่างปกติ
 const heroImg = (id, form) => { const i = form && img[`h_${id}_${form}`]; return i && i.width ? i : img['h_' + id]; };
 const KIND = { fire: ['#ffd24a', '#ff7a2a', '#fff6c8'], water: ['#5fe0ff', '#2a8fe0', '#e6fbff'], moon: ['#c9a6ff', '#7a4fe0', '#fff1b8'], leaf: ['#b8ec6a', '#4fa050', '#f4ffd0'], petal: ['#ff9ec4', '#d9447f', '#fff0f6'], tap: ['#ffffff', '#ffd24a', '#ffffff'] };
@@ -167,15 +167,15 @@ class View {
   mon(m) {
     const k = this.c, i = img[(m.boss ? 'b_' : 'm_') + m.kind], sh = MON[m.kind]; if (!i.width) return;
     if (m.hp <= 0 && (!m.die || m.die < .001)) return;
-    const c = m.boss ? 208 : 96, foot = m.boss ? 196 : 86, y = GY + m.y;
+    const c = m.boss ? sh.c || 208 : 96, foot = m.boss ? sh.f || 196 : 86, y = GY + m.y;
     const fly = m.kind === 'bat' ? 20 : m.kind === 'wisp' ? 8 + Math.sin(m.t * 3) * 3 : 0;
     // เริ่มท่าโจมตีก่อนดาเมจออก ให้เฟรมที่ฟาดตรงกับตอนฮีโร่เสียเลือดพอดี (ดาเมจออกเมื่อ m.cd ครบ)
     const [an, spd, hit] = sh.attack, wind = hit * spd, at = m.act > 0 ? wind + .35 - m.act : m.cd <= wind ? wind - m.cd : -1;
     const atk = m.hp > 0 && this.g.phase === 'fight' && at >= 0 && at < an * spd;
     const row = atk ? 1 : 0, fr = atk ? Math.min(an - 1, at / spd | 0) : (m.t / sh.idle[1] | 0) % sh.idle[0];
     const near = atk ? Math.max(0, 1 - Math.abs(at - wind) / .24) : 0, lunge = -near * (m.boss ? 14 : 20);
-    const sx = m.x + (m.boss ? 16 : 0); // บอสตัวใหญ่ วาดเยื้องขวาไม่ให้บังฮีโร่ตัวหน้า
-    this.shadow(sx, y - 1, m.boss ? 70 : 22);
+    const sx = m.x + (m.boss ? sh.o ?? 16 : 0); // บอสตัวใหญ่ วาดเยื้องขวาไม่ให้บังฮีโร่ตัวหน้า
+    this.shadow(sx, y - 1, m.boss ? sh.c ? 96 : 70 : 22);
     k.save(); k.translate(Math.round(sx + lunge), Math.round(y - fly));
     if (m.hp <= 0) { k.globalAlpha = m.die / .45; k.translate((.45 - m.die) * 60, -(.45 - m.die) * 40); }
     if (m.hurt > 0) k.drawImage(this.white(i, fr * c, row * c, c, c), -c / 2, -foot + 2); else k.drawImage(i, fr * c, row * c, c, c, -c / 2, -foot + 2, c, c);
@@ -235,7 +235,7 @@ class View {
     k.translate(-this.ox, 0); this.scene.front(k, g.scroll); k.translate(this.ox, 0); this.popups(dt);
     k.setTransform(1, 0, 0, 1, this.ox, this.top);
     const hy = this.hud; // เลื่อนแถบบอสลงเมื่อปุ่มด้านบนบัง
-    if (g.boss && g.boss.hp > 0) { this.bar(120, 26 + hy, 240, g.boss.hp / g.boss.max, '#ff5f4c', 8); this.gem(110, 29 + hy, g.boss.el, 7); this.text(g.biome().bossName, 120, 20 + hy, 12, '#fff', 3, 'left'); this.text(Math.ceil(g.bossT) + ' วิ', 360, 20 + hy, 12, g.bossT < 10 ? '#ff8d7a' : '#ffe07a', 3, 'right'); }
+    if (g.boss && g.boss.hp > 0) { const [bx, bw] = MON[g.boss.kind].c ? this.land ? [140, 156] : [96, 180] : [120, 240]; /* บอสใหญ่: แถบสั้นลง ไม่พาดหน้าบอส */ this.bar(bx, 26 + hy, bw, g.boss.hp / g.boss.max, '#ff5f4c', 8); this.gem(bx - 10, 29 + hy, g.boss.el, 7); this.text(g.biome().bossName, bx, 20 + hy, 12, '#fff', 3, 'left'); this.text(Math.ceil(g.bossT) + ' วิ', bx + bw, 20 + hy, 12, g.bossT < 10 ? '#ff8d7a' : '#ffe07a', 3, 'right'); }
     if (this.banner) { const q = this.banner; q.t += dt; if (q.t < 1.7) { k.globalAlpha = Math.min(1, q.t * 5, (1.7 - q.t) * 4); const by = this.land ? hy + 72 : hy ? 106 : g.boss ? 92 : 72; this.text(q.text, W / 2, by, 24, q.c, 5); this.text(q.sub, W / 2, by + 20, 12, '#fff', 3); k.globalAlpha = 1; } else this.banner = null; }
   }
 }

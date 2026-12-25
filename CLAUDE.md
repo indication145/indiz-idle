@@ -52,6 +52,7 @@
 - `m_<id>.png` ช่อง 96x96 เท้า y=86, `b_<id>.png` ช่อง 208x208 เท้า y=196 (ตัวสูงราว 155-180) หันซ้าย แถว 0 idle แถว 1 attack
 - จำนวนเฟรม ความเร็ว และเฟรมที่โดนเป้า อยู่ในตาราง `MON` ใน `game/view.js`
 - บอสทั้ง 16 ตัว (บท 4-7 คือ `chimera` `boreas` `talos` `minotaur`) เป็นรุ่น 2 ตัวใหญ่: ต้นฉบับ PixelLab อยู่ใน `sprites/monsters/boss/` (`_base` `_attack` `_idle` แถบช่องละ 208) เลือกเฟรมใน `sprites/monsters/make_bosses.py` แล้วรัน `py sprites/monsters/make_bosses.py [id]` จากนั้นใส่จำนวนเฟรมใน `MON` เปลี่ยนบอสประจำบทต้องรัน `make_maps.py` เปลี่ยน `mimic` ต้องรัน `make_gold_banner.py` รุ่นเก่าอยู่ใน `_archive/bosses_v1/`
+- บอสดันเจี้ยนวัตถุดิบทั้ง 5 ตัวใหญ่กว่าบอสอื่น 1.35 เท่า (ผู้ใช้กำหนด): ช่อง 288x288 เท้า y=276 ตั้งที่ `BIG` ใน `make_bosses.py` (สคริปต์ขยายจากต้นฉบับเดิมให้) และ `...BIG` ใน `MON` ต้องตรงกันทั้งสองที่ แถบเลือดของบอสกลุ่มนี้สั้นลงและอยู่ซ้าย จะได้ไม่พาดหน้าบอส
 - ราคา PixelLab ต่อบอส (API `https://api.pixellab.ai/v2` คีย์อยู่ใน Network secrets): ภาพนิ่ง 1 หน่วย (`create-image-pixen` / `edit-image-pixen` 208x208) ท่าโจมตี 8 เฟรม 6 หน่วย ท่ายืน 4 เฟรม 3 หน่วย (`animate-with-text-v3`)
 - ต้นฉบับมอนสเตอร์จาก PixelLab อยู่ใน `sprites/monsters/raw/` เลือกเฟรมใน `sprites/monsters/make_monsters.py` แล้วรัน `py sprites/monsters/make_monsters.py`
 - บอสดันเจี้ยน: `cyclops` `hydra` `medusa` (รูน) `cerberus` `kraken` `ladon` `sphinx` `typhon` (วัตถุดิบ) `mimic` (ทอง) ภาพตั้งต้นรุ่นเก่า `<id>_base.png` ตัดจาก `dungeon_bosses_raw1-3.png` ด้วย `cut_dungeon.py`

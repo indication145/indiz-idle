@@ -18,6 +18,6 @@ test('ทุกบทมีภาพ หมุด และบรรยากา
   }
 });
 test('แถบภาพบอสพอดีกับจำนวนเฟรมใน MON', () => {
-  const mon = Function(src('view.js').match(/const MON = \{[\s\S]*?\n\};/)[0] + 'return MON')();
-  for (const id of new Set([...DATA.biomes, ...Object.values(DATA.dungeons)].map(b => b.boss))) { const m = mon[id]; assert.equal(wide(`b_${id}.png`), 208 * Math.max(m.idle[0], m.attack[0]), id); assert.ok(m.attack[2] < m.attack[0] && DATA.monEl[id], id); }
+  const mon = Function(src('view.js').match(/const MON = [\s\S]*?\n\}\)\)\(.*?\);/)[0] + 'return MON')();
+  for (const id of new Set([...DATA.biomes, ...Object.values(DATA.dungeons)].map(b => b.boss))) { const m = mon[id]; assert.equal(wide(`b_${id}.png`), (m.c || 208) * Math.max(m.idle[0], m.attack[0]), id); assert.ok(m.attack[2] < m.attack[0] && DATA.monEl[id], id); }
 });
