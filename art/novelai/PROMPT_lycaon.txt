@@ -1,0 +1,16 @@
+ไลคาออน: prompt สำหรับ NovelAI (สไตล์เดียวกับฮีโร่ตัวอื่น)
+ภาพตัวละคร 832x1216  ฉากตู้กาชา 768x1344  ใช้ seed เดียวกันทั้ง 3 ร่าง หน้าจะได้เหมือนกัน
+
+=== 1. ร่างปกติ  บันทึกเป็น lycaon_base.png ===
+1boy, solo, original, wolf king warrior, handsome young man, fair skin, {{wild messy silver white hair}}, {{grey wolf ears}}, golden eyes, confident smirk, small fang, {{open dark navy long coat with thick white fur collar, black turtleneck shirt, fully clothed}}, silver crescent moon necklace, black trousers, brown leather bracers, {{long curved silver metal claw gauntlets on both hands}}, {cowboy shot}, three-quarter view, dynamic pose, vivid colors, {anime coloring}, clean lineart, game splash art, simple background, {{plain white background}}, very aesthetic, masterpiece, no text
+
+=== 2. ร่างม่วง  บันทึกเป็น lycaon_purple.png ===
+1boy, solo, original, cursed wolf king, handsome young man, fair skin, {{wild messy silver white hair}}, {{grey wolf ears}}, {silver crown with violet gems}, glowing violet eyes, confident smirk, {{royal purple long coat with thick white fur collar and silver trim, black turtleneck shirt, fully clothed}}, amethyst crescent moon necklace, black trousers, silver bracers, {{long curved silver metal claw gauntlets on both hands}}, {violet flames around forearms}, {cowboy shot}, three-quarter view, dynamic pose, vivid colors, {anime coloring}, clean lineart, game splash art, simple background, {{plain white background}}, very aesthetic, masterpiece, no text
+
+=== 3. ร่างแดง (อเวค)  บันทึกเป็น lycaon_red.png ===
+1boy, solo, original, unchained wolf king, handsome young man, fair skin, {{wild messy silver white hair}}, {{grey wolf ears}}, {black iron spiked crown with ruby}, glowing red eyes, fierce grin, small fang, {{torn black and crimson long coat with thick black fur collar and gold trim, black turtleneck shirt, fully clothed}}, red crescent moon necklace, black trousers, black armored bracers, {broken iron chains hanging from wrists and belt}, {{long curved glowing crimson claw gauntlets on both hands}}, {cowboy shot}, three-quarter view, dynamic pose, vivid colors, {anime coloring}, clean lineart, game splash art, simple background, {{plain white background}}, very aesthetic, masterpiece, no text
+
+=== 4. ฉากตู้กาชา  บันทึกเป็น screen_gacha_lycaon.png ===
+no humans, scenery, ancient ruined greek throne hall of the wolf king in a dark pine forest at night, giant ornate black iron and silver ring portal framing a huge violet full moon in the upper center, moonlight rays, broken marble columns with claw marks on both sides, stone wolf statues, hanging broken chains, drifting purple mist, circular dark stone altar with glowing violet magic circle at the bottom, midnight blue purple and silver color palette, symmetrical composition, vertical, fantasy mobile game gacha background, anime background art, highly detailed, dramatic lighting, very aesthetic, masterpiece, no text
+
+Undesired content (ทุกภาพ): lowres, bad anatomy, extra fingers, extra arms, animal snout, furry, shirtless, text, watermark, signature
