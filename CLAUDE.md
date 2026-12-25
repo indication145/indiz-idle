@@ -30,7 +30,7 @@
 - ภาพแผนที่ `map_<id โซน>.webp` และหน้าบอสบนหมุด `map_boss_<บอส>.png` สร้างจาก `py sprites/screens/make_maps.py` ต้นฉบับ `art/novelai/map_<id โซน>.png` เปลี่ยนภาพต้องแก้ `ROAD` ให้ตรงทางเดิน เพิ่มโซนต้องเพิ่มทั้งภาพและ `ROAD`
 - ย่อจอหรือสลับแท็บ เกมยังเดินต่อ (`step` `wakeUp` ใน `ui.js` Worker ปลุกทุกวินาที) หายไปไม่เกิน `CATCH` วินาทีจะไล่ตามเวลาจริง นานกว่านั้นจึงคิดเป็นออฟไลน์ เปิดหลายแท็บได้เล่นเฉพาะแท็บล่าสุด (`halted`)
 - สนามรบสูงตามจอ: ส่วนเหนือฉาก 270 คือท้องฟ้าต่อเพิ่ม (`View.resize`, `TOP` ใน scene.js) พิกัด y จึงติดลบได้
-- `sprites/` สไปรต์ต้นฉบับแยกตามท่า (ครบ 12 ตัว) สเปกอยู่ใน `sprites/README.txt`
+- `sprites/` สไปรต์ต้นฉบับแยกตามท่า (ครบ 13 ตัว) สเปกอยู่ใน `sprites/README.txt`
 - `art/` ภาพต้นฉบับ (เกมไม่ได้อ่านโดยตรง): `novelai/<id>_<base|purple|red>.png`, `pixellab/<id>/`, `poster/`, `concept/`
 - `_archive/` เวอร์ชันเก่า ไม่มีอะไรใช้งาน
 - ไฟล์ที่โหลดจาก PixelLab/NovelAI ให้เปลี่ยนชื่อแล้วเก็บเข้าโฟลเดอร์ข้างบน อย่าวางไว้ที่โฟลเดอร์นอกสุด
@@ -51,7 +51,7 @@
 - บอสดันเจี้ยน: `cyclops` `hydra` `medusa` (รูน) `cerberus` `kraken` `ladon` `sphinx` `typhon` (วัตถุดิบ) `mimic` (ทอง) ภาพตั้งต้น `<id>_base.png` ตัดจาก `dungeon_bosses_raw1-3.png` ด้วย `cut_dungeon.py`
 
 ## ฮีโร่
-- มี 12 ตัว ชื่อที่แสดงเป็นเทพกรีก แต่ id และชื่อไฟล์ของ 4 ตัวแรกยังเป็นชื่อไทยเดิม (เซฟผู้เล่นผูกกับ id) ห้ามเปลี่ยน
+- มี 13 ตัว ชื่อที่แสดงเป็นเทพกรีก แต่ id และชื่อไฟล์ของ 4 ตัวแรกยังเป็นชื่อไทยเดิม (เซฟผู้เล่นผูกกับ id) ห้ามเปลี่ยน
 - แผนงานอยู่ใน `ROADMAP.md` ความหายากอยู่ที่ `rare` (N R SR SSR มีผลกับกาชาเท่านั้น) สายอยู่ที่ `cls` ใน `DATA.heroes` ชื่อสายอยู่ใน `DATA.classes`
 - `suriyan` เฮลิออส นักดาบใหญ่ ธาตุไฟ: มี idle, run, attack
 - `tharawadi` แอมฟิไทรต์ นักหอก ธาตุน้ำ: มี idle, run, attack
@@ -61,6 +61,8 @@
 - สร้างตัวใหม่ใน PixelLab ต้องใส่ "very big head small body, tall full height figure" ใน prompt (ช่อง 128 มุม side) ไม่งั้นตัวเล็กกว่าเพื่อน ท่าใช้ทิศ south-east: `breathing-idle`, `running-6-frames`, โจมตีเขียนเอง (v3)
 - `triton` ไทรทัน นักดาบคู่ (สายโจมตี) ธาตุน้ำ, `hestia` เฮสเทีย นักปรุงระเบิด (สายผสม) ธาตุไฟ: ครบ 3 ท่า 3 ร่าง
 - `thetis` เธทิส นักพิณมุก (สนับสนุน โล่) ธาตุน้ำ, `nyx` นิกซ์ นักเคียว (ผสม) ธาตุจันทร์, `hephaestus` เฮเฟสตัส อัศวินค้อน (ป้องกัน) ธาตุไฟ, `selene` เซเลเน่ นักบวชจันทร์ (สนับสนุน ชุบชีวิต) ธาตุจันทร์: ครบ 3 ท่า 3 ร่าง
+- `lycaon` ไลคาออน นักสู้กรงเล็บ (ผสม SSR) ธาตุจันทร์: ครบ 3 ท่า 3 ร่าง ชีตประกอบด้วย `py sprites/lycaon/make_lycaon.py` จาก `art/pixellab/lycaon/v1/`
+- เจนภาพ NovelAI ผ่าน API ได้จากคลาวด์: `POST https://image.novelai.net/ai/generate-image` โมเดล `nai-diffusion-5-full` (คีย์อยู่ใน Network secrets) prompt และค่าที่ใช้อยู่ในข้อมูลของไฟล์ png ใน `art/novelai/` ไม่เกิน 28 steps และ 832x1216 ไม่เสีย Anlas
 - เพิ่มฮีโร่ใหม่: ใส่ `DATA.heroes`, `SHEET`, `FACE`, ภาพ `h_` 3 ไฟล์ `cover_` `art_` 3 ไฟล์ `sk_` 3 ไฟล์ และเพิ่มใน `REAL`
 - ทำภาพใหญ่ร่างปกติ: `py sprites/forms/new_cover.py <id> art/novelai/<id>_base.png [x,y ...]` จุด x,y คือช่องขาวที่ถูกล้อมไว้และต้องเจาะเพิ่ม (หาจุดด้วย `find_holes.py`) กรอบ `"x,y x,y x,y"` คือผ้าขาวที่ห้ามเจาะ ใช้กับ `new_art.py` ได้เหมือนกัน
 
@@ -78,7 +80,7 @@
 ## สกิล
 - ฮีโร่ตัวละ 3 สกิล: `normal` โจมตีปกติ, `passive` พาสซีฟ, `ult` อัลติ ข้อมูลอยู่ใน `DATA.heroes.<id>.skills`
 - อัลติประกอบจาก `do: ['hitAll', 'heal', ...]` ผลทั้งหมดอยู่ใน `EFFECT` พาสซีฟผสมจากค่าที่ลิสต์ไว้ใต้ `EFFECT` ใน `game/core.js` อย่าเช็กชื่อตัวละครในโค้ดสกิล
-- `kind` = สีเอฟเฟกต์และธาตุ, `look` = ภาพอัลติ (`slash` `wave` `meteor` `rain` `vines` `bloom` `dance` `firework` `song` `eclipse` `quake` `moonbeam`), `shot` = เวลากระสุน (ภาพของ `look` อยู่ใน `game/ult.js` จังหวะระเบิดต้องตรงกับดาเมจที่ราววินาทีที่ .5) ป้ายสถานะเหนือหัวอยู่ใน `MARK` ของ `game/view.js`
+- `kind` = สีเอฟเฟกต์และธาตุ, `look` = ภาพอัลติ (`slash` `wave` `meteor` `rain` `vines` `bloom` `dance` `firework` `song` `eclipse` `quake` `moonbeam` `claw`), `shot` = เวลากระสุน (ภาพของ `look` อยู่ใน `game/ult.js` จังหวะระเบิดต้องตรงกับดาเมจที่ราววินาทีที่ .5) ป้ายสถานะเหนือหัวอยู่ใน `MARK` ของ `game/view.js`
 - ทดสอบสกิล: `node --test tests/skills.test.js` จำลองสมดุลทีม: `node tests/balance.js id,id,id,id`
 - ไอคอน 48x48: `game/assets/sk_<id>_<normal|passive|ult>.png` ต้นฉบับอยู่ใน `sprites/skills/`
 

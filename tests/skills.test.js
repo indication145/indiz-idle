@@ -98,3 +98,8 @@ test('เล่นจริงทุกทีม 4 คน ตัวเลขไ�
     assert.ok(Number.isFinite(g.s.gold) && g.s.gold > 0, t.join());
   }
 });
+test('ข่วนรัวและทุกตัวเจ็บเพิ่ม ตีปกติฟื้นชีวิต (ไลคาออน)', () => {
+  const g = arena(['lycaon']), f = g.nearest(), u = unit(g, 'lycaon'); assert.ok(g.cast('lycaon')); run(g, 2.5);
+  assert.ok(lost(f) >= g.stat('lycaon').atk * 7 * .95); assert.ok(g.mons.every(m => m.vuln === .1 && m.vulnT > 0)); assert.ok(g.mons.filter(m => m !== f).every(m => !lost(m)));
+  u.hp = u.max * .5; u.cd = 0; run(g, .8); near(u.hp / u.max, .51, .005);
+});
