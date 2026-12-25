@@ -137,6 +137,9 @@ nav [aria-selected=true]{color:#fff;background:linear-gradient(#6b55b4,#33245a);
 nav [aria-selected=true] .ico{filter:drop-shadow(0 0 5px #ffd77acc);transform:translateY(-3px) scale(1.14)}
 .dot::after{content:"";position:absolute;top:5px;right:calc(50% - 24px);width:11px;height:11px;border-radius:50%;background:#ff4632;box-shadow:0 0 0 2px var(--dark)}
 
+/* .side = แถบเครื่องมือของหน้าเมนู .tl .tr = สองช่องของหน้าจัดทีม แยกช่องเฉพาะจอนอน (land.css) */
+.side,.tl,.tr{display:contents}
+
 /* ---------- หน้าเมนู: แผ่นเงินในกรอบ ---------- */
 #panel{outline:0;background:radial-gradient(circle at 50% 0,#4a3580,#1c1236 70%)}
 .sheet{position:absolute;inset:8px 6px 6px;display:flex;flex-direction:column}
@@ -303,7 +306,6 @@ button.dgb:active .art{filter:brightness(1.15)}button.dgb:focus-visible{outline:
 .tslots [data-pos]{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.tslots [data-pos] img{-webkit-user-drag:none;pointer-events:none}.tslots .drag{position:relative;z-index:3;cursor:grabbing;filter:drop-shadow(0 6px 6px #1a123088)}.tslots .drop .tile{border-color:#fff;box-shadow:0 0 0 3px var(--ember)}.tedit .thead .mini{min-height:36px}
 .tedit .thead .row{margin:0}.tedit .foerow{margin:6px 0 10px}
 @media (max-height:560px){.tedit .thead{position:static;box-shadow:none}}
-@media (max-height:540px) and (orientation:landscape){.dgs{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}}
 .dglock{display:grid;justify-items:center;gap:8px;padding:50px 10px;text-align:center}.dglock .ico{width:64px;height:64px}.dglock p{margin:0}
 .rhead{display:grid;grid-template-columns:78px minmax(0,1fr);gap:14px;align-items:center;margin-bottom:10px}.rhead b,.rhead span,.rhead small{display:block}.rhead b{font:400 18px/1.35 Chonburi,serif}.rhead span{font-weight:700;color:#8a3d12}.rhead small{font-size:14px;color:var(--pdim)}.rhead .rune>b{font:700 13px/1.45 Trirong,serif}.rhead .rune span{display:grid;color:#fff}.rhead .rune>.ico{display:block}
 .rmsg{min-height:24px;margin:8px 0 0;text-align:center;font-weight:700}.rmsg .ico{display:inline-block;vertical-align:-5px}.rmsg .ok{color:#2f7a3c}.rmsg .bad{color:#a3211c}
@@ -432,8 +434,6 @@ dialog.full #dlgBody{flex:1}
 .kcs{flex:1;min-width:0;padding:4px 8px 8px;border:1px solid var(--gold2);background:#0d0b26a0;text-align:center;font-size:14px}.kcs>div{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:5px}.kcs .tile{width:min(46px,calc((100% - 14px)/3));height:auto;aspect-ratio:1;padding:0;overflow:hidden}.kcs .own{position:relative;border-color:#ff9d8c;border-style:dashed}.kcs .own .pf{filter:brightness(.4)}.kcs .own em{position:absolute;inset:auto 0 0;font:600 10px/14px sans-serif;white-space:nowrap;color:#ffb3a5;background:#120a22d9}.kcs .no{color:#8f8ab4;background:#15132f;border-color:#6a6590;font:700 20px/1 Trirong,serif}
 .kcl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;text-align:center;font-size:13px;line-height:1.35}.kcl .tile{width:100%;height:auto;aspect-ratio:1;margin-bottom:4px}.kcl .rar{position:absolute;right:1px;bottom:1px;font-size:10px;line-height:1.35;padding:0 4px;border-radius:4px}.kcl .cnt{position:absolute;left:3px;top:2px;padding:0 5px;border-radius:8px;background:#120a22d9;color:#fff;font-size:12px}.kcl button:disabled{opacity:.5}.kce{padding:16px 0;text-align:center;font-weight:600;color:var(--pdim)}
 .starup .skt{margin-top:4px;font-size:13px}.starup .mini{color:var(--dark);min-height:30px;margin-left:6px;padding:0 10px;font-size:13px}
-/* มือถือแนวนอน: สนามรบซ้าย ทีมขวา */
-@media (max-height:540px) and (orientation:landscape){:root{--fw:min(100vw,1000px)}#battle:not([hidden]){display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) 44%}.field{grid-row:1/3}.actions{grid-column:2;grid-row:2;height:auto;margin:0;padding:8px 10px 0;translate:none;justify-content:space-between;background:#150e28;border-left:3px solid var(--line)}.tray{grid-column:2;grid-row:1;overflow-y:auto;border-top:0;border-left:3px solid var(--line)}header{padding-block:2px}#avatar{width:42px;height:42px}nav button{min-height:44px;grid-auto-flow:column;gap:8px;justify-content:center;align-items:center}nav [aria-selected=true] .ico{transform:none}.dot::after{right:12px}.summon .head{right:48%}.grid{grid-template-columns:repeat(8,minmax(0,1fr))}.paper:has(>.hbar){display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto;column-gap:10px}.paper:has(>.hbar)>.scroll{grid-column:1/-1}.hpage,.summon,.reveal{flex-direction:row}.sheetd,.altar,.reveal .plate{width:48%;overflow-y:auto;border-top:0;margin:0}.altar{padding-top:60px;background:#170f33}.summon{background-size:52% auto;background-repeat:no-repeat;background-position:0 0}.sub{min-height:0;max-height:none}}
 
 /* หน้าปก: --u คือหน่วยขนาดตัวละคร ปรับตามจอ */
 #cover{--u:min(1vh,.56vw);position:fixed;inset:0;z-index:10;overflow:hidden;background:#2a1a4a url(assets/bg_login_wide.webp) 50% 30%/cover;transition:opacity .5s,visibility .5s}
@@ -453,7 +453,6 @@ dialog.full #dlgBody{flex:1}
 #startText{padding:12px 46px;color:#2c1a08;font-weight:700;font-size:clamp(18px,2.6vmin,23px);background:linear-gradient(#fff0bf,#f3c765 48%,#d9a03c 52%,#f0c468);clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,18px 100%,0 50%);animation:breathe 1.8s ease-in-out infinite alternate}
 #start:disabled #startText{opacity:.7;animation:none}
 @keyframes breathe{to{transform:scale(1.06);filter:brightness(1.12)}}
-@media (max-height:540px) and (orientation:landscape){#cover .logo{bottom:78px}#cover p{margin:0}#start{padding-bottom:14px}#startText{padding-block:8px}}
 /* แนวตั้ง: ชื่อเกมบนฟ้า วิหารอยู่เหนือหัวทีม */
 @media (max-aspect-ratio:1/1){#cover{--u:min(1vw,.5vh);background-image:url(assets/bg_login_tall.webp);background-position:50% 100%}#cover .cast{bottom:9%}.c-tharawadi{--h:84;--x:-27;margin-bottom:calc(35*var(--u))}.c-phana{--h:84;--x:28;margin-bottom:calc(35*var(--u))}.c-chandra{--h:90;--x:21}.c-suriyan{--h:88;--x:-21}#cover .c-tharawadi,#cover .c-phana{-webkit-mask:linear-gradient(#000 62%,#0000 97%);mask:linear-gradient(#000 62%,#0000 97%)}#cover .logo{top:max(4%,18px);bottom:auto}#cover::after{height:38%;background:linear-gradient(#1d123800,#1d1238e0 58%,#150c2c)}}
 /* ธาตุและโบนัสทีม */
@@ -476,8 +475,6 @@ dialog.full #dlgBody{flex:1}
 @keyframes streak{from{transform:translateX(25%)}to{transform:translateX(-25%)}}
 @keyframes cutface{from{transform:translateX(-120%)}22%{transform:none}to{transform:translateX(8px)}}
 @keyframes cutname{from{transform:translateX(120%)}26%{transform:none}to{transform:translateX(-6px)}}
-@media (max-height:540px) and (orientation:landscape){.cut small{display:none}.cut span:last-child{top:68%}.cut b{font-size:20px}}
-@media (max-height:540px) and (orientation:landscape){.lure .stamp{font-size:56px}.skip{top:auto;bottom:10px;left:10px;right:auto}}
 
 /* ---------- หมุดบนแผนที่ด่าน และป้ายปุ่มสองข้างของหน้าผจญภัย ---------- */
 .norib .rib.l,.norib .rib.r>:not(#openQuest,#openMail){display:none}
@@ -505,7 +502,6 @@ dialog.full #dlgBody{flex:1}
 
 /* จอเล็ก: ปุ่มกลมซ้อนกันแทนที่ป้ายร้านค้า */
 .tight .rib.r [data-tab=shop]{display:none}.tight .actions{grid-template-columns:50px;gap:15px;margin-right:9px}.tight .actions .orb{width:42px;height:42px;margin:0 auto}.tight .actions small{top:41px;font-size:11px}.tight #push{top:92px;width:184px;height:50px;font-size:16px}
-@media (max-height:540px) and (orientation:landscape){.lineup .hc{height:112px}.actions{min-height:76px}.norib #push{position:relative;z-index:3;left:auto;top:auto;translate:none;grid-column:2;grid-row:2;place-self:center}}
 #battle:not(.norib) .plaque strong{white-space:nowrap}@media (max-width:374px){#battle:not(.norib) .plaque{padding-inline:22px}}
 /* หน้าแผนที่: ภาพทั้งบทพร้อมเลขด่าน */
 .cland{position:relative;aspect-ratio:896/1152;margin:0 2px 6px;border:2px solid var(--gold2);box-shadow:0 0 0 2px var(--dark);background:50%/100% 100% no-repeat;overflow:hidden;overflow:clip;color:#fff}
@@ -530,9 +526,7 @@ dialog.full #dlgBody{flex:1}
 .gget{flex:none;display:flex;align-items:center;gap:4px;padding:3px 10px;border-radius:14px;background:#120a22b8;font-size:14px;font-weight:700}
 .hint{animation:hint .8s ease-in-out infinite alternate}@keyframes hint{to{transform:scale(1.05);filter:brightness(1.2) drop-shadow(0 0 6px #ffcf5a)}}
 @media (prefers-reduced-motion:reduce){.hint{animation:none;outline:3px solid var(--gold)}}
-@media (max-height:540px) and (orientation:landscape){.tale{background-image:linear-gradient(90deg,#120a2200,#120a22c0),url(assets/bg_login_wide.webp)}.tale>img{left:22%;top:2%;height:98%}.say{margin-left:42%}.say p{font-size:15px;margin-bottom:6px}#guide{min-height:36px}.gface{width:28px;height:28px}.gtext{display:flex;gap:10px;align-items:center}}
 .exp{display:flex}.exp #expName{flex:0 1 auto;min-width:0;padding-right:0;overflow:hidden;text-overflow:ellipsis;color:var(--gold);font-weight:700}.exp #expName:empty{display:none}.exp #expText{flex:none}
-@media (max-height:540px) and (orientation:landscape){.godp{bottom:32px}}
 /* ผู้เล่นคนอื่นบนแผนที่และตารางอันดับ */
 .peer{position:absolute;z-index:1;translate:0 -62%;display:flex;align-items:center;gap:4px;min-height:32px;padding:1px 7px 1px 1px;border-radius:18px;background:#120a22d0;box-shadow:0 0 0 1px #8fd0ff99;color:#fff;text-align:left}.peer.l{flex-direction:row-reverse;padding:1px 1px 1px 7px;text-align:right}
 .ppic{display:block;position:relative;flex:none;width:30px;height:30px;border:2px solid #8fd0ff;border-radius:50%;overflow:hidden;background:var(--dark)}.ppic .pf{position:absolute;inset:0}
@@ -581,6 +575,5 @@ dialog.full #dlgBody{flex:1}
 .atime{align-self:center;text-align:center;font:700 26px/1 Trirong,serif;color:var(--gold);font-variant-numeric:tabular-nums}.atime.rage{color:#ff7a5c}
 .afield{grid-column:1/-1;min-height:0;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;background:#2a1c4d}.afield canvas{display:block;image-rendering:pixelated}
 .abar{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.5fr;gap:10px;padding:10px 12px 12px}
-@media (max-height:540px) and (orientation:landscape){.arena{grid-template:minmax(0,1fr) auto/170px minmax(0,1fr) 170px}.aside.l{grid-area:1/1}.afield{grid-area:1/2/3/3}.aside.r{grid-area:1/3}.atime{grid-area:1/2;z-index:1;align-self:start;margin-top:8px;text-shadow:0 2px 3px #000}.abar{display:contents}.abar .btn{margin:8px;padding-inline:14px;font-size:15px}.abar .btn:first-child{grid-area:2/1}.abar .btn:last-child{grid-area:2/3}.aicons{flex-wrap:wrap}}
 .pst .atier{display:flex;width:fit-content;margin:0 0 2px auto}.pst:has(.atier){text-align:right;line-height:1.3}
 @media (max-width:340px){.norib .rib.r{padding-top:2px}.norib .rib.r button{min-height:42px;gap:0}.norib .rib.r button>i{width:26px;height:26px}}

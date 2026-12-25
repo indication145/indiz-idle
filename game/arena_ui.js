@@ -8,9 +8,9 @@ const { DATA, fmt } = Core, A = DATA.arena, H = DATA.heroes, { Arena, bot, snapO
 class ArenaView {
   constructor(cv, fight) {
     const a = this.a = new View(cv, fight.me), b = this.b = Object.create(View.prototype); this.fight = fight;
-    Object.assign(b, { cv, c: a.c, g: fight.foe, fx: [], pop: [], shake: 0, t: 0, font: a.font, top: a.top, hud: 0, foe: true, popup: (x, ...r) => a.popup(W - x, ...r) });
+    Object.assign(b, { cv, c: a.c, g: fight.foe, fx: [], pop: [], shake: 0, t: 0, font: a.font, top: a.top, w: a.w, ox: a.ox, hud: 0, foe: true, popup: (x, ...r) => a.popup(W - x, ...r) });
   }
-  resize(top) { this.a.resize(top); this.b.top = this.a.top; }
+  resize(top, w) { const { a, b } = this; a.resize(top, w); for (const k of ['top', 'w', 'ox']) b[k] = a[k]; }
   events() {
     for (const [v, s] of [[this.a, this.fight.me], [this.b, this.fight.foe]]) { for (const e of s.ev) { v.event(e); if (e.type === 'skill') v.popup(e.x, GY + e.y - 150, e.name, '#ffe07a', 13); } s.ev.length = 0; }
   }
@@ -19,8 +19,8 @@ class ArenaView {
     const both = f => { f(a); k.save(); k.translate(W, 0); k.scale(-1, 1); f(b); k.restore(); };
     k.imageSmoothingEnabled = false; k.setTransform(1, 0, 0, 1, 0, a.top); a.scene.back(k, dt, STAGE, 0);
     if (a.shake > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) k.translate((Math.random() * a.shake - a.shake / 2) | 0, (Math.random() * a.shake - a.shake / 2) | 0);
-    both(v => v.ultBack(k, dt)); both(v => { for (const u of v.g.units.slice().sort((p, q) => p.y - q.y)) v.hero(u); }); both(v => { v.shots(); v.effects(dt); });
-    a.scene.front(k, 0); a.popups(dt); k.setTransform(1, 0, 0, 1, 0, a.top);
+    k.translate(a.ox, 0); both(v => v.ultBack(k, dt)); both(v => { for (const u of v.g.units.slice().sort((p, q) => p.y - q.y)) v.hero(u); }); both(v => { v.shots(); v.effects(dt); });
+    k.translate(-a.ox, 0); a.scene.front(k, 0); k.translate(a.ox, 0); a.popups(dt); k.setTransform(1, 0, 0, 1, 0, a.top);
   }
 }
 
@@ -84,7 +84,8 @@ window.ArenaUI = function (ui) {
     open(`<div class="arena">${side(mine, 'l')}<span class="atime" id="aTime"></span>${side(f, 'r')}<div class="afield"><canvas width="480" height="330" role="img" aria-label="ทีมของคุณสู้กับทีม ${esc(f.name)}"></canvas></div><div class="abar"><button class="btn quiet" data-act="arenaFast">เร็ว x${me().s.speed}</button><button class="btn gold" data-act="arenaSkip">ข้ามไปดูผล</button></div></div>`, true);
     const fight = new Arena(mine, f, seed), cv = dlg.querySelector('canvas'); live = { fight, cv, view: new ArenaView(cv, fight), f, out, end: 0, hp: [...dlg.querySelectorAll('.ahp i')], faces: [...dlg.querySelectorAll('.aicons')].map(e => [...e.children]) }; fit();
   }
-  function fit() { if (!live) return; const b = live.cv.parentNode, w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; const cw = Math.min(w, h * 480 / 330); live.view.resize(Math.max(60, Math.min(900, Math.ceil(h / cw * 480) - 270))); live.cv.style.width = cw + 'px'; }
+  function fit() { if (!live) return; const b = live.cv.parentNode, w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; if (ui.land.matches) { const [top, W, z] = ui.wide(w, h); live.view.resize(top, W); live.cv.style.width = W * z + 'px'; return; }
+    const cw = Math.min(w, h * 480 / 330); live.view.resize(Math.max(60, Math.min(900, Math.ceil(h / cw * 480) - 270))); live.cv.style.width = cw + 'px'; }
   addEventListener('resize', fit);
   // เรียกทุกเฟรมจาก step() ใน ui.js เมื่อเห็นจออยู่
   function frame(real) {

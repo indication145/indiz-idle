@@ -153,7 +153,7 @@ P.ultStart = function (e) {
 P.ultBack = function (k, dt) {
   const q = this.ult, on = q && q.t < LIFE - .3 ? 1 : 0; this.dim = (this.dim || 0) + (on - (this.dim || 0)) * Math.min(1, dt * (on ? 11 : 6));
   if (this.quakes) this.quakes = this.quakes.filter(s => { if ((s.t -= dt) > 0) return true; this.shake = Math.max(this.shake, s.v); });
-  if (this.dim > .02) { k.fillStyle = `rgba(14,6,32,${(this.dim * .58).toFixed(3)})`; k.fillRect(-10, -this.top - 10, 500, 290 + this.top); }
+  if (this.dim > .02) { k.fillStyle = `rgba(14,6,32,${(this.dim * .58).toFixed(3)})`; k.fillRect(-10 - this.ox, -this.top - 10, this.w + 20, 290 + this.top); }
   if (!q) return; q.t += dt; const f = q.t / LIFE; if (f >= 1) { this.ult = null; return; }
   const c = KIND[q.kind], a = env(f, .16, .3), spin = calm.matches ? 0 : q.t, orb = ORB[q.look];
   if (orb) this.orb(k, orb, orb === 'sun' ? q.x + 60 : 350, GY - 142 - Math.min(40, this.top * .15), (q.big ? 48 : 38) * Math.min(1, f * 5), a, c);

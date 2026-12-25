@@ -76,7 +76,8 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 class View {
   constructor(cv, game) { this.cv = cv; this.c = cv.getContext('2d'); this.g = game; this.fx = []; this.pop = []; this.shake = 0; this.banner = null; this.t = 0; this.font = '"Chakra Petch", sans-serif'; this.scene = new Scene(img); this.top = 0; this.hud = 0; this.resize(60); }
   // เพิ่มความสูงท้องฟ้าเหนือฉากเดิม ให้พอดีกับพื้นที่จอแนวตั้ง
-  resize(top) { if (top === this.top) return; this.top = top; this.cv.height = H + top; this.scene.resize(top); }
+  // top = ฟ้าที่ต่อเพิ่มด้านบน, w = ความกว้างฉาก (จอแนวนอนเกิน 480 ได้) พื้นที่ของทีมกว้าง 480 อยู่กลางฉาก เยื้องจากขอบซ้าย ox
+  resize(top, w = W) { if (top === this.top && w === this.w) return; this.top = top; this.w = w; this.ox = (w - W) / 2 | 0; this.cv.width = w; this.cv.height = H + top; this.scene.resize(top, w); }
 
   add(p) { if (this.fx.length < 640) this.fx.push(Object.assign({ t: 0, vx: 0, vy: 0, g: 0 }, p)); }
   burst(x, y, kind, n = 8, sp = 70) {
@@ -221,15 +222,15 @@ class View {
     this.scene.back(k, dt, g.sceneStage(), g.scroll);
     if (this.shake > 0 && !calm.matches) k.translate((Math.random() * this.shake - this.shake / 2) | 0, (Math.random() * this.shake - this.shake / 2) | 0);
     if (this.shake > 0 && !this.scene.fade) k.drawImage(this.scene.now.canvas, 0, -this.top);
-    this.ultBack(k, dt);
+    k.translate(this.ox, 0); this.ultBack(k, dt);
     const all = [...g.units.map(u => [u.y, () => this.hero(u)]), ...g.mons.map(m => [m.y, () => this.mon(m)])].sort((a, b) => a[0] - b[0]);
     for (const a of all) a[1]();
     this.shots(); this.effects(dt);
-    this.scene.front(k, g.scroll); this.popups(dt);
-    k.setTransform(1, 0, 0, 1, 0, this.top);
+    k.translate(-this.ox, 0); this.scene.front(k, g.scroll); k.translate(this.ox, 0); this.popups(dt);
+    k.setTransform(1, 0, 0, 1, this.ox, this.top);
     const hy = this.hud; // เลื่อนแถบบอสลงเมื่อปุ่มด้านบนบัง
     if (g.boss && g.boss.hp > 0) { this.bar(120, 26 + hy, 240, g.boss.hp / g.boss.max, '#ff5f4c', 8); this.gem(110, 29 + hy, g.boss.el, 7); this.text(g.biome().bossName, 120, 20 + hy, 12, '#fff', 3, 'left'); this.text(Math.ceil(g.bossT) + ' วิ', 360, 20 + hy, 12, g.bossT < 10 ? '#ff8d7a' : '#ffe07a', 3, 'right'); }
-    if (this.banner) { const q = this.banner; q.t += dt; if (q.t < 1.7) { k.globalAlpha = Math.min(1, q.t * 5, (1.7 - q.t) * 4); const by = hy ? 106 : g.boss ? 92 : 72; this.text(q.text, W / 2, by, 24, q.c, 5); this.text(q.sub, W / 2, by + 20, 12, '#fff', 3); k.globalAlpha = 1; } else this.banner = null; }
+    if (this.banner) { const q = this.banner; q.t += dt; if (q.t < 1.7) { k.globalAlpha = Math.min(1, q.t * 5, (1.7 - q.t) * 4); const by = this.land ? hy + 72 : hy ? 106 : g.boss ? 92 : 72; this.text(q.text, W / 2, by, 24, q.c, 5); this.text(q.sub, W / 2, by + 20, 12, '#fff', 3); k.globalAlpha = 1; } else this.banner = null; }
   }
 }
 View.KIND = KIND; window.View = View; window.viewReady = ready; window.heroImg = heroImg;
