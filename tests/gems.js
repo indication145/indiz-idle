@@ -6,11 +6,11 @@ function run(k) {
   g.setBanner('suriyan'); g.pull(1, 'd1'); // ฮีโร่คนแรก SSR ของตู้ที่เลือก
   for (let d = 1; d <= DAYS; d++) {
     const t = 'd' + d; g.quest(t); g.offline(8 * 3600);
-    // ฟาร์มดันเจี้ยนชั้นที่ไหวให้ฮีโร่ดาวสูงสุด แล้วอัพดาวด้วยตัวซ้ำก่อน วัตถุดิบทีหลัง
+    // ฟาร์มดันเจี้ยนชั้นที่ไหวให้ฮีโร่ดาวสูงสุด แล้วอัพดาว
     const top = () => g.owned().sort((a, b) => g.s.heroes[b].star % DATA.maxStar - g.s.heroes[a].star % DATA.maxStar)[0], fl = DATA.dungeon.floors.filter(f => f.lv <= g.s.best * .8).length;
-    for (let i = 0; i < DG && fl; i++) { const h = top(), w = g.s.heroes[h].star >= 10 || g.mat(DATA.heroes[h].kind) >= 700 ? 'soul' : DATA.heroes[h].kind, id = 'm_' + w; g.s.runes.floor[id] = fl; g.s.matKeys.keys = 5; g.sweep(id, fl); }
+    for (let i = 0; i < DG && fl; i++) { const h = top(), w = g.s.heroes[h].star >= 9 || g.mat(DATA.heroes[h].kind) >= 700 ? 'soul' : DATA.heroes[h].kind, id = 'm_' + w; g.s.runes.floor[id] = fl; g.s.matKeys.keys = 5; g.sweep(id, fl); }
     if (process.env.GOLD !== '0' && fl) { g.s.runes.floor.g_gold = fl; g.s.goldRun.n = 0; for (let i = 0; i < DATA.dungeon.goldDaily; i++) g.sweep('g_gold', fl); }
-    for (const id of g.owned()) g.starUp(id, 'dup', 15); while (g.starUp(top(), 'mat'));
+    while (g.starUp(top())); for (const id of g.owned()) while (g.starCost(id) && !g.starCost(id).mat && g.starUp(id)); // ทุ่มให้ตัวหลัก ตัวอื่นขึ้นแค่ดาวเหลือง
     for (let i = 0; i < MIN * 1200; i++) {
       g.tick(.05); for (const e of g.ev) if (e.type === 'fail') g.failN = (g.failN || 0) + 1; g.ev.length = 0;
       if (i % 100) continue;

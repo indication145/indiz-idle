@@ -1,24 +1,37 @@
 // ระบบอัพดาว: node --test tests/star.test.js
-const { test } = require('node:test'), assert = require('node:assert'), { Game, DATA, cleanSave } = require('../game/core.js');
+const { test } = require('node:test'), assert = require('node:assert'), { Game, DATA, cleanSave, starInfo } = require('../game/core.js');
 const make = (star, o = {}) => new Game({ stage: 60, best: 60, heroes: { suriyan: { lv: 20, star, dup: 0 } }, team: ['suriyan'], ...o }, () => .5);
-test('ตัวซ้ำเก็บไว้ ดาวไม่ขึ้นเอง และกดอัพได้', () => {
-  const g = make(1); g.pullPool = () => ['suriyan']; g.s.gems = 1e6; const hp = g.units[0].max; g.pull(1, 'x');
-  assert.deepEqual([g.s.heroes.suriyan.star, g.s.heroes.suriyan.dup], [1, 1]); const o = g.starUp('suriyan', 'dup');
-  assert.deepEqual([o.from, o.star, o.tierUp, g.s.heroes.suriyan.dup], [1, 2, false, 0]); assert.ok(Math.abs(g.units[0].max / hp - 1.3) < 1e-9); assert.equal(g.starUp('suriyan', 'dup'), null);
+const ALL = { fire: 1e4, water: 1e4, leaf: 1e4, moon: 1e4, soul: 1e4 }, U = DATA.starUp;
+test('ได้ตัวใหม่เริ่มที่เหลือง 4 ทุกระดับ สูงสุดสีละ 6 ดาว', () => {
+  assert.deepEqual([1, 3, 4, 9, 10, 15].map(n => { const i = starInfo(n); return i.id + i.n; }), ['gold4', 'gold6', 'purple1', 'purple6', 'red1', 'red6']); assert.equal(DATA.maxStar, 15);
+  for (const id of Object.keys(DATA.heroes)) { const g = make(1); delete g.s.heroes[id]; g.pullPool = () => [id]; const r = g.grantHero(); assert.ok(r.isNew); assert.equal(starInfo(g.s.heroes[id].star).n, 4); }
 });
-test('ตัวซ้ำเกินที่ต้องใช้ได้เพชรคืน', () => { const g = make(14); g.pullPool = () => ['suriyan']; g.s.gems = 1e6; const n = DATA.starUp.red.dup[4]; for (let i = 1; i <= n; i++) { assert.equal(g.starUp('suriyan', 'dup'), null); assert.equal(g.grantHero().dup, i); } assert.equal(g.grantHero().gems, DATA.pull.overflowGems); g.starUp('suriyan', 'dup', 15); assert.equal(g.s.heroes.suriyan.star, 15); assert.equal(g.starCost('suriyan'), null); });
-test('ดาวม่วงและแดงใช้ตัวซ้ำหลายตัว ของไม่ครบอัพไม่ได้', () => {
-  for (const [star, n] of [[4, 1], [5, DATA.starUp.purple.dup[0]], [9, DATA.starUp.purple.dup[4]], [10, DATA.starUp.red.dup[0]]]) { const g = make(star), h = g.s.heroes.suriyan; h.dup = n - 1; assert.equal(g.starUp('suriyan', 'dup'), null); h.dup = n; assert.ok(g.starUp('suriyan', 'dup')); assert.deepEqual([h.star, h.dup], [star + 1, 0]); }
+test('ตัวซ้ำเก็บไว้ ดาวไม่ขึ้นเอง ดาวเหลืองใช้ตัวซ้ำของตัวเอง 1 ตัว', () => {
+  const g = make(1, { heroes: { suriyan: { lv: 20, star: 1, dup: 0 }, hestia: { lv: 1, star: 1, dup: 5 } } }); g.pullPool = () => ['suriyan']; g.s.gems = 1e6; const hp = g.units[0].max; assert.equal(g.starReady('suriyan'), false); g.pull(1, 'x');
+  assert.deepEqual([g.s.heroes.suriyan.star, g.s.heroes.suriyan.dup], [1, 1]); assert.equal(g.starUp('suriyan', ['hestia']), null); const o = g.starUp('suriyan');
+  assert.deepEqual([o.from, o.star, o.tierUp, g.s.heroes.suriyan.dup, g.s.heroes.hestia.dup], [1, 2, false, 0, 5]); assert.ok(Math.abs(g.units[0].max / hp - 1.3) < 1e-9); assert.equal(g.starUp('suriyan'), null);
 });
-test('กุญแจวัตถุดิบเติมช้ากว่ากุญแจรูน', () => { const g = make(1), t = Date.now(); g.s.matKeys = { keys: 0, keyT: t }; Object.assign(g.s.runes, { keys: 0, keyT: t }); assert.deepEqual([g.keys('mat', t + 72e5), g.keys('rune', t + 72e5)], [1, 8]); });
-test('วัตถุดิบ: เหลืองใช้ไม่ได้ ม่วงใช้หินธาตุ แดงใช้หินอเวค หักครบ ของไม่พออัพไม่ได้', () => {
-  const all = () => ({ fire: 1e4, water: 1e4, leaf: 1e4, moon: 1e4, soul: 1e4 });
-  let g = make(3, { mats: all() }); assert.equal(g.starUp('suriyan', 'mat'), null);
-  for (const [star, k, tier] of [[5, 'fire', true], [8, 'fire', false], [10, 'soul', true]]) {
-    g = make(star, { mats: all(), gold: 7 }); const c = g.starCost('suriyan'); assert.equal(c.mat, k); g.s.mats[k] = c.n - 1; assert.equal(g.starUp('suriyan', 'mat'), null);
-    g.s.mats[k] = c.n; const o = g.starUp('suriyan', 'mat'); assert.deepEqual([o.star, o.tierUp, g.s.gold, g.s.mats[k]], [star + 1, tier, 7, 0]); // ไม่ใช้ทอง
+test('ม่วงและแดงใช้หินกับตัวละครพร้อมกัน ขาดอย่างใดอย่างหนึ่งอัพไม่ได้', () => {
+  for (const [star, k, slot, n, tier] of [[3, 'fire', U.purple.slot[0], U.purple.n[0], true], [8, 'fire', U.purple.slot[5], U.purple.n[5], false], [9, 'soul', U.red.slot[0], U.red.n[0], true], [14, 'soul', U.red.slot[5], U.red.n[5], false]]) {
+    const g = make(star, { mats: { ...ALL }, gold: 7 }), h = g.s.heroes.suriyan; h.dup = slot - 1; assert.equal(g.starReady('suriyan'), false); assert.equal(g.starUp('suriyan'), null);
+    h.dup = slot; g.s.mats[k] = n - 1; assert.equal(g.starReady('suriyan'), false); assert.equal(g.starUp('suriyan'), null); g.s.mats[k] = n; assert.ok(g.starReady('suriyan'));
+    const o = g.starUp('suriyan'); assert.deepEqual([o.star, o.tierUp, h.dup, g.s.mats[k], g.s.gold], [star + 1, tier, 0, 0, 7]);
   }
 });
+test('ตัวช่วย: N R SR ธาตุเดียวกันเท่านั้น ใช้แค่ตัวซ้ำ ใส่มั่วไม่ได้', () => {
+  const H = { suriyan: 5, hestia: 1, hephaestus: 1, triton: 9, thetis: 9, pan: 9, tharawadi: 9 }, make2 = () => { const g = make(1, { heroes: Object.fromEntries(Object.entries(H).map(([k, d]) => [k, { lv: 1, star: 5, dup: k === 'suriyan' ? 0 : d }])), mats: { ...ALL } }); return g; };
+  let g = make2(); assert.deepEqual(g.feedList('suriyan').map(x => x.id), ['suriyan', 'hestia', 'hephaestus']); assert.equal(g.starCost('suriyan').slot, 2);
+  for (const bad of [['triton', 'hestia'], ['hestia'], ['hestia', 'hestia'], ['hestia', 'hephaestus', 'hestia'], ['suriyan', 'hestia'], ['tharawadi', 'hestia'], ['x', 'hestia']]) assert.equal(g.starUp('suriyan', bad), null, bad + '');
+  assert.equal(g.s.mats.fire, 1e4); assert.ok(g.starUp('suriyan', ['hephaestus', 'hestia'])); assert.deepEqual([g.s.heroes.hestia.dup, g.s.heroes.hephaestus.dup, g.s.heroes.hestia.star, g.s.heroes.suriyan.star], [0, 0, 5, 6]);
+  assert.ok(!make2().feedList('triton').some(x => x.id === 'tharawadi')); // SSR ตัวอื่นไม่เป็นตัวช่วย
+  g = make2(); g.s.heroes.suriyan.dup = 1; assert.deepEqual(g.feedPlan('suriyan'), ['suriyan', 'hestia']);
+});
+test('ตัวซ้ำเกินที่ต้องใช้: SSR ได้เพชรคืน ส่วน N R SR เก็บต่อไว้ช่วยตัวอื่น', () => {
+  const g = make(14), n = U.red.slot[5]; g.pullPool = () => ['suriyan']; for (let i = 1; i <= n; i++) assert.equal(g.grantHero().dup, i); assert.equal(g.grantHero().gems, DATA.pull.overflowGems);
+  g.s.mats = { ...ALL }; g.starUp('suriyan'); assert.equal(g.s.heroes.suriyan.star, 15); assert.equal(g.starCost('suriyan'), null); assert.deepEqual([g.starReady('suriyan'), g.feedPlan('suriyan'), g.starUp('suriyan')], [false, [], null]);
+  g.s.heroes.hestia = { lv: 1, star: 15, dup: 0 }; g.pullPool = () => ['hestia']; assert.equal(g.grantHero().dup, 1);
+});
+test('กุญแจวัตถุดิบเติมช้ากว่ากุญแจรูน', () => { const g = make(1), t = Date.now(); g.s.matKeys = { keys: 0, keyT: t }; Object.assign(g.s.runes, { keys: 0, keyT: t }); assert.deepEqual([g.keys('mat', t + 72e5), g.keys('rune', t + 72e5)], [1, 8]); });
 test('ดันเจี้ยนวัตถุดิบแยกจากรูน: ของและกุญแจไม่ปนกัน', () => {
   assert.deepEqual(Object.values(DATA.dungeons).filter(d => d.mat).map(d => d.mat).sort(), Object.keys(DATA.mats).sort()); // วัตถุดิบทุกอย่างมีที่ฟาร์ม
   for (const [id, d] of Object.entries(DATA.dungeons)) assert.ok(DATA.monEl[d.boss] && d.bossName && d.mons.length && [d.mat, d.sets, d.gold].filter(Boolean).length === 1, id);
@@ -34,7 +47,7 @@ test('สู้ดันเจี้ยนวัตถุดิบจนชน�
   }
 });
 test('เซฟเก่าใช้ได้ และของใหม่ไม่หายผ่าน cleanSave', () => {
-  const g = new Game({ v: 1, stage: 5, best: 5, heroes: { suriyan: { lv: 3, star: 7 } } }); assert.equal(g.starCost('suriyan').dup, 0); assert.equal(g.starReady('suriyan'), false); assert.equal(g.keys('mat'), DATA.dungeon.keyCap); assert.equal(cleanSave({ v: 1, heroes: { suriyan: {} } }).matKeys.keys, DATA.dungeon.keyCap);
+  const g = new Game({ v: 1, stage: 5, best: 5, heroes: { suriyan: { lv: 3, star: 7 } } }); assert.equal(g.feedHave('suriyan'), 0); assert.equal(g.starReady('suriyan'), false); assert.equal(g.keys('mat'), DATA.dungeon.keyCap); assert.equal(cleanSave({ v: 1, heroes: { suriyan: {} } }).matKeys.keys, DATA.dungeon.keyCap);
   g.s.heroes.suriyan.dup = 2; g.s.mats.fire = 9; const s = cleanSave(JSON.parse(JSON.stringify(Object.assign(g.s, { hack: 1 })))); assert.equal(s.heroes.suriyan.dup, 2); assert.deepEqual(s.mats, { fire: 9 });
   assert.deepEqual(cleanSave({ ...g.s, mats: { fire: '<b>', bad: 3 } }).mats, { fire: 0 });
 });
