@@ -1,9 +1,13 @@
-// จำลองรายได้เพชรและการสุ่ม เล่นวันละ N นาที: node tests/gems.js [นาทีต่อวัน] [จำนวนวัน]
-const { Game, DATA } = require('../game/core.js'), MIN = +process.argv[2] || 60, DAYS = +process.argv[3] || 30, RUNS = 4, N = Object.keys(DATA.heroes).length, log = {}, done = [];
+// จำลองรายได้เพชรและการสุ่ม เล่นวันละ N นาที: node tests/gems.js [นาทีต่อวัน] [จำนวนวัน] [รอบดันเจี้ยนต่อวัน]
+const { Game, DATA } = require('../game/core.js'), MIN = +process.argv[2] || 60, DAYS = +process.argv[3] || 30, DG = +process.argv[4] || 0, RUNS = 4, N = Object.keys(DATA.heroes).length, log = {}, done = [];
 for (let k = 0; k < RUNS; k++) {
   let x = k * 97 + 5, full = 0; const g = new Game(null, () => (x = x * 16807 % 2147483647) / 2147483647);
   for (let d = 1; d <= DAYS; d++) {
     const t = 'd' + d; g.quest(t); g.offline(8 * 3600);
+    // ฟาร์มดันเจี้ยนชั้นที่ไหวให้ฮีโร่ดาวสูงสุด แล้วอัพดาวด้วยตัวซ้ำก่อน วัตถุดิบทีหลัง
+    const top = () => g.owned().sort((a, b) => g.s.heroes[b].star % DATA.maxStar - g.s.heroes[a].star % DATA.maxStar)[0], fl = DATA.dungeon.floors.filter(f => f.lv <= g.s.best * .8).length;
+    for (let i = 0; i < DG && fl; i++) { const id = Object.keys(DATA.dungeons).find(k => DATA.dungeons[k].seals.includes(DATA.heroes[top()].kind)); g.s.runes.floor[id] = fl; g.s.runes.keys = 5; g.sweep(id, fl); g.s.runes.list = []; }
+    for (const id of g.owned()) g.starUp(id, 'dup', 15); while (g.starUp(top(), 'mat'));
     for (let i = 0; i < MIN * 1200; i++) {
       g.tick(.05); for (const e of g.ev) if (e.type === 'fail') g.failN = (g.failN || 0) + 1; g.ev.length = 0;
       if (i % 100) continue;
@@ -17,5 +21,5 @@ for (let k = 0; k < RUNS; k++) {
     (log[d] = log[d] || []).push([g.s.best, g.s.pulls, g.owned().length, Math.max(...Object.values(g.s.heroes).map(h => h.star)), g.playerExp().lv]);
   }
 }
-for (const d of [1, 2, 3, 5, 7, 14, 21, 30, 60]) if (log[d]) { const a = log[d][0].map((_, i) => (log[d].reduce((s, r) => s + r[i], 0) / RUNS).toFixed(i === 3 ? 1 : 0)); console.log(`วัน ${d}: ด่าน ${a[0]} สุ่มรวม ${a[1]} ครั้ง ฮีโร่ ${a[2]}/${N} ดาวสูงสุด ${a[3]} เลเวลผู้เล่น ${a[4]}`); }
+for (const d of [1, 2, 3, 5, 7, 10, 14, 21, 30, 60]) if (log[d]) { const a = log[d][0].map((_, i) => (log[d].reduce((s, r) => s + r[i], 0) / RUNS).toFixed(i === 3 ? 1 : 0)); console.log(`วัน ${d}: ด่าน ${a[0]} สุ่มรวม ${a[1]} ครั้ง ฮีโร่ ${a[2]}/${N} ดาวสูงสุด ${a[3]} เลเวลผู้เล่น ${a[4]}`); }
 console.log('ครบทุกตัว:', done.join(', ') || 'ยังไม่ครบ');

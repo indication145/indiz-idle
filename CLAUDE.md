@@ -103,7 +103,9 @@
 - ดูรายชื่อ กู้เซฟ ลบบัญชี: `server/members.js` ก่อนเปิดจริงต้องเพิ่มการยืนยันอีเมล
 
 ## ดาวและร่าง
-- `h.star` นับ 1-15: เหลือง 1-5, ม่วง 6-10, แดง 11-15 (`Core.starInfo`) ตัวซ้ำ 1 ตัว = +1
+- `h.star` นับ 1-15: เหลือง 1-5, ม่วง 6-10, แดง 11-15 (`Core.starInfo`) กดอัพเองที่แท็บอัพดาว (`starBox` `starShow` ใน `ui.js`)
+- อัพดาว: `game.starUp(id, 'dup'|'mat')` ใช้ตัวซ้ำ 1 ตัว (`h.dup`) หรือวัตถุดิบ `s.mats` กับทอง ดาวม่วงใช้ตราธาตุ ดาวแดงใช้แก่นอเวค ราคาอยู่ใน `DATA.starUp` ดรอปอยู่ใน `DATA.dungeon.seal/soul` และ `DATA.dungeons.<id>.seals` สำเร็จเสมอ ไม่รีเซ็ตเลเวล
+- รูปวัตถุดิบ `mat_<ชื่อ>.png` สร้างด้วย `py sprites/ui/make_mats.py` ทดสอบ: `node --test tests/star.test.js`
 - ร่างม่วง/แดง: `h_<id>_<purple|red>.png` (ช่องเท่าร่างปกติ จำนวนเฟรมอยู่ที่ `<id>_form` ใน `SHEET`) และ `art_<id>_<purple|red>.webp` ทั้ง 4 ตัวเป็นภาพวาดชุดจริงแล้ว ต้นฉบับอยู่ใน `sprites/<id>/<purple|red>/`
 - เปลี่ยนภาพใหญ่ของร่าง: `py sprites/forms/new_art.py <id> <purple|red> art/novelai/<id>_<form>.png`
 - สกิลอเวคที่ดาวแดง: ค่า `awake` ในแต่ละสกิล อ่านผ่าน `game.sk(id, kind)`

@@ -2,7 +2,7 @@
 // Summon.play(canvas, ['N','SSR',...], { step(i), burst(k), done() }) คืนฟังก์ชันสำหรับแตะข้าม / Summon.sparks(canvas, ระดับ) = ประกายโปรยบนการ์ด
 (function () {
 'use strict';
-const TIER = ['N', 'R', 'SR', 'SSR'], COL = { N: ['#dfe5f2', '#7f8aa6'], R: ['#8fd0ff', '#2f7fd0'], SR: ['#e0b0ff', '#9a4fe0'], SSR: ['#ffe07a', '#ff9d2e'] };
+const TIER = ['N', 'R', 'SR', 'SSR'], COL = { N: ['#dfe5f2', '#7f8aa6'], R: ['#8fd0ff', '#2f7fd0'], SR: ['#e0b0ff', '#9a4fe0'], SSR: ['#ffe07a', '#ff9d2e'], RED: ['#ffb0a0', '#e0392a'] };
 const glow = View.glow, PI = Math.PI, rnd = (a, b) => a + Math.random() * (b - a), sin = Math.sin, cos = Math.cos, clamp = v => Math.max(0, Math.min(1, v)), out = f => 1 - (1 - f) ** 3;
 const CHARGE = .9, STEP = .62;
 
@@ -74,7 +74,7 @@ function play(cv, list, on) {
 }
 
 function sparks(cv, r) {
-  const c = COL[r], l = Array.from({ length: r === 'SSR' ? 46 : 18 }, () => ({ x: Math.random(), y: Math.random(), v: rnd(.05, .16), r: rnd(3, 9), p: rnd(0, 6) })); let t = 0;
+  const c = COL[r], l = Array.from({ length: r === 'SSR' || r === 'RED' ? 46 : 18 }, () => ({ x: Math.random(), y: Math.random(), v: rnd(.05, .16), r: rnd(3, 9), p: rnd(0, 6) })); let t = 0;
   loop(cv, (k, W, H, dt) => { t += dt; k.clearRect(0, 0, W, H); for (const s of l) { s.y -= s.v * dt; if (s.y < -.03) { s.y = 1.03; s.x = Math.random(); } const a = .5 + sin(t * 3 + s.p) * .5, x = (s.x + sin(t + s.p) * .015) * W, y = s.y * H; glow(k, c[0], x, y, s.r * 2.4, a * .8); k.globalAlpha = a; star(k, x, y, s.r, '#fff'); k.globalAlpha = 1; } });
 }
 window.Summon = { play, sparks };
