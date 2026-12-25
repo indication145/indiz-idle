@@ -102,7 +102,7 @@ const SUB = {
       <div class="sets">${game.runeSets(id).sort((a, b) => b.on - a.on || b.n - a.n).map(setChip).join('') || '<p class="skt">ใส่รูนชุดเดียวกันครบ 2 หรือ 4 เม็ด รับโบนัสชุดเพิ่ม</p>'}</div>
       <div class="two three"><button class="btn gold" data-autorune="${id}">ใส่อัตโนมัติ</button><button class="btn blue" data-act="setInfo">โบนัสชุด</button><button class="btn quiet" data-tab="runes">คลังรูน</button></div>
       <p class="skt">${on.length ? '<b>รวมทั้งหมด</b> ' : ''}${on.length ? on.map(k => statUp(k, t[k])).join(' · ') : 'แตะช่องเพื่อใส่รูน แดง=โจมตี น้ำเงิน=ป้องกัน เขียว=ชีวิต'}</p>`; },
-  form(id) { return `${starBox(id)}<div class="forms">${DATA.starTiers.map((t, i) => { const on = Core.starInfo(game.s.heroes[id].star).tier >= i; return `<div class="${t.id} ${on ? '' : 'off'}"><canvas data-face="${id}" data-form="${i ? t.id : ''}"></canvas>${t.name}<small>${on ? 'ปลดล็อกแล้ว' : 'ยังไม่ถึง'}</small></div>`; }).join('')}</div>`; },
+  form(id) { return `${starBox(id)}<div class="forms">${DATA.starTiers.map((t, i) => { const on = Core.starInfo(game.s.heroes[id].star).tier >= i; return `<div class="${t.id} ${on ? '' : 'off'}"><canvas data-face="${id}" data-form="${i ? t.id : ''}"></canvas><span>${t.name}<small>${on ? 'ได้แล้ว' : 'ยังไม่ถึง'}</small></span></div>`; }).join('')}</div>`; },
 };
 // กล่องอัพดาว: พลังก่อนและหลัง กับสองทางเลือก (ตัวซ้ำ / วัตถุดิบ)
 const matIco = k => `<img class="mat" src="assets/mat_${k}.png" alt="">`;
@@ -113,7 +113,7 @@ function starBox(id) {
   return `<div class="starup"><div class="next">${stars(h.star)}<b>→</b>${stars(h.star + 1)}</div><div class="gain"><span>${ico('atk')}${fmt(a.atk)} → <b>${fmt(a.atk * up)}</b></span><span>${ico('hp')}${fmt(a.hp)} → <b>${fmt(a.hp * up)}</b></span></div>
     ${tier ? `<p class="skt"><b>${t.id === 'red' ? 'ได้ร่างแดง และสกิลทั้ง 3 อเวค' : 'ได้ร่างม่วง ชุดใหม่'}</b></p>` : ''}
     <div class="${c.mat ? 'two' : ''}"><button class="btn gold" data-star="dup" ${game.canStar(id, 'dup') ? '' : 'disabled'}>ใช้ตัวซ้ำ<small>มี ${c.dup}/${c.need}</small></button>${c.mat ? `<button class="btn blue" id="starMat" data-star="mat" ${game.canStar(id, 'mat') ? '' : 'disabled'}>ใช้${DATA.mats[c.mat]}<small>${matIco(c.mat)}${fmt(c.have)}/${fmt(c.n)} <i class="coin"></i>${fmt(c.gold)}</small></button>` : ''}</div>
-    <p class="skt">${c.mat ? `${DATA.mats[c.mat]}ได้จาก${matFrom(c.mat)} <button class="plain mini" data-tab="mats">ไปฟาร์ม</button>` : 'ตัวซ้ำได้จากการอัญเชิญ ตั้งแต่ดาวม่วงใช้วัตถุดิบจากดันเจี้ยนแทนได้'}</p></div>`;
+    <p class="skt">${c.mat ? `${DATA.mats[c.mat]}ได้จาก${matFrom(c.mat)} <button class="plain mini" data-tab="mats">ไปฟาร์ม</button>` : 'ได้ตัวซ้ำจากการอัญเชิญ ดาวม่วงขึ้นไปใช้วัตถุดิบแทนได้'}</p></div>`;
 }
 const DTYPE = { dungeon: 'rune', mats: 'mat' }, DNAME = { rune: 'ดันเจี้ยนรูน', mat: 'ดันเจี้ยนวัตถุดิบ' }, keyIco = t => `<span class="k-${t}">${ico('key')}</span>`;
 const mapSeg = () => `<div class="seg wide" role="group" aria-label="ประเภทแผนที่">${[['map', 'ด่าน'], ['dungeon', 'รูน'], ['mats', 'วัตถุดิบ']].map(([t, n]) => `<button data-tab="${t}" aria-pressed="${tab === t}" id="seg-${t}">${n}</button>`).join('')}</div>`;
