@@ -4,8 +4,8 @@
 from pathlib import Path
 from PIL import Image, ImageEnhance
 R = Path(__file__).resolve().parents[2]
-TONE = {'day': (.95, 1.15), 'coast': (1, 1.12), 'night': (1, 1.1)}          # ความสด ความสว่าง ให้กลมกลืนกับเมนูม่วง
-FACE = {'golem': (53, 10), 'reef': (65, 14), 'night': (65, 16)}              # มุมซ้ายบนของช่องหน้าบอส 64x64
+TONE = {'day': (.95, 1.15), 'coast': (1, 1.12), 'night': (1, 1.1), 'desert': (1, 1.05), 'snow': (1, 1), 'forge': (1, 1.1), 'olympus': (.95, .82)}          # ความสด ความสว่าง ให้กลมกลืนกับเมนูม่วง
+FACE = {'golem': (53, 10), 'reef': (65, 14), 'night': (65, 16), 'chimera': (4, 38), 'boreas': (62, 8), 'talos': (54, 4), 'minotaur': (22, 40)}              # มุมซ้ายบนของช่องหน้าบอส 64x64
 for k, (sat, lum) in TONE.items():
     im = Image.open(R / f'art/novelai/map_{k}.png').convert('RGB')
     im = ImageEnhance.Brightness(ImageEnhance.Color(im).enhance(sat)).enhance(lum); im.save(R / f'game/assets/map_{k}.webp', quality=82, method=6)

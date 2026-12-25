@@ -7,7 +7,7 @@ let TOP = 0; // ท้องฟ้าที่ต่อเพิ่มเหน�
 // [ชั้น, ความเร็วเทียบกับพื้น] เรียงหลังไปหน้า (fg วาดทีหลัง อยู่หน้าตัวละคร)
 const LAYERS = [['sky', 0], ['cloud', .04], ['far', .1], ['hill', .22], ['mid', .45], ['gr', 1], ['fg', 1.25]];
 
-// moods = 5 ด่านของฉาก ด่านที่ 5 คือบอส  name ชื่อช่วงเวลา, tint [สี, โหมดผสม, ความเข้ม], fx [ชนิด, จำนวน]
+// moods = 5 ด่านของฉาก ด่านที่ 5 คือบอส (ใส่ 10 แบบได้ ถ้าฉากเดียวใช้ทั้งบท 5 แบบหลังคือครึ่งหลังของบท)  name ชื่อช่วงเวลา, tint [สี, โหมดผสม, ความเข้ม], fx [ชนิด, จำนวน]
 const SCENES = {
   meadow: { rays: [330, '#fff3c0'], moods: [
     { name: 'ยามเช้า', tint: ['#ffd9a0', 'soft-light', .45], fx: [['pollen', 14], ['bird', 4]], rays: .1 },
@@ -45,6 +45,50 @@ const SCENES = {
     { name: 'ดาวร่วง', tint: ['#7fb0ff', 'soft-light', .45], fx: [['shooting', 6], ['stardust', 14]] },
     { name: 'ม่านวิญญาณ', tint: ['#5f8fc8', 'multiply', .5], fx: [['spore', 34], ['fog', 4]] },
     { name: 'คราสเต็มดวง', tint: ['#c03a5c', 'multiply', .55], fx: [['ember', 40], ['stardust', 12]] } ] },
+  desert: { rays: [330, '#fff0c0'], moods: [
+    { name: 'รุ่งสางเหนือเนินทราย', tint: ['#ffc890', 'soft-light', .5], fx: [['bird', 4], ['sand', 14]], rays: .1 },
+    { name: 'แดดเที่ยง', fx: [['sand', 18], ['bird', 3]] },
+    { name: 'ลมทรายพัด', tint: ['#ffd9a0', 'soft-light', .45], fx: [['sand', 60]], wind: 6 },
+    { name: 'เย็นย่ำ', tint: ['#ff9a5c', 'multiply', .5], fx: [['sand', 20], ['bird', 5]], rays: .12 },
+    { name: 'พายุทราย', tint: ['#c8743c', 'multiply', .55], fx: [['sand', 90], ['fog', 4]], wind: 10 },
+    { name: 'โพล้เพล้', tint: ['#d98aa8', 'multiply', .45], fx: [['sand', 14], ['bird', 4]] },
+    { name: 'คืนทะเลทราย', tint: ['#4a5cb0', 'multiply', .7], fx: [['stardust', 24], ['firefly', 10]] },
+    { name: 'ดาวตกเหนือวิหาร', tint: ['#5a58b8', 'multiply', .65], fx: [['shooting', 5], ['sand', 12]] },
+    { name: 'หมอกฝุ่น', tint: ['#b89078', 'multiply', .5], fx: [['fog', 6], ['sand', 30]] },
+    { name: 'ตะวันเลือด', tint: ['#c8402c', 'multiply', .55], fx: [['ember', 34], ['sand', 40]], wind: 6 } ] },
+  snow: { stars: 110, aurora: 1, moods: [
+    { name: 'แสงเหนือ', fx: [['snow', 26]] },
+    { name: 'หิมะโปรย', tint: ['#c8e4ff', 'soft-light', .35], fx: [['snow', 60]] },
+    { name: 'หมอกน้ำแข็ง', tint: ['#8fb4d8', 'multiply', .4], fx: [['fog', 6], ['snow', 20]] },
+    { name: 'คืนฟ้าใส', fx: [['shooting', 4], ['stardust', 18]] },
+    { name: 'พายุหิมะ', tint: ['#6a8cc0', 'multiply', .5], fx: [['snow', 150]], wind: 9 },
+    { name: 'เกล็ดน้ำแข็งพราว', tint: ['#a0fff0', 'soft-light', .4], fx: [['stardust', 30], ['snow', 20]] },
+    { name: 'วิญญาณเหมันต์', tint: ['#5c9cc8', 'multiply', .4], fx: [['spore', 34], ['snow', 20]] },
+    { name: 'หิมะหนัก', tint: ['#b4c8ec', 'multiply', .4], fx: [['snow', 100]], wind: 3 },
+    { name: 'ดาวร่วงเหนือยอดเขา', tint: ['#9a8cff', 'soft-light', .45], fx: [['shooting', 7], ['snow', 16]] },
+    { name: 'ลมหายใจโบเรอัส', tint: ['#4c62b8', 'multiply', .55], fx: [['snow', 170], ['fog', 4]], wind: 12 } ] },
+  forge: { moods: [
+    { name: 'เตาแรก', fx: [['ember', 26]] },
+    { name: 'ควันเตาหลอม', tint: ['#a87868', 'multiply', .4], fx: [['fog', 5], ['ember', 18]] },
+    { name: 'ประกายไฟ', tint: ['#ffb060', 'soft-light', .5], fx: [['ember', 60]] },
+    { name: 'เถ้าโปรย', tint: ['#8878a0', 'multiply', .4], fx: [['ash', 50], ['ember', 14]] },
+    { name: 'ลาวาเดือด', tint: ['#ff8a50', 'soft-light', .4], fx: [['ember', 80]], wind: 4 },
+    { name: 'กะดึก', tint: ['#7078c0', 'multiply', .4], fx: [['ember', 22], ['ash', 14]] },
+    { name: 'ไฟสีคราม', tint: ['#5cc8ff', 'soft-light', .5], fx: [['spore', 30], ['ember', 12]] },
+    { name: 'ฝนเถ้า', tint: ['#807080', 'multiply', .45], fx: [['ash', 90]], wind: 5 },
+    { name: 'เตาทวยเทพ', tint: ['#ffd870', 'soft-light', .55], fx: [['ember', 40], ['stardust', 20]] },
+    { name: 'หัวใจทาลอสลุกโชน', tint: ['#ff5a30', 'soft-light', .45], fx: [['ember', 100], ['fog', 3]], wind: 6 } ] },
+  olympus: { rays: [340, '#fff6d0'], moods: [
+    { name: 'เช้าเหนือเมฆ', tint: ['#ffe0b0', 'soft-light', .45], fx: [['bird', 5], ['pollen', 12]], rays: .12 },
+    { name: 'ฟ้าใส', fx: [['bird', 4], ['butterfly', 4]] },
+    { name: 'กลีบมะกอกปลิว', tint: ['#d8ffd8', 'soft-light', .35], fx: [['leaf', 24], ['bird', 3]], wind: 4 },
+    { name: 'ทะเลหมอก', tint: ['#c8d8f8', 'multiply', .35], fx: [['fog', 7]] },
+    { name: 'เมฆพิโรธ', tint: ['#7a80b8', 'multiply', .6], fx: [['rain', 60], ['leaf', 14]], wind: 8 },
+    { name: 'ยามทอง', tint: ['#ffb45c', 'multiply', .45], fx: [['pollen', 26], ['bird', 5]], rays: .15 },
+    { name: 'สนธยาสีกุหลาบ', tint: ['#ff9cc4', 'multiply', .45], fx: [['petal', 28]] },
+    { name: 'คืนแห่งเทพ', tint: ['#4c5cb8', 'multiply', .7], fx: [['stardust', 30], ['shooting', 3]] },
+    { name: 'โคมลอยถวายเทพ', tint: ['#6a58b0', 'multiply', .6], fx: [['skylantern', 16]] },
+    { name: 'พิพากษาโอลิมปัส', tint: ['#b8487c', 'multiply', .55], fx: [['ember', 36], ['stardust', 16]], wind: 5 } ] },
 };
 
 const names = [];
@@ -74,13 +118,16 @@ const FX = {
     k.fillStyle = '#ff9a4a'; k.globalAlpha = .13 + .04 * Math.sin(t * 5 + a * 9); k.fillRect(x - 4 * z, y - 3 * z, 8 * z + 1, 8 * z); k.fillRect(x - 3 * z, y - 4 * z, 6 * z + 1, 10 * z);
     k.globalAlpha = 1; k.fillStyle = '#e8703a'; k.fillRect(x - z, y - 2 * z, 2 * z + 1, 4 * z); k.fillStyle = '#ffc46a'; k.fillRect(x - z, y - z, 2 * z, 3 * z); k.fillStyle = '#fff3c0'; k.fillRect(x, y + z, z, z);
   },
+  snow(k, t, s, a, b, c, w) { const z = c > .72 ? 2 : 1, x = wrap(a * 520 - t * (6 + w * 13) * (.7 + c * .6) + Math.sin(t * .9 + b * 9) * 9 - s * (.5 + c * .5)) | 0, y = mod(b * (290 + TOP) + t * (20 + c * 30 + w * 5), 290 + TOP) - 10 - TOP; k.globalAlpha = .55 + c * .4; k.fillStyle = '#f2fbff'; k.fillRect(x, y | 0, z, z); },
+  ash(k, t, s, a, b, c, w) { const x = wrap(a * 520 - t * (5 + w * 9) + Math.sin(t * .8 + b * 9) * 11 - s * .7) | 0, y = mod(b * (290 + TOP) + t * (12 + c * 14), 290 + TOP) - 10 - TOP; k.globalAlpha = .6; k.fillStyle = c > .5 ? '#b8a8a4' : '#786a70'; k.fillRect(x, y | 0, 1 + (c > .6), 1); },
+  sand(k, t, s, a, b, c, w) { const x = wrap(a * 520 - t * (40 + c * 60 + w * 26) - s) | 0, y = (130 + b * 132 + Math.sin(t * 2 + a * 9) * 4) | 0; k.globalAlpha = .3 + c * .4; k.fillStyle = c > .5 ? '#ffe9b8' : '#e0a860'; k.fillRect(x, y, 2 + (c * 4 + w * .6 | 0), 1); },
   fog(k, t, s, a, b, c) { const x = wrap(a * 900 - t * (4 + c * 6) - s * .5, 210), y = 176 + b * 40; k.fillStyle = '#e6f2f4'; for (let j = 0; j < 7; j++) { const w = 250 * Math.sin((j + 1) / 8 * Math.PI) + Math.sin(t * .3 + j * 2 + a * 9) * 14; k.globalAlpha = .075; k.fillRect((x - w / 2 + (j % 2) * 12) | 0, (y + j * 4) | 0, w | 0, 7); } },
 };
 function drift(k, t, s, a, b, c, w, cs) {
   const v = 14 + c * 12 + w * 9, x = wrap(a * 520 - t * v - s) | 0, y = mod(b * (290 + TOP) + t * (13 + c * 12), 290 + TOP) - 10 - TOP + Math.sin(t * 1.7 + a * 9) * 7, f = Math.sin(t * 4 + b * 20);
   k.globalAlpha = .9; k.fillStyle = cs[c * 3 | 0]; f > .3 ? k.fillRect(x, y | 0, 3, 2) : f > -.3 ? k.fillRect(x, y | 0, 2, 2) : k.fillRect(x, y | 0, 2, 3);
 }
-const FRONT = { leaf: 1, petal: 1, rain: 1, ember: 1, firefly: 1 }; // ชนิดที่ครึ่งหนึ่งลอยอยู่หน้าตัวละคร
+const FRONT = { leaf: 1, petal: 1, rain: 1, ember: 1, firefly: 1, snow: 1, ash: 1, sand: 1 }; // ชนิดที่ครึ่งหนึ่งลอยอยู่หน้าตัวละคร
 
 class Scene {
   constructor(img) {
@@ -111,8 +158,8 @@ class Scene {
   // ด่าน -> ฉากและบรรยากาศ รอบถัดไป (ด่าน 31+) สลับลำดับบรรยากาศให้ไม่ซ้ำเดิม
   static info(st) {
     const sc = Core.sceneOf(st), i = (st - 1) % 5, round = Math.floor((st - 1) / (Core.DATA.biomes.length * Core.DATA.perBiome));
-    const def = SCENES[sc.id], boss = i === 4;
-    return { id: sc.id, name: sc.name, def, boss, mood: def.moods[boss ? 4 : (i + round) % 4], off: st * 173 };
+    const def = SCENES[sc.id], boss = i === 4, half = def.moods.length > 5 && (st - 1) % Core.DATA.perBiome > 4 ? 5 : 0;
+    return { id: sc.id, name: sc.name, def, boss, mood: def.moods[half + (boss ? 4 : (i + round) % 4)], off: st * 173 };
   }
   tile(k, id, l, x, y = 0, h = H) { const i = this.img[`bg_${id}_${l}`]; if (!i || !i.width) return; const w = i.width; x = -Math.floor(mod(x, w)); k.drawImage(i, 0, 0, w, h, x, y, w, h); if (x + w < W) k.drawImage(i, 0, 0, w, h, x + w, y, w, h); }
   fx(k, m, scroll, front) {
@@ -147,6 +194,7 @@ class Scene {
   }
 
   skyLife(k, d, t) {
+    if (d.aurora) { k.globalCompositeOperation = 'screen'; for (let i = 0; i < 3; i++) for (let x = 0; x < W; x += 3) { const v = Math.sin(x * .011 + i * 2.1 + t * .12) * 26 + Math.sin(x * .031 - t * .2 + i) * 9, p = .5 + .5 * Math.sin(x * .05 + i * 4 + t * .5), h = 34 + p * 46, y = 74 + i * 20 + v - h; k.fillStyle = ['#38e8a0', '#3cc4d8', '#8a6cf0'][i]; for (let j = 0; j < 5; j++) { k.globalAlpha = (.1 + .2 * p) * (j + 1) / 5; k.fillRect(x, (y + j * h / 5) | 0, 3, Math.ceil(h / 5)); } } k.globalCompositeOperation = 'source-over'; }
     if (d.stars) for (let i = 0; i < 26; i++) { const p = Math.sin(t * (1 + hash(i) * 2) + i * 5); if (p < .5) continue; const x = hash(i + 50) * W | 0, y = hash(i + 90) * d.stars * .8 | 0; if (d.corona && Math.hypot(x - d.corona[0], y - d.corona[1]) < 60) continue; k.globalAlpha = (p - .5) * 1.6; k.fillStyle = '#fff'; k.fillRect(x, y, 1, 1); if (i % 4 === 0) { k.globalAlpha *= .5; k.fillRect(x - 1, y, 3, 1); k.fillRect(x, y - 1, 1, 3); } }
     if (d.water) { const [a, b, c] = d.water; k.fillStyle = c; for (let i = 0; i < 60; i++) { const q = t * (.5 + hash(i)) + hash(i + 7), n = Math.floor(q), p = Math.sin((q - n) * Math.PI), v = hash(i * 5 + n), w = 2 + v * 9; k.globalAlpha = p * .65; k.fillRect(hash(i * 3 + n * 1.7) * W | 0, (a + v * (b - a)) | 0, w | 0, 1); } }
     if (d.corona) { const [x, y, r] = d.corona; k.strokeStyle = '#ffd9a8'; for (let i = 0; i < 3; i++) { const f = mod(t * .16 + i / 3, 1); k.globalAlpha = (1 - f) * .28; k.lineWidth = 2; k.beginPath(); k.arc(x, y, r + f * 46, 0, 7); k.stroke(); } }

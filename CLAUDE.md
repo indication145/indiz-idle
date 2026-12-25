@@ -40,14 +40,15 @@
 - ลำดับแถว: idle, run, attack แสดงผลแบบ Nearest
 
 ## ฉากหลัง
-- 6 ฉาก ฉากละ 5 ด่าน: `meadow` `forest` `beach` `village` `city` `eclipse` ชื่อฉากอยู่ใน `DATA.biomes[].scenes`
-- ภาพ `game/assets/bg_<ฉาก>_<sky|cloud|far|hill|mid|gr|fg>.png` กว้าง 960 (sky 480) สูง 270 ขอบซ้ายขวาต่อกันได้ `fg` อยู่หน้าตัวละคร
-- ภาพสร้างจาก `py sprites/scenes/make_scenes.py [ฉาก]` แสงและอากาศรายด่านแก้ที่ `moods` ใน `game/scene.js`
+- 7 บท วนทุก 70 ด่าน บท 1-3 มี 6 ฉาก ฉากละ 5 ด่าน: `meadow` `forest` `beach` `village` `city` `eclipse` บท 4-7 บทละฉากเดียวใช้ทั้ง 10 ด่าน (`moods` 10 แบบ): `desert` `snow` `forge` `olympus` ชื่อฉากอยู่ใน `DATA.biomes[].scenes`
+- ภาพ `game/assets/bg_<ฉาก>_<sky|cloud|far|hill|mid|gr|fg>.png` กว้าง 960 (sky 480 ชั้น `mid` ของบท 4-7 กว้างไม่เท่ากัน แต่ต้องไม่ต่ำกว่า 480) สูง 270 ขอบซ้ายขวาต่อกันได้ `fg` อยู่หน้าตัวละคร
+- ฉากบท 4-7: `py sprites/scenes/make_zones.py [ฉาก]` ชั้น `mid` มาจากภาพ PixelLab `sprites/scenes/pixellab/` (768x272 ส่วนบนต้องเป็นฟ้าสีเรียบ สคริปต์จะลบฟ้าและต่อขอบให้) บทใหม่ต้องเพิ่มใน `DATA.biomes` `DATA.monEl` `SCENES` `MON` `ROAD` `FACE`/`TONE` ใน `make_maps.py` ทดสอบว่าครบ: `node --test tests/zones.test.js`
+- ภาพบท 1-3 สร้างจาก `py sprites/scenes/make_scenes.py [ฉาก]` แสงและอากาศรายด่านแก้ที่ `moods` ใน `game/scene.js`
 
 ## มอนสเตอร์และบอส
 - `m_<id>.png` ช่อง 96x96 เท้า y=86, `b_<id>.png` ช่อง 208x208 เท้า y=196 (ตัวสูงราว 155-180) หันซ้าย แถว 0 idle แถว 1 attack
 - จำนวนเฟรม ความเร็ว และเฟรมที่โดนเป้า อยู่ในตาราง `MON` ใน `game/view.js`
-- บอสทั้ง 12 ตัวเป็นรุ่น 2 ตัวใหญ่: ต้นฉบับ PixelLab อยู่ใน `sprites/monsters/boss/` (`_base` `_attack` `_idle` แถบช่องละ 208) เลือกเฟรมใน `sprites/monsters/make_bosses.py` แล้วรัน `py sprites/monsters/make_bosses.py [id]` จากนั้นใส่จำนวนเฟรมใน `MON` เปลี่ยน `golem` `reef` `night` ต้องรัน `make_maps.py` เปลี่ยน `mimic` ต้องรัน `make_gold_banner.py` รุ่นเก่าอยู่ใน `_archive/bosses_v1/`
+- บอสทั้ง 16 ตัว (บท 4-7 คือ `chimera` `boreas` `talos` `minotaur`) เป็นรุ่น 2 ตัวใหญ่: ต้นฉบับ PixelLab อยู่ใน `sprites/monsters/boss/` (`_base` `_attack` `_idle` แถบช่องละ 208) เลือกเฟรมใน `sprites/monsters/make_bosses.py` แล้วรัน `py sprites/monsters/make_bosses.py [id]` จากนั้นใส่จำนวนเฟรมใน `MON` เปลี่ยนบอสประจำบทต้องรัน `make_maps.py` เปลี่ยน `mimic` ต้องรัน `make_gold_banner.py` รุ่นเก่าอยู่ใน `_archive/bosses_v1/`
 - ราคา PixelLab ต่อบอส (API `https://api.pixellab.ai/v2` คีย์อยู่ใน Network secrets): ภาพนิ่ง 1 หน่วย (`create-image-pixen` / `edit-image-pixen` 208x208) ท่าโจมตี 8 เฟรม 6 หน่วย ท่ายืน 4 เฟรม 3 หน่วย (`animate-with-text-v3`)
 - ต้นฉบับมอนสเตอร์จาก PixelLab อยู่ใน `sprites/monsters/raw/` เลือกเฟรมใน `sprites/monsters/make_monsters.py` แล้วรัน `py sprites/monsters/make_monsters.py`
 - บอสดันเจี้ยน: `cyclops` `hydra` `medusa` (รูน) `cerberus` `kraken` `ladon` `sphinx` `typhon` (วัตถุดิบ) `mimic` (ทอง) ภาพตั้งต้นรุ่นเก่า `<id>_base.png` ตัดจาก `dungeon_bosses_raw1-3.png` ด้วย `cut_dungeon.py`

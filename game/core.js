@@ -105,7 +105,7 @@ const DATA = {
   // ธาตุ: beats = ธาตุที่ชนะ (จันทร์เป็นกลาง)  adv = ตีธาตุที่ชนะแรงกี่เท่า, weak = ตีธาตุที่แพ้ ใช้ทั้งฮีโร่ตีมอนสเตอร์และมอนสเตอร์ตีฮีโร่
   elements: { fire: { name: 'ไฟ', beats: 'leaf' }, water: { name: 'น้ำ', beats: 'fire' }, leaf: { name: 'ไม้', beats: 'water' }, moon: { name: 'จันทร์', beats: '' } },
   elemMul: { adv: 1.25, weak: .8 },
-  monEl: { lotus: 'leaf', shroom: 'leaf', bat: 'moon', crab: 'fire', slime: 'water', wisp: 'fire', golem: 'leaf', reef: 'water', night: 'moon', cyclops: 'leaf', hydra: 'water', medusa: 'moon', cerberus: 'fire', kraken: 'water', ladon: 'leaf', sphinx: 'moon', typhon: 'moon', mimic: 'moon' },
+  monEl: { lotus: 'leaf', shroom: 'leaf', bat: 'moon', crab: 'fire', slime: 'water', wisp: 'fire', golem: 'leaf', reef: 'water', night: 'moon', cyclops: 'leaf', hydra: 'water', medusa: 'moon', cerberus: 'fire', kraken: 'water', ladon: 'leaf', sphinx: 'moon', typhon: 'moon', mimic: 'moon', chimera: 'fire', boreas: 'water', talos: 'fire', minotaur: 'leaf' },
   // โบนัสทีม: มีผลกับทุกคนที่ลงสนาม  cls = สายเดียวกัน, same = ธาตุเดียวกัน  v = [ครบ 2 คน, ครบ 3 คน]  allCls/allEl = ครบทั้ง 4 แบบ
   // stat: atk โจมตี, hp ชีวิต, crit โอกาสคริ, guard เจ็บน้อยลง, cd รออัลติสั้นลง
   bonds: {
@@ -118,6 +118,10 @@ const DATA = {
     { id: 'day',   name: 'ทุ่งปรางค์ร้าง', mons: ['lotus', 'shroom', 'bat'],  boss: 'golem', bossName: 'ยักษ์ศิลาเฝ้าปรางค์', scenes: [{ id: 'meadow', name: 'ทุ่งปรางค์ร้าง' }, { id: 'forest', name: 'ป่าน้ำตกลืมเลือน' }] },
     { id: 'coast', name: 'หาดอัสดง',      mons: ['crab', 'slime', 'bat'],    boss: 'reef',  bossName: 'ยักษ์ปะการัง', scenes: [{ id: 'beach', name: 'หาดอัสดง' }, { id: 'village', name: 'หมู่บ้านกลางน้ำ' }] },
     { id: 'night', name: 'เมืองจันทร์ดับ', mons: ['wisp', 'bat', 'shroom'],  boss: 'night', bossName: 'ยักษ์รัตติกาล', scenes: [{ id: 'city', name: 'เมืองจันทร์ดับ' }, { id: 'eclipse', name: 'วังจันทรคราส' }] },
+    { id: 'desert', name: 'ทะเลทรายวิหารร้าง', mons: ['crab', 'wisp', 'lotus'], boss: 'chimera', bossName: 'คิเมร่า อสูรสองเศียร', scenes: [{ id: 'desert', name: 'ทะเลทรายวิหารร้าง' }, { id: 'desert', name: 'ลานเทวรูปทราย' }] },
+    { id: 'snow', name: 'ยอดเขาเหมันต์', mons: ['slime', 'bat', 'wisp'], boss: 'boreas', bossName: 'โบเรอัส เทพลมหนาว', scenes: [{ id: 'snow', name: 'ยอดเขาเหมันต์' }, { id: 'snow', name: 'วิหารน้ำแข็ง' }] },
+    { id: 'forge', name: 'โรงตีเหล็กลาวา', mons: ['wisp', 'crab', 'bat'], boss: 'talos', bossName: 'ทาลอส ยักษ์สำริด', scenes: [{ id: 'forge', name: 'โรงตีเหล็กลาวา' }, { id: 'forge', name: 'เตาหลอมทวยเทพ' }] },
+    { id: 'olympus', name: 'เกาะลอยฟ้าโอลิมปัส', mons: ['lotus', 'slime', 'shroom'], boss: 'minotaur', bossName: 'มิโนทอร์ เจ้าเขาวงกต', scenes: [{ id: 'olympus', name: 'เกาะลอยฟ้า' }, { id: 'olympus', name: 'วิหารโอลิมปัส' }] },
   ],
   perBiome: 10, wavesPerStage: 3, bossEvery: 5, bossTime: 35,
   lvAtk: 1.075, lvHp: 1.075, starMul: .3,

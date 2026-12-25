@@ -54,6 +54,10 @@ const MON = {
   sphinx:   { idle: [8, .18], attack: [9, .1, 5], h: 166 },
   typhon:   { idle: [8, .16], attack: [9, .1, 7], h: 177 },
   mimic:    { idle: [6, .16], attack: [7, .1, 5], h: 154 },
+  chimera:  { idle: [4, .2], attack: [8, .1, 5], h: 176 },
+  boreas:   { idle: [8, .16], attack: [8, .1, 5], h: 188 },
+  talos:    { idle: [8, .16], attack: [9, .1, 7], h: 192 },
+  minotaur: { idle: [8, .18], attack: [8, .1, 5], h: 185 },
 };
 // ภาพฮีโร่ตามร่าง ถ้าไม่มีไฟล์ร่างนั้นใช้ร่างปกติ
 const heroImg = (id, form) => { const i = form && img[`h_${id}_${form}`]; return i && i.width ? i : img['h_' + id]; };

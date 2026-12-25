@@ -22,10 +22,28 @@ PICK = {
     'sphinx':   (br('a', 0, 0, 0, 0, 0, 0, 0, 0), [('a', k) for k in range(9)]),
     'typhon':   (br('a', 0, 0, 1, 1, 1, 1, 0, 0), [('a', k) for k in range(9)]),
     'mimic':    (pp('a', 4), [('a', k) for k in (0, 1, 3, 4, 5, 6, 8)]),
+    'chimera':  (pp('a', 3), [('a', k) for k in (0, 1, 2, 3, 4, 5, 7, 8)]),
+    'boreas':   (br('a', 0, 0, 1, 1, 1, 1, 0, 0), [('a', k) for k in (0, 1, 3, 4, 5, 7, 8, 0)]),
+    'talos':    (br('a', 0, 0, 1, 1, 1, 1, 0, 0), [('a', k) for k in range(9)]),
+    'minotaur': (br('a', 0, 0, 0, 0, 0, 0, 0, 0), [('a', k) for k in (0, 2, 3, 4, 5, 6, 7, 8)]),
 }
 # สีเอฟเฟกต์ที่ AI แถมมาและต้องลบ: ช่วงเฉดสี (องศา) ความสดขั้นต่ำ ความสว่างขั้นต่ำ
 KEY = {'reef': (48, 70, .6, .85), 'hydra': (65, 130, .5, .5), 'cerberus': (75, 150, .5, .4)}
+# เอฟเฟกต์สีเดียวเรียบ: (สี, ต่างได้เท่าไร, ก้อนใหญ่กว่ากี่พิกเซลจึงลบ)
+FLAT = {'minotaur': [((220, 252, 251), 6, 14)], 'chimera': [((228, 252, 60), 20, 2), ((182, 199, 44), 12, 1)], 'boreas': [((32, 254, 243), 60, 1), ((122, 215, 127), 40, 1), ((80, 235, 185), 45, 1)]}
 
+def flat(im, c, tol, big):
+    px = im.load(); ok = lambda p: p[3] and max(abs(p[i] - c[i]) for i in range(3)) <= tol; seen = set()
+    for y in range(C):
+        for x in range(C):
+            if (x, y) in seen or not ok(px[x, y]): continue
+            part = [(x, y)]; seen.add((x, y))
+            for a, b in part:
+                for q in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1)):
+                    if 0 <= q[0] < C and 0 <= q[1] < C and q not in seen and ok(px[q]): seen.add(q); part.append(q)
+            if len(part) >= big:
+                for q in part: px[q] = (0, 0, 0, 0)
+    return im
 def key(im, r):
     px = im.load()
     for y in range(C):
@@ -65,6 +83,7 @@ for mid in sys.argv[1:] or PICK:
         if (r, k) not in memo:
             f = src[r].crop((k * C, 0, k * C + C, C))
             if mid in KEY and k: f = key(f, KEY[mid])
+            for z in FLAT.get(mid, ()) if k else (): f = flat(f, *z)
             f.putalpha(f.getchannel('A').point(lambda v: 255 if v > 110 else 0)); memo[r, k] = specks(f)
         return memo[r, k]
     rows = PICK[mid]; b = frame(*rows[0][0][:2]).getbbox(); dy = FOOT - b[3]; dx = C // 2 - (b[0] + b[2]) // 2
