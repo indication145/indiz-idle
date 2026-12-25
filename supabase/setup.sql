@@ -1,0 +1,107 @@
+-- ระบบสมาชิก CBT ของ Indiz Idle บน Supabase (อีเมลอย่างเดียว ไม่มีรหัสผ่าน)
+-- วิธีใช้: Supabase > SQL Editor > วางทั้งไฟล์ > Run  (รันซ้ำได้ ข้อมูลเดิมไม่หาย)
+-- ตารางอยู่ใน schema indiz ซึ่งเว็บมองไม่เห็น เว็บเรียกได้แค่ 4 ฟังก์ชัน indiz_* ด้านล่าง
+create schema if not exists indiz;
+revoke all on schema indiz from public;
+
+create table if not exists indiz.members (
+  email text primary key, token text unique, save jsonb, best int not null default 0,
+  created timestamptz not null default now(), seen timestamptz not null default now());
+create table if not exists indiz.backups (
+  id bigint generated always as identity primary key,
+  email text not null references indiz.members on delete cascade, save jsonb not null, at timestamptz not null default now());
+create index if not exists backups_email on indiz.backups (email, id);
+create table if not exists indiz.hits (k text primary key, n int not null, until timestamptz not null);
+alter table indiz.members enable row level security;
+alter table indiz.backups enable row level security;
+alter table indiz.hits enable row level security;
+
+-- แจ้งข้อผิดพลาด: รหัส PT4xx กลายเป็นสถานะ HTTP 4xx
+create or replace function indiz.bad(code int, msg text) returns void language plpgsql set search_path = '' as $$
+begin raise exception using errcode = 'PT' || code, message = msg; end $$;
+
+-- กันกดรัว: ไม่เกิน top ครั้งต่อ 10 นาที
+create or replace function indiz.limit_hits(key text, top int) returns void language plpgsql set search_path = '' as $$
+declare c int;
+begin
+  delete from indiz.hits where until < now() - interval '1 hour';
+  insert into indiz.hits as h values (key, 1, now() + interval '10 minutes')
+    on conflict (k) do update set n = case when h.until < now() then 1 else h.n + 1 end, until = case when h.until < now() then now() + interval '10 minutes' else h.until end
+    returning n into c;
+  if c > top then perform indiz.bad(429, 'ลองบ่อยเกินไป รอสักครู่'); end if;
+end $$;
+
+-- เก็บเซฟปัจจุบันเป็นเซฟสำรอง (ไม่เกิน 5 ชุดต่อคน)
+create or replace function indiz.backup(who text) returns void language plpgsql set search_path = '' as $$
+begin
+  insert into indiz.backups (email, save) select m.email, m.save from indiz.members m where m.email = who and m.save is not null
+    and m.save is distinct from (select b.save from indiz.backups b where b.email = who order by b.id desc limit 1);
+  delete from indiz.backups where email = who and id not in (select b.id from indiz.backups b where b.email = who order by b.id desc limit 5);
+end $$;
+
+-- หาบัญชีจาก token (เก็บเฉพาะแฮช มีได้ทีละเครื่อง)
+create or replace function indiz.auth(token text) returns indiz.members language plpgsql set search_path = '' as $$
+declare u indiz.members;
+begin
+  select * into u from indiz.members m where m.token = encode(sha256(convert_to($1, 'UTF8')), 'hex') for update;
+  if u.email is null then perform indiz.bad(401, 'บัญชีนี้ถูกเปิดที่เครื่องอื่น'); end if;
+  return u;
+end $$;
+
+-- ---------- ฟังก์ชันที่เว็บเรียกได้
+create or replace function public.indiz_config() returns jsonb language sql stable set search_path = '' as $$ select '{"open": true}'::jsonb $$;
+
+create or replace function public.indiz_join(email text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare who text := lower(btrim($1)); t text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''); h jsonb; ip text; u indiz.members; fresh boolean;
+begin
+  if who is null or length(who) > 254 or who !~ '^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$' then perform indiz.bad(400, 'รูปแบบอีเมลไม่ถูกต้อง'); end if;
+  h := nullif(current_setting('request.headers', true), '')::jsonb;
+  ip := coalesce(h->>'cf-connecting-ip', btrim(split_part(h->>'x-forwarded-for', ',', 1)));
+  if ip <> '' then perform indiz.limit_hits('ip:' || ip, 60); end if;
+  perform indiz.limit_hits('mail:' || who, 10);
+  insert into indiz.members (email) values (who) on conflict do nothing; fresh := found;
+  perform indiz.backup(who);
+  update indiz.members m set token = encode(sha256(convert_to(t, 'UTF8')), 'hex'), seen = now() where m.email = who returning * into u;
+  return jsonb_build_object('email', who, 'token', t, 'isNew', fresh, 'save', u.save);
+end $$;
+
+-- ตรวจแค่โครงสร้างกับขนาด  ค่าข้างในเกมล้างด้วย Core.cleanSave ก่อนใช้เสมอ
+create or replace function public.indiz_save(token text, save jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz.members := indiz.auth($1); s jsonb := $2; b int;
+begin
+  perform indiz.limit_hits('save:' || u.email, 200);
+  if jsonb_typeof(s) is distinct from 'object' or s->>'v' is distinct from '1' or jsonb_typeof(s->'heroes') is distinct from 'object' or s->'heroes' = '{}'::jsonb
+    or coalesce(s->>'best', '') !~ '^[1-9][0-9]{0,5}$' then perform indiz.bad(400, 'เซฟไม่ถูกต้อง'); end if;
+  if length(s::text) > 300000 then perform indiz.bad(413, 'ข้อมูลใหญ่เกินไป'); end if;
+  b := (s->>'best')::int;
+  s := jsonb_set(s, '{shop}', case when jsonb_typeof(s->'shop') = 'object' then s->'shop' else '{}'::jsonb end || '{"player": ""}'::jsonb); -- รหัสรับของต้องไม่ถูกเก็บ
+  if b < u.best then perform indiz.backup(u.email); end if; -- เริ่มใหม่หรือใช้เซฟที่ด้อยกว่า: เก็บของเดิมไว้ก่อน
+  update indiz.members m set save = s, best = b, seen = now() where m.email = u.email;
+  return '{"ok": true}'::jsonb;
+end $$;
+
+create or replace function public.indiz_leave(token text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz.members := indiz.auth($1);
+begin update indiz.members m set token = null, seen = now() where m.email = u.email; return '{"ok": true}'::jsonb; end $$;
+
+revoke all on function public.indiz_config(), public.indiz_join(text), public.indiz_save(text, jsonb), public.indiz_leave(text) from public;
+grant execute on function public.indiz_config(), public.indiz_join(text), public.indiz_save(text, jsonb), public.indiz_leave(text) to anon;
+
+-- ---------- สำหรับทีมงาน (รันใน SQL Editor เท่านั้น)
+--   select * from indiz.list;                       รายชื่อสมาชิก
+--   select * from indiz.saves('อีเมล');             ดูเซฟสำรอง
+--   select indiz.restore('อีเมล', เลขเซฟ);          กู้เซฟ (ผู้เล่นต้องใส่อีเมลเข้าใหม่)
+--   select indiz.remove('อีเมล');                   ลบบัญชีและเซฟทั้งหมด
+create or replace view indiz.list as select email, best as "ด่าน", created as "สมัคร", seen as "เข้าล่าสุด" from indiz.members order by created;
+create or replace function indiz.saves(who text) returns table (id bigint, at timestamptz, best text) language sql set search_path = '' as $$
+  select b.id, b.at, b.save->>'best' from indiz.backups b where b.email = lower(btrim(who)) order by b.id $$;
+create or replace function indiz.restore(who text, n bigint) returns text language plpgsql set search_path = '' as $$
+declare w text := lower(btrim(who)); s jsonb;
+begin
+  select b.save into s from indiz.backups b where b.email = w and b.id = n; if s is null then return 'ไม่พบเซฟสำรอง'; end if;
+  perform indiz.backup(w); update indiz.members set save = s, best = (s->>'best')::int, token = null where email = w; return 'กู้แล้ว';
+end $$;
+create or replace function indiz.remove(who text) returns text language plpgsql set search_path = '' as $$
+begin delete from indiz.members where email = lower(btrim(who)); if found then return 'ลบแล้ว'; end if; return 'ไม่พบอีเมลนี้'; end $$;
+revoke all on all functions in schema indiz from public;
+notify pgrst, 'reload schema';

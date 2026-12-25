@@ -1,0 +1,31 @@
+# ตั้งค่าเซิร์ฟเวอร์สมาชิกบน Render (Blueprint)  วิธีใช้อยู่ใน server/README.md
+services:
+  - type: web
+    name: indiz-idle
+    runtime: node
+    plan: starter # แผนฟรีใช้ไม่ได้: ไม่มีดิสก์ถาวร บัญชีผู้เล่นจะหาย
+    region: singapore # เปลี่ยนทีหลังไม่ได้
+    branch: main
+    buildCommand: node --version # ไม่มีแพ็กเกจต้องติดตั้ง
+    startCommand: node server/server.js
+    healthCheckPath: /api/member/config
+    buildFilter: # deploy ใหม่เฉพาะตอนโค้ดเซิร์ฟเวอร์เปลี่ยน (ระบบสมาชิกดับชั่วครู่ทุกครั้งที่ deploy)
+      paths:
+        - server/**
+        - game/core.js
+        - render.yaml
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1 # เพิ่มได้ ลดไม่ได้
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATA_DIR
+        value: /data
+      - key: GAME_ORIGIN
+        value: https://indication145.github.io
+      - key: TRUST_PROXY
+        value: "1"
+      - key: IP_HEADER
+        value: cf-connecting-ip

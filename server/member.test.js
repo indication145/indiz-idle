@@ -38,3 +38,7 @@ test('cleanSave: เซฟจริงไม่เพี้ยน และต�
   const x = '"><img src=x onerror=alert(1)>', e = cleanSave({ ...raw, icon: x, freeDay: x, team: [x], gold: x, extra: x, heroes: { suriyan: { lv: x, star: 99 }, [x]: {} }, relics: { [x]: 1, sword: x }, quest: { day: x, got: [x] }, shop: { receipts: [x], day: x, player: x }, runes: { list: [{ ...raw.runes.list[0], set: x }, { ...raw.runes.list[1], by: x, lock: x, sub: [[x, 1], ['crit', x]] }], floor: { golem: x } } });
   A.ok(!JSON.stringify(e).includes('onerror')); A.equal(e.heroes.suriyan.star, 15); A.equal(e.runes.list.length, 1); new Game(e);
 });
+test('หลังพร็อกซีหลายชั้น: กันกดรัวแยกตาม IP จริงของผู้เล่น', async t => {
+  const call = caller(await open(t, { trustProxy: true, ipHeader: 'cf-connecting-ip' })), hit = (ip, i) => call('join', { email: `u${ip}-${i}@example.com` }, { 'cf-connecting-ip': ip, 'x-forwarded-for': `${ip}, 10.0.0.1` });
+  let c = 200, i = 0; while (c === 200 && i < 200) c = (await hit('1.1.1.1', i++)).c; A.equal(c, 429); A.equal((await hit('2.2.2.2', 0)).c, 200);
+});
