@@ -5,6 +5,11 @@ const sql = q => execFileSync('psql', [PG_URL, '-qAtc', q], { encoding: 'utf8', 
 const call = (n, ...a) => JSON.parse(sql(`set role anon; select public.indiz_${n}(${a.map(lit).join(', ')})`)), bad = (re, n, ...a) => A.throws(() => call(n, ...a), e => re.test(e.stderr), n);
 const tag = 'ar' + process.pid, u = {}, HERO = { lv: 200, star: 3, dup: 1 };
 const join = (k, best = 30, more = {}) => { const j = call('join', `${tag}${k}@example.com`); u[k] = j.token; call('save', j.token, { ...Core.newSave(), heroes: { suriyan: HERO, pan: HERO, chloris: HERO }, team: ['pan', 'suriyan'], name: 'ชื่อ' + k, best, stage: best, ...more }); };
+test('แผนที่: ทีมลงด่านของผู้เล่น', o, () => { // อยู่ไฟล์นี้เพราะไม่ต้องใช้ PostgREST
+  join('m', 60, { teams: [['chloris'], ['pan', 'suriyan', 'zzz', 'pan'], []], teamNo: 1, team: ['chloris'] }); const one = () => call('map', u.m, null).list.find(p => p.me), h = id => ({ id, star: 3, lv: 200 });
+  A.deepEqual(one().team, [h('pan'), h('suriyan')]); A.ok(!JSON.stringify(call('map', u.m, null)).includes('example.com')); A.throws(() => sql("set role anon; select indiz.stage_team('{}')"), /permission denied/);
+  for (const [more, want] of [[{ teams: 'x', teamNo: 'y' }, ['pan', 'suriyan']], [{ teams: [[], [], []], teamNo: 1e12 }, ['pan', 'suriyan']], [{ teams: null, team: { a: 1 } }, []], [{ teams: [[5, null, { a: 1 }, 'pan']], teamNo: 0 }, ['pan']]]) { join('m', 60, more); A.deepEqual(one().team, want.map(h)); }
+});
 test('อารีน่า: คู่ต่อสู้ คะแนน สิทธิ์ และไม่หลุดข้อมูลส่วนตัว', o, () => {
   sql('delete from indiz.members'); join('new', 5); bad(/ผ่านด่าน/, 'arena', u.new); bad(/ถูกเปิดที่เครื่องอื่น/, 'arena', 'x');
   const rune = (id, by) => ({ id, set: 'rage', c: 'red', star: 5, lv: 3, sub: [], by, at: 0, lock: false });

@@ -220,7 +220,8 @@ function toPage(c) {
 // ---------- ผู้เล่นคนอื่นบนแผนที่ (เฉพาะสมาชิก) เก็บไว้ 60 วินาทีต่อบท  ข้อมูลมาจากเซฟของคนอื่น ต้องล้างก่อนวาดเสมอ
 const peers = {}, PEER_MS = 60e3;
 const cleanPeer = o => { o = o || {}; const int = (v, d) => Number.isFinite(+v) ? Math.max(d, Math.floor(+v)) : d, icon = Object.hasOwn(H, o.icon) ? o.icon : GUIDE, t = Core.starInfo(Math.min(DATA.maxStar, int(o.star, 1)));
-  return { name: Core.cleanName(o.name) || NONAME, icon, form: t.tier ? t.id : '', lv: game.playerExp(int(o.kills, 0)).lv, best: int(o.best, 1), n: int(o.n, 1), me: o.me === true }; };
+  const team = (Array.isArray(o.team) ? o.team : []).filter((u, i, l) => u && Object.hasOwn(H, u.id) && l.findIndex(q => q && q.id === u.id) === i).slice(0, DATA.slots.length).map(u => ({ id: u.id, star: Math.min(DATA.maxStar, int(u.star, 1)), lv: Math.min(1e5, int(u.lv, 1)) }));
+  return { team, name: Core.cleanName(o.name) || NONAME, icon, form: t.tier ? t.id : '', lv: game.playerExp(int(o.kills, 0)).lv, best: int(o.best, 1), n: int(o.n, 1), me: o.me === true }; };
 async function getPeers(c) {
   const k = Member.email + ':' + c, p = peers[k]; if (p && Date.now() - p.at < PEER_MS) return p.list;
   const l = await Member.map(c); if (!l) return p ? p.list : null; peers[k] = { at: Date.now(), list: l.slice(0, 100).map(cleanPeer) }; return peers[k].list;
@@ -240,15 +241,24 @@ function peersHtml(c) {
   return road.map(([x, y], i) => { const n = from + i, l = peersAt(n); if (!l.length) return ''; const p = l[0], right = sides[i] > 0, more = p.n - 1 - (n === game.s.best && Member.email ? 1 : 0), gap = n === game.s.stage ? 32 : game.isBossStage(n) ? 26 : 20, side = ((right ? 896 - x : x) / 8.96).toFixed(2);
     return `<button class="peer ${right ? '' : 'l'}" data-node="${n}" style="top:${(y / 11.52).toFixed(2)}%;${right ? 'left' : 'right'}:calc(${(100 - side).toFixed(2)}% + ${gap}px);max-width:min(130px,calc(${side}% - ${gap + 4}px))" aria-label="${esc(p.name)} เลเวล ${p.lv} ถึงด่าน ${stg(n)}${more > 0 ? ` และอีก ${more} คน` : ''}"><span class="pface"><span class="ppic">${portrait(p.icon, p.form)}</span><small>Lv.${p.lv}</small></span><b>${esc(p.name)}</b>${more > 0 ? `<em>+${more}</em>` : ''}</button>`; }).join('');
 }
-const peerRow = (p, i) => `<div class="prow ${p.me ? 'me1' : ''}">${i ? `<em>${i}</em>` : ''}<span class="ppic">${portrait(p.icon, p.form)}</span><div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>เลเวล ${p.lv}</small></div><span class="pst">ด่าน ${stg(p.best)}</span></div>`;
+// แถวผู้เล่น: แตะเพื่อดูทีม  rows = แถวที่วาดในหน้าต่างล่าสุด, rowsBack = วาดหน้าต่างเดิมเมื่อกดกลับ
+let rows = [], rowsBack = null;
+const peerRow = (p, i) => `<button class="prow ${p.me ? 'me1' : ''}" data-peer="${rows.push(p) - 1}">${i ? `<em>${i}</em>` : ''}<span class="ppic">${portrait(p.icon, p.form)}</span><div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>เลเวล ${p.lv}</small></div><span class="pst">ด่าน ${stg(p.best)}</span>${ico('next')}</button>`;
+// ทีมลงด่านของผู้เล่น (ทีมที่เลือกไว้ใช้ลุยด่าน ไม่ใช่ทีมดันเจี้ยน)
+function peerShow(p) {
+  const sc = dlg.querySelector('.paper'), y = sc.scrollTop, back = rowsBack;
+  show('ทีมของผู้เล่น', `<div class="prow"><span class="ppic">${portrait(p.icon, p.form)}</span><div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>เลเวล ${p.lv}</small></div><span class="pst">ด่าน ${stg(p.best)}</span></div><h3 class="shead">ทีมลงด่าน</h3>
+    ${p.team.length ? `<span class="afaces">${p.team.map(u => `<span class="af"><span class="tile">${portrait(u.id, formOf(u.star))}${rim(u.id, 1)}${elem(u.id)}</span>${stars(u.star)}<small>${H[u.id].name}</small><small>Lv.${u.lv}</small></span>`).join('')}</span><p class="note">เรียงจากแถวหน้าไปแถวหลัง</p>` : '<p class="note">ยังไม่มีข้อมูลทีมของผู้เล่นคนนี้</p>'}<div class="go"><button class="btn gold" data-peer="back">กลับ</button></div>`);
+  dlg.querySelector('.paper').scrollTop = 0; rowsBack = () => { back(); dlg.querySelector('.paper').scrollTop = y; };
+}
 async function rankShow() {
   if (!Member.email) return signup('เข้าบัญชีก่อน จึงจะเห็นผู้เล่นคนอื่น');
   show('อันดับผู้เล่น', '<p class="note" id="rankMsg">กำลังโหลด...</p>'); const l = await getPeers(null); if (!dlg.open || !$('rankMsg')) return;
-  show('อันดับผู้เล่น', l ? `<p class="note">เรียงตามด่านไกลสุด 50 คนแรก</p>${l.map((p, i) => peerRow(p, i + 1)).join('')}` : `<p class="note">ดึงรายชื่อไม่ได้ ลองใหม่อีกครั้ง</p>${OK('ปิด')}`);
+  const draw = () => { rows = []; rowsBack = draw; show('อันดับผู้เล่น', l ? `<p class="note">เรียงตามด่านไกลสุด 50 คนแรก แตะชื่อเพื่อดูทีม</p>${l.map((p, i) => peerRow(p, i + 1)).join('')}` : `<p class="note">ดึงรายชื่อไม่ได้ ลองใหม่อีกครั้ง</p>${OK('ปิด')}`); }; draw();
 }
 // แตะหมุด: ดูศัตรูและรางวัลก่อนไป
 function nodeInfo(n) {
-  const s = game.s, b = game.biome(n), sc = Core.sceneOf(n), boss = game.isBossStage(n), lock = n > s.best, now = n === s.stage;
+  const s = game.s, b = game.biome(n), sc = Core.sceneOf(n), boss = game.isBossStage(n), lock = n > s.best, now = n === s.stage; rows = []; rowsBack = () => nodeInfo(n);
   show('ด่าน ' + stg(n), `<div class="ndi"><div class="ndv" style="background-image:${['mid', 'hill', 'far', 'sky'].map(l => `url(assets/bg_${sc.id}_${l}.png)`).join()}"><b>${sc.name}</b></div>
     <table><tbody><tr><td>ศัตรู</td><td>${foes(b)}</td></tr>${boss ? `<tr><td>บอส</td><td>${b.bossName}</td></tr>` : ''}<tr><td>รางวัลผ่านครั้งแรก</td><td>${n < s.best ? 'รับแล้ว' : `<i class="gem"></i> ${boss ? DATA.gemBoss : DATA.gemStage}`}</td></tr></tbody></table>
     ${peersAt(n).length ? `<div class="plist"><h3 class="shead">ผู้เล่นที่ถึงด่านนี้</h3>${peersAt(n).map(p => peerRow(p)).join('')}</div>` : ''}
@@ -719,6 +729,7 @@ document.addEventListener('click', e => {
   else if ('peek' in d) setPeek(d.peek);
   else if (d.sk) { skk = d.sk; showSub(); }
   else if (d.step) { const l = Object.keys(H).filter(k => game.s.heroes[k]); info(l[(l.indexOf(hid) + +d.step + l.length) % l.length]); }
+  else if (d.peer) { if (d.peer === 'back') rowsBack(); else peerShow(rows[d.peer]); }
   else if (d.node) nodeInfo(+d.node);
   else if (d.stage) { const n = +d.stage; if (dlg.open) dlg.close(); if (n < game.s.best) game.s.push = false; game.goStage(n); openTab('battle'); }
   else if (d.slot) pickSlot(+d.slot);

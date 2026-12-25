@@ -101,6 +101,12 @@ begin update indiz.members m set token = null, seen = now() where m.email = u.em
 -- ส่งออกเฉพาะชื่อ รูป ดาวของรูป จำนวนมอนสเตอร์ที่กำจัด (คิดเลเวล) และด่าน  ห้ามส่งอีเมลหรือช่องอื่นในเซฟ
 create or replace function indiz.num(j jsonb) returns bigint language sql immutable set search_path = '' as $$
   select case when jsonb_typeof(j) = 'number' then floor(least(greatest(j::numeric, 0), 1e12))::bigint else 0 end $$;
+-- ทีมลงด่านจากเซฟ (teams ช่อง teamNo) ส่งเฉพาะ id ดาว เลเวล
+create or replace function indiz.stage_team(s jsonb) returns jsonb language sql immutable set search_path = '' as $$
+  with l as (select s->'teams'->least(indiz.num(s->'teamNo'), 9)::int as a),
+  t as (select e.k, min(e.i) as i from l, jsonb_array_elements_text(case when jsonb_typeof(l.a) = 'array' and l.a <> '[]'::jsonb then l.a when jsonb_typeof(s->'team') = 'array' then s->'team' else '[]'::jsonb end) with ordinality as e(k, i)
+    where jsonb_typeof(s->'heroes'->e.k) = 'object' group by e.k order by 2 limit 4)
+  select coalesce(jsonb_agg(jsonb_build_object('id', t.k, 'star', indiz.num(s->'heroes'->t.k->'star'), 'lv', indiz.num(s->'heroes'->t.k->'lv')) order by t.i), '[]'::jsonb) from t $$;
 create or replace function public.indiz_map(token text, page int) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare u indiz.members := indiz.auth($1); lo int; hi int; r jsonb;
 begin
@@ -114,7 +120,7 @@ begin
       where $2 is null or a.k <= 10 order by a.best desc, a.seen desc limit case when $2 is null then 50 else 100 end
   )
   select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(b.s->>'name', ''), 16), 'icon', b.icon, 'star', indiz.num(b.s->'heroes'->b.icon->'star'),
-    'kills', indiz.num(b.s->'kills'), 'best', b.best, 'n', b.n, 'me', b.email = u.email) order by b.best desc, b.seen desc), '[]'::jsonb) into r from b;
+    'kills', indiz.num(b.s->'kills'), 'best', b.best, 'n', b.n, 'me', b.email = u.email, 'team', indiz.stage_team(b.s)) order by b.best desc, b.seen desc), '[]'::jsonb) into r from b;
   return jsonb_build_object('list', r);
 end $$;
 

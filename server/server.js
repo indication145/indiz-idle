@@ -60,7 +60,7 @@ function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.str
     async map(body) {
       const u = auth(body), all = body.page == null, p = Math.min(99999, Math.max(0, Math.floor(+body.page) || 0)); limit('map:' + u.email, 200);
       const l = all ? m.map.all(1, 999999, 50, 50) : m.map.all(p * 10 + 1, p * 10 + 10, 10, 100);
-      return { list: l.map(r => { const s = JSON.parse(r.save), icon = s.icon || s.team[0] || ''; return { name: s.name || '', icon, star: (s.heroes[icon] || {}).star || 0, kills: s.kills, best: r.best, n: r.n, me: r.email === u.email }; }) };
+      return { list: l.map(r => { const s = JSON.parse(r.save), icon = s.icon || s.team[0] || '', team = (s.teams[s.teamNo] || []).length ? s.teams[s.teamNo] : s.team; return { team: team.map(id => ({ id, star: s.heroes[id].star, lv: s.heroes[id].lv })), name: s.name || '', icon, star: (s.heroes[icon] || {}).star || 0, kills: s.kills, best: r.best, n: r.n, me: r.email === u.email }; }) };
     },
     async leave(body) { m.token.run(null, Date.now(), auth(body).email); return { ok: true }; },
   };

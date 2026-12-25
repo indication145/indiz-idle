@@ -22,7 +22,7 @@ test('ผู้เล่นบนแผนที่: แยกบท อัน�
   await put('a', 5004); await put('b', 5010); await put('c', 5011); await put('d', 5007, { kills: 'x', name: 'ก'.repeat(99), icon: { a: 1 } }); for (let i = 0; i < 12; i++) await put('x' + i, 5008);
   const p = await call('map', { token: u.a, page: 500 }); A.equal(p.c, 200); A.deepEqual(p.list.filter(p => p.best !== 5008).map(p => [p.best, p.me, p.kills]), [[5010, false, 40], [5007, false, 0], [5004, true, 40]]);
   A.equal(p.list.filter(p => p.best === 5008).length, 10); A.equal(p.list.find(p => p.best === 5008).n, 12); A.equal(p.list.find(p => p.best === 5007).name.length, 16); A.equal(p.list[0].star, 1);
-  A.deepEqual(Object.keys(p.list[0]).sort(), ['best', 'icon', 'kills', 'me', 'n', 'name', 'star']); A.ok(!JSON.stringify(p).includes('example.com'));
+  A.deepEqual(Object.keys(p.list[0]).sort(), ['best', 'icon', 'kills', 'me', 'n', 'name', 'star', 'team']); A.ok(!JSON.stringify(p).includes('example.com'));
   const all = (await call('map', { token: u.a, page: null })).list; A.ok(all.length <= 50); A.equal(all[0].best, 5011); A.equal((await call('map', { token: 'x', page: 0 })).c, 401);
 });
 test('ข้อมูลผิดและกดรัว', o, async () => {
