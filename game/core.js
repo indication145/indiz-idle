@@ -431,8 +431,10 @@ class Game {
   }
   // ---------- ย่อยฮีโร่: เฉพาะตัวซ้ำ ฮีโร่ที่มีอยู่ไม่หาย
   // spare = ส่วนที่เหลือใช้: N R SR เก็บไว้พออัพดาวเหลืองของตัวเอง SSR เก็บไว้พออัพจนดาวเต็ม (ไม่มีตัวอื่นแทนได้เท่าตัวเอง)
+  // เรียง N R SR SSR (ตัวหายากอยู่ท้าย กันเผลอย่อย) ระดับเดียวกันเรียงตามธาตุ
   meltList() {
-    return this.owned().filter(id => this.s.heroes[id].dup > 0).map(id => {
+    const EL = Object.keys(DATA.elements), at = id => DATA.helper.concat('SSR').indexOf(DATA.heroes[id].rare) * 10 + EL.indexOf(DATA.heroes[id].kind);
+    return this.owned().filter(id => this.s.heroes[id].dup > 0).sort((a, b) => at(a) - at(b)).map(id => {
       const h = this.s.heroes[id], H = DATA.heroes[id], ssr = H.rare === 'SSR', keep = ssr ? slotLeft(h.star) : Math.max(0, DATA.starsPerTier - DATA.starStart + 1 - h.star);
       return { id, have: h.dup, val: DATA.melt[H.rare], mat: ssr ? 'soul' : H.kind, spare: Math.max(0, h.dup - keep) }; });
   }

@@ -60,3 +60,4 @@ test('ย่อยฮีโร่: เฉพาะตัวซ้ำ N R SR ไ�
   assert.deepEqual(g.meltHeroes({ hestia: 4, hephaestus: 1, triton: 1, suriyan: 2 }), { fire: 4 * M.N + M.SR, water: M.N, soul: 2 * M.SSR });
   assert.deepEqual([g.s.mats.soul, g.s.heroes.suriyan.dup, g.s.heroes.hestia, g.s.heroes.hephaestus.dup, g.s.mats.fire, g.s.mats.water], [2 * M.SSR, 3, { lv: 9, star: 1, dup: 1 }, 1, 3 + 4 * M.N + M.SR, M.N]);
 });
+test('หน้าย่อย: เรียง N ไป SSR แล้วตามธาตุ', () => { const g = make(1); for (const id of Object.keys(DATA.heroes)) g.s.heroes[id] = { lv: 1, star: 1, dup: 1 }; const l = g.meltList().map(x => DATA.heroes[x.id]), R = ['N', 'R', 'SR', 'SSR'], E = Object.keys(DATA.elements), k = h => R.indexOf(h.rare) * 10 + E.indexOf(h.kind); assert.equal(l.length, Object.keys(DATA.heroes).length); assert.ok(l.every((h, i) => !i || k(l[i - 1]) <= k(h))); });
