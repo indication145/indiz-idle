@@ -117,15 +117,25 @@ function starBox(id) {
 const DTYPE = { dungeon: 'rune', mats: 'mat' }, DNAME = { rune: 'ดันเจี้ยนรูน', mat: 'ดันเจี้ยนวัตถุดิบ' }, keyIco = t => `<span class="k-${t}">${ico('key')}</span>`;
 const mapSeg = () => `<div class="seg wide" role="group" aria-label="ประเภทแผนที่">${[['map', 'ด่าน'], ['dungeon', 'รูน'], ['mats', 'วัตถุดิบ']].map(([t, n]) => `<button data-tab="${t}" aria-pressed="${tab === t}" id="seg-${t}">${n}</button>`).join('')}</div>`;
 // หน้าดันเจี้ยนแต่ละแบบ: type = 'rune' | 'mat'
-const dgZone = (id, d) => { const top = game.floorTop(id), done = game.s.runes.floor[id] || 0, boss = d.boss || id;
-  return `<div class="zone dgz ${d.mat ? 'matz' : ''}" style="background-image:${['mid', 'hill', 'far', 'sky'].map(l => `url(assets/bg_${Core.sceneOf(d.scene).id}_${l}.png)`).join()}"><h3>${d.name} ${elk(DATA.monEl[boss])}</h3><i class="bossp" style="background-image:url(assets/b_${boss}.png)"></i><p class="drops">${d.mat ? `<span>${matIco(d.mat)}${DATA.mats[d.mat]}</span>` : d.sets.map(s => `<span>${ico('s-' + s)}${RU.sets[s].name}</span>`).join('')}</p><div class="nodes">${FL.map((_, i) => { const f = i + 1, lock = f > top; return `<button data-floor="${id}:${f}" class="${f > done && !lock ? 'here' : ''}" ${lock ? 'disabled' : ''} aria-label="${d.name} ชั้น ${f}${lock ? ' ยังไม่ปลดล็อก' : ''}">${lock ? ico('lock') : f}</button>`; }).join('')}</div></div>`; };
-const dgPanel = (type, top, note, side) => sheet(DNAME[type], game.dungeonOpen() ? top + Object.entries(DG).filter(([id]) => game.dgType(id) === type).map(e => dgZone(...e)).join('') + `<p class="note">${note} ใช้กุญแจ 1 ดอกเมื่อชนะเท่านั้น ชั้นที่ผ่านแล้วกดเก็บของได้ทันที กุญแจรูนกับกุญแจวัตถุดิบแยกกัน</p>`
+// แบนเนอร์ดันเจี้ยน: ภาพบอส dg_<บอส>.webp ป้ายม่วงมุมบน แถบล่างบอกชั้นที่ผ่าน ใช้ทั้งหน้ารายชื่อและหัวหน้าต่าง
+const dgBoss = id => DG[id].boss || id, dgDone = id => game.s.runes.floor[id] || 0;
+const dgBan = (id, tag = '') => { const d = DG[id], n = dgDone(id), el = DATA.monEl[dgBoss(id)], all = n >= FL.length;
+  return `<span class="ban ${el}"><span class="art" style="background-image:url(assets/dg_${dgBoss(id)}.webp)"></span><span class="tag">${tag || d.bossName}</span><span class="ttl"><b>${d.name}</b><small>${elk(el)}${DNAME[game.dgType(id)]}</small><span class="drops">${d.mat ? `<span>${matIco(d.mat)}${DATA.mats[d.mat]}</span>` : d.sets.map(s => `<span>${ico('s-' + s)}${RU.sets[s].name.replace('ชุด', '')}</span>`).join('')}</span></span></span>
+    <span class="dgbar"><b>ผ่าน ${n}/${FL.length} ชั้น</b><span><i style="transform:scaleX(${n / FL.length})"></i><em>${all ? 'ผ่านครบทุกชั้นแล้ว' : 'ชั้นต่อไป: ' + (n + 1)}</em></span></span>`; };
+const dgZone = id => `<button class="dgb" data-dg="${id}">${dgBan(id, game.dg && game.dg.id === id ? 'กำลังสู้อยู่' : '')}</button>`;
+const HARD = [[3, 'ง่าย', 'h1'], [6, 'ปกติ', 'h2'], [8, 'ยาก', 'h3'], [10, 'ฝันร้าย', 'h4']], hard = f => HARD.find(h => f <= h[0]);
+const dgDrop = (id, f) => { const d = DG[id], s = Object.keys(FL[f - 1].stars); return d.mat ? `${matIco(d.mat)}x${game.matDrop(id, f)}` : `${ico('rune')}${s.join('-')} ดาว`; };
+const dgPanel = (type, top, note, side) => sheet(DNAME[type], game.dungeonOpen() ? top + `<div class="dgs">${Object.keys(DG).filter(id => game.dgType(id) === type).map(dgZone).join('')}</div>` + `<p class="note">${note} ใช้กุญแจ 1 ดอกเมื่อชนะเท่านั้น ชั้นที่ผ่านแล้วกดเก็บของได้ทันที กุญแจรูนกับกุญแจวัตถุดิบแยกกัน</p>`
   : `<div class="dglock">${ico('lock')}<p>ผ่านด่าน ${DATA.dungeon.need} เพื่อเปิด${DNAME[type]}<br>ตอนนี้ผ่านถึงด่าน ${game.s.best - 1}</p></div>`,
   mapSeg() + `<div class="row"><span class="keys">${keyIco(type)}<b id="keyN"></b> <small id="keyT"></small></span>${side}</div>`);
 let bagC = '';
+// หน้าอัญเชิญ: ฮีโร่ SSR ยืนหน้าวงเวท ผลัดกันมาอยู่ตรงกลางทุก 4.5 วินาที (.p0 = คนกลาง)
+const STAR = Object.keys(H).filter(id => H[id].rare === 'SSR'); let feat = 0;
+const featName = () => { const id = STAR[feat]; return `${rar(id)}<b>${H[id].name}</b>${elk(H[id].kind)}<small>${H[id].role}</small>`; };
+setInterval(() => { if (tab !== 'gacha' || document.hidden || dlg.open || still.matches) return; feat = (feat + 1) % STAR.length; document.querySelectorAll('.stagebox .cast img').forEach((e, i) => { e.className = 'p' + (i - feat + STAR.length) % STAR.length; }); $('feat').innerHTML = featName(); }, 4500);
 const PANEL = {
   dungeon: () => dgPanel('rune', '', 'ชนะบอสได้รูนและหินเสริมรูน', `<button class="plain mini" data-tab="runes">${ico('rune')}คลังรูน</button>`),
-  mats: () => dgPanel('mat', `<div class="matbar">${Object.keys(DATA.mats).map(k => `<span>${matIco(k)}<b>${fmt(game.mat(k))}</b><small>${DATA.mats[k]}</small></span>`).join('')}</div>`, 'ชนะบอสได้วัตถุดิบอัพดาว ตราธาตุใช้กับดาวม่วง แก่นอเวคใช้กับดาวแดง', `<button class="plain mini" data-tab="heroes">${ico('form')}ไปอัพดาว</button>`),
+  mats: () => dgPanel('mat', `<div class="matbar">${Object.keys(DATA.mats).map(k => `<span>${matIco(k)}<b>${fmt(game.mat(k))}</b><small>${DATA.mats[k]}</small></span>`).join('')}</div>`, 'ชนะบอสได้วัตถุดิบอัพดาว หินธาตุใช้กับดาวม่วง หินอเวคใช้กับดาวแดง', `<button class="plain mini" data-tab="heroes">${ico('form')}ไปอัพดาว</button>`),
   runes: () => { const l = sortRunes(game.s.runes.list.filter(r => !bagC || r.c === bagC));
     return sheet('คลังรูน', l.length ? `<div class="bag">${l.map(r => tile(r)).join('')}</div>` : `<div class="dglock">${ico('rune')}<p>ยังไม่มีรูน${bagC ? 'สีนี้' : ''}<br>หาได้จากดันเจี้ยนรูน</p><button class="btn gold" data-tab="dungeon">ไปดันเจี้ยน</button></div>`,
       `<div class="seg wide" role="group" aria-label="กรองสีรูน">${[['', 'ทั้งหมด'], ['red', 'แดง'], ['blue', 'น้ำเงิน'], ['green', 'เขียว']].map(([c, n]) => `<button data-bag="${c}" aria-pressed="${c === bagC}">${n}</button>`).join('')}</div><div class="row"><span class="keys">${ico('stone')}<b>${fmt(game.s.runes.stone)}</b> <small>${game.s.runes.list.length}/${RU.bag} เม็ด</small></span><span class="minis"><button class="plain mini" data-act="setInfo" aria-label="ดูโบนัสชุดรูน">${ico('info')}ชุด</button><button class="plain mini" data-act="runeBulk">แยก/แปลง</button><button class="plain mini" data-tab="dungeon">ดันเจี้ยน</button></span></div>`); },
@@ -148,7 +158,7 @@ const PANEL = {
       return `<div class="zone ${here ? 'now' : ''} ${from > s.best ? 'lock' : ''}" style="background-image:${['mid', 'hill', 'far', 'sky'].map(l => `url(assets/bg_${z.id}_${l}.png)`).join()}"><h3>${z.name}</h3>${foes(game.biome(from))}<div class="nodes">${Array.from({ length: PER }, (_, j) => { const n = from + j, b = game.isBossStage(n); return `<button data-stage="${n}" class="${n === s.stage ? 'here' : b ? 'boss' : ''}" ${n > s.best ? 'disabled' : ''} aria-label="ด่าน ${n}${b ? ' บอส' : ''}${n > s.best ? ' ยังไม่ปลดล็อก' : ''}">${n > s.best ? ico('lock') : n}</button>`; }).join('')}</div></div>`; }).join(''),
       mapSeg() + (top ? `<div class="row"><button class="plain" style="width:auto;margin:0;padding:0 14px" data-round="-1" ${round ? '' : 'disabled'}>ก่อนหน้า</button><b>รอบที่ ${round + 1}</b><button class="plain" style="width:auto;margin:0;padding:0 14px" data-round="1" ${round < top ? '' : 'disabled'}>ถัดไป</button></div>` : '')); },
   gacha: () => `<div class="summon"><div class="sky"></div><div class="head"><div class="plaque"><h2>วีรชนแห่งอินดิซ</h2></div></div><button class="orb rate" data-act="rates" aria-label="ดูอัตราสุ่ม">${ico('info')}</button>
-    <div class="stagebox"><div class="ring"></div><div class="cast">${['pan', 'hestia', 'thetis', 'triton', 'chloris', 'hephaestus', 'tharawadi', 'phana', 'nyx', 'selene', 'chandra', 'suriyan'].map((id, i) => `<img class="c${i + 1}" src="assets/cover_${id}.webp" alt="${H[id].name}">`).join('')}</div></div>
+    <div class="stagebox"><div class="cast">${STAR.map((id, i) => `<img class="p${(i - feat + STAR.length) % STAR.length}" src="assets/cover_${id}.webp" alt="${H[id].name}">`).join('')}</div><div class="feat" id="feat">${featName()}</div></div>
     <div class="altar"><button class="odds" data-act="rates" aria-label="ดูอัตราออกทั้งหมด">${RARE.map(k => `<span class="rar ${k}">${k}</span>${DATA.pull.rates[k]}%`).join(' ')}</button><p id="ssrT"></p><p id="pityT"></p><div class="pity" id="pity"><i id="pityB"></i></div><div class="pulls"><button class="btn blue" data-pull="1" id="p1"></button><button class="btn red" data-pull="10" id="p10"></button></div></div></div>`,
 };
 function openTab(t) {
@@ -318,14 +328,25 @@ function runeBulk(msg = '') {
   show('แยก/แปลงรูน', `<table class="bulk"><tbody>${[1, 2, 3, 4, 5, 6].map(n => { const l = game.spare(n); return `<tr><td>${n} ดาว<small>${l.length} เม็ด</small></td><td><button class="plain mini" data-fuse="${n}" ${n >= RU.fuseMax || l.length < RU.fuse ? 'disabled' : ''}>${n >= RU.fuseMax ? 'แปลงไม่ได้' : `แปลง ${RU.fuse} → 1`}</button> <button class="plain mini warn" data-meltall="${n}" ${l.length ? '' : 'disabled'}>แยก +${l.length * n * n}</button></td></tr>`; }).join('')}</tbody></table>
     <p class="rmsg" role="status">${msg}</p><p class="note">แปลงแล้วได้ดาวสูงขึ้น 1 สีและชุดสุ่ม ได้สูงสุด ${RU.fuseMax} ดาว นับเฉพาะเม็ดที่ไม่ได้ใส่ ไม่ล็อก และยังไม่ตีบวก</p>${OK('ปิด')}`);
 }
+// หน้าต่างเลือกชั้นของดันเจี้ยน
+function dgInfo(id) {
+  const top = game.floorTop(id), done = dgDone(id), art = `background-image:url(assets/dg_${dgBoss(id)}.webp)`, type = game.dgType(id);
+  open(`<div class="dgb head">${dgBan(id)}</div><button class="orb x" data-close aria-label="ปิด">${ico('close')}</button><div class="paper floors">${FL.map((F, i) => { const f = i + 1, lock = f > top, [, name, c] = hard(f);
+    return `<button class="fl ${c} ${f > done && !lock ? 'here' : ''}" data-floor="${id}:${f}" ${lock ? 'disabled' : ''}><span class="art" style="${art}"></span><span class="tag">ชั้น ${f}</span><span class="get">${dgDrop(id, f)}</span><b class="lvl">[${name}]</b><span class="cost">${lock ? `${ico('lock')}ผ่านชั้น ${f - 1} ก่อน` : `${f <= done ? '<em>ผ่านแล้ว</em>' : '<em class="x2">ครั้งแรก x2</em>'}${keyIco(type)}1`}</span></button>`; }).join('')}</div>`);
+  const p = document.querySelector('.floors'), e = p.querySelector('.here') || p.lastElementChild; p.scrollTop = e.offsetTop - p.clientHeight / 2 + e.offsetHeight / 2;
+}
+// หน้าเตรียมสู้: ทีม ของที่ได้ และปุ่มเข้าสู้
 function floorInfo(id, f) {
-  const d = DG[id], F = FL[f - 1], type = game.dgType(id), el = DATA.monEl[d.boss || id], done = f <= (game.s.runes.floor[id] || 0), no = !game.canEnter(id, f);
+  const d = DG[id], F = FL[f - 1], type = game.dgType(id), el = DATA.monEl[dgBoss(id)], done = f <= dgDone(id), no = !game.canEnter(id, f), [, name, c] = hard(f), good = t => EL[H[t].kind].beats === el, bad = t => EL[el].beats === H[t].kind;
   const drop = d.mat ? `<tr><td>${matIco(d.mat)}${DATA.mats[d.mat]}</td><td>${game.matDrop(id, f)}</td></tr><tr><td>โอกาสได้ 2 เท่า</td><td>${pct(DATA.dungeon.bonus)}</td></tr>`
     : `${Object.entries(F.stars).map(([s, p]) => `<tr><td>รูน ${s} ดาว</td><td>${p}%</td></tr>`).join('')}<tr><td>หินเสริมรูน</td><td>${4 + f * 2}</td></tr>`;
-  show(`${d.name} ชั้น ${f}`, `<table><tbody><tr><td>ความยาก</td><td>เท่ากับด่าน ${F.lv}</td></tr><tr><td>ธาตุบอส</td><td>${EL[el].name}${loses(el) ? ` (แพ้ธาตุ${EL[loses(el)].name})` : ''}</td></tr>${drop}</tbody></table>
+  open(`<div class="dgb head">${dgBan(id)}</div><button class="orb x" data-close aria-label="ปิด">${ico('close')}</button><div class="paper prep"><div class="row"><h2>ชั้น ${f} <span class="${c}">[${name}]</span></h2><button class="plain mini" data-dg="${id}">เลือกชั้น</button></div>
+    <div class="squad"><div class="row"><span class="pw">${ico('battle')}พลังทีม <b>${fmt(game.power())}</b></span><button class="plain mini" data-act="team" ${game.dg ? 'disabled' : ''}>${ico('hero')}จัดทีม</button></div>
+      <div class="picks">${game.s.team.map(t => `<div><div class="tile">${portrait(t)}${good(t) ? '<i class="adv">ได้เปรียบ</i>' : bad(t) ? '<i class="adv no">เสียเปรียบ</i>' : ''}</div>${H[t].name}<small>เลเวล ${game.s.heroes[t].lv}</small></div>`).join('')}</div></div>
+    <table><tbody><tr><td>ความยาก</td><td>เท่ากับด่าน ${F.lv}</td></tr><tr><td>ธาตุบอส</td><td>${EL[el].name}${loses(el) ? ` (แพ้ธาตุ${EL[loses(el)].name})` : ''}</td></tr>${drop}</tbody></table>
     ${(d.sets || []).map(s => `<p class="note setl">${ico('s-' + s)}<span><b>${RU.sets[s].name}</b> ${setText(s)}</span></p>`).join('')}
     ${done ? '' : `<p class="note">ผ่านครั้งแรกได้${d.mat ? 'วัตถุดิบ 2 เท่าแน่นอน' : 'รูน 2 เม็ด'}</p>`}${no ? `<p class="note"><b>${game.dg ? 'กำลังสู้ในดันเจี้ยนอยู่' : 'กุญแจหมด รอเติมก่อน'}</b></p>` : ''}
-    <button class="btn red" data-enter="${id}:${f}" ${no ? 'disabled' : ''}>เข้าสู้</button>${done ? `<button class="btn blue" data-sweep="${id}:${f}" ${no ? 'disabled' : ''}>เก็บของทันที<small>${keyIco(type)}1</small></button>` : ''}`);
+    <div class="${done ? 'two' : ''} go">${done ? `<button class="btn blue" data-sweep="${id}:${f}" ${no ? 'disabled' : ''}>เก็บทันที<small>${keyIco(type)}1</small></button>` : ''}<button class="btn red" data-enter="${id}:${f}" ${no ? 'disabled' : ''}>เข้าสู้<small>${keyIco(type)}1</small></button></div></div>`);
 }
 function lootShow(o) {
   const f = o.f, next = o.first && f < FL.length ? f + 1 : f, type = game.dgType(o.id); at = null;
@@ -506,6 +527,7 @@ document.addEventListener('click', e => {
   else if (d.star) starUp(d.star);
   else if ('line' in d) { line = d.line; redraw(); }
   else if ('bag' in d) { bagC = d.bag; redraw(); }
+  else if (d.dg) dgInfo(d.dg);
   else if (d.floor) { const [id, f] = d.floor.split(':'); floorInfo(id, +f); }
   else if (d.enter) { const [id, f] = d.enter.split(':'); if (game.enterDungeon(id, +f)) { dlg.close(); openTab('battle'); } }
   else if (d.sweep) { const [id, f] = d.sweep.split(':'), o = game.sweep(id, +f); if (o) { SND.first(); after(); lootShow(o); } }

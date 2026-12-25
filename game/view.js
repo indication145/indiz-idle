@@ -42,8 +42,16 @@ const MON = {
   golem:  { idle: [6, .2],  attack: [9, .1, 6], h: 119 },
   reef:   { idle: [6, .2],  attack: [9, .1, 6], h: 120 },
   night:  { idle: [8, .16], attack: [9, .1, 6], h: 123 },
+  // บอสดันเจี้ยน
+  cyclops:  { idle: [8, .18], attack: [9, .1, 6], h: 115 },
+  hydra:    { idle: [9, .16], attack: [9, .1, 4], h: 123 },
+  medusa:   { idle: [9, .14], attack: [9, .1, 6], h: 119 },
+  cerberus: { idle: [9, .14], attack: [9, .1, 5], h: 113 },
+  kraken:   { idle: [9, .16], attack: [8, .1, 3], h: 119 },
+  ladon:    { idle: [9, .16], attack: [9, .1, 4], h: 115 },
+  sphinx:   { idle: [9, .16], attack: [9, .1, 6], h: 116 },
+  typhon:   { idle: [9, .16], attack: [9, .1, 6], h: 123 },
 };
-MON.magma = MON.golem; MON.doom = MON.night; // ภาพย้อมสี เฟรมเหมือนต้นแบบ (make_variants.py)
 // ภาพฮีโร่ตามร่าง ถ้าไม่มีไฟล์ร่างนั้นใช้ร่างปกติ
 const heroImg = (id, form) => { const i = form && img[`h_${id}_${form}`]; return i && i.width ? i : img['h_' + id]; };
 const KIND = { fire: ['#ffd24a', '#ff7a2a', '#fff6c8'], water: ['#5fe0ff', '#2a8fe0', '#e6fbff'], moon: ['#c9a6ff', '#7a4fe0', '#fff1b8'], leaf: ['#b8ec6a', '#4fa050', '#f4ffd0'], petal: ['#ff9ec4', '#d9447f', '#fff0f6'], tap: ['#ffffff', '#ffd24a', '#ffffff'] };

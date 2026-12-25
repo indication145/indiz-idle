@@ -11,7 +11,7 @@ test('ดาวม่วงและแดงใช้ตัวซ้ำหล�
   for (const [star, n] of [[4, 1], [5, DATA.starUp.purple.dup[0]], [9, DATA.starUp.purple.dup[4]], [10, DATA.starUp.red.dup[0]]]) { const g = make(star), h = g.s.heroes.suriyan; h.dup = n - 1; assert.equal(g.starUp('suriyan', 'dup'), null); h.dup = n; assert.ok(g.starUp('suriyan', 'dup')); assert.deepEqual([h.star, h.dup], [star + 1, 0]); }
 });
 test('กุญแจวัตถุดิบเติมช้ากว่ากุญแจรูน', () => { const g = make(1), t = Date.now(); g.s.matKeys = { keys: 0, keyT: t }; Object.assign(g.s.runes, { keys: 0, keyT: t }); assert.deepEqual([g.keys('mat', t + 36e5), g.keys('rune', t + 36e5)], [1, 4]); });
-test('วัตถุดิบ: เหลืองใช้ไม่ได้ ม่วงใช้ตราธาตุ แดงใช้แก่น หักครบ ของไม่พออัพไม่ได้', () => {
+test('วัตถุดิบ: เหลืองใช้ไม่ได้ ม่วงใช้หินธาตุ แดงใช้หินอเวค หักครบ ของไม่พออัพไม่ได้', () => {
   const all = () => ({ fire: 1e4, water: 1e4, leaf: 1e4, moon: 1e4, soul: 1e4 });
   let g = make(3, { mats: all(), gold: 1e30 }); assert.equal(g.starUp('suriyan', 'mat'), null);
   for (const [star, k, tier] of [[5, 'fire', true], [8, 'fire', false], [10, 'soul', true]]) {
@@ -21,7 +21,7 @@ test('วัตถุดิบ: เหลืองใช้ไม่ได้ �
 });
 test('ดันเจี้ยนวัตถุดิบแยกจากรูน: ของและกุญแจไม่ปนกัน', () => {
   assert.deepEqual(Object.values(DATA.dungeons).filter(d => d.mat).map(d => d.mat).sort(), Object.keys(DATA.mats).sort()); // วัตถุดิบทุกอย่างมีที่ฟาร์ม
-  for (const [id, d] of Object.entries(DATA.dungeons)) assert.ok(d.mat ? !d.sets && DATA.monEl[d.boss] : d.sets && DATA.monEl[id], id);
+  for (const [id, d] of Object.entries(DATA.dungeons)) assert.ok(DATA.monEl[d.boss] && d.bossName && d.mons.length && (d.mat ? !d.sets : d.sets), id);
   const g = make(1), floor = Object.fromEntries(Object.keys(DATA.dungeons).map(k => [k, 10])); g.s.runes.floor = floor;
   let o = g.sweep('golem', 3); assert.equal(o.runes.length, 1); assert.deepEqual(g.s.mats, {}); assert.deepEqual([g.keys('rune'), g.keys('mat')], [19, 20]);
   o = g.sweep('m_fire', 3); assert.equal(o.n, 3); assert.equal(g.mat('fire'), 3); assert.equal(g.s.runes.list.length, 1); assert.deepEqual([g.keys('rune'), g.keys('mat')], [19, 19]);

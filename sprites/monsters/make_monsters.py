@@ -6,7 +6,8 @@ from pathlib import Path
 from PIL import Image
 HERE = Path(__file__).parent
 OUT = HERE.parent.parent / 'game' / 'assets'
-BOSS = {'golem', 'reef', 'night'}
+DUNGEON = ('cyclops', 'hydra', 'medusa', 'cerberus', 'kraken', 'ladon', 'sphinx', 'typhon')  # บอสดันเจี้ยน ภาพตั้งต้นจาก cut_dungeon.py
+BOSS = {'golem', 'reef', 'night', *DUNGEON}
 # เฟรมที่เลือกใช้ (ข้ามเฟรมที่มีควัน/ประกายเกินมา) ชื่อชีต, เฟรม
 PICK = {
     'lotus':  (('idle', [0, 1, 2, 1]), ('idle', [1, 2, 3, 4, 5, 6, 7, 8, 0])),
@@ -18,7 +19,17 @@ PICK = {
     'golem':  (('idle', [0, 8, 7, 6, 7, 8]), ('attack', range(9))),
     'reef':   (('idle', [0, 8, 7, 6, 7, 8]), ('attack', range(9))),
     'night':  (('idle', [0, 2, 4, 6, 8, 6, 4, 2]), ('attack', range(9))),
+    'cyclops':  (('idle', [0, 1, 8, 7, 6, 7, 8, 1]), ('attack', range(9))),
+    'hydra':    (('idle', range(9)), ('attack', range(9))),
+    'medusa':   (('idle', range(9)), ('attack', range(9))),
+    'cerberus': (('idle', range(9)), ('attack', range(9))),
+    'kraken':   (('idle', range(9)), ('attack', [0, 1, 1, 6, 6, 7, 7, 8])),
+    'ladon':    (('idle', range(9)), ('attack', range(9))),
+    'sphinx':   (('idle', range(9)), ('attack', range(9))),
+    'typhon':   (('idle', range(9)), ('attack', range(9))),
 }
+# เฟรมโจมตีที่ต้องลบเศษลอยด้วย (นับตามลำดับที่เลือก)
+CLEAN = {'cyclops': (8,), 'cerberus': (3, 4, 5), 'sphinx': (0, 1, 2, 3, 4, 5, 8), 'typhon': (8,)}
 
 def drop_specks(im):
     """ลบเศษที่ลอยแยกจากตัว เก็บเฉพาะชิ้นใหญ่สุด"""
@@ -50,7 +61,7 @@ for mid, rows in PICK.items():
     out = Image.new('RGBA', (c * n, c * 2))
     for r, src in enumerate(rows):
         for k, f in enumerate(frames(mid, src)[1]):
-            if r == 0 and mid in ('shroom', 'crab', 'golem', 'reef'): f = drop_specks(f)
+            if (r == 0 and mid in ('shroom', 'crab', 'golem', 'reef', *DUNGEON)) or (r == 1 and k in CLEAN.get(mid, ())): f = drop_specks(f)
             out.paste(f, (k * c, r * c))
     out.save(OUT / f"{'b' if mid in BOSS else 'm'}_{mid}.png")
     print(mid, c, [len(list(r[1])) for r in rows], 'base h', frames(mid, rows[0])[1][0].getbbox())
