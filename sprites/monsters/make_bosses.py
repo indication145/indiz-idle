@@ -1,0 +1,76 @@
+"""ประกอบสไปรต์บอสตัวใหญ่ (รุ่น 2) -> game/assets/b_<id>.png ช่อง 208x208 เท้า y=196 แถว 0 idle แถว 1 attack
+ต้นฉบับ PixelLab ใน boss/: <id>_base.png ภาพนิ่ง (edit-image-pixen จากภาพรุ่นเก่า), <id>_attack.png และ <id>_idle.png เฟรมเรียงแนวนอน (animate-with-text-v3)
+รัน: py sprites/monsters/make_bosses.py [id ...]   แล้วใส่จำนวนเฟรมที่พิมพ์ออกมาในตาราง MON ใน game/view.js
+"""
+import sys, colorsys
+from pathlib import Path
+from PIL import Image
+HERE = Path(__file__).parent; OUT = HERE.parents[1] / 'game' / 'assets'; C, FOOT = 208, 196
+# เฟรม: (แถว, ลำดับ[, หายใจกี่พิกเซล])  a = attack, i = idle  ตัวที่ไม่มีแถบ idle ใช้เฟรมต้นของท่าโจมตีบวกท่าหายใจจากโค้ด (breath)
+def pp(r, n): return [(r, k) for k in (*range(n), *range(n - 2, 0, -1))]
+def br(r, *ks): return [(r, k, b) for k, b in zip(ks, (0, 1, 2, 3, 3, 2, 1, 0))]
+PICK = {
+    'golem':    (pp('i', 5), [('a', k) for k in (0, 3, 4, 5, 6, 7, 8, 9, 10)]),
+    'reef':     (br('a', 1, 1, 1, 1, 1, 1, 1, 1), [('a', k) for k in range(1, 9)]),
+    'night':    (br('a', 0, 0, 1, 1, 1, 1, 0, 0), [('a', k) for k in range(9)]),
+    'cyclops':  (br('a', 0, 0, 1, 1, 1, 1, 0, 0), [('a', k) for k in (0, 2, 3, 4, 5, 6, 8, 0)]),
+    'hydra':    (pp('i', 5), [('a', k) for k in range(9)]),
+    'medusa':   (pp('i', 5), [('a', k) for k in range(9)]),
+    'cerberus': ([('a', k) for k in (0, 1, 2, 1)], [('a', k) for k in range(9)]),
+    'kraken':   (pp('i', 5), [('a', k) for k in range(9)]),
+    'ladon':    (pp('i', 5), [('a', k) for k in range(9)]),
+    'sphinx':   (br('a', 0, 0, 0, 0, 0, 0, 0, 0), [('a', k) for k in range(9)]),
+    'typhon':   (br('a', 0, 0, 1, 1, 1, 1, 0, 0), [('a', k) for k in range(9)]),
+    'mimic':    (pp('a', 4), [('a', k) for k in (0, 1, 3, 4, 5, 6, 8)]),
+}
+# สีเอฟเฟกต์ที่ AI แถมมาและต้องลบ: ช่วงเฉดสี (องศา) ความสดขั้นต่ำ ความสว่างขั้นต่ำ
+KEY = {'reef': (48, 70, .6, .85), 'hydra': (65, 130, .5, .5), 'cerberus': (75, 150, .5, .4)}
+
+def key(im, r):
+    px = im.load()
+    for y in range(C):
+        for x in range(C):
+            p = px[x, y]
+            if p[3]:
+                h, s, v = colorsys.rgb_to_hsv(*(c / 255 for c in p[:3]))
+                if r[0] <= h * 360 <= r[1] and s >= r[2] and v >= r[3]: px[x, y] = (0, 0, 0, 0)
+    return im
+def specks(im, small=30):
+    """ลบเศษลอยที่เล็กกว่า small พิกเซล"""
+    px = im.load(); seen = set()
+    for y in range(C):
+        for x in range(C):
+            if (x, y) in seen or px[x, y][3] < 20: continue
+            st = [(x, y)]; seen.add((x, y)); part = []
+            while st:
+                a, b = st.pop(); part.append((a, b))
+                for q in [(a + i, b + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]:
+                    if 0 <= q[0] < C and 0 <= q[1] < C and q not in seen and px[q][3] >= 20: seen.add(q); st.append(q)
+            if len(part) < small:
+                for q in part: px[q] = (0, 0, 0, 0)
+    return im
+def breath(im, n, top, foot):
+    """ยืดอกขึ้น n พิกเซลโดยซ้ำแถวช่วงกลางตัว เท้าอยู่ที่เดิม"""
+    if not n: return im
+    rows = [round(top + (foot - top) * f) for f in (.42, .5, .58)][:n]; o = Image.new('RGBA', im.size); y = C - 1; s = C - 1
+    while y >= 0 and s >= 0:
+        o.paste(im.crop((0, s, C, s + 1)), (0, y)); y -= 1
+        if s in rows: o.paste(im.crop((0, s, C, s + 1)), (0, y)); y -= 1
+        s -= 1
+    return o
+
+for mid in sys.argv[1:] or PICK:
+    src = {r: Image.open(p).convert('RGBA') for r, n in (('a', 'attack'), ('i', 'idle')) if (p := HERE / 'boss' / f'{mid}_{n}.png').exists()}; memo = {}
+    def frame(r, k):
+        if (r, k) not in memo:
+            f = src[r].crop((k * C, 0, k * C + C, C))
+            if mid in KEY and k: f = key(f, KEY[mid])
+            f.putalpha(f.getchannel('A').point(lambda v: 255 if v > 110 else 0)); memo[r, k] = specks(f)
+        return memo[r, k]
+    rows = PICK[mid]; b = frame(*rows[0][0][:2]).getbbox(); dy = FOOT - b[3]; dx = C // 2 - (b[0] + b[2]) // 2
+    out = Image.new('RGBA', (C * max(map(len, rows)), C * 2))
+    for r, l in enumerate(rows):
+        for n, (s, k, *up) in enumerate(l):
+            f = Image.new('RGBA', (C, C)); f.paste(breath(frame(s, k), up[0] if up else 0, b[1], b[3]), (dx, dy)); out.paste(f, (n * C, r * C))
+    out.quantize(255, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(OUT / f'b_{mid}.png', optimize=True)
+    print(mid, 'idle', len(rows[0]), 'attack', len(rows[1]), 'h', b[3] - b[1], flush=True)

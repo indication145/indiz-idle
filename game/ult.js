@@ -101,7 +101,7 @@ const DRAW = {
 };
 
 const team = v => v.g.units.filter(u => !u.dead), hitX = v => { const l = v.g.mons.filter(m => m.hp > 0); return l.length ? l.reduce((a, m) => a + m.x, 0) / l.length : 350; };
-const first = (v, e) => { const m = v.g.nearest(); return m ? { x: m.x, y: GY + m.y - (m.boss ? 60 : 30) } : { x: e.x + 80, y: GY - 34 }; };
+const first = (v, e) => { const m = v.g.nearest(); return m ? { x: m.x, y: GY + m.y - (m.boss ? 84 : 30) } : { x: e.x + 80, y: GY - 34 }; };
 const boomAt = (v, x, y, d, kind, r) => { v.add({ k: 'glow', x, y: y - 8, r: r * 1.5, c: KIND[kind][0], delay: d, life: .4 }); v.add({ k: 'shock', x, y, r, kind, delay: d, life: .5 }); for (let j = 0; j < 9; j++) v.add({ k: 'dot', x, y: y - 6, vx: rnd(-110, 110), vy: rnd(-150, -40), g: 340, delay: d, life: .55, c: KIND[kind][j % 3], r: 2 + j % 2 }); };
 
 // ท่าของแต่ละ look: (v วิว, e เหตุการณ์, kind ธาตุ, big = อเวคแล้ว)

@@ -32,7 +32,7 @@ const SHEET = {
   chandra_form:   { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 9, .08] },
   phana_form:     { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 8, .08] },
 };
-// มอนสเตอร์ช่องละ 96 (เท้า y=86) บอสช่องละ 192 (เท้า y=178) หันซ้าย แถว 0 idle แถว 1 attack
+// มอนสเตอร์ช่องละ 96 (เท้า y=86) บอสช่องละ 208 (เท้า y=196) หันซ้าย แถว 0 idle แถว 1 attack
 // idle [จำนวนเฟรม, วินาทีต่อเฟรม]  attack [จำนวนเฟรม, วินาทีต่อเฟรม, เฟรมที่โดนเป้า]  h ความสูงตัว (ใช้วางแถบเลือด)
 const MON = {
   lotus:  { idle: [4, .16], attack: [9, .07, 6], h: 55 },
@@ -41,19 +41,19 @@ const MON = {
   slime:  { idle: [4, .16], attack: [8, .07, 5], h: 59 },
   crab:   { idle: [6, .16], attack: [9, .07, 6], h: 59 },
   wisp:   { idle: [9, .1],  attack: [9, .07, 6], h: 60 },
-  golem:  { idle: [6, .2],  attack: [9, .1, 6], h: 119 },
-  reef:   { idle: [6, .2],  attack: [9, .1, 6], h: 120 },
-  night:  { idle: [8, .16], attack: [9, .1, 6], h: 123 },
+  golem:    { idle: [8, .16], attack: [9, .1, 6], h: 175 },
+  reef:     { idle: [8, .16], attack: [8, .1, 4], h: 177 },
+  night:    { idle: [8, .16], attack: [9, .1, 7], h: 177 },
   // บอสดันเจี้ยน
-  cyclops:  { idle: [8, .18], attack: [9, .1, 6], h: 115 },
-  hydra:    { idle: [9, .16], attack: [9, .1, 4], h: 123 },
-  medusa:   { idle: [9, .14], attack: [9, .1, 6], h: 119 },
-  cerberus: { idle: [9, .14], attack: [9, .1, 5], h: 113 },
-  kraken:   { idle: [9, .16], attack: [8, .1, 3], h: 119 },
-  ladon:    { idle: [9, .16], attack: [9, .1, 4], h: 115 },
-  sphinx:   { idle: [9, .16], attack: [9, .1, 6], h: 116 },
-  typhon:   { idle: [9, .16], attack: [9, .1, 6], h: 123 },
-  mimic:    { idle: [8, .16], attack: [9, .1, 6], h: 101 },
+  cyclops:  { idle: [8, .18], attack: [8, .1, 5], h: 172 },
+  hydra:    { idle: [8, .16], attack: [9, .1, 6], h: 179 },
+  medusa:   { idle: [8, .14], attack: [9, .1, 5], h: 174 },
+  cerberus: { idle: [4, .14], attack: [9, .1, 6], h: 165 },
+  kraken:   { idle: [8, .16], attack: [9, .1, 6], h: 176 },
+  ladon:    { idle: [8, .16], attack: [9, .1, 5], h: 181 },
+  sphinx:   { idle: [8, .18], attack: [9, .1, 5], h: 166 },
+  typhon:   { idle: [8, .16], attack: [9, .1, 7], h: 177 },
+  mimic:    { idle: [6, .16], attack: [7, .1, 5], h: 154 },
 };
 // ภาพฮีโร่ตามร่าง ถ้าไม่มีไฟล์ร่างนั้นใช้ร่างปกติ
 const heroImg = (id, form) => { const i = form && img[`h_${id}_${form}`]; return i && i.width ? i : img['h_' + id]; };
@@ -85,13 +85,13 @@ class View {
     const y = GY + (e.y || 0);
     switch (e.type) {
       case 'dmg': {
-        const hy = y - (e.boss ? 66 : 30);
+        const hy = y - (e.boss ? 92 : 30);
         this.popup(e.x, hy - 14, (e.adv > 0 ? '▲' : e.adv < 0 ? '▼' : '') + fmt(e.v), e.crit ? '#ffd24a' : e.adv > 0 ? '#9dff8a' : e.adv < 0 ? '#b9b2cc' : '#ffffff', e.crit ? 17 : e.boss ? 13 : 12);
         this.burst(e.x - 6, hy, e.kind, e.crit ? 9 : 5, 60); if (e.crit) this.shake = Math.max(this.shake, 2); break;
       }
       case 'kill':
         for (let i = 0; i < (e.boss ? 26 : 6); i++) this.add({ k: 'coin', x: e.x, y: y - 24, vx: Math.random() * 120 - 60, vy: -80 - Math.random() * 80, g: 300, life: .8, floor: y - 2 });
-        this.popup(e.x, y - 60, '+' + fmt(e.g), '#ffe07a', 11); this.burst(e.x, y - 26, 'tap', 10, 90); if (e.boss) this.shake = 8; break;
+        this.popup(e.x, y - (e.boss ? 92 : 60), '+' + fmt(e.g), '#ffe07a', 11); this.burst(e.x, y - 26, 'tap', 10, 90); if (e.boss) this.shake = 8; break;
       case 'passive': { // พาสซีฟทำงาน: ไอคอนเล็กลอยเหนือหัว
         this.add({ k: 'icon', id: e.id, x: e.x, y: y - 146, vy: -14, life: .7 });
         const h = DATA.heroes[e.id]; if (h.skills.passive.look === 'slash') this.add({ k: 'slash', x: e.x + 58, y: y - 44, life: .28, kind: h.kind });
@@ -157,20 +157,21 @@ class View {
   mon(m) {
     const k = this.c, i = img[(m.boss ? 'b_' : 'm_') + m.kind], sh = MON[m.kind]; if (!i.width) return;
     if (m.hp <= 0 && (!m.die || m.die < .001)) return;
-    const c = m.boss ? 192 : 96, foot = m.boss ? 178 : 86, y = GY + m.y;
+    const c = m.boss ? 208 : 96, foot = m.boss ? 196 : 86, y = GY + m.y;
     const fly = m.kind === 'bat' ? 20 : m.kind === 'wisp' ? 8 + Math.sin(m.t * 3) * 3 : 0;
     // เริ่มท่าโจมตีก่อนดาเมจออก ให้เฟรมที่ฟาดตรงกับตอนฮีโร่เสียเลือดพอดี (ดาเมจออกเมื่อ m.cd ครบ)
     const [an, spd, hit] = sh.attack, wind = hit * spd, at = m.act > 0 ? wind + .35 - m.act : m.cd <= wind ? wind - m.cd : -1;
     const atk = m.hp > 0 && this.g.phase === 'fight' && at >= 0 && at < an * spd;
     const row = atk ? 1 : 0, fr = atk ? Math.min(an - 1, at / spd | 0) : (m.t / sh.idle[1] | 0) % sh.idle[0];
     const near = atk ? Math.max(0, 1 - Math.abs(at - wind) / .24) : 0, lunge = -near * (m.boss ? 14 : 20);
-    this.shadow(m.x, y - 1, m.boss ? 52 : 22);
-    k.save(); k.translate(Math.round(m.x + lunge), Math.round(y - fly));
+    const sx = m.x + (m.boss ? 16 : 0); // บอสตัวใหญ่ วาดเยื้องขวาไม่ให้บังฮีโร่ตัวหน้า
+    this.shadow(sx, y - 1, m.boss ? 70 : 22);
+    k.save(); k.translate(Math.round(sx + lunge), Math.round(y - fly));
     if (m.hp <= 0) { k.globalAlpha = m.die / .45; k.translate((.45 - m.die) * 60, -(.45 - m.die) * 40); }
     if (m.hurt > 0) k.drawImage(this.white(i, fr * c, row * c, c, c), -c / 2, -foot + 2); else k.drawImage(i, fr * c, row * c, c, c, -c / 2, -foot + 2, c, c);
     k.restore();
     if (m.hp > 0 && !m.boss) { this.bar(m.x - 18, y - fly - sh.h - 8, 36, m.hp / m.max, '#ff6f5c'); this.gem(m.x - 21, y - fly - sh.h - 6, m.el); }
-    if (m.hp > 0) this.marks(Math.round(m.x), Math.round(y - fly - sh.h - 20), [m.vulnT > 0 && 'vuln', m.weakT > 0 && 'down']);
+    if (m.hp > 0) this.marks(Math.round(sx), Math.round(y - fly - sh.h - 20), [m.vulnT > 0 && 'vuln', m.weakT > 0 && 'down']);
   }
   effect(p) {
     const k = this.c; if (p.t < 0) return; const f = p.t / p.life, c = KIND[p.kind] || KIND.tap;

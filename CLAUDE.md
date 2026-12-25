@@ -45,10 +45,12 @@
 - ภาพสร้างจาก `py sprites/scenes/make_scenes.py [ฉาก]` แสงและอากาศรายด่านแก้ที่ `moods` ใน `game/scene.js`
 
 ## มอนสเตอร์และบอส
-- `m_<id>.png` ช่อง 96x96 เท้า y=86, `b_<id>.png` ช่อง 192x192 เท้า y=178 หันซ้าย แถว 0 idle แถว 1 attack
+- `m_<id>.png` ช่อง 96x96 เท้า y=86, `b_<id>.png` ช่อง 208x208 เท้า y=196 (ตัวสูงราว 155-180) หันซ้าย แถว 0 idle แถว 1 attack
 - จำนวนเฟรม ความเร็ว และเฟรมที่โดนเป้า อยู่ในตาราง `MON` ใน `game/view.js`
-- ต้นฉบับจาก PixelLab อยู่ใน `sprites/monsters/raw/` เลือกเฟรมใน `sprites/monsters/make_monsters.py` แล้วรัน `py sprites/monsters/make_monsters.py`
-- บอสดันเจี้ยน: `cyclops` `hydra` `medusa` (รูน) `cerberus` `kraken` `ladon` `sphinx` `typhon` (วัตถุดิบ) `mimic` (ทอง) ภาพตั้งต้น `<id>_base.png` ตัดจาก `dungeon_bosses_raw1-3.png` ด้วย `cut_dungeon.py`
+- บอสทั้ง 12 ตัวเป็นรุ่น 2 ตัวใหญ่: ต้นฉบับ PixelLab อยู่ใน `sprites/monsters/boss/` (`_base` `_attack` `_idle` แถบช่องละ 208) เลือกเฟรมใน `sprites/monsters/make_bosses.py` แล้วรัน `py sprites/monsters/make_bosses.py [id]` จากนั้นใส่จำนวนเฟรมใน `MON` เปลี่ยน `golem` `reef` `night` ต้องรัน `make_maps.py` เปลี่ยน `mimic` ต้องรัน `make_gold_banner.py` รุ่นเก่าอยู่ใน `_archive/bosses_v1/`
+- ราคา PixelLab ต่อบอส (API `https://api.pixellab.ai/v2` คีย์อยู่ใน Network secrets): ภาพนิ่ง 1 หน่วย (`create-image-pixen` / `edit-image-pixen` 208x208) ท่าโจมตี 8 เฟรม 6 หน่วย ท่ายืน 4 เฟรม 3 หน่วย (`animate-with-text-v3`)
+- ต้นฉบับมอนสเตอร์จาก PixelLab อยู่ใน `sprites/monsters/raw/` เลือกเฟรมใน `sprites/monsters/make_monsters.py` แล้วรัน `py sprites/monsters/make_monsters.py`
+- บอสดันเจี้ยน: `cyclops` `hydra` `medusa` (รูน) `cerberus` `kraken` `ladon` `sphinx` `typhon` (วัตถุดิบ) `mimic` (ทอง) ภาพตั้งต้นรุ่นเก่า `<id>_base.png` ตัดจาก `dungeon_bosses_raw1-3.png` ด้วย `cut_dungeon.py`
 
 ## ฮีโร่
 - มี 14 ตัว ชื่อที่แสดงเป็นเทพกรีก แต่ id และชื่อไฟล์ของ 4 ตัวแรกยังเป็นชื่อไทยเดิม (เซฟผู้เล่นผูกกับ id) ห้ามเปลี่ยน
