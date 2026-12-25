@@ -4,7 +4,7 @@
 
 const DATA = {
   // สกิลอัลติประกอบจาก do: รายชื่อผลใน EFFECT (อยู่ใต้ DATA) ค่าของแต่ละผลเขียนไว้ในสกิลตรงๆ วิธีเขียนทั้งหมดดูที่ EFFECT และ PASSIVE
-  // kind = สีเอฟเฟกต์ (fire water moon leaf), shot = วินาทีที่กระสุนบินถึงเป้า (ตัวตีไกล), look = ภาพเอฟเฟกต์ใน view.js (slash wave meteor rain vines bloom dance firework song eclipse quake moonbeam)
+  // kind = สีเอฟเฟกต์ (fire water moon leaf), shot = วินาทีที่กระสุนบินถึงเป้า (ตัวตีไกล), look = ภาพเอฟเฟกต์ใน view.js (slash wave meteor rain vines bloom dance firework song eclipse quake moonbeam claw)
   // rare = ความหายาก (N R SR SSR) มีผลกับอัตราออกของกาชาเท่านั้น
   // awake = ค่าที่เปลี่ยนเมื่อฮีโร่ถึงดาวแดง (สกิลอเวค) ทับค่าเดิมของสกิลนั้น
   // skills: normal = โจมตีปกติ, passive = ทำงานเอง, ult = อัลติ (รอ cd วินาที) ไอคอนคือ assets/sk_<id>_<ชนิด>.png

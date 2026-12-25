@@ -230,4 +230,4 @@ PixelLab ร่างม่วง `7763bd2d-8be6-48ca-bf0a-b73ad9cf10dd` แด�
 - [x] สไปรต์ 3 ร่าง 3 ท่า `game/assets/h_lycaon*.png` ประกอบด้วย `py sprites/lycaon/make_lycaon.py` (ลบหางที่เกินให้ในตัว)
 - [x] ไอคอนสกิล `sk_lycaon_*.png` ต้นฉบับ `sprites/skills/lycaon_*.png`
 - [ ] ภาพใหญ่ 3 ร่างและฉากตู้กาชา: prompt อยู่ใน `art/novelai/PROMPT_lycaon.txt`
-- [ ] ใส่เกมเมื่อได้ภาพ: `DATA.heroes` `DATA.banners` (ชื่อตู้ "ราชันหมาป่าต้องสาป") `FACE` `REAL` และ `SHEET`: `lycaon: { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .05], h: 128 }` อัลติใช้ `look: 'dance'` ไปก่อน หรือทำรอยกรงเล็บใหม่ใน `ult.js`
+- [ ] ใส่เกมเมื่อได้ภาพ: `DATA.heroes` `DATA.banners` (ชื่อตู้ "ราชันหมาป่าต้องสาป") `FACE` `REAL` และ `SHEET`: `lycaon: { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .05], h: 128 }` อัลติใช้ `look: 'claw'` (รอยกรงเล็บ ทำแล้วใน `ult.js`)

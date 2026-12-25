@@ -77,7 +77,7 @@
 ## สกิล
 - ฮีโร่ตัวละ 3 สกิล: `normal` โจมตีปกติ, `passive` พาสซีฟ, `ult` อัลติ ข้อมูลอยู่ใน `DATA.heroes.<id>.skills`
 - อัลติประกอบจาก `do: ['hitAll', 'heal', ...]` ผลทั้งหมดอยู่ใน `EFFECT` พาสซีฟผสมจากค่าที่ลิสต์ไว้ใต้ `EFFECT` ใน `game/core.js` อย่าเช็กชื่อตัวละครในโค้ดสกิล
-- `kind` = สีเอฟเฟกต์และธาตุ, `look` = ภาพอัลติ (`slash` `wave` `meteor` `rain` `vines` `bloom` `dance` `firework` `song` `eclipse` `quake` `moonbeam`), `shot` = เวลากระสุน (ภาพของ `look` อยู่ใน `game/ult.js` จังหวะระเบิดต้องตรงกับดาเมจที่ราววินาทีที่ .5) ป้ายสถานะเหนือหัวอยู่ใน `MARK` ของ `game/view.js`
+- `kind` = สีเอฟเฟกต์และธาตุ, `look` = ภาพอัลติ (`slash` `wave` `meteor` `rain` `vines` `bloom` `dance` `firework` `song` `eclipse` `quake` `moonbeam` `claw`), `shot` = เวลากระสุน (ภาพของ `look` อยู่ใน `game/ult.js` จังหวะระเบิดต้องตรงกับดาเมจที่ราววินาทีที่ .5) ป้ายสถานะเหนือหัวอยู่ใน `MARK` ของ `game/view.js`
 - ทดสอบสกิล: `node --test tests/skills.test.js` จำลองสมดุลทีม: `node tests/balance.js id,id,id,id`
 - ไอคอน 48x48: `game/assets/sk_<id>_<normal|passive|ult>.png` ต้นฉบับอยู่ใน `sprites/skills/`
 
