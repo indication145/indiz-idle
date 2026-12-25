@@ -256,7 +256,7 @@ span.gemr{display:grid;place-items:center;width:66%;aspect-ratio:1/1.1;font-size
 .pulls{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pulls .btn{flex-direction:column;gap:1px;min-height:64px;padding-inline:16px}
 /* ความหายาก */
 .rar{display:inline-block;padding:0 7px;border-radius:5px;font:800 12px/1.5 sans-serif;letter-spacing:.04em;color:#fff;background:#6b7280;box-shadow:0 0 0 1.5px #120a22;text-shadow:none}.rar.R{background:#2f7fd0}.rar.SR{background:#9a4fe0}.rar.SSR{color:#2c1a08;background:linear-gradient(100deg,#ffe7a6,#ffb93c 60%,#ff8d5a)}
-.hc>.rar{position:absolute;left:5px;top:36px}.it .rar{position:absolute;right:3px;bottom:3px;font-size:11px;padding:0 5px}.shead .rar{vertical-align:2px}
+.hc>.rar{position:absolute;left:5px;top:36px}.it .rar,.picks .rar{position:absolute;right:3px;bottom:3px;font-size:11px;padding:0 5px}.shead .rar{vertical-align:2px}
 .odds{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;width:100%;min-height:32px;margin:0 0 4px;font-size:14px;font-weight:700;color:var(--ink)}.odds .rar:not(:first-child){margin-left:7px}.altar #ssrT{margin-bottom:2px}
 /* ภารกิจรายวัน */
 #openQuest{position:absolute;z-index:2;right:10px;top:12px}#openQuest .gem{width:24px;height:24px}#openQuest.dot::after{top:-2px;right:-2px}

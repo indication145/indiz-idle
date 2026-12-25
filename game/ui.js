@@ -251,12 +251,12 @@ let draft = [];
 function teamEdit(msg = '') {
   const n = DATA.slots.length, l = draft = game.lineUp(draft), same = l.join() === game.s.team.join();
   show('จัดทีม', `<div class="picks tslots">${DATA.slots.map((_, i) => { const id = l[i], at = i ? i === n - 1 ? 'หลังสุด' : 'ลำดับ ' + (i + 1) : 'หน้าสุด'; return id
-    ? `<button data-pick="${id}" aria-label="เอา${H[id].name}ออกจากทีม"><div class="tile">${portrait(id)}</div>${H[id].name}<small>${at}</small></button>`
+    ? `<button data-pick="${id}" aria-label="เอา${H[id].name}ออกจากทีม"><div class="tile">${portrait(id)}${rar(id)}</div>${H[id].name}<small>${at}</small></button>`
     : `<div class="none"><div class="tile">+</div>ว่าง<small>${at}</small></div>`; }).join('')}</div>
     <div class="row"><span>เลือกแล้ว ${l.length}/${n}</span><span class="pw">${ico('battle')}พลัง <b>${fmt(game.power(l))}</b></span></div>
     <div class="bonds">${bondList(l)}</div>
     <div class="row foerow"><span>ศัตรูด่านนี้ ${foes(game.biome())}</span><button class="plain mini" data-act="bondInfo">${ico('info')}ธาตุและโบนัส</button></div>
-    <div class="picks">${game.owned().map(id => `<button data-pick="${id}" aria-pressed="${l.includes(id)}"><div class="tile">${portrait(id)}</div>${H[id].name}<small>เลเวล ${game.s.heroes[id].lv}</small>${cls(id).replace('สาย', '')}</button>`).join('')}</div>
+    <div class="picks">${game.owned().map(id => `<button data-pick="${id}" aria-pressed="${l.includes(id)}"><div class="tile">${portrait(id)}${rar(id)}</div>${H[id].name}<small>เลเวล ${game.s.heroes[id].lv}</small>${cls(id).replace('สาย', '')}</button>`).join('')}</div>
     <p class="note">${msg || (game.dg ? 'กำลังสู้ดันเจี้ยนอยู่ จบแล้วค่อยเปลี่ยนทีม' : 'ตำแหน่งยืนจัดให้เอง สายป้องกันอยู่หน้าสุดและโดนตีก่อน เปลี่ยนทีมแล้วจะเริ่มด่านนี้ใหม่')}</p>
     <button class="btn gold" data-act="teamUse" ${same || !l.length || game.dg ? 'disabled' : ''}>ใช้ทีมนี้</button>`);
 }
