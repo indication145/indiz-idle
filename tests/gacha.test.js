@@ -7,19 +7,31 @@ const full = () => Object.fromEntries(IDS.map(i => [i, { lv: 1, star: 1 }]));
 test('อัตราที่แสดงรวมได้ 100% และฮีโร่ทุกตัวมีระดับ', () => {
   assert.equal(Object.values(DATA.pull.rates).reduce((a, b) => a + b), 100); assert.ok(IDS.every(i => DATA.pull.rates[rare(i)]));
   const o = new Game().odds(); assert.ok(Math.abs(Object.values(o).reduce((a, b) => a + b) - 100) < 1e-9);
-  for (const [k, p] of Object.entries(DATA.pull.rates)) assert.ok(Math.abs(IDS.filter(i => rare(i) === k).reduce((a, i) => a + o[i], 0) - p) < 1e-9, k);
+  for (const [k, p] of Object.entries(DATA.pull.rates)) assert.ok(Math.abs(Object.keys(o).filter(i => rare(i) === k).reduce((a, i) => a + o[i], 0) - p) < 1e-9, k);
 });
 test('ผลสุ่มจริงตรงกับอัตราที่แสดง (ไม่นับครั้งที่การันตี)', () => {
   const g = new Game({ heroes: full() }, rng(11)), n = {}, N = 60000, o = g.odds();
   for (let i = 0; i < N; i++) { g.s.ssr = 0; const r = g.grantHero(); n[r.id] = (n[r.id] || 0) + 1; }
-  for (const id of IDS) assert.ok(Math.abs(n[id] / N * 100 - o[id]) < .6, `${id} ${n[id] / N * 100} ควรเป็น ${o[id]}`);
+  for (const id of g.bannerIds()) assert.ok(Math.abs(n[id] / N * 100 - o[id]) < .6, `${id} ${n[id] / N * 100} ควรเป็น ${o[id]}`);
+});
+test('ตู้ละ 1 SSR: ทุก SSR มีตู้ของตัวเอง และไม่มี SSR ตู้อื่นหลุดออกมา', () => {
+  assert.deepEqual(Object.keys(DATA.banners).sort(), IDS.filter(i => rare(i) === 'SSR').sort());
+  for (const b of Object.keys(DATA.banners)) for (const heroes of [full(), { suriyan: { lv: 1, star: 1 } }]) {
+    const g = new Game({ heroes, gems: 1e9 }, rng(b.length * 31)); g.setBanner(b); assert.deepEqual(g.bannerIds().filter(i => rare(i) === 'SSR'), [b]);
+    assert.ok(Math.abs(g.odds()[b] - DATA.pull.rates.SSR) < 1e-9); for (const r of Array.from({ length: 300 }, () => g.pull(10, 'x')).flat()) assert.ok(rare(r.id) !== 'SSR' || r.id === b, r.id);
+  }
+});
+test('ตู้ที่เลือกจำไว้ในเซฟ เซฟเก่าหรือค่าแปลกได้ตู้เริ่มต้น', () => {
+  const { cleanSave } = require('../game/core.js'), g = new Game(); g.setBanner('selene'); g.setBanner('pan'); g.setBanner('toString'); assert.equal(g.s.banner, 'selene');
+  const j = JSON.parse(JSON.stringify(g.s)); assert.equal(cleanSave(j).banner, 'selene'); j.banner = '<b>'; assert.ok(DATA.banners[cleanSave(j).banner]); delete j.banner; assert.ok(DATA.banners[new Game(cleanSave(j)).s.banner]);
 });
 test('การันตีตัวใหม่และ SSR ทำงานครบพร้อมกันเสมอ', () => {
   const P = DATA.pull;
   for (let k = 1; k <= 4000; k++) {
     // ครึ่งหนึ่งเริ่มจากมี SSR ครบแล้ว ซึ่งเป็นกรณีที่การันตีสองแบบชนกันได้
-    const g = new Game({ heroes: Object.fromEntries(IDS.filter(i => k % 2 ? i === 'suriyan' : rare(i) === 'SSR').map(i => [i, { lv: 1, star: 1 }])) }, rng(k * 97)); let nw = 0, sr = 0;
+    const g = new Game({ heroes: Object.fromEntries(IDS.filter(i => k % 2 ? i === 'suriyan' : rare(i) === 'SSR').map(i => [i, { lv: 1, star: 1 }])) }, rng(k * 97)); let nw = 0, sr = 0; const B = Object.keys(DATA.banners), sw = rng(k * 13);
     for (let i = 0; i < 90; i++) {
+      if (sw() < .3) g.setBanner(B[Math.floor(sw() * B.length)]); // เปลี่ยนตู้ไปมาระหว่างนับ การันตีต้องไม่หาย
       const more = g.pityLeft() > 0, left = g.ssrLeft(), r = g.grantHero(); nw = r.isNew ? 0 : nw + 1; sr = rare(r.id) === 'SSR' ? 0 : sr + 1;
       if (!i) assert.ok(r.isNew, 'ครั้งแรกต้องได้ตัวใหม่'); if (more) assert.ok(nw < P.pity, 'ตัวใหม่ช้าเกิน'); assert.ok(sr < P.ssr, 'SSR ช้าเกิน'); if (left === 1) assert.equal(rare(r.id), 'SSR');
     }

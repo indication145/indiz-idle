@@ -122,7 +122,9 @@ const DATA = {
   gemStage: 15, gemBoss: 100,
   // กาชาออกฮีโร่ทุกครั้ง  pity = ถ้ายังไม่ครบทุกตัว ได้ตัวใหม่แน่นอนภายในกี่ครั้ง (ครั้งแรกสุดได้ตัวใหม่เสมอ)
   // rates = โอกาสออกของแต่ละระดับ (%) รวมกันต้องได้ 100 ในระดับเดียวกันทุกตัวออกเท่ากัน  ssr = ได้ SSR แน่นอนภายในกี่ครั้ง
-  pull: { cost1: 300, cost10: 2700, pity: 5, ssr: 20, rates: { SSR: 20, SR: 30, R: 25, N: 25 }, overflowGems: 100 },
+  pull: { cost1: 300, cost10: 2700, pity: 5, ssr: 20, rates: { SSR: 12, SR: 34, R: 27, N: 27 }, overflowGems: 100 },
+  // ตู้กาชา: ตู้ละ 1 SSR (id = SSR ประจำตู้)  SR R N ออกได้ทุกตู้เหมือนกัน  SSR ตัวใหม่ต้องเพิ่มตู้ของตัวเองที่นี่
+  banners: { tharawadi: 'ราชินีเจ็ดสมุทร', chandra: 'เวทราตรีสามทาง', phana: 'พรานแห่งหมู่ดาว', selene: 'พรแห่งจันทรา', suriyan: 'ดาบสุริยันเพลิง' },
   // ภารกิจรายวัน: ทำครบ n แล้วกดรับเพชร เริ่มนับใหม่ทุกวัน
   quests: {
     kill: { text: 'กำจัดมอนสเตอร์', n: 300, gems: 50 },
@@ -253,7 +255,7 @@ const EFFECT = {
 const SAVE_VERSION = 1;
 const newSave = () => ({
   v: SAVE_VERSION, gold: 0, gems: 900, stage: 1, best: 1, push: true,
-  heroes: { suriyan: { lv: 1, star: 1, dup: 0 } }, team: [], relics: {}, pity: 0, pulls: 0, ssr: 0, freeDay: '', // pity = สุ่มมากี่ครั้งแล้วตั้งแต่ได้ตัวใหม่, ssr = ตั้งแต่ได้ SSR
+  heroes: { suriyan: { lv: 1, star: 1, dup: 0 } }, team: [], relics: {}, pity: 0, pulls: 0, ssr: 0, banner: 'tharawadi', freeDay: '', // pity = สุ่มมากี่ครั้งแล้วตั้งแต่ได้ตัวใหม่, ssr = ตั้งแต่ได้ SSR (นับรวมทุกตู้), banner = ตู้ที่เลือกอยู่
   quest: { day: '', kill: 0, ult: 0, boss: 0, got: [] }, lvGem: 1, // lvGem = เลเวลผู้เล่นที่รับเพชรไปแล้ว
   shop: { starter: false, until: 0, day: '', receipts: [], player: '' },
   matKeys: { keys: DATA.dungeon.keyCap, keyT: 0 }, // กุญแจดันเจี้ยนวัตถุดิบ (ของดันเจี้ยนรูนอยู่ใน runes)
@@ -276,7 +278,7 @@ function cleanSave(j) {
   for (const k of ['gems', 'pity', 'pulls', 'ssr', 'kills']) s[k] = int(j[k], s[k], 0, 1e12);
   for (const k of ['stage', 'best', 'lvGem']) s[k] = int(j[k], 1, 1, 1e6); s.stage = Math.min(s.stage, s.best);
   for (const k of ['push', 'auto', 'sound']) if (typeof j[k] === 'boolean') s[k] = j[k];
-  s.speed = j.speed === 2 ? 2 : 1; s.freeDay = day(j.freeDay); if (hero(j.icon)) s.icon = j.icon;
+  s.speed = j.speed === 2 ? 2 : 1; s.freeDay = day(j.freeDay); if (hero(j.icon)) s.icon = j.icon; if (has(DATA.banners, j.banner)) s.banner = j.banner;
   const q = obj(j.quest), w = obj(j.shop), r = obj(j.runes), ids = new Set(), at = new Set();
   s.quest = { day: day(q.day), kill: int(q.kill), ult: int(q.ult), boss: int(q.boss), got: arr(q.got).filter(k => has(DATA.quests, k)) };
   s.shop = { starter: w.starter === true, until: num(w.until), day: day(w.day), receipts: arr(w.receipts).filter(k => typeof k === 'string' && /^[\w-]{1,80}$/.test(k)), player: typeof w.player === 'string' && /^[0-9a-f]{32}$/.test(w.player) ? w.player : '' };
@@ -789,26 +791,28 @@ class Game {
     this.syncUnits(); this.runeChanged(); // คนใหม่เข้าทีมแล้วโบนัสทีมอาจเปลี่ยน
     return out;
   }
-  // เหลืออีกกี่ครั้งจะได้ฮีโร่ใหม่แน่นอน (0 = มีครบทุกตัวแล้ว)
+  setBanner(id) { if (Object.hasOwn(DATA.banners, id)) this.s.banner = id; }
+  // ฮีโร่ที่ออกได้ในตู้ที่เลือก: SSR ประจำตู้ 1 ตัว กับ SR R N ทุกตัว
+  bannerIds() { return Object.keys(DATA.heroes).filter(id => DATA.heroes[id].rare !== 'SSR' || id === this.s.banner); }
+  // เหลืออีกกี่ครั้งจะได้ฮีโร่ใหม่แน่นอนในตู้นี้ (0 = มีครบทั้งตู้แล้ว)  ตัวนับใช้ร่วมกันทุกตู้ เปลี่ยนตู้แล้วไม่หาย
   pityLeft() {
-    if (Object.keys(DATA.heroes).every(i => this.s.heroes[i])) return 0;
+    if (this.bannerIds().every(i => this.s.heroes[i])) return 0;
     return this.s.pulls ? Math.max(1, DATA.pull.pity - this.s.pity) : 1;
   }
   // เหลืออีกกี่ครั้งจะได้ SSR แน่นอน
   ssrLeft() { return Math.max(1, DATA.pull.ssr - this.s.ssr); }
   // โอกาสออก (%) ของฮีโร่แต่ละตัวในรายชื่อ ids: แบ่งตามระดับก่อน แล้วเฉลี่ยในระดับ (ระดับที่ไม่มีตัวให้ออกถูกตัดออก)
-  odds(ids = Object.keys(DATA.heroes)) {
+  odds(ids = this.bannerIds()) {
     const n = {}; for (const id of ids) n[DATA.heroes[id].rare] = (n[DATA.heroes[id].rare] || 0) + 1;
     const all = Object.keys(n).reduce((a, k) => a + DATA.pull.rates[k], 0);
     return Object.fromEntries(ids.map(id => [id, DATA.pull.rates[DATA.heroes[id].rare] / n[DATA.heroes[id].rare] / all * 100]));
   }
   // รายชื่อที่ออกได้ในครั้งถัดไป ตามการันตีตัวใหม่และการันตี SSR
   pullPool() {
-    const ids = Object.keys(DATA.heroes), ssr = id => DATA.heroes[id].rare === 'SSR', fresh = ids.filter(id => !this.s.heroes[id]), nw = this.pityLeft(), sr = this.ssrLeft();
-    // การันตีสองแบบจะมาชนกันแต่ไม่มี SSR ตัวใหม่เหลือแล้ว: ออก SSR ก่อน 1 ครั้ง ครั้งถัดไปจึงเป็นตัวใหม่ ได้ครบทั้งสองอย่างตามสัญญา
-    if (sr === 2 && nw === 2 && !fresh.some(ssr)) return ids.filter(ssr);
-    if (nw === 1) return sr === 1 && fresh.some(ssr) ? fresh.filter(ssr) : fresh;
-    return sr === 1 ? ids.filter(ssr) : ids;
+    const ids = this.bannerIds(), ssr = id => DATA.heroes[id].rare === 'SSR', fresh = ids.filter(id => !this.s.heroes[id]), nw = this.pityLeft(), sr = this.ssrLeft();
+    // การันตีสองแบบจะมาชนกัน: ออก SSR ก่อน 1 ครั้ง ครั้งถัดไปจึงเป็นตัวใหม่ ได้ครบทั้งสองอย่างแม้เปลี่ยนตู้ระหว่างทาง
+    if (sr === 1 || sr === 2 && nw === 2) return ids.filter(ssr);
+    return nw === 1 ? fresh : ids;
   }
   grantHero() {
     const odds = Object.entries(this.odds(this.pullPool())); let x = this.rnd() * 100, id = odds[odds.length - 1][0];
