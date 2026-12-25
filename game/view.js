@@ -112,11 +112,13 @@ class View {
       case 'buff': this.popup(e.x, y - 118, 'โจมตีเพิ่ม', '#ffd24a', 11); this.burst(e.x, y - 40, 'fire', 6, 50); break;
       case 'revive': this.popup(e.x, y - 118, 'คืนชีพ!', '#fff1b8', 14); this.add({ k: 'ring', x: e.x, y: y - 4, life: .6, c: '#fff1b8' }); this.burst(e.x, y - 40, 'moon', 14, 80); break;
       case 'down': this.burst(e.x, y - 40, 'tap', 12, 60); break;
-      case 'boss': this.banner = { text: e.name, sub: 'บอสปรากฏตัว!', t: 0, c: '#ff8d7a' }; this.shake = 5; break;
+      case 'foeult': { const b = this.foes(); b.event(Object.assign({}, e, { type: 'skill' })); b.popup(e.x, y - 150, e.name, '#ffb09a', 13); break; }
+      case 'boss': this.banner = { text: e.name, sub: e.duel ? 'ขอท้าประลอง!' : 'บอสปรากฏตัว!', t: 0, c: '#ff8d7a' }; this.shake = 5; break;
       case 'stage': this.banner = { text: 'ด่าน ' + Core.stageName(e.st), sub: (s => s.name + ' · ' + s.mood.name)(Scene.info(e.st)), t: 0, c: '#ffe07a' }; break;
-      case 'dungeon': this.banner = { text: DATA.dungeons[e.id].name, sub: (DATA.dungeons[e.id].gold ? 'ดันเจี้ยนทอง ชั้น ' : DATA.dungeons[e.id].mat ? 'ดันเจี้ยนวัตถุดิบ ชั้น ' : 'ดันเจี้ยนรูน ชั้น ') + e.f, t: 0, c: '#d6b4ff' }; break;
+      case 'dungeon': if (e.id === 'tower') { const F = Core.towerFloor(e.f); this.banner = { text: 'หอคอย ชั้น ' + e.f, sub: F.bossName + ' รออยู่', t: 0, c: '#ffe07a' }; break; }
+        this.banner = { text: DATA.dungeons[e.id].name, sub: (DATA.dungeons[e.id].gold ? 'ดันเจี้ยนทอง ชั้น ' : DATA.dungeons[e.id].mat ? 'ดันเจี้ยนวัตถุดิบ ชั้น ' : 'ดันเจี้ยนรูน ชั้น ') + e.f, t: 0, c: '#d6b4ff' }; break;
       case 'proc': this.popup(e.x, y - 118, e.text, '#9beeff', 12); break;
-      case 'fail': this.banner = { text: e.why, sub: e.dg ? DATA.dungeons[e.dg.id].gold ? 'ไม่เสียสิทธิ์ อัปทีมแล้วลองใหม่' : 'ไม่เสียกุญแจ อัปทีมแล้วลองใหม่' : 'ถอยไปเก็บทองก่อน แล้วค่อยลุยใหม่', t: 0, c: '#ffb3a4' }; break;
+      case 'fail': this.banner = { text: e.why, sub: e.dg ? e.dg.id === 'tower' ? 'ไม่เสียอะไร อัปทีมแล้วลองใหม่' : DATA.dungeons[e.dg.id].gold ? 'ไม่เสียสิทธิ์ อัปทีมแล้วลองใหม่' : 'ไม่เสียกุญแจ อัปทีมแล้วลองใหม่' : 'ถอยไปเก็บทองก่อน แล้วค่อยลุยใหม่', t: 0, c: '#ffb3a4' }; break;
     }
   }
 
@@ -221,22 +223,40 @@ class View {
     for (const p of this.pop) { p.t += dt; k.globalAlpha = Math.min(1, (0.85 - p.t) * 4); if (p.t < .85) this.text(p.text, p.x, p.y - Math.min(1, p.t * 3) * 16, p.size, p.c); }
     k.globalAlpha = 1; this.pop = this.pop.filter(p => p.t < .85);
   }
+  // ทีมฮีโร่ฝั่งศัตรูในหอคอย: วาดผ่าน View อีกตัวที่กลับซ้ายขวา แปลงข้อมูลมอนสเตอร์ใน core.js เป็นหน้าตาเดียวกับฮีโร่ของเรา
+  foes() {
+    if (this.b) return this.b; const a = this, G = () => a.g, b = this.b = Object.create(View.prototype), T = DATA.tower.duel;
+    const wrap = m => { const u = m.view || (m.view = { id: m.hero, lag: 0 }), h = DATA.heroes[m.hero], hit = h.melee ? .48 : .24, fight = G().phase === 'fight' && m.hp > 0, t = m.act > 0 ? hit + .35 - m.act : m.cd <= hit ? hit - m.cd : -1, near = Math.max(0, 1 - Math.abs(t - hit) / .24);
+      const f = G().up()[0], go = h.melee && t >= 0 && f ? Math.max(0, m.x - f.x - h.reach) * near : 0; // ตัวตีใกล้พุ่งเข้าไปฟาดแล้วกลับที่เดิม
+      if (m.cast > 0) m.cast -= 1 / 60;
+      return Object.assign(u, { m, x: W - m.x + go, y: m.y, hp: m.hp, max: m.max, dead: m.hp <= 0, hurt: m.hurt, moving: m.x > m.tx, act: fight && (t >= 0 || m.cast > 0) ? 'attack' : null, t: m.cast > 0 ? .7 - m.cast : t, shield: m.shield || 0, buffT: m.buffT || 0, vulnT: m.vulnT, weakT: m.weakT }); };
+    const g = {
+      get units() { return G().mons.filter(m => m.hero).map(wrap); }, get mons() { return G().units.map(u => ({ x: W - u.x, y: u.y, hp: u.hp, max: u.max })); }, nearest() { return this.mons.filter(m => m.hp > 0).sort((p, q) => p.x - q.x)[0] || null; },
+      get star() { return (G().mons[0] || {}).star || 1; }, form() { const i = Core.starInfo(this.star); return i.tier ? i.id : ''; }, awake() { return this.form() === 'red'; }, get phase() { return G().phase; },
+      // กระสุนของตัวตีไกล: ออกก่อนดาเมจ .24 วินาที
+      get shots() { const to = this.nearest(); return to ? this.units.filter(u => !u.dead && !DATA.heroes[u.id].melee && u.act && !(u.m.cast > 0) && u.m.cd > 0 && u.m.cd <= .24).map(u => ({ id: u.id, x: u.x + 26, y: u.y, m: to, t: .24 - u.m.cd, dur: .24, kind: DATA.heroes[u.id].kind })) : []; },
+    };
+    return Object.assign(b, { cv: a.cv, c: a.c, g, fx: [], pop: [], shake: 0, t: 0, font: a.font, hud: 0, foe: true, popup: (x, ...r) => a.popup(W - x, ...r) });
+  }
   draw(dt) {
-    this.t += dt; const g = this.g, k = this.c;
+    this.t += dt; const b = this.g.duel ? this.foes() : null, flip = f => { if (!b) return; const k = this.c; k.save(); k.translate(W, 0); k.scale(-1, 1); f(); k.restore(); };
+    if (b) { b.t += dt; b.top = this.top; b.w = this.w; b.ox = this.ox; this.shake = Math.max(this.shake, b.shake); b.shake = 0; } else if (this.b) { this.b.fx = []; this.b.ult = null; this.b.dim = 0; this.b.quakes = null; }
+     const g = this.g, k = this.c;
     k.imageSmoothingEnabled = false; k.setTransform(1, 0, 0, 1, 0, this.top);
     this.shake = Math.max(0, this.shake - dt * 14);
     this.scene.back(k, dt, g.sceneStage(), g.scroll);
     if (this.shake > 0 && !calm.matches) k.translate((Math.random() * this.shake - this.shake / 2) | 0, (Math.random() * this.shake - this.shake / 2) | 0);
     if (this.shake > 0 && !this.scene.fade) k.drawImage(this.scene.now.canvas, 0, -this.top);
-    k.translate(this.ox, 0); this.ultBack(k, dt);
-    const all = [...g.units.map(u => [u.y, () => this.hero(u)]), ...g.mons.map(m => [m.y, () => this.mon(m)])].sort((a, b) => a[0] - b[0]);
+    k.translate(this.ox, 0); this.ultBack(k, dt); flip(() => b.ultBack(k, dt));
+    const all = [...g.units.map(u => [u.y, () => this.hero(u)]), ...(b ? b.g.units.map(u => [u.y, () => flip(() => b.hero(u))]) : g.mons.map(m => [m.y, () => this.mon(m)]))].sort((a, b) => a[0] - b[0]);
     for (const a of all) a[1]();
-    this.shots(); this.effects(dt);
+    this.shots(); this.effects(dt); flip(() => { b.shots(); b.effects(dt); });
     k.translate(-this.ox, 0); this.scene.front(k, g.scroll); k.translate(this.ox, 0); this.popups(dt);
     k.setTransform(1, 0, 0, 1, this.ox, this.top);
     const hy = this.hud; // เลื่อนแถบบอสลงเมื่อปุ่มด้านบนบัง
     if (g.boss && g.boss.hp > 0) { const [bx, bw] = MON[g.boss.kind].c ? this.land ? [140, 156] : [96, 180] : [120, 240]; /* บอสใหญ่: แถบสั้นลง ไม่พาดหน้าบอส */ this.bar(bx, 26 + hy, bw, g.boss.hp / g.boss.max, '#ff5f4c', 8); this.gem(bx - 10, 29 + hy, g.boss.el, 7); this.text(g.biome().bossName, bx, 20 + hy, 12, '#fff', 3, 'left'); this.text(Math.ceil(g.bossT) + ' วิ', bx + bw, 20 + hy, 12, g.bossT < 10 ? '#ff8d7a' : '#ffe07a', 3, 'right'); }
-    if (this.banner) { const q = this.banner; q.t += dt; if (q.t < 1.7) { k.globalAlpha = Math.min(1, q.t * 5, (1.7 - q.t) * 4); const by = this.land ? hy + 72 : hy ? 106 : g.boss ? 92 : 72; this.text(q.text, W / 2, by, 24, q.c, 5); this.text(q.sub, W / 2, by + 20, 12, '#fff', 3); k.globalAlpha = 1; } else this.banner = null; }
+    if (b && g.alive().length) { const l = g.mons, [bx, bw] = this.land ? [165, 190] : [130, 220]; this.bar(bx, 26 + hy, bw, l.reduce((a, m) => a + m.hp, 0) / l.reduce((a, m) => a + m.max, 0), '#ff5f4c', 8); this.text(g.biome().bossName, bx, 20 + hy, 12, '#fff', 3, 'left'); this.text(Math.ceil(g.bossT) + ' วิ', bx + bw, 20 + hy, 12, g.bossT < 10 ? '#ff8d7a' : '#ffe07a', 3, 'right'); }
+    if (this.banner) { const q = this.banner; q.t += dt; if (q.t < 1.7) { k.globalAlpha = Math.min(1, q.t * 5, (1.7 - q.t) * 4); const by = this.land ? hy + 72 : hy ? 106 : g.boss || b ? 92 : 72; this.text(q.text, W / 2, by, 24, q.c, 5); this.text(q.sub, W / 2, by + 20, 12, '#fff', 3); k.globalAlpha = 1; } else this.banner = null; }
   }
 }
 View.KIND = KIND; window.View = View; window.viewReady = ready; window.heroImg = heroImg;

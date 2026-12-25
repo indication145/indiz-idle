@@ -11,4 +11,8 @@ for k, (sat, lum) in TONE.items():
     im = ImageEnhance.Brightness(ImageEnhance.Color(im).enhance(sat)).enhance(lum); im.save(R / f'game/assets/map_{k}.webp', quality=82, method=6)
 for b, (x, y) in FACE.items():
     Image.open(R / f'game/assets/b_{b}.png').convert('RGBA').crop((x, y, x + 64, y + 64)).save(R / f'game/assets/map_boss_{b}.png')
+# หน้าบอสดันเจี้ยน (ใช้ในหอคอย) ตัดจากต้นฉบับ เพราะ b_ ของกลุ่มนี้ถูกขยายแล้ว
+RAW = {'cyclops': (48, 18), 'hydra': (70, 10), 'medusa': (67, 36), 'cerberus': (50, 40), 'kraken': (70, 46), 'ladon': (16, 44), 'sphinx': (32, 34), 'typhon': (58, 30), 'mimic': (70, 34)}
+for b, (x, y) in RAW.items():
+    im = Image.open(R / f'sprites/monsters/boss/{b}_attack.png').convert('RGBA').crop((x, y, x + 64, y + 64)); im.putalpha(im.getchannel('A').point(lambda v: 255 if v > 110 else 0)); im.save(R / f'game/assets/map_boss_{b}.png')
 print('ok')

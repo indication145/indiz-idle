@@ -5,7 +5,8 @@
 const { Game, DATA } = require('../game/core.js'), N = +process.argv[2] || 200, DAYS = 150;
 if (process.env.RATES) { const r = process.env.RATES.split(',').map(Number); Object.keys(DATA.pull.rates).forEach((k, i) => DATA.pull.rates[k] = r[i]); if (r[4]) DATA.pull.ssr = r[4]; }
 if (process.env.STAR) for (const [k, v] of Object.entries(JSON.parse(process.env.STAR))) Object.assign(DATA.starUp[k], v); // ลองราคาอื่น: STAR='{"red":{"slot":[...]}}' ดูตัวเดียว: HERO=chandra เฉพาะระดับ: RARE=SSR
-const PULLS = [[0, 0], [1, 20], [2, 29], [3, 35], [5, 44], [7, 51], [10, 59], [14, 72], [21, 89], [30, 120], [40, 151], [50, 179], [60, 201], [150, 422]], BEST = [[0, 1], [1, 128], [2, 200], [3, 237], [5, 288], [150, 1000]];
+const PULLS = [[0, 0], [1, 20], [2, 29], [3, 35], [5, 44], [7, 51], [10, 60], [14, 74], [21, 91], [30, 121], [40, 153], [50, 182], [60, 204], [150, 434]], BEST = [[0, 1], [1, 128], [2, 200], [3, 237], [5, 288], [150, 1000]];
+const TOWER = [[0, 0], [1, 13], [3, 36], [7, 46], [14, 53], [30, 69], [60, 90], [90, 100], [151, 100]]; // ชั้นหอคอยที่ถึง (จาก gems.js) ได้หินอเวคทุก 10 ชั้น หินธาตุคละธาตุจึงไม่นับ
 const at = (t, d) => { const i = Math.max(1, t.findIndex(r => r[0] >= d)), [a, b] = [t[i - 1], t[i]]; return a[1] + (b[1] - a[1]) * (d - a[0]) / (b[0] - a[0]); };
 const P = DATA.starUp.purple, R = DATA.starUp.red, D = DATA.dungeon, H = DATA.heroes, avg = 1 + D.bonus, S = DATA.arena.shop.soul;
 const steps = [...P.slot.map((p, i) => [p, P.n[i] / D.seal(10)]), ...R.slot.map((p, i) => [p, R.n[i] / D.soul(10)])], goals = { 'ม่วง 1': 1, 'ม่วง 3': 3, 'ม่วง 6': 6, 'แดง 1': 7, 'แดง 6': 12 };
@@ -18,6 +19,7 @@ function run(seed, perDay, k) {
     while (g.s.pulls < Math.floor(at(PULLS, d) * k)) for (const r of g.pull(1, 'x')) if (!r.isNew) dup[r.id] = (dup[r.id] || 0) + 1;
     const fl = D.floors.filter(f => f.lv <= at(BEST, d) * .8).length; power += fl ? (perDay + bank) * avg * D.seal(fl) / D.seal(10) : 0; if (fl) bank = 0;
     if (perDay && fl) power += S.max * 10 / D.soul(10) / 7; // หินอเวคจากร้านอารีน่า ซื้อครบทุกสัปดาห์
+    power += (Math.floor(at(TOWER, d) / 10) - Math.floor(at(TOWER, d - 1) / 10)) * DATA.tower.prize(10).soul / D.soul(10);
     for (const [name, n] of Object.entries(goals)) if (!out[name]) for (const h of process.env.HERO ? [process.env.HERO] : g.owned().filter(q => !process.env.RARE || H[q].rare === process.env.RARE)) {
       const own = (dup[h] || 0) - 2; if (own < forced(h, n)) continue; // เหลือง 4 > 6 ใช้ตัวเดียวกัน 2 ตัว
       const pool = own + g.owned().reduce((a, q) => a + (q !== h && H[q].kind === H[h].kind && DATA.helper.includes(H[q].rare) ? dup[q] || 0 : 0), 0); // ย่อยตัวที่เหลือ: จากช่อง = หินธาตุ (คิดเฉลี่ยราคา R) SSR ตัวอื่นที่เกินดาวเหลือง = หินอเวค

@@ -72,6 +72,8 @@ main{grid-area:2/2}
 .scroll:has(>.item){display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px;align-content:start}.scroll>.item{margin:0;min-height:84px}.scroll:has(>.item)>.note{grid-column:1/-1;margin:0}
 /* ดันเจี้ยน */
 .dgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:16px}.dgs>.dgb{margin:12px 0 8px}.dgs>.dgb:only-child{grid-column:1/-1;max-width:520px}
+.sheet:has(.tws) .scroll{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);column-gap:12px;align-content:start}.tws{grid-column:2;grid-row:1/span 6}.sheet:has(.tws) .scroll>:not(.tws){grid-column:1}.tban .ban{aspect-ratio:2.4}
+.chk{grid-template-columns:repeat(8,minmax(0,1fr))}
 .matbar{display:flex!important;justify-content:space-between;gap:6px;padding:2px 0!important}.matbar>span{display:flex!important;align-items:center;gap:4px}.matbar small{display:none}.matbar .mat{width:24px;height:24px}
 /* คลังรูน */
 .sheet .bag{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}
@@ -182,3 +184,5 @@ dialog:has(.aprep){width:min(800px,calc(100vw - 16px - var(--sl) - var(--sr)))}
   .stand .head .stars{font-size:15px}.stand .head>span{gap:5px;padding-inline:8px;font-size:13px}
   .dgb.head{width:27%}.dgb.head .drops{display:none}.dgb.head .dgbar{font-size:10.5px;white-space:nowrap}.dgb.head .dgbar>b{padding-left:5px}.dgb.head .tag{font-size:12px;max-width:100%;padding-right:18px}.prep .squad .picks small{display:none}.prep .squad .row{white-space:nowrap;font-size:13px}
 }
+@media(max-width:760px){.sheet:has(.tws) .scroll{display:block}.tws{margin-bottom:8px}.tban .ban{aspect-ratio:3.4}}
+.prep>.squad.enemy{grid-column:2;grid-row:auto;padding:4px 10px 8px}.prep>.squad.enemy .picks{margin-top:0}

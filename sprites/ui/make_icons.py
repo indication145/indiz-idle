@@ -66,7 +66,34 @@ for y in range(12, 19):
         q = (x - 13.5) ** 2 + (y - 15) ** 2
         if q < 13: t.putpixel((x, y), ImageColor.getrgb('#0a0a30' if q > 9 else '#ff7a6a' if x < 13 and y < 15 else '#d8322f') + (255,))
 t.resize((56, 56), Image.NEAREST).save(GAME / 'assets/ic_mail.png', optimize=True)
-names = [*PICK, 'def', 'arena', 'mail', *sorted(p.stem[3:] for p in (GAME / 'assets').glob('ic_s-*.png'))]
+# หอคอย วาดเอง 28x28: 4 ชั้นสอบขึ้น หน้าต่างทอง ไฟบนยอด  และปฏิทินเช็คอิน
+def grid(rows, pal, name):
+    t = Image.new('RGBA', (28, 28)); body = {(x, y): c for y, r in enumerate(rows) for x, c in enumerate(r) if c != '.'}
+    for x, y in body:
+        for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if q not in body and 0 <= q[0] < 28 and 0 <= q[1] < 28: t.putpixel(q, ImageColor.getrgb('#0a0a30') + (255,))
+    for q, c in body.items(): t.putpixel(q, ImageColor.getrgb(pal[c]) + (255,))
+    t.resize((56, 56), Image.NEAREST).save(GAME / f'assets/ic_{name}.png', optimize=True)
+def mid(w, f): return ''.join('.' if not 14 - w <= x < 14 + w else f(x) for x in range(28))
+rows = ['.' * 28, mid(1, lambda x: 'f'), mid(2, lambda x: 'F'), mid(2, lambda x: 'f'), mid(1, lambda x: 'o')]
+for w in (4, 6, 8, 10):
+    wall = lambda x, w=w: 'w' if x < 13 else 'v' if x < 12 + w * .7 else 's'
+    win = lambda x, w=w: 'o' if (x - 14) % 4 in (1, 2) and 14 - w < x < 13 + w else wall(x)
+    rows += [mid(w + 1, lambda x: 'g' if x < 15 else 'G'), mid(w, win), mid(w, win), mid(w, win), mid(w, wall)]
+rows += [mid(12, lambda x: 'g' if x < 15 else 'G'), mid(12, lambda x: 'G')]
+grid(rows, dict(f='#fff3b0', F='#ffd84a', o='#ffb02e', w='#f4eeff', v='#d3c4f2', s='#a48fd0', g='#ffd84a', G='#c98a12'), 'tower')
+rows = ['.' * 28] * 2
+for y in range(23):
+    r = ''
+    for x in range(28):
+        if not 3 <= x < 25: r += '.'
+        elif y < 7: r += 'k' if y < 5 and x in (8, 9, 18, 19) else 'r' if x < 14 else 'R'
+        else:
+            tick = min(abs(x - 9 - i) + abs(y - 14 - i) for i in range(4)) <= 1 or min(abs(x - 12 - i) + abs(y - 17 + i) for i in range(8)) <= 1
+            r += 't' if tick else 'p' if x < 14 else 'P'
+    rows.append(r)
+grid(rows, dict(k='#ffe9a8', r='#a878f0', R='#7a4fe0', p='#fffaf0', P='#ebe0f5', t='#e0902a'), 'check')
+names = [*PICK, 'def', 'arena', 'mail', 'tower', 'check', *sorted(p.stem[3:] for p in (GAME / 'assets').glob('ic_s-*.png'))]
 out = ('<!-- ไอคอนทั้งเกม (ภาพ assets/ic_<ชื่อ>.png) เรียกใช้ด้วย <use href="#i-ชื่อ">  สร้างจาก sprites/ui/make_icons.py -->\n<svg width="0" height="0" style="position:absolute" aria-hidden="true">\n'
        + ''.join(f'  <symbol id="i-{n}" viewBox="0 0 64 64"><image href="assets/ic_{n}.png" width="64" height="64"/></symbol>\n' for n in names) + '</svg>\n')
 p = GAME / 'index.html'; b = p.read_bytes().decode(); crlf = '\r\n' in b; b = b.replace('\r\n', '\n')
