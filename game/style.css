@@ -519,3 +519,7 @@ dialog.full #dlgBody{flex:1}
 /* ดาวบนการ์ดในสนามรบ อยู่แถวเดียวกับไอคอนอัลติ ย่อตามความกว้างการ์ด */
 .lineup .foot .stars{position:absolute;left:7px;top:3px;font-size:clamp(9px,12cqw,14px);line-height:16px}
 @media (max-width:420px){.grid .stars{font-size:10px;letter-spacing:-.5px}}
+/* ปุ่ม i และหน้าอธิบายวิธีอัพดาว */
+.starup{position:relative;min-height:50px}.starup .next,.starup .gain{padding-right:44px}#dlgBody .hprice td:last-child{text-align:center;font-weight:inherit}#dlgBody .hprice td.on:last-child{font-weight:700}.starup .help{position:absolute;right:0;top:0;z-index:2}#dlgBody>.help{position:absolute;left:-4px;top:4px;z-index:3}
+.hstep{display:flex;gap:10px;padding:6px 0}.hstep>i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;background:#b98a3c;font:700 15px/1 Trirong,serif}.hstep:nth-of-type(2)>i{background:#7d45c4}.hstep:nth-of-type(3)>i{background:#c33a28}.hstep p{margin:0;font-size:14px;line-height:1.45}
+.hprice{width:100%;margin-bottom:8px;border-collapse:collapse;table-layout:fixed;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}.hprice th:first-child{width:21%;text-align:left}.hprice td,.hprice th{padding:4px 2px;border-bottom:1px solid var(--pline)}.hprice thead th{color:#fff;background:#7d45c4}.hprice.red thead th{background:#b23324}.hprice th:first-child{padding-left:6px}.hprice .on,.hprice thead .on{color:#3d2600;background:#ffd876;font-weight:700}
