@@ -954,8 +954,8 @@ class Game {
     const h = this.s.heroes[id]; this.s.ssr = DATA.heroes[id].rare === 'SSR' ? 0 : this.s.ssr + 1;
     this.s.pulls++; this.s.pity++;
     if (!h) {
-      this.s.pity = 0; const lv = Math.max(1, Math.floor(Math.max(...Object.values(this.s.heroes).map(h => h.lv)) * .7));
-      this.s.heroes[id] = { lv, star: 1, dup: 0 }; const s = this.s, t = s.teams[s.teamNo]; if (t.length < DATA.slots.length) { s.teams[s.teamNo] = this.joinTeam(t, id); if (!this.dg) s.team = s.teams[s.teamNo]; } return { t: 'hero', id, isNew: true, star: 1 };
+      this.s.pity = 0;
+      this.s.heroes[id] = { lv: 1, star: 1, dup: 0 }; const s = this.s, t = s.teams[s.teamNo]; if (t.length < DATA.slots.length) { s.teams[s.teamNo] = this.joinTeam(t, id); if (!this.dg) s.team = s.teams[s.teamNo]; } return { t: 'hero', id, isNew: true, star: 1 };
     }
     if ((h.dup || 0) < slotLeft(DATA.heroes[id].rare === 'SSR' ? h.star : 1)) { // N R SR เก็บต่อได้แม้ดาวเต็ม เพราะใช้ช่วยตัวอื่นได้
       h.dup = (h.dup || 0) + 1; return { t: 'hero', id, star: h.star, dup: h.dup }; } // เก็บตัวซ้ำไว้กดอัพดาวเอง
