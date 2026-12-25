@@ -33,7 +33,23 @@ for y in range(28):
         t.putpixel((x, y), ImageColor.getrgb(c) + (255,))
 for x, y in ((7, 8), (8, 8), (7, 9), (7, 10), (7, 11)): t.putpixel((x, y), (255, 255, 255, 255))
 t.resize((56, 56), Image.NEAREST).save(GAME / 'assets/ic_def.png', optimize=True)
-names = [*PICK, 'def', *sorted(p.stem[3:] for p in (GAME / 'assets').glob('ic_s-*.png'))]
+# ถ้วยรางวัลอารีน่า วาดเองเหมือนโล่ (ครึ่งความกว้างของแต่ละแถว)
+CUP = [0, 9, 9, 9, 9, 9, 9, 8, 8, 7, 6, 5, 3, 2, 2, 2, 2, 3, 5, 7, 7, 8, 8]
+m = Image.new('L', (28, 28)); H = Image.new('L', (28, 28))
+for y, h in enumerate(CUP):
+    for x in range(14 - h, 14 + h): m.putpixel((x, y + 2), 255)
+for x, y in [(3, 4), (4, 4), (2, 5), (2, 6), (2, 7), (2, 8), (3, 9), (3, 10), (4, 11), (5, 12), (6, 13), (3, 5), (3, 6), (3, 7), (3, 8), (4, 9), (4, 10), (5, 11), (6, 12), (4, 5)]:
+    for q in (x, 27 - x): H.putpixel((q, y), 255)
+line = Image.new('L', (28, 28)); line.paste(m); line.paste(255, mask=H); line = line.filter(ImageFilter.MaxFilter(3)); t = Image.new('RGBA', m.size)
+for y in range(28):
+    for x in range(28):
+        if m.getpixel((x, y)): c = ('#7a4fe0' if x < 14 else '#5a34b8') if y > 20 else '#fff3b0' if 7 <= x <= 8 and y < 11 else '#ffd84a' if x < 16 else '#e09a1c'
+        elif H.getpixel((x, y)): c = '#e09a1c'
+        elif line.getpixel((x, y)): c = '#0a0a30'
+        else: continue
+        t.putpixel((x, y), ImageColor.getrgb(c) + (255,))
+t.resize((56, 56), Image.NEAREST).save(GAME / 'assets/ic_arena.png', optimize=True)
+names = [*PICK, 'def', 'arena', *sorted(p.stem[3:] for p in (GAME / 'assets').glob('ic_s-*.png'))]
 out = ('<!-- ไอคอนทั้งเกม (ภาพ assets/ic_<ชื่อ>.png) เรียกใช้ด้วย <use href="#i-ชื่อ">  สร้างจาก sprites/ui/make_icons.py -->\n<svg width="0" height="0" style="position:absolute" aria-hidden="true">\n'
        + ''.join(f'  <symbol id="i-{n}" viewBox="0 0 64 64"><image href="assets/ic_{n}.png" width="64" height="64"/></symbol>\n' for n in names) + '</svg>\n')
 p = GAME / 'index.html'; b = p.read_bytes().decode(); crlf = '\r\n' in b; b = b.replace('\r\n', '\n')

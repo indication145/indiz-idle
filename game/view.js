@@ -143,9 +143,9 @@ class View {
     if (u.hurt > 0 && !u.dead) k.drawImage(this.white(i, fr * CELL, row * CELL, CELL, CELL), -CELL / 2, -FOOT); else k.drawImage(i, fr * CELL, row * CELL, CELL, CELL, -CELL / 2, -FOOT, CELL, CELL);
     k.restore();
     if (u.dead) return; const tall = sh.h || 136, by = y - tall + (u.y < 0 ? 4 : 0);
-    this.bar(x - 20, by, 40, u.hp / u.max, u.hp / u.max > .35 ? '#7be07a' : '#ff7a5c');
+    this.bar(x - 20, by, 40, u.hp / u.max, this.foe ? '#ff6f5c' : u.hp / u.max > .35 ? '#7be07a' : '#ff7a5c'); if (this.foe) this.gem(x + 24, by + 2, DATA.heroes[u.id].kind);
     if (u.shield > 0) { k.fillStyle = '#9beeff'; k.fillRect(x - 20, by - 4, Math.max(1, Math.round(40 * Math.min(1, u.shield / u.max))), 3); k.globalAlpha = .65 + Math.sin(this.t * 5) * .15; k.strokeStyle = '#9beeff'; k.lineWidth = 2; k.beginPath(); k.ellipse(x, y - tall * .43, 46, tall * .47, 0, 0, 7); k.stroke(); k.globalAlpha = .16; k.fillStyle = '#9beeff'; k.fill(); k.globalAlpha = 1; }
-    this.marks(x, by - 12, [u.tauntT > 0 && 'taunt', u.buffT > 0 && 'up', u.regenT > 0 && 'regen']);
+    this.marks(x, by - 12, [u.tauntT > 0 && 'taunt', u.buffT > 0 && 'up', u.regenT > 0 && 'regen', u.vulnT > 0 && 'vuln', u.weakT > 0 && 'down']);
   }
   // เม็ดสีบอกธาตุ (ข้างแถบเลือดมอนสเตอร์)
   gem(x, y, el, r = 4) { const k = this.c, c = KIND[el]; x |= 0; y |= 0; for (const [q, f] of [[r + 1, '#1c0d16'], [r, c[1]], [r - 2, c[0]]]) { k.fillStyle = f; for (let j = -q; j <= q; j++) { const w = q - Math.abs(j); k.fillRect(x - w, y + j, w * 2 + 1, 1); } } }
@@ -188,6 +188,27 @@ class View {
   }
   text(s, x, y, size, c, w = 3, al = 'center') { const k = this.c; k.font = `700 ${size}px ${this.font}`; k.textAlign = al; k.lineJoin = 'round'; k.strokeStyle = '#1c0d16'; k.lineWidth = w; k.strokeText(s, x, y); k.fillStyle = c; k.fillText(s, x, y); }
 
+  // แยกเป็นชั้นๆ ให้อารีน่า (arena_ui.js) วาดสองฝั่งในจอเดียวได้
+  shots() {
+    const g = this.g, k = this.c;
+    for (const p of g.shots) {
+      const f = p.t / p.dur, x = p.x + (p.m.x - p.x) * f, y = GY + p.y - 56 + (p.m.y + 24) * f - Math.sin(f * Math.PI) * 14, c = KIND[p.kind];
+      if (DATA.heroes[p.id].skills.normal.look === 'petal') { for (let j = 0; j < 4; j++) this.petal(x - j * 7, y + Math.sin(p.t * 22 + j * 1.7) * 6, j + p.t * 14 | 0); if (Math.random() < .5) this.add({ k: 'petal', x, y, vx: -20, vy: 14, life: .35 }); }
+      else if (DATA.heroes[p.id].skills.normal.look === 'flask') { this.flask(x, y - Math.sin(f * Math.PI) * 22, p.t); if (Math.random() < .5) this.add({ k: 'dot', x, y, vx: -20, life: .3, c: c[0], r: 2 }); }
+      else if (DATA.heroes[p.id].skills.normal.look === 'note') { for (let j = 0; j < 3; j++) this.note(x - j * 13, y + Math.sin(p.t * 18 + j * 1.5) * 6, j % 2 ? KIND.petal[0] : c[j]); }
+      else if (p.kind === 'leaf') { k.fillStyle = '#6b3d22'; k.fillRect((x - 16) | 0, y | 0, 16, 2); k.fillStyle = c[0]; k.fillRect((x - 19) | 0, (y - 2) | 0, 5, 6); k.fillStyle = '#fff'; k.fillRect(x | 0, (y - 1) | 0, 4, 4); }
+      else { k.fillStyle = c[1]; k.fillRect((x - 8) | 0, (y - 8) | 0, 16, 16); k.fillStyle = c[0]; k.fillRect((x - 6) | 0, (y - 10) | 0, 12, 20); k.fillRect((x - 10) | 0, (y - 6) | 0, 20, 12); k.fillStyle = c[2]; k.fillRect((x - 4) | 0, (y - 4) | 0, 8, 8); if (Math.random() < .6) this.add({ k: 'dot', x, y, vx: -20, life: .3, c: c[0], r: 2 }); }
+    }
+  }
+  effects(dt) {
+    for (const p of this.fx) { if (p.delay > 0) { p.delay -= dt; continue; } p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.floor && p.y > p.floor) { p.y = p.floor; p.vy *= -.4; } this.effect(p); }
+    this.fx = this.fx.filter(p => p.delay > 0 || p.t < p.life);
+  }
+  popups(dt) {
+    const k = this.c;
+    for (const p of this.pop) { p.t += dt; k.globalAlpha = Math.min(1, (0.85 - p.t) * 4); if (p.t < .85) this.text(p.text, p.x, p.y - Math.min(1, p.t * 3) * 16, p.size, p.c); }
+    k.globalAlpha = 1; this.pop = this.pop.filter(p => p.t < .85);
+  }
   draw(dt) {
     this.t += dt; const g = this.g, k = this.c;
     k.imageSmoothingEnabled = false; k.setTransform(1, 0, 0, 1, 0, this.top);
@@ -198,19 +219,8 @@ class View {
     this.ultBack(k, dt);
     const all = [...g.units.map(u => [u.y, () => this.hero(u)]), ...g.mons.map(m => [m.y, () => this.mon(m)])].sort((a, b) => a[0] - b[0]);
     for (const a of all) a[1]();
-    for (const p of g.shots) {
-      const f = p.t / p.dur, x = p.x + (p.m.x - p.x) * f, y = GY + p.y - 56 + (p.m.y + 24) * f - Math.sin(f * Math.PI) * 14, c = KIND[p.kind];
-      if (DATA.heroes[p.id].skills.normal.look === 'petal') { for (let j = 0; j < 4; j++) this.petal(x - j * 7, y + Math.sin(p.t * 22 + j * 1.7) * 6, j + p.t * 14 | 0); if (Math.random() < .5) this.add({ k: 'petal', x, y, vx: -20, vy: 14, life: .35 }); }
-      else if (DATA.heroes[p.id].skills.normal.look === 'flask') { this.flask(x, y - Math.sin(f * Math.PI) * 22, p.t); if (Math.random() < .5) this.add({ k: 'dot', x, y, vx: -20, life: .3, c: c[0], r: 2 }); }
-      else if (DATA.heroes[p.id].skills.normal.look === 'note') { for (let j = 0; j < 3; j++) this.note(x - j * 13, y + Math.sin(p.t * 18 + j * 1.5) * 6, j % 2 ? KIND.petal[0] : c[j]); }
-      else if (p.kind === 'leaf') { k.fillStyle = '#6b3d22'; k.fillRect((x - 16) | 0, y | 0, 16, 2); k.fillStyle = c[0]; k.fillRect((x - 19) | 0, (y - 2) | 0, 5, 6); k.fillStyle = '#fff'; k.fillRect(x | 0, (y - 1) | 0, 4, 4); }
-      else { k.fillStyle = c[1]; k.fillRect((x - 8) | 0, (y - 8) | 0, 16, 16); k.fillStyle = c[0]; k.fillRect((x - 6) | 0, (y - 10) | 0, 12, 20); k.fillRect((x - 10) | 0, (y - 6) | 0, 20, 12); k.fillStyle = c[2]; k.fillRect((x - 4) | 0, (y - 4) | 0, 8, 8); if (Math.random() < .6) this.add({ k: 'dot', x, y, vx: -20, life: .3, c: c[0], r: 2 }); }
-    }
-    for (const p of this.fx) { if (p.delay > 0) { p.delay -= dt; continue; } p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.floor && p.y > p.floor) { p.y = p.floor; p.vy *= -.4; } this.effect(p); }
-    this.fx = this.fx.filter(p => p.delay > 0 || p.t < p.life);
-    this.scene.front(k, g.scroll);
-    for (const p of this.pop) { p.t += dt; k.globalAlpha = Math.min(1, (0.85 - p.t) * 4); if (p.t < .85) this.text(p.text, p.x, p.y - Math.min(1, p.t * 3) * 16, p.size, p.c); }
-    k.globalAlpha = 1; this.pop = this.pop.filter(p => p.t < .85);
+    this.shots(); this.effects(dt);
+    this.scene.front(k, g.scroll); this.popups(dt);
     k.setTransform(1, 0, 0, 1, 0, this.top);
     const hy = this.hud; // เลื่อนแถบบอสลงเมื่อปุ่มด้านบนบัง
     if (g.boss && g.boss.hp > 0) { this.bar(120, 26 + hy, 240, g.boss.hp / g.boss.max, '#ff5f4c', 8); this.gem(110, 29 + hy, g.boss.el, 7); this.text(g.biome().bossName, 120, 20 + hy, 12, '#fff', 3, 'left'); this.text(Math.ceil(g.bossT) + ' วิ', 360, 20 + hy, 12, g.bossT < 10 ? '#ff8d7a' : '#ffe07a', 3, 'right'); }

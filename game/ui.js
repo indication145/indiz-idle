@@ -132,7 +132,7 @@ function starBox(id) {
     <div class="${resetBtn(id) ? 'two' : ''}">${resetBtn(id)}<button class="btn gold" data-star="open">อัพดาว</button></div></div>`;
 }
 const DTYPE = { dungeon: 'rune', mats: 'mat', golds: 'gold' }, DNAME = { rune: 'ดันเจี้ยนรูน', mat: 'ดันเจี้ยนวัตถุดิบ', gold: 'ดันเจี้ยนทอง' }, keyIco = t => t === 'gold' ? '<i class="coin"></i>' : `<span class="k-${t}">${ico('key')}</span>`, keyCost = t => t === 'gold' ? 'ใช้ 1 ครั้ง' : keyIco(t) + '1';
-const mapSeg = () => `<div class="seg wide" role="group" aria-label="ประเภทแผนที่">${[['map', 'ด่าน'], ['dungeon', 'รูน'], ['mats', 'วัตถุดิบ'], ['golds', 'ทอง']].map(([t, n]) => `<button data-tab="${t}" aria-pressed="${tab === t}" id="seg-${t}">${n}</button>`).join('')}</div>`;
+const mapSeg = () => `<div class="seg wide" role="group" aria-label="ประเภทแผนที่">${[['map', 'ด่าน'], ['dungeon', 'รูน'], ['mats', 'วัตถุดิบ'], ['golds', 'ทอง'], ['arena', 'อารีน่า']].map(([t, n]) => `<button data-tab="${t}" aria-pressed="${tab === t}" id="seg-${t}">${n}</button>`).join('')}</div>`;
 // หน้าดันเจี้ยนแต่ละแบบ: type = 'rune' | 'mat' | 'gold'
 // แบนเนอร์ดันเจี้ยน: ภาพบอส dg_<บอส>.webp ป้ายม่วงมุมบน แถบล่างบอกชั้นที่ผ่าน ใช้ทั้งหน้ารายชื่อและหัวหน้าต่าง
 const dgBoss = id => DG[id].boss || id, dgDone = id => game.s.runes.floor[id] || 0;
@@ -159,6 +159,7 @@ const heroGrid = () => {
   const part = (name, l, more = '') => l.length ? `<h3 class="ghead">${name} <b>${l.length}</b>${more}</h3><div class="grid">${l.map(heroCard).join('')}</div>` : '';
   return part('ทีมลงสนาม', team, `<small>มีแล้ว ${team.length + own.length}/${ids.length} ตัว</small>`) + part('สำรอง', own) + part('ยังไม่มี', no, '<small>แตะเพื่อไปอัญเชิญ</small>'); };
 const PANEL = {
+  arena: () => arenaUI.panel(),
   dungeon: () => dgPanel('rune', '', 'ชนะบอสได้รูนและหินเสริมรูน', `<button class="plain mini" data-tab="runes">${ico('rune')}คลังรูน</button>`),
   mats: () => dgPanel('mat', `<div class="matbar">${Object.keys(DATA.mats).map(k => `<span>${matIco(k)}<b>${fmt(game.mat(k))}</b><small>${DATA.mats[k]}</small></span>`).join('')}</div>`, 'ชนะบอสได้วัตถุดิบอัพดาว หินธาตุใช้กับดาวม่วง หินอเวคใช้กับดาวแดง', `<button class="plain mini" data-tab="heroes">${ico('form')}ไปอัพดาว</button>`),
   golds: () => dgPanel('gold', '', 'ชนะบอสได้ทองก้อนใหญ่ ยิ่งผ่านด่านไกลและลงชั้นสูงยิ่งได้มาก', `<button class="plain mini" data-tab="heroes">${ico('hero')}ไปอัปเลเวล</button>`),
@@ -186,7 +187,7 @@ const PANEL = {
 };
 function openTab(t) {
   if (game.noHero() && t !== 'gacha' && t !== 'shop') { if (tab === 'gacha' && !dlg.open) toast('อัญเชิญฮีโร่คนแรกก่อน'); t = 'gacha'; } // ยังไม่มีฮีโร่: อยู่ที่ตู้กาชาจนกว่าจะอัญเชิญ
-  tab = t; peek = null; const nav = { hero: 'heroes', dungeon: 'map', mats: 'map', golds: 'map', runes: 'map' }[t] || t; 
+  tab = t; peek = null; const nav = { hero: 'heroes', dungeon: 'map', mats: 'map', golds: 'map', runes: 'map', arena: 'map' }[t] || t; if (t === 'arena') arenaUI.load(); 
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === nav));
   $('nav').hidden = t === 'hero'; $('subnav').hidden = t !== 'hero'; $('battle').hidden = t !== 'battle'; $('panel').hidden = t === 'battle';
   $('panel').setAttribute('aria-labelledby', 't-' + nav); $('panel').innerHTML = ''; if (t === 'map') toPage(chapOf(game.s.stage)); else redraw(); if (t === 'battle') fit();
@@ -305,6 +306,7 @@ function refresh() {
   $('t-map').classList.toggle('dot', full('rune') || full('mat') || full('gold')); $('ribGold').classList.toggle('dot', full('gold')); $('ribRune').classList.toggle('dot', full('rune')); $('ribMat').classList.toggle('dot', full('mat'));
   for (const [t, k] of Object.entries(DTYPE)) { const b = $('seg-' + t); if (b) b.classList.toggle('dot', full(k)); }
   if (DTYPE[tab]) { const k = DTYPE[tab], wait = game.keyWait(k); set('keyN', `${game.keys(k)}/${game.keyMax(k)}`); set('keyT', k === 'gold' ? `เหลือวันนี้ เริ่มใหม่ใน ${wait >= 3600 ? Math.floor(wait / 3600) + ' ชม.' : Math.ceil(wait / 60) + ' นาที'}` : wait ? `เพิ่มใน ${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, '0')}` : 'เต็มแล้ว'); }
+  arenaUI.weekly(); const ar = game.arenaOpen() && game.arenaLeft() > 0; $('ribArena').classList.toggle('dot', ar); if ($('seg-arena')) $('seg-arena').classList.toggle('dot', ar);
   drawGuide();
   $('t-gacha').classList.toggle('dot', !!game.canPull(1, today()));
   $('t-heroes').classList.toggle('dot', s.team.some(id => game.cost(id, 10) <= s.gold) || ids.some(id => game.starReady(id)));
@@ -682,6 +684,8 @@ async function collect(tries = 1) {
 addEventListener('pageshow', e => { if (e.persisted) { paying = false; if (dlg.open) dlg.close(); if (started) collect(3); } }); // กดย้อนกลับจากหน้าจ่ายเงิน
 Pay.ready.then(() => { if (tab === 'shop') redraw(); });
 const swap = s => { game = new Game(s); view.g = game; store(); drawSkills(); openTab(tab); };
+// อารีน่า: หน้าจอทั้งหมดอยู่ใน arena_ui.js
+const arenaUI = ArenaUI({ $, ico, show, open, sheet, toast, portrait, rim, elem, stars, esc, SND, dlg, OK, formOf, runeName, cleanPeer, mapSeg, store, redraw, sync, game: () => game, tab: () => tab, get NONAME() { return NONAME; } });
 let armed = 0;
 const ACT = {
   team() { teamOpen(game.s.teamNo); },
@@ -702,13 +706,14 @@ const ACT = {
   import() { try { const j = Core.cleanSave(JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))))); if (!j) throw 0; const me = game.s.shop.player; swap(j); game.s.shop.player = game.s.shop.player || me; store(); set('setMsg', 'โหลดเซฟแล้ว'); } catch (e) { set('setMsg', 'รหัสไม่ถูกต้อง ลองคัดลอกใหม่ทั้งหมด'); } },
   reset(b) { if (Date.now() - armed > 4000) { armed = Date.now(); b.textContent = 'กดอีกครั้งเพื่อลบความคืบหน้าทั้งหมด'; return; } armed = 0; const shop = game.s.shop; swap(null); game.s.shop = shop; if (DATA.cbt && !game.canGift()) game.s.gems += DATA.cbt.gems; store(); redraw(); // สิทธิ์ที่ซื้อไว้ไม่หาย
     tale(0); },
-  rank: rankShow, rename: () => naming(), guide: guideGo,
+  ...arenaUI.act, rank: rankShow, rename: () => naming(), guide: guideGo,
 };
 
 // ---------- รับการกด
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
   if (d.tab) openTab(d.tab);
+  else if (arenaUI.click(d)) return;
   else if (d.go) { dlg.close(); openTab(d.go); }
   else if (d.sub) { sub = d.sub; if (peek !== null) setPeek(null); showSub(); }
   else if ('peek' in d) setPeek(d.peek);
@@ -788,7 +793,8 @@ function step(now, seen) {
   if (real > CATCH) { welcome(real, dlg.open); real = 0; }
   const quiet = !seen || real > 1;
   if (!(dlg.open && queue.length)) for (let left = real; left > 0; left -= 1) { // แบ่งทีละ 1 วินาที เหตุการณ์จะได้ไม่ล้น
-    let dt = Math.min(left, 1) * game.s.speed; while (dt > 0) { const s = Math.min(dt, 1 / 30); game.tick(s); dt -= s; } events(quiet); }
+    let dt = Math.min(left, 1) * game.s.speed; while (dt > 0) { const s = Math.min(dt, 1 / 30); game.tick(s); dt -= s; } events(quiet || arenaUI.on); }
+  if (seen) arenaUI.frame(real);
   if (seen && tab === 'battle') { view.draw(Math.min(real, .1) * (game.s.speed > 1 ? 1.5 : 1)); coolers(); }
   if ((ui += real) > .2) { ui = 0; if (seen) refresh(); } if ((sv += real) > 5) { sv = 0; store(); } if ((cl += real) > 60) { cl = 0; sync(); }
 }

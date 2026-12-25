@@ -1,6 +1,6 @@
 -- ระบบสมาชิก CBT ของ Indiz Idle บน Supabase (อีเมลอย่างเดียว ไม่มีรหัสผ่าน)
 -- วิธีใช้: Supabase > SQL Editor > วางทั้งไฟล์ > Run  (รันซ้ำได้ ข้อมูลเดิมไม่หาย)
--- ตารางอยู่ใน schema indiz ซึ่งเว็บมองไม่เห็น เว็บเรียกได้แค่ 5 ฟังก์ชัน indiz_* ด้านล่าง
+-- ตารางอยู่ใน schema indiz ซึ่งเว็บมองไม่เห็น เว็บเรียกได้แค่ 5 ฟังก์ชัน indiz_* ด้านล่าง (อารีน่าอยู่ใน arena.sql)
 create schema if not exists indiz;
 revoke all on schema indiz from public;
 

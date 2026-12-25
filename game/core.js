@@ -230,6 +230,23 @@ const DATA = {
       { lv: 90, stars: { 3: 30, 4: 70 } }, { lv: 115, stars: { 4: 75, 5: 25 } }, { lv: 145, stars: { 4: 50, 5: 50 } }, { lv: 180, stars: { 5: 85, 6: 15 } }, { lv: 220, stars: { 5: 65, 6: 35 } },
     ],
   },
+  // อารีน่า: สู้กับทีมที่ผู้เล่นอื่นตั้งรับไว้ (ระบบสู้อยู่ใน arena.js) ทุกคนเลเวลเท่ากันและไม่นับสมบัติ วัดกันที่ดาว รูน และการจัดทีม
+  // pts/floor = คะแนนตั้งต้น/ต่ำสุด ใช้ค่าเดียวกันใน supabase/arena.sql  หินใน shop มีผลกับวันได้ดาวแดง แก้แล้วรัน node tests/red.js
+  arena: {
+    need: 10, daily: 5, hp: 3, rage: 25, rageUp: .06, limit: 90, ultGap: .9, // hp = ชีวิตคูณกี่เท่า, หลัง rage วินาทีดาเมจเพิ่มวินาทีละ rageUp, เกิน limit วินาทีฝ่ายรับชนะ, ultGap = อัลติเว้นกันกี่วินาที
+    pts: 900, floor: 800, win: 30, lose: 10, // win/lose = เหรียญอารีน่าต่อครั้ง
+    tiers: [ // from = คะแนนขั้นต่ำ, coin = รางวัลจบสัปดาห์
+      { id: 'bronze', name: 'บรอนซ์', from: 0, coin: 100 }, { id: 'silver', name: 'ซิลเวอร์', from: 1000, coin: 200 }, { id: 'gold', name: 'โกลด์', from: 1150, coin: 300 },
+      { id: 'plat', name: 'แพลทินัม', from: 1350, coin: 450 }, { id: 'god', name: 'เทพ', from: 1600, coin: 600 },
+    ],
+    shop: { // max = ซื้อได้กี่ครั้งต่อสัปดาห์
+      rune:  { name: 'รูน 6 ดาว สุ่มชุด', cost: 250, max: 1 },
+      soul:  { name: 'หินอเวค 10 ก้อน', cost: 150, max: 2 },
+      keys:  { name: 'กุญแจดันรูน 5 ดอก', cost: 60, max: 3 },
+      stone: { name: 'หินเสริมรูน 200 ก้อน', cost: 80, max: 3 },
+      gold:  { name: 'ทอง 2 ชั่วโมง', cost: 40, max: 7 },
+    },
+  },
 };
 
 DATA.maxStar = DATA.starsPerTier * DATA.starTiers.length - DATA.starStart + 1;
@@ -300,6 +317,8 @@ const newSave = () => ({
   cards: {}, // การ์ดธาตุจากการรีเซ็ตดาว (ชื่อใน DATA.cards)
   mats: {}, // วัตถุดิบอัพดาว (ชื่อใน DATA.mats)  ตัวซ้ำที่ยังไม่ใช้อยู่ใน heroes.<id>.dup
   runes: { list: [], next: 1, stone: 0, keys: DATA.dungeon.keyCap, keyT: 0, floor: {} }, // floor = ชั้นสูงสุดที่ผ่านแล้วของแต่ละดันเจี้ยน
+  // อารีน่า: day/n = วันนี้สู้ไปแล้วกี่ครั้ง, week = สัปดาห์ของ pts win lose buy, def = ทีมตั้งรับ (ว่าง = ใช้ทีมลงด่าน), log = ผลล่าสุด [ชื่อคู่, ชนะ, คะแนนที่เปลี่ยน]
+  arena: { day: '', n: 0, week: '', pts: DATA.arena.pts, win: 0, lose: 0, coin: 0, def: [], buy: {}, log: [] },
   mail: [], // เลขของแจกจากแอดมินที่รับแล้ว (60 รายการล่าสุด)
   name: '', guide: 0, // ชื่อผู้เล่น และจำนวนภารกิจเริ่มต้นที่รับรางวัลแล้ว
   rate: 0, last: 0, auto: true, speed: 1, sound: false, kills: 0,
@@ -336,12 +355,14 @@ function cleanSave(j) {
   s.runes = { list, next: Math.max(int(r.next, 1, 1, 1e12), ...list.map(x => x.id + 1)), stone: int(r.stone), keys: int(r.keys, 0, 0, DATA.dungeon.keyCap), keyT: num(r.keyT), floor: pick(r.floor, DATA.dungeons, v => int(v, 0, 0, DATA.dungeon.floors.length)) };
   const mk = obj(j.matKeys); s.matKeys = { keys: int(mk.keys, DATA.dungeon.keyCap, 0, DATA.dungeon.keyCap), keyT: num(mk.keyT) };
   const gr = obj(j.goldRun); s.goldRun = { day: day(gr.day), n: int(gr.n, 0, 0, DATA.dungeon.goldDaily) };
+  const ar = obj(j.arena); s.arena = { day: day(ar.day), n: int(ar.n, 0, 0, DATA.arena.daily), week: day(ar.week), pts: int(ar.pts, DATA.arena.pts, DATA.arena.floor, 1e5), win: int(ar.win, 0, 0, 1e6), lose: int(ar.lose, 0, 0, 1e6), coin: int(ar.coin, 0, 0, 1e9),
+    def: [...new Set(arr(ar.def).filter(k => has(heroes, k)))].slice(0, DATA.slots.length), buy: pick(ar.buy, DATA.arena.shop, v => int(v, 0, 0, 99)), log: arr(ar.log).filter(Array.isArray).slice(0, 10).map(l => [cleanName(l[0]), l[1] === true, int(l[2], 0, -999, 999)]) };
   return s;
 }
 
 // ค่าที่แอดมินแก้ได้ ใช้ร่วมกันทั้งเกมและหน้าแอดมิน (game/admin/)  ops = { add: { ช่อง: จำนวน }, set: { ช่อง: ค่า } }
 const OPS = { gold: ['ทอง', s => [s, 'gold']], gems: ['เพชร', s => [s, 'gems']], best: ['ด่านสูงสุด (2-1 = 11)', s => [s, 'best']], kills: ['EXP ผู้เล่น', s => [s, 'kills']],
-  stone: ['หินเสริมรูน', s => [s.runes, 'stone']], 'key.rune': ['กุญแจดันรูน', s => [s.runes, 'keys']], 'key.mat': ['กุญแจวัตถุดิบ', s => [s.matKeys, 'keys']], premium: ['วันพรีเมียม', null] };
+  stone: ['หินเสริมรูน', s => [s.runes, 'stone']], 'key.rune': ['กุญแจดันรูน', s => [s.runes, 'keys']], 'key.mat': ['กุญแจวัตถุดิบ', s => [s.matKeys, 'keys']], premium: ['วันพรีเมียม', null], 'arena.coin': ['เหรียญอารีน่า', s => [s.arena, 'coin']] };
 for (const k in DATA.cards) OPS['card.' + k] = [DATA.cards[k], s => [s.cards, k]];
 for (const k in DATA.mats) OPS['mat.' + k] = [DATA.mats[k], s => [s.mats, k]];
 for (const k in DATA.relics) OPS['relic.' + k] = ['สมบัติ ' + DATA.relics[k].name + ' (เลเวล)', s => [s.relics, k]];
@@ -723,28 +744,7 @@ class Game {
       if (this.jobs.length || this.shots.length) { /* รอเอฟเฟกต์จบ */ }
       this.phase = 'clear'; this.phaseT = .55; return;
     }
-    for (const u of this.units) {
-      if (u.dead) continue;
-      const d = DATA.heroes[u.id];
-      u.sk = Math.max(0, u.sk - dt); u.cd -= dt;
-      if (u.act === 'attack') {
-        u.t += dt; u.moving = false;
-        if (u.pending && u.t >= (d.melee ? .48 : .24)) {
-          u.pending = false; let a = this.atk(u) * (this.sk(u.id, 'normal').mul || 1); const ps = this.sk(u.id, 'passive');
-          if (ps.every && (u.combo = (u.combo || 0) + 1) >= ps.every) { u.combo = 0; a *= ps.mul; this.passive(u); }
-          this.swing(u, d.melee && u.target && u.target.hp > 0 ? u.target : front, a);
-          const r = this.runeStat(u.id);
-          if (r.regen) u.hp = Math.min(u.max, u.hp + u.max * r.regen);
-          if (r.multi && this.rnd() < r.multi) { this.emit('proc', { x: u.x, y: u.y, text: 'ตีซ้ำ!' }); this.later(.16, () => { if (!u.dead && this.phase === 'fight') this.swing(u, this.nearest(), a); }); }
-        }
-        if (u.t > .72) { u.act = null; u.t = 0; }
-        continue;
-      }
-      const inPos = d.melee ? this.moveTo(u, front.x - d.reach - (front.boss ? 34 : 0), dt) : this.moveTo(u, this.spot(u.id).x, dt);
-      if (!inPos) continue;
-      if (this.s.auto && u.sk <= 0 && this.wantUlt(u) && this.cast(u.id)) continue;
-      if (u.cd <= 0) { u.act = 'attack'; u.t = 0; u.pending = true; u.target = front; u.cd = d.every / (1 + this.runeStat(u.id).aspd); }
-    }
+    for (const u of this.units) if (!u.dead) this.unitAct(u, front, dt);
     for (const m of this.mons) {
       if (m.hp <= 0) continue;
       m.cd -= dt; if (m.cd > 0) continue;
@@ -763,6 +763,28 @@ class Game {
       }
     }
     if (this.units.every(u => u.dead)) this.fail('ทีมหมดแรง');
+  }
+  // ฮีโร่ 1 ตัวในสนาม: เดินเข้าระยะ ตี และใช้อัลติ (อารีน่าใช้ร่วมกัน ใน arena.js)
+  inReach(u, front, dt) { const d = DATA.heroes[u.id]; return d.melee ? this.moveTo(u, front.x - d.reach - (front.boss ? 34 : 0), dt) : this.moveTo(u, this.spot(u.id).x, dt); }
+  unitAct(u, front, dt) {
+    const d = DATA.heroes[u.id];
+    u.sk = Math.max(0, u.sk - dt); u.cd -= dt;
+    if (u.act === 'attack') {
+      u.t += dt; u.moving = false;
+      if (u.pending && u.t >= (d.melee ? .48 : .24)) {
+        u.pending = false; let a = this.atk(u) * (this.sk(u.id, 'normal').mul || 1); const ps = this.sk(u.id, 'passive');
+        if (ps.every && (u.combo = (u.combo || 0) + 1) >= ps.every) { u.combo = 0; a *= ps.mul; this.passive(u); }
+        this.swing(u, d.melee && u.target && u.target.hp > 0 ? u.target : front, a);
+        const r = this.runeStat(u.id);
+        if (r.regen) u.hp = Math.min(u.max, u.hp + u.max * r.regen);
+        if (r.multi && this.rnd() < r.multi) { this.emit('proc', { x: u.x, y: u.y, text: 'ตีซ้ำ!' }); this.later(.16, () => { if (!u.dead && this.phase === 'fight') this.swing(u, this.nearest(), a); }); }
+      }
+      if (u.t > .72) { u.act = null; u.t = 0; }
+      return;
+    }
+    if (!this.inReach(u, front, dt)) return;
+    if (this.s.auto && u.sk <= 0 && this.wantUlt(u) && this.cast(u.id)) return;
+    if (u.cd <= 0) { u.act = 'attack'; u.t = 0; u.pending = true; u.target = front; u.cd = d.every / (1 + this.runeStat(u.id).aspd); }
   }
   fail(why) {
     this.phase = 'fail'; this.phaseT = 1.6; this.jobs = []; this.shots = [];
@@ -994,6 +1016,39 @@ class Game {
   canDaily(today, now) { return this.premium(now) && this.s.shop.day !== today; }
   claimDaily(today, now) { if (!this.canDaily(today, now)) return 0; this.s.shop.day = today; this.s.gems += DATA.premium.daily; return DATA.premium.daily; }
 
+  // ---------- อารีน่า (สิทธิ์ คะแนน เหรียญ ร้าน) วันและสัปดาห์นับตามเวลาไทยเหมือนเซิร์ฟเวอร์ สัปดาห์เริ่มวันจันทร์
+  arenaOpen() { return this.s.best > DATA.arena.need; }
+  // อัปเดตวันและสัปดาห์ ถ้าขึ้นสัปดาห์ใหม่ รับเหรียญของสัปดาห์ก่อนให้เอง -> { coin, tier } อยู่ใน this.arenaWon จนกว่าหน้าจอจะหยิบไปแสดง
+  arenaBox(now = Date.now()) {
+    const a = this.s.arena, { day, week } = arenaDay(now); if (a.day !== day) { a.day = day; a.n = 0; }
+    if (a.week !== week) {
+      if (a.week && a.win + a.lose) { const t = arenaTier(a.pts); a.coin += t.coin; this.arenaWon = { coin: t.coin, tier: t.name }; }
+      if (a.week) a.pts = arenaSoft(a.pts); a.week = week; a.win = a.lose = 0; a.buy = {};
+    }
+    return a;
+  }
+  arenaLeft(now) { return Math.max(0, DATA.arena.daily - this.arenaBox(now).n); }
+  arenaTeam() { const l = this.s.arena.def.filter(id => this.s.heroes[id]); return l.length ? l : this.s.teams[this.s.teamNo]; }
+  setArenaTeam(ids) { const l = [...new Set(ids)]; if (!l.length || l.length > DATA.slots.length || l.some(id => !this.s.heroes[id])) return false; this.s.arena.def = l; return true; }
+  // ใช้สิทธิ์ 1 ครั้งแล้วบันทึกผล  delta = คะแนนที่เซิร์ฟเวอร์คิดให้ (ไม่ใส่ = คิดเอง)
+  arenaDone(name, win, foePts, delta, now) {
+    const a = this.arenaBox(now), D = DATA.arena, coin = win ? D.win : D.lose; if (a.n >= D.daily) return null;
+    const d = delta === undefined ? Math.max(D.floor - a.pts, arenaDelta(a.pts, foePts, win)) : delta;
+    a.n++; a.pts += d; a[win ? 'win' : 'lose']++; a.coin += coin; a.log = [[cleanName(name), win, d], ...a.log].slice(0, 10); return { win, delta: d, coin };
+  }
+  arenaCan(k, now) { const q = DATA.arena.shop[k], a = this.arenaBox(now); return !!q && a.coin >= q.cost && (a.buy[k] || 0) < q.max; }
+  arenaBuy(k, now) {
+    if (!this.arenaCan(k, now)) return null; const a = this.s.arena, r = this.s.runes, out = {};
+    if (k === 'rune' && r.list.length >= DATA.runes.bag || k === 'keys' && this.keys('rune', now) + 5 > DATA.dungeon.keyCap) return { full: true }; // ไม่มีที่เก็บ ไม่เสียเหรียญ
+    a.coin -= DATA.arena.shop[k].cost; a.buy[k] = (a.buy[k] || 0) + 1;
+    if (k === 'rune') { const l = Object.keys(DATA.runes.sets); out.rune = this.newRune(6, l[Math.floor(this.rnd() * l.length)]); r.list.push(out.rune); }
+    else if (k === 'soul') this.s.mats.soul = this.mat('soul') + 10;
+    else if (k === 'keys') r.keys = this.keys('rune', now) + 5;
+    else if (k === 'stone') r.stone += 200;
+    else if (k === 'gold') this.s.gold += out.gold = Math.max(this.s.rate, this.killGold(this.s.best) / 3) * 7200;
+    return out;
+  }
+
   // ---------- ออฟไลน์
   offline(sec) {
     const cap = this.s.shop.until > Date.now() - sec * 1000 ? DATA.premium.offlineCap : DATA.offlineCap; // นับถ้าเป็นพรีเมียมตอนออกจากเกม
@@ -1003,6 +1058,13 @@ class Game {
   }
 }
 
+// วันและวันจันทร์ของสัปดาห์ตามเวลาไทย (ตรงกับ indiz.arena_now ใน supabase/arena.sql)
+function arenaDay(now) { const d = new Date(now + 7 * 36e5), f = x => x.toISOString().slice(0, 10); return { day: f(d), week: f(new Date(+d - (d.getUTCDay() + 6) % 7 * 864e5)) }; }
+const arenaTier = pts => DATA.arena.tiers.filter(t => pts >= t.from).pop();
+// ขึ้นสัปดาห์ใหม่: คะแนนขยับกลับเข้าหาค่าตั้งต้นครึ่งทาง
+const arenaSoft = pts => Math.floor((pts + DATA.arena.pts) / 2);
+const arenaDelta = (me, foe, win) => win ? Math.max(10, Math.min(30, 20 + Math.trunc((foe - me) / 20))) : -Math.max(5, Math.min(15, 10 - Math.trunc((foe - me) / 40)));
+
 const UNITS = ['', 'K', 'M', 'B', 'T'];
 for (const a of 'abcd') for (const b of 'abcdefghijklmnopqrstuvwxyz') UNITS.push(a + b); // ถึงราว 10^324 เท่าที่ตัวเลขในเบราว์เซอร์เก็บได้
 function fmt(n) {
@@ -1011,6 +1073,6 @@ function fmt(n) {
   return (n < 9.995 ? n.toFixed(2) : n < 99.95 ? n.toFixed(1) : Math.floor(n)) + UNITS[i];
 }
 
-const api = { versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, applyOps };
+const api = { versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, applyOps, arenaDay, arenaTier, arenaSoft, arenaDelta };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : globalThis);

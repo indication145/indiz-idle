@@ -37,6 +37,8 @@ const Member = window.Member = {
   },
   // ผู้เล่นบนแผนที่ของบท page (null = อันดับรวม) ไม่ได้เข้าบัญชีหรือดึงไม่ได้ = null
   async map(page) { if (!me || !me.token) return null; try { const r = await call('map', { token: me.token, page }); return Array.isArray(r.list) ? r.list : null; } catch (e) { return null; } },
+  // อารีน่า (supabase/arena.sql): ดึงไม่ได้หรือเซิร์ฟเวอร์ไม่มีระบบนี้ = null  ข้อความจากเซิร์ฟเวอร์ (เช่น สิทธิ์หมด) = { error }
+  async arena(name, body) { if (!me || !me.token) return null; try { return await call('arena' + (name ? '_' + name : ''), { token: me.token, ...body }); } catch (e) { return e.code && e.code !== 401 && e.code !== 403 && SB ? { error: e.message } : null; } },
   async leave() { const t = me && me.token; keep(null); Member.hold = false; if (t) await call('leave', { token: t }).catch(() => {}); },
 };
 })();
