@@ -1,7 +1,7 @@
 // ทดสอบระบบสมาชิก CBT: npm test
 const test = require('node:test'), A = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
 const { createApp } = require('./server.js'), { newSave, cleanSave, Game } = require('../game/core.js');
-const open = (t, o) => new Promise(r => { const s = createApp({ dbFile: ':memory:', ...o }); t.after(() => { s.closeAllConnections(); s.close(); }); s.listen(0, '127.0.0.1', () => r('http://127.0.0.1:' + s.address().port)); });
+const open = (t, o) => new Promise(r => { const s = createApp({ dbFile: ':memory:', ...o }); t.after(() => new Promise(ok => { s.close(ok); s.closeAllConnections(); })); s.listen(0, '127.0.0.1', () => r('http://127.0.0.1:' + s.address().port)); });
 const caller = base => async (n, b, h = {}) => { const r = await fetch(`${base}/api/member/${n}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...h }, body: JSON.stringify(b) }); return { c: r.status, ...(await r.json()) }; };
 const save = best => ({ ...newSave(), best, stage: best });
 
@@ -26,8 +26,9 @@ test('เปิดให้เว็บเกมคนละที่อยู�
   A.equal((await (await fetch(base + '/api/member/config')).json()).open, true);
 });
 test('เซฟสำรอง กู้ และลบบัญชี', async t => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'indiz-')), dbFile = path.join(dir, 'orders.db'); t.after(() => fs.rmSync(dir, { recursive: true }));
-  const call = caller(await open(t, { dbFile })), email = 'k@c.com', cli = (...a) => execFileSync(process.execPath, [path.join(__dirname, 'members.js'), ...a], { env: { ...process.env, DATA_DIR: dir, DATA_DB: '' }, encoding: 'utf8' });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'indiz-')), dbFile = path.join(dir, 'orders.db');
+  const base = await open(t, { dbFile }); t.after(() => fs.rmSync(dir, { recursive: true })); // ลบหลังเซิร์ฟเวอร์ปิด ไม่งั้น Windows ยังล็อกไฟล์อยู่
+  const call = caller(base), email = 'k@c.com', cli = (...a) => execFileSync(process.execPath, [path.join(__dirname, 'members.js'), ...a], { env: { ...process.env, DATA_DIR: dir, DATA_DB: '' }, encoding: 'utf8' });
   let u = await call('join', { email }); await call('save', { token: u.token, save: save(50) }); await call('save', { token: u.token, save: save(1) });
   A.match(cli('list'), /k@c\.com",1,/); const id = /^(\d+) .*ด่าน 50/m.exec(cli('backups', email))[1]; cli('restore', email, id);
   u = await call('join', { email }); A.equal(u.save.best, 50); cli('delete', email); A.equal((await call('join', { email })).isNew, true);
