@@ -92,7 +92,13 @@ canvas#cv{position:absolute;bottom:0;left:50%;translate:-50% 0;image-rendering:p
 .stack .actions{grid-template-columns:58px;gap:0}
 /* ปุ่มลุยด่าน: กลางบนใต้ป้ายชื่อด่าน ภาพกรอบจาก sprites/ui/make_push.py */
 #push{position:absolute;left:50%;top:98px;z-index:2;translate:-50% 0;width:210px;height:56px;display:flex;align-items:center;justify-content:center;gap:7px;padding-bottom:1px;font:700 18px/1.2 Trirong,serif;color:#fff;white-space:nowrap;background:url(assets/ui_push_quiet.svg) 50%/100% 100% no-repeat;text-shadow:0 1px 0 #1a0d22,0 2px 3px #1a0d22,0 0 6px #1a0d22;filter:drop-shadow(0 3px 3px #0009)}
-#push.red{background-image:url(assets/ui_push_red.svg);animation:push 1.5s ease-in-out infinite alternate}@keyframes push{to{filter:drop-shadow(0 3px 3px #0009) drop-shadow(0 0 7px #ff9a3c)}}
+/* ลุยอยู่ (.on) = แดงเรืองแสง ลูกศรวิ่ง แสงกวาด ดาบขยับ | หยุด (.off) = เทาม่วง นิ่งสนิท */
+#push.on{background-image:url(assets/ui_push_red.svg);animation:push 1.1s ease-in-out infinite alternate}@keyframes push{to{filter:drop-shadow(0 3px 3px #0009) drop-shadow(0 0 8px #ff9a3c)}}
+#push.on::before{content:"";position:absolute;inset:0;clip-path:polygon(14% 22%,42% 22%,46% 14%,54% 14%,58% 22%,86% 22%,93% 50%,86% 78%,58% 78%,54% 86%,46% 86%,42% 78%,14% 78%,7% 50%);background:linear-gradient(105deg,#fff0 42%,#fff3c499 50%,#fff0 58%) 0/300% 100%;animation:pushsweep 1.9s linear infinite}@keyframes pushsweep{from{background-position:100% 0}to{background-position:0 0}}
+#push.on .ico{animation:pushico .55s ease-in-out infinite alternate}@keyframes pushico{from{transform:rotate(-9deg)}to{transform:rotate(9deg) scale(1.12)}}
+#push>*{position:relative}#push .pt{display:grid;justify-items:center;line-height:1.15}#push b{font:inherit}#push small{font:600 11px/1.25 Sarabun,sans-serif;color:#ffe9b8}#push small:empty{display:none}
+#push .chev{display:none;gap:1px}#push.on .chev{display:flex}.chev i{width:7px;height:14px;background:#ffe9a0;clip-path:polygon(0 0,45% 0,100% 50%,45% 100%,0 100%,55% 50%);animation:chev 1s linear infinite}.chev i:nth-child(2){animation-delay:.16s}.chev i:nth-child(3){animation-delay:.32s}@keyframes chev{0%,70%,100%{opacity:.25}25%{opacity:1}}
+#push.off{color:#d9d2ea}#push.off .ico{filter:grayscale(1) brightness(.8);opacity:.75}#push.off small{color:#c9bfe6}
 #push .ico{width:26px;height:26px}#push:active{scale:.96}#push:focus-visible{outline:0;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff)}
 
 /* การ์ดฮีโร่ ใช้ทั้งในทีมและหน้ารวม: สีพื้นตามธาตุ ขอบตามสีดาว */
@@ -544,3 +550,5 @@ dialog.full #dlgBody{flex:1}
 .kcv.rs{grid-template-columns:96px auto 96px;justify-content:center;gap:14px}.kcv.rs .hc.hc{box-shadow:0 0 0 2px var(--dark)}.kcv.rs .stars.stars{font-size:13px}
 .rgain{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;text-align:center;font-size:13px;line-height:1.35}.rgain>div{display:grid;justify-items:center}.rgain .tile{width:58px;height:58px;margin-bottom:4px;overflow:hidden}.rgain .mat{width:42px;height:42px}.rgain>div>span:last-child{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
 .starup>.btn.quiet{margin-top:22px}
+/* จอแคบมาก: ขยับปุ่มลุยด่านไปทางซ้าย ไม่ให้ปุ่มออโต้ทับ */
+@media (max-width:340px){#battle.norib #push{left:6px;translate:none;width:184px;font-size:16px}}
