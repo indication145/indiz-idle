@@ -1,15 +1,14 @@
 # ประกอบชีตคลอริสจากไฟล์ส่งออก PixelLab:  py sprites/chloris/make_chloris.py
 # ช่องละ 192x192 เท้า y=159 แถว idle, run, attack  ใช้ตำแหน่งผมในเฟรมแรกเป็นแกนกลางตัว ทุกเฟรมในท่าเลื่อนเท่ากัน ท่าจึงไม่สั่น
-import io, zipfile
 from pathlib import Path
 import numpy as np
 from PIL import Image
-R = Path(__file__).resolve().parents[2]; Z = zipfile.ZipFile(R / 'art/pixellab/chloris/chloris_v2.zip')
+R = Path(__file__).resolve().parents[2]; SRC = R / 'art/pixellab/chloris/v2'
 FORM = {'': 'Idle', 'purple': 'purple', 'red': 'red'}; ROW = {'idle': 'breathing_idle', 'run': 'running', 'attack': 'facing_right'}
 for form, src in FORM.items():
     sheet = Image.new('RGBA', (192 * 9, 576)); tag = f'chloris_{form}' if form else 'chloris'; out = R / 'sprites/chloris' / form
     for r, (act, key) in enumerate(ROW.items()):
-        fr = [Image.open(io.BytesIO(Z.read(n))).convert('RGBA') for n in sorted(Z.namelist()) if n.startswith(f'{src}/animations/{key}') and n.endswith('.png')]
+        fr = [Image.open(f).convert('RGBA') for f in sorted(SRC.glob(f'{src}/animations/{key}*/south-east/*.png'))]
         a = np.array(fr[0]).astype(int); hair = (a[..., 3] > 200) & (a[..., 1] > a[..., 0] + 40) & (a[..., 2] > a[..., 0] + 15); top = fr[0].getbbox()[1]; hair[top + 50:] = False
         dx = 92 - round(np.nonzero(hair)[1].mean()); dy = 159 - max(np.nonzero(np.array(f)[:, :, 3] > 200)[0].max() + 1 for f in fr[:1 if act != 'run' else None])
         strip = Image.new('RGBA', (192 * len(fr), 192))
