@@ -51,6 +51,7 @@ const MON = {
   ladon:    { idle: [9, .16], attack: [9, .1, 4], h: 115 },
   sphinx:   { idle: [9, .16], attack: [9, .1, 6], h: 116 },
   typhon:   { idle: [9, .16], attack: [9, .1, 6], h: 123 },
+  talos:    { idle: [6, .2],  attack: [9, .1, 6], h: 119 }, // golem ย้อมทอง
 };
 // ภาพฮีโร่ตามร่าง ถ้าไม่มีไฟล์ร่างนั้นใช้ร่างปกติ
 const heroImg = (id, form) => { const i = form && img[`h_${id}_${form}`]; return i && i.width ? i : img['h_' + id]; };
@@ -105,9 +106,9 @@ class View {
       case 'down': this.burst(e.x, y - 40, 'tap', 12, 60); break;
       case 'boss': this.banner = { text: e.name, sub: 'บอสปรากฏตัว!', t: 0, c: '#ff8d7a' }; this.shake = 5; break;
       case 'stage': this.banner = { text: 'ด่าน ' + Core.stageName(e.st), sub: (s => s.name + ' · ' + s.mood.name)(Scene.info(e.st)), t: 0, c: '#ffe07a' }; break;
-      case 'dungeon': this.banner = { text: DATA.dungeons[e.id].name, sub: (DATA.dungeons[e.id].mat ? 'ดันเจี้ยนวัตถุดิบ ชั้น ' : 'ดันเจี้ยนรูน ชั้น ') + e.f, t: 0, c: '#d6b4ff' }; break;
+      case 'dungeon': this.banner = { text: DATA.dungeons[e.id].name, sub: (DATA.dungeons[e.id].gold ? 'ดันเจี้ยนทอง ชั้น ' : DATA.dungeons[e.id].mat ? 'ดันเจี้ยนวัตถุดิบ ชั้น ' : 'ดันเจี้ยนรูน ชั้น ') + e.f, t: 0, c: '#d6b4ff' }; break;
       case 'proc': this.popup(e.x, y - 118, e.text, '#9beeff', 12); break;
-      case 'fail': this.banner = { text: e.why, sub: e.dg ? 'ไม่เสียกุญแจ อัปทีมแล้วลองใหม่' : 'ถอยไปเก็บทองก่อน แล้วค่อยลุยใหม่', t: 0, c: '#ffb3a4' }; break;
+      case 'fail': this.banner = { text: e.why, sub: e.dg ? DATA.dungeons[e.dg.id].gold ? 'ไม่เสียสิทธิ์ อัปทีมแล้วลองใหม่' : 'ไม่เสียกุญแจ อัปทีมแล้วลองใหม่' : 'ถอยไปเก็บทองก่อน แล้วค่อยลุยใหม่', t: 0, c: '#ffb3a4' }; break;
     }
   }
 

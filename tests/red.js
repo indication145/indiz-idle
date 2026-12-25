@@ -4,7 +4,7 @@
 // จำนวนครั้งที่สุ่มและด่านต่อวันมาจาก node tests/gems.js 60 60 ถ้าแก้รายได้เพชรต้องรันแล้วใส่เลขใหม่
 const { Game, DATA } = require('../game/core.js'), N = +process.argv[2] || 200, DAYS = 150;
 if (process.env.RATES) { const r = process.env.RATES.split(',').map(Number); Object.keys(DATA.pull.rates).forEach((k, i) => DATA.pull.rates[k] = r[i]); if (r[4]) DATA.pull.ssr = r[4]; }
-const PULLS = [[0, 0], [1, 20], [2, 29], [3, 34], [5, 43], [7, 50], [10, 57], [14, 67], [21, 81], [30, 103], [40, 130], [50, 159], [60, 181], [150, 380]], BEST = [[0, 1], [1, 128], [2, 198], [3, 232], [5, 278], [150, 900]];
+const PULLS = [[0, 0], [1, 20], [2, 29], [3, 35], [5, 44], [7, 51], [10, 59], [14, 72], [21, 89], [30, 120], [40, 151], [50, 179], [60, 201], [150, 422]], BEST = [[0, 1], [1, 128], [2, 200], [3, 237], [5, 288], [150, 1000]];
 const at = (t, d) => { const i = Math.max(1, t.findIndex(r => r[0] >= d)), [a, b] = [t[i - 1], t[i]]; return a[1] + (b[1] - a[1]) * (d - a[0]) / (b[0] - a[0]); };
 const P = DATA.starUp.purple, R = DATA.starUp.red, D = DATA.dungeon, avg = 1 + D.bonus;
 const goals = { 'ม่วง 1': 1, 'ม่วง 3': 3, 'ม่วง 5': 5, 'แดง 1': 6, 'แดง 5': 10 }, steps = [...P.n.map((n, i) => ({ dup: P.dup[i], seal: n })), ...R.n.map((n, i) => ({ dup: R.dup[i], soul: n }))];

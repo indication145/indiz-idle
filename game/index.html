@@ -74,7 +74,7 @@
       <span class="purse" title="ทอง"><i class="coin"></i><b id="gold">0</b></span>
       <button id="openShop" class="purse" data-tab="shop" title="เพชร" aria-label="เปิดร้านค้าเติมเพชร"><i class="gem"></i><b id="gems">0</b><span class="plus" aria-hidden="true">+</span></button>
     </div>
-    <div class="exp" id="exp" role="progressbar" aria-label="EXP ผู้เล่น" aria-valuemin="0"><i id="expBar"></i><span id="expText"></span></div></div>
+    <div class="exp" id="exp" role="progressbar" aria-label="EXP ผู้เล่น" aria-valuemin="0"><i id="expBar"></i><span id="expName"></span><span id="expText"></span></div></div>
     <button id="openSet" class="orb" aria-label="ตั้งค่า"><svg class="ico"><use href="#i-gear"/></svg></button>
   </header>
 
@@ -83,10 +83,11 @@
       <div class="field" id="field">
         <canvas id="cv" width="480" height="330" role="img" aria-label="ทีมฮีโร่กำลังสู้กับมอนสเตอร์ แตะเพื่อช่วยโจมตี"></canvas>
         <div id="cutin" aria-hidden="true"></div>
-        <div id="map"><div id="land"><div id="nodes"></div><div id="me" aria-hidden="true"><span id="mePic"></span><b id="meNo"></b></div></div></div>
+        <div id="map"><div id="land"><div id="nodes"></div><div id="me" class="mk" aria-hidden="true"><span id="mePic" class="mkPic"></span><b id="meNo"></b></div></div></div>
         <div class="rib l">
           <button data-tab="dungeon" id="ribRune"><i><svg class="ico"><use href="#i-key"/></svg></i>ดันรูน</button>
           <button data-tab="mats" id="ribMat"><i><svg class="ico"><use href="#i-stone"/></svg></i>วัตถุดิบ</button>
+          <button data-tab="golds" id="ribGold"><i><i class="coin"></i></i>ดันทอง</button>
           <button data-tab="runes"><i><svg class="ico"><use href="#i-rune"/></svg></i>คลังรูน</button>
         </div>
         <div class="rib r">
@@ -101,20 +102,20 @@
           <div class="waves" id="waves" aria-hidden="true"></div>
         </div>
       </div>
+      <button id="push" class="red"><svg class="ico"><use href="#i-battle"/></svg><span id="pushText">ลุยด่าน</span></button>
+      <div class="actions">
+        <button id="auto" class="orb big" aria-pressed="true" aria-label="อัลติออโต้"><svg class="ico"><use href="#i-auto"/></svg><small id="autoText">ออโต้ เปิด</small></button>
+        <button id="speed" class="orb big"><svg class="ico"><use href="#i-speed"/></svg><small id="speedText">เร็ว x1</small></button>
+      </div>
       <div class="tray">
         <div class="strip"><span><i class="coin"></i> <b id="rate">0</b>/วินาที</span><span id="goal"></span></div>
         <div id="skills" class="lineup"></div>
-        <div class="actions">
-          <button id="auto" class="orb big" aria-pressed="true" aria-label="อัลติออโต้"><svg class="ico"><use href="#i-auto"/></svg><small id="autoText">ออโต้ เปิด</small></button>
-          <button id="push" class="btn red"><svg class="ico"><use href="#i-battle"/></svg><span id="pushText">ลุยด่าน</span></button>
-          <button id="speed" class="orb big"><svg class="ico"><use href="#i-speed"/></svg><small id="speedText">เร็ว x1</small></button>
-          <button id="upAll" class="orb big"><svg class="ico"><use href="#i-up"/></svg><small>อัปทั้งทีม</small></button>
-        </div>
       </div>
     </section>
     <section id="panel" role="tabpanel" tabindex="-1" hidden></section>
   </main>
 
+  <button id="guide" data-act="guide" hidden></button>
   <nav id="nav" role="tablist" aria-label="เมนู">
     <button role="tab" id="t-heroes" data-tab="heroes"><svg class="ico"><use href="#i-hero"/></svg>ฮีโร่</button>
     <button role="tab" id="t-relics" data-tab="relics"><svg class="ico"><use href="#i-relic"/></svg>สมบัติ</button>
