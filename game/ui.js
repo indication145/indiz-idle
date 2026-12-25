@@ -48,8 +48,9 @@ const sprite = (cv, id, form) => { const i = heroImg(id, form), k = cv.getContex
 const sprites = root => root.querySelectorAll('canvas[data-face]').forEach(c => sprite(c, c.dataset.face, c.dataset.form));
 // มี 5 ช่องเสมอ: สีใหม่ค่อยๆ ทับสีเดิมทีละดวง
 const starName = n => { const i = Core.starInfo(n); return i.name + ' ' + i.n; };
-const stars = (n, fresh) => { const i = Core.starInfo(n), T = DATA.starTiers, rest = DATA.starsPerTier - i.n;
-  return `<span class="stars" role="img" aria-label="${starName(n)}"><i class="${i.id}">${'★'.repeat(i.n - (fresh ? 1 : 0))}${fresh ? '<em class="fresh">★</em>' : ''}</i>${rest ? `<i class="${i.tier ? T[i.tier - 1].id : 'none'}">${(i.tier ? '★' : '☆').repeat(rest)}</i>` : ''}</span>`; };
+// ภาพดาวจาก sprites/ui/make_stars.py วางซ้ำตามจำนวน (--n) ขนาดตาม font-size
+const stars = (n, fresh) => { const i = Core.starInfo(n), T = DATA.starTiers, rest = DATA.starsPerTier - i.n, row = (c, k) => k ? `<i class="${c}" style="--n:${k}"></i>` : '';
+  return `<span class="stars" role="img" aria-label="${starName(n)}">${row(i.id, i.n - (fresh ? 1 : 0))}${fresh ? row(i.id + ' fresh', 1) : ''}${row(i.tier ? T[i.tier - 1].id : 'dim', rest)}</span>`; };
 
 // ---------- รูน
 const RU = DATA.runes, DG = DATA.dungeons, FL = DATA.dungeon.floors;

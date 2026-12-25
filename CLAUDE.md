@@ -131,6 +131,7 @@
 - ภารกิจเริ่มต้นอยู่ใน `DATA.guide` (`s.guide` = รับไปแล้วกี่ข้อ ต่อข้อใหม่ท้ายรายการเท่านั้น) แถบเหนือเมนูคือ `drawGuide()` ปุ่มที่กะพริบชี้ทางตั้งที่ `HINT` ทดสอบ: `node --test tests/guide.test.js`
 
 ## ดาวและร่าง
+- ภาพดาว `game/assets/star_<gold|purple|red>.webp` ต้นฉบับ NovelAI `art/novelai/star_<สี>.png` แปลงด้วย `py sprites/ui/make_stars.py` วาดผ่าน `stars(n)` ใน `ui.js` ขนาดตาม `font-size`
 - ดาวแบบ Knights Chronicle: ได้ตัวมาเริ่มที่เหลือง 4 ทุกระดับ สูงสุดสีละ 6 (เหลือง 4-6, ม่วง 1-6, แดง 1-6) ส่วน `h.star` ในเซฟนับ 1-15: 1 = เหลือง 4, 4 = ม่วง 1, 10 = แดง 1 (`starStart` `starsPerTier`) อ่านผ่าน `Core.starInfo` เสมอ ห้ามเทียบเลขดาวตรงๆ
 - อัพดาว: `game.starUp(id, รายชื่อตัวละคร)` ไม่ใส่รายชื่อ = เลือกให้ (`feedPlan`) ดาวเหลืองใช้ตัวซ้ำของตัวเอง 1 ตัว ม่วงและแดงใช้ทั้งหินและตัวละครตามจำนวนช่อง ใส่ได้ทั้งตัวซ้ำของตัวเองและตัวซ้ำของ N R SR ธาตุเดียวกัน (`DATA.helper` `feedList`) ใช้เฉพาะ `h.dup` ฮีโร่ที่มีอยู่ไม่หาย ไม่ใช้ทอง ราคา (`slot` `n`) อยู่ใน `DATA.starUp` ดรอปหินอยู่ใน `DATA.dungeon.seal/soul` และ `DATA.dungeons.<id>.mat` สำเร็จเสมอ ไม่รีเซ็ตเลเวล หน้าจอ: `starBox` > หน้าต่าง `feedShow` (ปุ่ม i เปิดคำอธิบาย `starHelp`) > ฉาก `starShow` ใน `ui.js`
 - ย่อยฮีโร่ (ปุ่มย่อยในหน้าฮีโร่ `meltShow`): เปลี่ยนตัวซ้ำเป็นหิน N R SR ได้หินธาตุ SSR ได้หินอเวค จำนวนอยู่ใน `DATA.melt` ใช้ `game.meltList()` `meltGain(pick)` `meltHeroes(pick)` โดย pick = `{ id: จำนวน }`
