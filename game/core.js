@@ -917,6 +917,6 @@ function fmt(n) {
   return (n < 9.995 ? n.toFixed(2) : n < 99.95 ? n.toFixed(1) : Math.floor(n)) + UNITS[i];
 }
 
-const api = { versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave };
+const api = { versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -13,6 +13,14 @@ test('สมัคร บันทึก และเข้าจากเคร
   A.equal((await call('save', { token: a.token, save: save(1) })).c, 401); // เครื่องเก่าทับไม่ได้
   A.equal((await call('save', { token: b.token, save: save(12) })).c, 200); await call('leave', { token: b.token }); A.equal((await call('save', { token: b.token, save: s })).c, 401);
 });
+test('ผู้เล่นบนแผนที่: แยกบท อันดับรวม และไม่หลุดข้อมูลส่วนตัว', async t => {
+  const call = caller(await open(t)), u = {}, put = async (n, best, o = {}) => { u[n] = (await call('join', { email: n + '@secret.com' })).token; A.equal((await call('save', { token: u[n], save: { ...save(best), name: 'ชื่อ' + n, icon: 'suriyan', kills: 40, ...o } })).c, 200); };
+  await put('a', 4); await put('b', 10); await put('c', 11); await put('d', 187); for (let i = 0; i < 12; i++) await put('x' + i, 7);
+  const p0 = await call('map', { token: u.a, page: 0 }); A.deepEqual(p0.list.filter(p => p.best !== 7).map(p => [p.name, p.best, p.me]), [['ชื่อb', 10, false], ['ชื่อa', 4, true]]);
+  A.equal(p0.list.filter(p => p.best === 7).length, 10); A.equal(p0.list.find(p => p.best === 7).n, 12); A.deepEqual(Object.keys(p0.list[0]).sort(), ['best', 'icon', 'kills', 'me', 'n', 'name', 'star']); A.ok(!JSON.stringify(p0).includes('secret'));
+  A.deepEqual((await call('map', { token: u.a, page: 1 })).list.map(p => p.best), [11]); const all = (await call('map', { token: u.a, page: null })).list; A.equal(all.length, 16); A.equal(all[0].best, 187);
+  A.equal((await call('map', { token: 'x', page: 0 })).c, 401); A.equal((await call('map', { token: u.a, page: 'zz' })).c, 200);
+});
 test('ข้อมูลผิดและกดรัว', async t => {
   const call = caller(await open(t));
   for (const email of ['', 'abc', 'a@b', 'a b@c.com', '<x>@c.com', 5, null, 'a'.repeat(260) + '@c.com']) A.equal((await call('join', { email })).c, 400, String(email));

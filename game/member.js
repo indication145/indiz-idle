@@ -35,6 +35,8 @@ const Member = window.Member = {
     catch (e) { if (e.code === 401 && me && me.token === token) { keep(null); return false; } }
     return true;
   },
+  // ผู้เล่นบนแผนที่ของบท page (null = อันดับรวม) ไม่ได้เข้าบัญชีหรือดึงไม่ได้ = null
+  async map(page) { if (!me || !me.token) return null; try { const r = await call('map', { token: me.token, page }); return Array.isArray(r.list) ? r.list : null; } catch (e) { return null; } },
   async leave() { const t = me && me.token; keep(null); Member.hold = false; if (t) await call('leave', { token: t }).catch(() => {}); },
 };
 })();

@@ -1,6 +1,6 @@
 -- ระบบสมาชิก CBT ของ Indiz Idle บน Supabase (อีเมลอย่างเดียว ไม่มีรหัสผ่าน)
 -- วิธีใช้: Supabase > SQL Editor > วางทั้งไฟล์ > Run  (รันซ้ำได้ ข้อมูลเดิมไม่หาย)
--- ตารางอยู่ใน schema indiz ซึ่งเว็บมองไม่เห็น เว็บเรียกได้แค่ 4 ฟังก์ชัน indiz_* ด้านล่าง
+-- ตารางอยู่ใน schema indiz ซึ่งเว็บมองไม่เห็น เว็บเรียกได้แค่ 5 ฟังก์ชัน indiz_* ด้านล่าง
 create schema if not exists indiz;
 revoke all on schema indiz from public;
 
@@ -10,6 +10,7 @@ create table if not exists indiz.members (
 create table if not exists indiz.backups (
   id bigint generated always as identity primary key,
   email text not null references indiz.members on delete cascade, save jsonb not null, at timestamptz not null default now());
+create index if not exists members_best on indiz.members (best, seen);
 create index if not exists backups_email on indiz.backups (email, id);
 create table if not exists indiz.hits (k text primary key, n int not null, until timestamptz not null);
 alter table indiz.members enable row level security;
@@ -84,8 +85,29 @@ create or replace function public.indiz_leave(token text) returns jsonb language
 declare u indiz.members := indiz.auth($1);
 begin update indiz.members m set token = null, seen = now() where m.email = u.email; return '{"ok": true}'::jsonb; end $$;
 
-revoke all on function public.indiz_config(), public.indiz_join(text), public.indiz_save(text, jsonb), public.indiz_leave(text) from public;
-grant execute on function public.indiz_config(), public.indiz_join(text), public.indiz_save(text, jsonb), public.indiz_leave(text) to anon;
+-- ผู้เล่นบนแผนที่: page = บท (นับจาก 0) ได้ไม่เกิน 10 คนต่อด่าน คนที่เล่นล่าสุดก่อน  page = null ได้ 50 อันดับที่ไปไกลสุด
+-- ส่งออกเฉพาะชื่อ รูป ดาวของรูป จำนวนมอนสเตอร์ที่กำจัด (คิดเลเวล) และด่าน  ห้ามส่งอีเมลหรือช่องอื่นในเซฟ
+create or replace function indiz.num(j jsonb) returns bigint language sql immutable set search_path = '' as $$
+  select case when jsonb_typeof(j) = 'number' then floor(least(greatest(j::numeric, 0), 1e12))::bigint else 0 end $$;
+create or replace function public.indiz_map(token text, page int) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz.members := indiz.auth($1); lo int; hi int; r jsonb;
+begin
+  perform indiz.limit_hits('map:' || u.email, 200);
+  lo := case when $2 is null then 1 else least(greatest($2, 0), 99999) * 10 + 1 end; hi := case when $2 is null then 999999 else lo + 9 end;
+  with a as (
+    select m.email, m.best, m.seen, count(*) over (partition by m.best) as n, row_number() over (partition by m.best order by m.seen desc) as k
+      from indiz.members m where m.best between lo and hi and m.save is not null
+  ), b as (
+    select a.*, m.save as s, left(coalesce(nullif(m.save->>'icon', ''), m.save->'team'->>0, ''), 20) as icon from a join indiz.members m on m.email = a.email
+      where $2 is null or a.k <= 10 order by a.best desc, a.seen desc limit case when $2 is null then 50 else 100 end
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(b.s->>'name', ''), 16), 'icon', b.icon, 'star', indiz.num(b.s->'heroes'->b.icon->'star'),
+    'kills', indiz.num(b.s->'kills'), 'best', b.best, 'n', b.n, 'me', b.email = u.email) order by b.best desc, b.seen desc), '[]'::jsonb) into r from b;
+  return jsonb_build_object('list', r);
+end $$;
+
+revoke all on function public.indiz_config(), public.indiz_join(text), public.indiz_save(text, jsonb), public.indiz_leave(text), public.indiz_map(text, int) from public;
+grant execute on function public.indiz_config(), public.indiz_join(text), public.indiz_save(text, jsonb), public.indiz_leave(text), public.indiz_map(text, int) to anon;
 
 -- ---------- สำหรับทีมงาน (รันใน SQL Editor เท่านั้น)
 --   select * from indiz.list;                       รายชื่อสมาชิก

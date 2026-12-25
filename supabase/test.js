@@ -2,7 +2,7 @@
 // PGRST_URL = PostgREST ที่ใช้ role anon ชี้ฐานข้อมูลเดียวกัน (Supabase ใช้ตัวนี้)  ห้ามชี้ไปโปรเจกต์จริง เพราะเทสต์สร้างบัญชี
 const test = require('node:test'), A = require('node:assert'), { execFileSync } = require('child_process'), { newSave, cleanSave, Game } = require('../game/core.js');
 const { PG_URL, PGRST_URL } = process.env, o = { skip: !PG_URL || !PGRST_URL ? 'ไม่ได้ตั้ง PG_URL และ PGRST_URL' : false };
-const sql = q => execFileSync('psql', [PG_URL, '-qAtc', q], { encoding: 'utf8' }).trim(), save = best => ({ ...newSave(), best, stage: best });
+const sql = q => execFileSync('psql', [PG_URL, '-qAtc', q], { encoding: 'utf8' }).trim(), save = best => ({ ...newSave(), heroes: { suriyan: { lv: 1, star: 1, dup: 0 } }, best, stage: best });
 let ip = 0; const call = async (n, b, h = {}) => { const r = await fetch(`${PGRST_URL}/rpc/indiz_${n}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': '9.9.9.' + ip, ...h }, body: JSON.stringify(b) }); return { c: r.status, ...(await r.json()) }; };
 const mail = n => `${n}${process.pid}@example.com`;
 test('สมัคร บันทึก และเข้าจากเครื่องอื่น', o, async () => {
@@ -14,8 +14,16 @@ test('สมัคร บันทึก และเข้าจากเคร
   A.ok(!sql(`select token from indiz.members where email = '${e}'`)); A.equal(sql(`select count(*) from indiz.members where token = '${b.token}'`), '0');
 });
 test('เซฟของเกมจริงไปกลับไม่เพี้ยน', o, async () => {
-  const g = new Game({ gems: 9e4, best: 30, stage: 30 }); g.pull(10, 'x'); for (let i = 0; i < 200; i++) g.loot('golem', 5, true); g.s.gold = 1.2345678901234567e290; const raw = JSON.parse(JSON.stringify(g.s));
+  const g = new Game({ heroes: { suriyan: { lv: 1, star: 1, dup: 0 } }, gems: 9e4, best: 30, stage: 30 }); g.pull(10, 'x'); for (let i = 0; i < 200; i++) g.loot('golem', 5, true); g.s.gold = 1.2345678901234567e290; const raw = JSON.parse(JSON.stringify(g.s));
   const { token } = await call('join', { email: mail('g') }); A.equal((await call('save', { token, save: raw })).c, 200); A.deepEqual(cleanSave((await call('join', { email: mail('g') })).save), raw);
+});
+test('ผู้เล่นบนแผนที่: แยกบท อันดับรวม และไม่หลุดข้อมูลส่วนตัว', o, async () => {
+  const u = {}, put = async (n, best, more = {}) => { ip++; u[n] = (await call('join', { email: mail('map' + n) })).token; A.equal((await call('save', { token: u[n], save: { ...save(best), name: 'ชื่อ' + n, icon: 'suriyan', kills: 40, ...more } })).c, 200); };
+  await put('a', 5004); await put('b', 5010); await put('c', 5011); await put('d', 5007, { kills: 'x', name: 'ก'.repeat(99), icon: { a: 1 } }); for (let i = 0; i < 12; i++) await put('x' + i, 5008);
+  const p = await call('map', { token: u.a, page: 500 }); A.equal(p.c, 200); A.deepEqual(p.list.filter(p => p.best !== 5008).map(p => [p.best, p.me, p.kills]), [[5010, false, 40], [5007, false, 0], [5004, true, 40]]);
+  A.equal(p.list.filter(p => p.best === 5008).length, 10); A.equal(p.list.find(p => p.best === 5008).n, 12); A.equal(p.list.find(p => p.best === 5007).name.length, 16); A.equal(p.list[0].star, 1);
+  A.deepEqual(Object.keys(p.list[0]).sort(), ['best', 'icon', 'kills', 'me', 'n', 'name', 'star']); A.ok(!JSON.stringify(p).includes('example.com'));
+  const all = (await call('map', { token: u.a, page: null })).list; A.ok(all.length <= 50); A.equal(all[0].best, 5011); A.equal((await call('map', { token: 'x', page: 0 })).c, 401);
 });
 test('ข้อมูลผิดและกดรัว', o, async () => {
   for (const email of ['', 'abc', 'a@b', 'a b@c.com', '<x>@c.com', null, 'a'.repeat(260) + '@c.com']) A.equal((await call('join', { email })).c, 400, String(email));

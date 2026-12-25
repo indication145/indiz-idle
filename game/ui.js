@@ -71,7 +71,7 @@ let drawn = '';
 function drawSkills() {
   drawn = game.s.team.join();
   $('skills').innerHTML = DATA.slots.map((_, i) => game.s.team[i]).map(id => id
-    ? `<button class="hc ${ELEM[id]} ${game.form(id)}" data-skill="${id}" aria-label="ใช้อัลติ ${H[id].skills.ult.name} ของ${H[id].name}">${pic(id)}<i class="cool"></i>${rim(id)}${elem(id)}<b class="lv" id="tl-${id}"></b><span class="foot"><img class="ultic" src="assets/sk_${id}_ult.png" alt="">${H[id].skills.ult.name}<span class="hpb"><i></i></span></span></button>`
+    ? `<button class="hc ${ELEM[id]} ${game.form(id)}" data-skill="${id}" aria-label="ใช้อัลติ ${H[id].skills.ult.name} ของ${H[id].name}">${pic(id)}<i class="cool"></i>${rim(id)}${elem(id)}<b class="lv" id="tl-${id}"></b><span class="foot"><img class="ultic" src="assets/sk_${id}_ult.png" alt="">${stars(game.s.heroes[id].star)}${H[id].skills.ult.name}<span class="hpb"><i></i></span></span></button>`
     : game.bench().length ? `<button class="hc empty" data-act="team">${ico('hero')}จัดทีม</button>`
     : `<button class="hc empty" data-go="gacha">${ico('summon')}หาฮีโร่<br>เพิ่ม</button>`).join('');
 }
@@ -173,7 +173,7 @@ const PANEL = {
       <div class="gems">${gems.map((p, i) => `<div class="pack"><i class="gem" style="width:${34 + i * 9}px;height:${34 + i * 9}px"></i><b>${fmt(p.gems)}</b><span>${p.name}</span>${buy(p)}</div>`).join('')}</div>`); },
   // แผนที่ทั้งบท: ภาพและหมุดชุดเดียวกับหน้าผจญภัย (nodesHtml) แตะหมุดดูข้อมูลด่าน
   map: () => { const s = game.s, top = chapOf(s.best); page = Math.max(0, Math.min(page, top)); const from = page * CH + 1, b = game.biome(from), done = Math.max(0, Math.min(CH, s.best - from));
-    return sheet('แผนที่', `<div class="cland" style="background-image:url(assets/map_${b.id}.webp)">${foes(b)}${nodesHtml(page, true)}${page === chapOf(s.stage) ? `<div class="mk" style="${nodeAt(ROAD[b.id][(s.stage - 1) % CH])}" aria-hidden="true"><span class="mkPic">${portrait(s.team[0] || iconId())}</span><b>${stg(s.stage)}</b></div>` : ''}</div>`,
+    return sheet('แผนที่', `<div class="cland" style="background-image:url(assets/map_${b.id}.webp)">${foes(b)}${Member.open || Member.email ? `<button class="rankb" data-act="rank">${ico('hero')}อันดับผู้เล่น</button>` : ''}${nodesHtml(page, true)}${peersHtml(page)}${page === chapOf(s.stage) ? `<div class="mk" style="${nodeAt(ROAD[b.id][(s.stage - 1) % CH])}" aria-hidden="true"><span class="mkPic">${portrait(s.team[0] || iconId())}</span><b>${stg(s.stage)}</b></div>` : ''}</div>`,
       mapSeg() + `<div class="chead"><button class="arrow" data-page="${page - 1}" aria-label="บทก่อนหน้า" ${page ? '' : 'disabled'}>${ico('prev')}</button><div><b>บทที่ ${page + 1} ${b.name}</b><small>ผ่านแล้ว ${done}/${CH} ด่าน</small></div><button class="arrow" data-page="${page + 1}" aria-label="บทถัดไป" ${page < top ? '' : 'disabled'}>${ico('next')}</button></div>`
       + (top ? `<div class="chips" role="group" aria-label="เลือกบท">${Array.from({ length: top + 1 }, (_, i) => `<button data-page="${i}" aria-pressed="${i === page}" aria-label="บทที่ ${i + 1}" style="background-image:url(assets/map_${game.biome(i * CH + 1).id}.webp)">${i + 1}</button>`).join('')}</div>` : '')); },
   gacha: () => { const b = game.s.banner; if (!bgReady++) setTimeout(() => { for (const id in DATA.banners) new Image().src = gachaBg(id); }, 600); return `<div class="summon ${ELEM[b]}" style="background-image:url(${gachaBg(b)})"><div class="sky"></div><div class="head"><div class="plaque"><h2>${DATA.banners[b]}</h2></div></div>${homeX}<button class="orb rate" data-act="rates" aria-label="ดูอัตราสุ่ม">${ico('info')}</button>
@@ -216,8 +216,37 @@ function nodesHtml(c, no) {
 }
 // เปิดบทในหน้าแผนที่ แล้วเลื่อนให้เห็นทีม (หรือด่านล่าสุดของบท) กับป้ายบทที่เลือก
 function toPage(c) {
-  page = c; redraw(); const sc = $('panel').querySelector('.scroll'), g = sc.querySelector('.mk') || sc.querySelector('.nd.top') || sc.querySelector('.nd'), chip = $('panel').querySelector('.chips [aria-pressed=true]');
+  page = c; redraw(); loadPeers(page); const sc = $('panel').querySelector('.scroll'), g = sc.querySelector('.mk') || sc.querySelector('.nd.top') || sc.querySelector('.nd'), chip = $('panel').querySelector('.chips [aria-pressed=true]');
   sc.scrollTop = g.offsetTop - sc.clientHeight / 2; if (chip) chip.parentNode.scrollLeft = chip.offsetLeft - chip.parentNode.clientWidth / 2 + chip.offsetWidth / 2;
+}
+// ---------- ผู้เล่นคนอื่นบนแผนที่ (เฉพาะสมาชิก) เก็บไว้ 60 วินาทีต่อบท  ข้อมูลมาจากเซฟของคนอื่น ต้องล้างก่อนวาดเสมอ
+const peers = {}, PEER_MS = 60e3;
+const cleanPeer = o => { o = o || {}; const int = (v, d) => Number.isFinite(+v) ? Math.max(d, Math.floor(+v)) : d, icon = Object.hasOwn(H, o.icon) ? o.icon : GUIDE, t = Core.starInfo(Math.min(DATA.maxStar, int(o.star, 1)));
+  return { name: Core.cleanName(o.name) || NONAME, icon, form: t.tier ? t.id : '', lv: game.playerExp(int(o.kills, 0)).lv, best: int(o.best, 1), n: int(o.n, 1), me: o.me === true }; };
+async function getPeers(c) {
+  const k = Member.email + ':' + c, p = peers[k]; if (p && Date.now() - p.at < PEER_MS) return p.list;
+  const l = await Member.map(c); if (!l) return p ? p.list : null; peers[k] = { at: Date.now(), list: l.slice(0, 100).map(cleanPeer) }; return peers[k].list;
+}
+const peersAt = n => ((peers[Member.email + ':' + chapOf(n)] || {}).list || []).filter(p => p.best === n && !p.me);
+async function loadPeers(c) { const was = (peers[Member.email + ':' + c] || {}).at, l = await getPeers(c); if (l && tab === 'map' && page === c && (peers[Member.email + ':' + c] || {}).at !== was) redraw(); }
+// เลือกฝั่งซ้ายหรือขวาของหมุดให้ป้ายผู้เล่น: ฝั่งที่ทับหมุดกับป้ายอื่นน้อยและมีที่พอ (หน่วยเป็นพิกเซลของภาพแผนที่ 896x1152)
+function peerSides(road, on, me) { // me = ลำดับหมุดที่ทีมเรายืน (รูปใหญ่กว่าหมุด)
+  const hit = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), box = road.map(([x, y], i) => i === me ? [x - 78, y - 90, x + 78, y + 65] : [x - 45, y - 70, x + 45, y + 45]), used = [];
+  return road.map(([x, y], i) => { if (!on(i)) return 0;
+    const [l, r] = [[Math.max(0, x - 320), y - 56, x - 55, y + 36], [x + 55, y - 56, Math.min(896, x + 320), y + 36]].map(b => ({ b, bad: (265 - (b[2] - b[0])) * 60 + box.concat(used).reduce((a, o) => a + hit(b, o), 0) }));
+    used.push((r.bad <= l.bad ? r : l).b); return r.bad <= l.bad ? 1 : -1; });
+}
+// ป้ายผู้เล่นข้างหมุด: คนที่เล่นล่าสุด 1 คนต่อด่าน ที่เหลือเป็น +จำนวน
+function peersHtml(c) {
+  const from = c * CH + 1, road = ROAD[game.biome(from).id], sides = peerSides(road, i => peersAt(from + i).length, game.s.stage - from);
+  return road.map(([x, y], i) => { const n = from + i, l = peersAt(n); if (!l.length) return ''; const p = l[0], right = sides[i] > 0, more = p.n - 1 - (n === game.s.best && Member.email ? 1 : 0), gap = n === game.s.stage ? 32 : game.isBossStage(n) ? 26 : 20, side = ((right ? 896 - x : x) / 8.96).toFixed(2);
+    return `<button class="peer ${right ? '' : 'l'}" data-node="${n}" style="top:${(y / 11.52).toFixed(2)}%;${right ? 'left' : 'right'}:calc(${(100 - side).toFixed(2)}% + ${gap}px);max-width:min(130px,calc(${side}% - ${gap + 4}px))" aria-label="${esc(p.name)} เลเวล ${p.lv} ถึงด่าน ${stg(n)}${more > 0 ? ` และอีก ${more} คน` : ''}"><span class="pface"><span class="ppic">${portrait(p.icon, p.form)}</span><small>Lv.${p.lv}</small></span><b>${esc(p.name)}</b>${more > 0 ? `<em>+${more}</em>` : ''}</button>`; }).join('');
+}
+const peerRow = (p, i) => `<div class="prow ${p.me ? 'me1' : ''}">${i ? `<em>${i}</em>` : ''}<span class="ppic">${portrait(p.icon, p.form)}</span><div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>เลเวล ${p.lv}</small></div><span class="pst">ด่าน ${stg(p.best)}</span></div>`;
+async function rankShow() {
+  if (!Member.email) return signup('เข้าบัญชีก่อน จึงจะเห็นผู้เล่นคนอื่น');
+  show('อันดับผู้เล่น', '<p class="note" id="rankMsg">กำลังโหลด...</p>'); const l = await getPeers(null); if (!dlg.open || !$('rankMsg')) return;
+  show('อันดับผู้เล่น', l ? `<p class="note">เรียงตามด่านไกลสุด 50 คนแรก</p>${l.map((p, i) => peerRow(p, i + 1)).join('')}` : `<p class="note">ดึงรายชื่อไม่ได้ ลองใหม่อีกครั้ง</p>${OK('ปิด')}`);
 }
 function drawMap() {
   const s = game.s, c = chapOf(s.stage), moved = meAt !== s.stage; if (chapAt !== c) { chapAt = chap = c; }
@@ -232,6 +261,7 @@ function nodeInfo(n) {
   const s = game.s, b = game.biome(n), sc = Core.sceneOf(n), boss = game.isBossStage(n), lock = n > s.best, now = n === s.stage;
   show('ด่าน ' + stg(n), `<div class="ndi"><div class="ndv" style="background-image:${['mid', 'hill', 'far', 'sky'].map(l => `url(assets/bg_${sc.id}_${l}.png)`).join()}"><b>${sc.name}</b></div>
     <table><tbody><tr><td>ศัตรู</td><td>${foes(b)}</td></tr>${boss ? `<tr><td>บอส</td><td>${b.bossName}</td></tr>` : ''}<tr><td>รางวัลผ่านครั้งแรก</td><td>${n < s.best ? 'รับแล้ว' : `<i class="gem"></i> ${boss ? DATA.gemBoss : DATA.gemStage}`}</td></tr></tbody></table>
+    ${peersAt(n).length ? `<div class="plist"><h3 class="shead">ผู้เล่นที่ถึงด่านนี้</h3>${peersAt(n).map(p => peerRow(p)).join('')}</div>` : ''}
     ${n < s.best && !now ? '<p class="note">ด่านที่ผ่านแล้ว ทีมจะวนสู้เก็บทองที่นี่จนกว่าจะกดลุยด่านต่อ</p>' : ''}
     <button class="btn ${lock || now ? 'quiet' : 'gold'}" data-stage="${n}" ${lock || now ? 'disabled' : ''}>${lock ? `ผ่านด่าน ${stg(n - 1)} ก่อน` : now ? 'กำลังสู้ด่านนี้' : 'ไปด่านนี้'}</button></div>`);
 }
@@ -256,7 +286,7 @@ const set = (id, v) => { const e = $(id); if (e && e.textContent !== v) e.textCo
 const html = (id, v) => { const e = $(id); if (e && e._h !== v) { e._h = v; e.innerHTML = v; } };
 // ---------- รูปโปรไฟล์: เก็บใน s.icon ใช้ภาพร่างปัจจุบันของฮีโร่ตัวนั้น
 const FACE = { suriyan: [.46, .35], tharawadi: [.5, .28], chandra: [.46, .28], phana: [.48, .27], suriyan_form: [.46, .27], chandra_form: [.53, .27], pan: [.49, .21], chloris: [.54, .26], pan_form: [.47, .2], chloris_form: [.5, .26], chloris_red: [.59, .26], thetis: [.53, .22], thetis_form: [.52, .23], nyx: [.52, .28], nyx_form: [.53, .29], hephaestus: [.52, .26], hephaestus_form: [.5, .26], selene: [.51, .22], selene_form: [.5, .27], triton: [.46, .21], hestia: [.52, .24], triton_form: [.46, .22], hestia_form: [.48, .22] };
-const portrait = id => { const f = game.form(id), [x, y] = f && (FACE[id + '_' + f] || FACE[id + '_form']) || FACE[id] || [.5, .28]; return `<span class="pf ${ELEM[id]}" style="--fx:${x};--fy:${y}">${pic(id, f)}</span>`; };
+const portrait = (id, f = game.form(id)) => { const [x, y] = f && (FACE[id + '_' + f] || FACE[id + '_form']) || FACE[id] || [.5, .28]; return `<span class="pf ${ELEM[id]}" style="--fx:${x};--fy:${y}">${pic(id, f)}</span>`; };
 // แถบภาพตัวละครพุ่งเข้ามาตอนใช้อัลติ
 let cutT; const cutin = e => {
   clearTimeout(cutT); $('cutin').innerHTML = `<div class="cut ${ELEM[e.id]}${e.awake ? ' awake' : ''}">${portrait(e.id)}<span><small>${H[e.id].name}</small><b>${e.name}</b></span></div>`; cutT = setTimeout(() => { $('cutin').innerHTML = ''; }, 1150);
@@ -605,7 +635,7 @@ const ACT = {
   import() { try { const j = Core.cleanSave(JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))))); if (!j) throw 0; const me = game.s.shop.player; swap(j); game.s.shop.player = game.s.shop.player || me; store(); set('setMsg', 'โหลดเซฟแล้ว'); } catch (e) { set('setMsg', 'รหัสไม่ถูกต้อง ลองคัดลอกใหม่ทั้งหมด'); } },
   reset(b) { if (Date.now() - armed > 4000) { armed = Date.now(); b.textContent = 'กดอีกครั้งเพื่อลบความคืบหน้าทั้งหมด'; return; } armed = 0; const shop = game.s.shop; swap(null); game.s.shop = shop; if (DATA.cbt && !game.canGift()) game.s.gems += DATA.cbt.gems; store(); redraw(); // สิทธิ์ที่ซื้อไว้ไม่หาย
     tale(0); },
-  rename: () => naming(), guide: guideGo,
+  rank: rankShow, rename: () => naming(), guide: guideGo,
 };
 
 // ---------- รับการกด
@@ -717,7 +747,7 @@ function intro() {
 
 // ---------- เริ่มเกมใหม่: ตัวแนะนำเล่าเรื่อง ตั้งชื่อ แล้วพาไปเปิดตู้กาชา
 const GUIDE = 'chloris', NONAME = 'นักเดินทาง';
-const nameForm = go => `<form id="nameForm" novalidate><label for="name" class="note">ชื่อผู้เล่น ไม่เกิน 16 ตัวอักษร เปลี่ยนทีหลังได้</label><input id="name" maxlength="16" autocomplete="off" spellcheck="false" placeholder="${NONAME}" value="${esc(game.s.name)}"><p class="rmsg" role="status" id="nameMsg"></p><button class="btn gold">${go}</button></form>`;
+const nameForm = go => `<form id="nameForm" novalidate><label for="name" class="note">ชื่อผู้เล่น ไม่เกิน 16 ตัวอักษร ผู้เล่นคนอื่นเห็นชื่อนี้ เปลี่ยนทีหลังได้</label><input id="name" maxlength="16" autocomplete="off" spellcheck="false" placeholder="${NONAME}" value="${esc(game.s.name)}"><p class="rmsg" role="status" id="nameMsg"></p><button class="btn gold">${go}</button></form>`;
 const naming = () => { noName(); show('ตั้งชื่อผู้เล่น', nameForm('ใช้ชื่อนี้')); $('name').focus(); };
 const noName = () => { closed = () => { if (!game.s.name) { game.setName(NONAME); store(); refresh(); } }; }; // ปิดไปโดยไม่ตั้งชื่อ จะได้ไม่ถามซ้ำทุกครั้ง
 function nameSave() {

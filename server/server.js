@@ -27,7 +27,7 @@ function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.str
   // สมาชิก: token เก็บเป็นแฮช มีได้ทีละเครื่อง   backups = เซฟเก่าไม่เกิน 5 ชุดต่อคน ใช้กู้เมื่อโดนคนอื่นเข้า
   db.exec(`CREATE TABLE IF NOT EXISTS members (email TEXT PRIMARY KEY, token TEXT UNIQUE, save TEXT, best INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, seen INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS backups (id INTEGER PRIMARY KEY, email TEXT NOT NULL, save TEXT NOT NULL, at INTEGER NOT NULL);
-    CREATE INDEX IF NOT EXISTS backups_email ON backups (email);`);
+    CREATE INDEX IF NOT EXISTS backups_email ON backups (email); CREATE INDEX IF NOT EXISTS members_best ON members (best, seen);`);
   const m = {
     get: db.prepare('SELECT * FROM members WHERE email = ?'), by: db.prepare('SELECT * FROM members WHERE token = ?'),
     add: db.prepare('INSERT INTO members (email, token, created, seen) VALUES (?, ?, ?, ?)'),
@@ -35,6 +35,8 @@ function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.str
     save: db.prepare('UPDATE members SET save = ?, best = ?, seen = ? WHERE email = ?'),
     keep: db.prepare('INSERT INTO backups (email, save, at) VALUES (?, ?, ?)'),
     trim: db.prepare('DELETE FROM backups WHERE email = ? AND id NOT IN (SELECT id FROM backups WHERE email = ? ORDER BY id DESC LIMIT 5)'),
+    // ผู้เล่นบนแผนที่: k = ลำดับในด่าน (เล่นล่าสุดก่อน) n = จำนวนคนที่ถึงด่านนั้น
+    map: db.prepare('SELECT * FROM (SELECT email, save, best, seen, count(*) OVER (PARTITION BY best) n, row_number() OVER (PARTITION BY best ORDER BY seen DESC) k FROM members WHERE save IS NOT NULL AND best BETWEEN ? AND ?) WHERE k <= ? ORDER BY best DESC, seen DESC LIMIT ?'),
     last: db.prepare('SELECT save FROM backups WHERE email = ? ORDER BY id DESC LIMIT 1'),
   };
   const backup = u => { const l = m.last.get(u.email); if (!u.save || l && l.save === u.save) return; m.keep.run(u.email, u.save, Date.now()); m.trim.run(u.email, u.email); };
@@ -53,6 +55,12 @@ function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.str
       const s = cleanSave(body.save); if (!s || !Object.keys(s.heroes).length) throw new Bad(400, 'เซฟไม่ถูกต้อง'); s.shop.player = '';
       if (s.best < u.best) backup(u); // เริ่มใหม่หรือใช้เซฟที่ด้อยกว่า: เก็บของเดิมไว้ก่อน
       m.save.run(JSON.stringify(s), s.best, Date.now(), u.email); return { ok: true };
+    },
+    // page = บท (นับจาก 0) ได้ไม่เกิน 10 คนต่อด่าน  page = null ได้ 50 อันดับที่ไปไกลสุด  ส่งเฉพาะช่องด้านล่าง ห้ามส่งอีเมล
+    async map(body) {
+      const u = auth(body), all = body.page == null, p = Math.min(99999, Math.max(0, Math.floor(+body.page) || 0)); limit('map:' + u.email, 200);
+      const l = all ? m.map.all(1, 999999, 50, 50) : m.map.all(p * 10 + 1, p * 10 + 10, 10, 100);
+      return { list: l.map(r => { const s = JSON.parse(r.save), icon = s.icon || s.team[0] || ''; return { name: s.name || '', icon, star: (s.heroes[icon] || {}).star || 0, kills: s.kills, best: r.best, n: r.n, me: r.email === u.email }; }) };
     },
     async leave(body) { m.token.run(null, Date.now(), auth(body).email); return { ok: true }; },
   };
