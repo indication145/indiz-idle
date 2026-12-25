@@ -6,7 +6,11 @@ test('ตัวซ้ำเก็บไว้ ดาวไม่ขึ้นเ�
   assert.deepEqual([g.s.heroes.suriyan.star, g.s.heroes.suriyan.dup], [1, 1]); const o = g.starUp('suriyan', 'dup');
   assert.deepEqual([o.from, o.star, o.tierUp, g.s.heroes.suriyan.dup], [1, 2, false, 0]); assert.ok(Math.abs(g.units[0].max / hp - 1.3) < 1e-9); assert.equal(g.starUp('suriyan', 'dup'), null);
 });
-test('ตัวซ้ำเกินที่ต้องใช้ได้เพชรคืน', () => { const g = make(14); g.pullPool = () => ['suriyan']; g.s.gems = 1e6; const [a, b] = [g.grantHero(), g.grantHero()]; assert.equal(a.dup, 1); assert.equal(b.gems, DATA.pull.overflowGems); g.starUp('suriyan', 'dup', 15); assert.equal(g.s.heroes.suriyan.star, 15); assert.equal(g.starCost('suriyan'), null); });
+test('ตัวซ้ำเกินที่ต้องใช้ได้เพชรคืน', () => { const g = make(14); g.pullPool = () => ['suriyan']; g.s.gems = 1e6; const n = DATA.starUp.red.dup[4]; for (let i = 1; i <= n; i++) { assert.equal(g.starUp('suriyan', 'dup'), null); assert.equal(g.grantHero().dup, i); } assert.equal(g.grantHero().gems, DATA.pull.overflowGems); g.starUp('suriyan', 'dup', 15); assert.equal(g.s.heroes.suriyan.star, 15); assert.equal(g.starCost('suriyan'), null); });
+test('ดาวม่วงและแดงใช้ตัวซ้ำหลายตัว ของไม่ครบอัพไม่ได้', () => {
+  for (const [star, n] of [[4, 1], [5, DATA.starUp.purple.dup[0]], [9, DATA.starUp.purple.dup[4]], [10, DATA.starUp.red.dup[0]]]) { const g = make(star), h = g.s.heroes.suriyan; h.dup = n - 1; assert.equal(g.starUp('suriyan', 'dup'), null); h.dup = n; assert.ok(g.starUp('suriyan', 'dup')); assert.deepEqual([h.star, h.dup], [star + 1, 0]); }
+});
+test('กุญแจวัตถุดิบเติมช้ากว่ากุญแจรูน', () => { const g = make(1), t = Date.now(); g.s.matKeys = { keys: 0, keyT: t }; Object.assign(g.s.runes, { keys: 0, keyT: t }); assert.deepEqual([g.keys('mat', t + 36e5), g.keys('rune', t + 36e5)], [1, 4]); });
 test('วัตถุดิบ: เหลืองใช้ไม่ได้ ม่วงใช้ตราธาตุ แดงใช้แก่น หักครบ ของไม่พออัพไม่ได้', () => {
   const all = () => ({ fire: 1e4, water: 1e4, leaf: 1e4, moon: 1e4, soul: 1e4 });
   let g = make(3, { mats: all(), gold: 1e30 }); assert.equal(g.starUp('suriyan', 'mat'), null);

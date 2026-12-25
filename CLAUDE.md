@@ -105,7 +105,8 @@
 
 ## ดาวและร่าง
 - `h.star` นับ 1-15: เหลือง 1-5, ม่วง 6-10, แดง 11-15 (`Core.starInfo`) กดอัพเองที่แท็บอัพดาว (`starBox` `starShow` ใน `ui.js`)
-- อัพดาว: `game.starUp(id, 'dup'|'mat')` ใช้ตัวซ้ำ 1 ตัว (`h.dup`) หรือวัตถุดิบ `s.mats` กับทอง ดาวม่วงใช้ตราธาตุ ดาวแดงใช้แก่นอเวค ราคาอยู่ใน `DATA.starUp` ดรอปอยู่ใน `DATA.dungeon.seal/soul` และ `DATA.dungeons.<id>.mat` สำเร็จเสมอ ไม่รีเซ็ตเลเวล
+- อัพดาว: `game.starUp(id, 'dup'|'mat')` ใช้ตัวซ้ำ (`h.dup` ดาวเหลือง 1 ตัว ม่วงและแดงหลายตัว) หรือวัตถุดิบ `s.mats` กับทอง ดาวม่วงใช้ตราธาตุ ดาวแดงใช้แก่นอเวค ราคาอยู่ใน `DATA.starUp` ดรอปอยู่ใน `DATA.dungeon.seal/soul` และ `DATA.dungeons.<id>.mat` สำเร็จเสมอ ไม่รีเซ็ตเลเวล
+- **เป้าหมายสมดุล: ช่วงต้นง่าย แต่ดาวแดงดวงแรกต้อง 30 วันขึ้นไปถ้าไม่เติมเงิน** แก้ราคาอัพดาว อัตราดรอป กุญแจ (`matKeyEvery`) หรือรายได้เพชร ต้องรัน `node tests/red.js` ทุกครั้ง
 - รูปวัตถุดิบ `mat_<ชื่อ>.png` สร้างด้วย `py sprites/ui/make_mats.py` ทดสอบ: `node --test tests/star.test.js`
 - ร่างม่วง/แดง: `h_<id>_<purple|red>.png` (ช่องเท่าร่างปกติ จำนวนเฟรมอยู่ที่ `<id>_form` ใน `SHEET`) และ `art_<id>_<purple|red>.webp` ทั้ง 4 ตัวเป็นภาพวาดชุดจริงแล้ว ต้นฉบับอยู่ใน `sprites/<id>/<purple|red>/`
 - เปลี่ยนภาพใหญ่ของร่าง: `py sprites/forms/new_art.py <id> <purple|red> art/novelai/<id>_<form>.png`

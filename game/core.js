@@ -111,10 +111,10 @@ const DATA = {
   ],
   perBiome: 10, wavesPerStage: 3, bossEvery: 5, bossTime: 35,
   lvAtk: 1.075, lvHp: 1.075, starMul: .3,
-  // ดาวฮีโร่: กดอัพเอง ใช้ตัวซ้ำ 1 ตัวต่อ 1 ดาว หรือใช้วัตถุดิบใน starUp ครบ 5 แล้วขึ้นสีถัดไป (h.star นับต่อเนื่อง 1-15) maxStar คำนวณให้เองด้านล่าง
+  // ดาวฮีโร่: กดอัพเอง ใช้ตัวซ้ำหรือวัตถุดิบตาม starUp ครบ 5 แล้วขึ้นสีถัดไป (h.star นับต่อเนื่อง 1-15) maxStar คำนวณให้เองด้านล่าง
   starsPerTier: 5, starTiers: [{ id: 'gold', name: 'ดาวเหลือง' }, { id: 'purple', name: 'ดาวม่วง' }, { id: 'red', name: 'ดาวแดง' }],
-  // วัตถุดิบแทนตัวซ้ำ (จากดันเจี้ยน) ต่อดาวที่ 1-5 ของสีนั้น  seal = ตราธาตุเดียวกับฮีโร่, soul = แก่นอเวค  gold = ทองเท่ากับมอนสเตอร์กี่ตัวในด่านสูงสุด
-  starUp: { purple: { mat: 'seal', n: [60, 90, 130, 180, 240], gold: [300, 400, 500, 600, 700] }, red: { mat: 'soul', n: [120, 200, 280, 380, 520], gold: [800, 1000, 1200, 1400, 1600] } },
+  // ราคาต่อดาวที่ 1-5 ของสีนั้น  dup = ตัวซ้ำที่ใช้ (เหลือง 1 ตัวเสมอ) หรือใช้วัตถุดิบ n จากดันเจี้ยนแทน  seal = ตราธาตุเดียวกับฮีโร่, soul = แก่นอเวค  gold = ทองเท่ากับมอนสเตอร์กี่ตัวในด่านสูงสุด
+  starUp: { purple: { mat: 'seal', dup: [2, 3, 5, 8, 11], n: [300, 700, 1300, 2500, 4000], gold: [300, 400, 500, 600, 700] }, red: { mat: 'soul', dup: [15, 15, 16, 16, 17], n: [5500, 5700, 5900, 6200, 6500], gold: [800, 1000, 1200, 1400, 1600] } },
   mats: { fire: 'ตราไฟ', water: 'ตราน้ำ', leaf: 'ตราไม้', moon: 'ตราจันทร์', soul: 'แก่นอเวค' },
   costBase: 9, costGrow: 1.115,
   monHp: 26, monHpGrow: 1.155, monAtk: 5, monAtkGrow: 1.125, bossHp: 9, bossAtk: 2.2,
@@ -189,7 +189,7 @@ const DATA = {
   },
   // lv = ความยากเทียบเท่าด่านนั้น, stars = โอกาสได้ดาวต่างๆ (%)  กุญแจเสียเมื่อชนะเท่านั้น
   dungeon: {
-    need: 10, keyCap: 20, keyEvery: 15 * 60, bonus: .25,
+    need: 10, keyCap: 20, keyEvery: 15 * 60, matKeyEvery: 60 * 60, bonus: .25, // กุญแจวัตถุดิบเติมช้ากว่า: วันละไม่เกิน 24 ดอก คุมเวลาไปถึงดาวแดง
     seal: f => Math.ceil(f * .7), soul: f => Math.max(Math.ceil(f / 3), f - 3), // จำนวนวัตถุดิบต่อครั้งของชั้น f (โชคดีหรือผ่านครั้งแรกได้ 2 เท่า)
     floors: [
       { lv: 10, stars: { 1: 70, 2: 30 } }, { lv: 20, stars: { 1: 40, 2: 60 } }, { lv: 35, stars: { 2: 60, 3: 40 } }, { lv: 50, stars: { 2: 30, 3: 70 } }, { lv: 70, stars: { 3: 60, 4: 40 } },
@@ -199,6 +199,9 @@ const DATA = {
 };
 
 DATA.maxStar = DATA.starsPerTier * DATA.starTiers.length;
+// ตัวซ้ำที่ใช้ขึ้นจากดาว star ไปดาวถัดไป และที่ต้องใช้อีกทั้งหมดจนดาวเต็ม
+const dupNeed = star => { const i = starInfo(star + 1), q = DATA.starUp[i.id]; return q ? q.dup[i.n - 1] : 1; };
+const dupLeft = star => { let n = 0; for (; star < DATA.maxStar; star++) n += dupNeed(star); return n; };
 // ดาวรวม -> สีและจำนวนดาวในสีนั้น เช่น 7 = ดาวม่วง 2
 function starInfo(star) {
   const tier = Math.min(DATA.starTiers.length - 1, Math.floor((star - 1) / DATA.starsPerTier));
@@ -267,7 +270,7 @@ function cleanSave(j) {
   const day = v => typeof v === 'string' && /^[\d-]{1,10}$/.test(v) ? v : '', pick = (v, D, f) => Object.fromEntries(Object.keys(obj(v)).filter(k => has(D, k)).map(k => [k, f(v[k])]));
   if (obj(j).v !== SAVE_VERSION) return null;
   const s = newSave(), hero = k => has(DATA.heroes, k), R = DATA.runes;
-  const heroes = pick(j.heroes, DATA.heroes, h => ({ lv: int(obj(h).lv, 1, 1, 1e5), star: int(obj(h).star, 1, 1, DATA.maxStar), dup: int(obj(h).dup, 0, 0, DATA.maxStar) })); if (!Object.keys(heroes).length) return null;
+  const heroes = pick(j.heroes, DATA.heroes, h => ({ lv: int(obj(h).lv, 1, 1, 1e5), star: int(obj(h).star, 1, 1, DATA.maxStar), dup: int(obj(h).dup, 0, 0, dupLeft(1)) })); if (!Object.keys(heroes).length) return null;
   s.heroes = heroes; s.team = arr(j.team).filter(k => has(heroes, k)); s.relics = pick(j.relics, DATA.relics, v => int(v, 0, 0, 1e5)); s.mats = pick(j.mats, DATA.mats, v => int(v, 0, 0, 1e9));
   for (const k of ['gold', 'rate', 'last']) s[k] = num(j[k], s[k]);
   for (const k of ['gems', 'pity', 'pulls', 'ssr', 'kills']) s[k] = int(j[k], s[k], 0, 1e12);
@@ -341,15 +344,15 @@ class Game {
   // ราคาของดาวถัดไป: dup = ตัวซ้ำที่มี, mat = ชื่อวัตถุดิบ (ดาวเหลืองใช้ได้แค่ตัวซ้ำ)  คืน null ถ้าดาวเต็ม
   starCost(id) {
     const h = this.s.heroes[id]; if (!h || h.star >= DATA.maxStar) return null;
-    const i = starInfo(h.star + 1), q = DATA.starUp[i.id], o = { dup: h.dup || 0 }; if (!q) return o;
+    const i = starInfo(h.star + 1), q = DATA.starUp[i.id], o = { dup: h.dup || 0, need: dupNeed(h.star) }; if (!q) return o;
     o.mat = q.mat === 'seal' ? DATA.heroes[id].kind : q.mat; o.n = q.n[i.n - 1]; o.have = this.mat(o.mat); o.gold = Math.ceil(this.killGold(this.s.best) * q.gold[i.n - 1]); return o;
   }
-  canStar(id, how) { const c = this.starCost(id); return !!c && (how === 'dup' ? c.dup > 0 : !!c.mat && c.have >= c.n && this.s.gold >= c.gold); }
+  canStar(id, how) { const c = this.starCost(id); return !!c && (how === 'dup' ? c.dup >= c.need : !!c.mat && c.have >= c.n && this.s.gold >= c.gold); }
   starReady(id) { return this.canStar(id, 'dup') || this.canStar(id, 'mat'); }
   // how = 'dup' ใช้ตัวซ้ำ (times ดาวรวดเดียวได้), 'mat' ใช้วัตถุดิบกับทอง  สำเร็จเสมอ
   starUp(id, how, times = 1) {
     if (!this.canStar(id, how)) return null; const h = this.s.heroes[id], from = h.star, a = this.stat(id);
-    for (let i = 0; i < times && this.canStar(id, how); i++) { const c = this.starCost(id); if (how === 'dup') h.dup--; else { this.s.mats[c.mat] -= c.n; this.s.gold -= c.gold; } h.star++; }
+    for (let i = 0; i < times && this.canStar(id, how); i++) { const c = this.starCost(id); if (how === 'dup') h.dup -= c.need; else { this.s.mats[c.mat] -= c.n; this.s.gold -= c.gold; } h.star++; }
     this.runeChanged(); const b = this.stat(id); return { id, from, star: h.star, tierUp: starInfo(h.star).tier > starInfo(from).tier, a, b };
   }
   sk(id, kind) { const k = DATA.heroes[id].skills[kind]; return this.awake(id) ? Object.assign({}, k, k.awake) : k; }
@@ -664,14 +667,15 @@ class Game {
   dungeonOpen() { return this.s.best > DATA.dungeon.need; }
   floorTop(id) { return Math.min(DATA.dungeon.floors.length, (this.s.runes.floor[id] || 0) + 1); }
   // กุญแจตอนนี้ (เติมตามเวลาจริง รวมตอนปิดเกม)  type = 'rune' | 'mat'
+  keyEvery(type) { return type === 'mat' ? DATA.dungeon.matKeyEvery : DATA.dungeon.keyEvery; }
   keyBox(type) { return type === 'mat' ? this.s.matKeys : this.s.runes; }
   keys(type, now = Date.now()) {
-    const s = this.keyBox(type), D = DATA.dungeon, ms = D.keyEvery * 1000;
+    const s = this.keyBox(type), D = DATA.dungeon, ms = this.keyEvery(type) * 1000;
     if (s.keys >= D.keyCap || !s.keyT || now < s.keyT) s.keyT = now;
     else { const n = Math.floor((now - s.keyT) / ms); s.keys = Math.min(D.keyCap, s.keys + n); s.keyT = s.keys >= D.keyCap ? now : s.keyT + n * ms; }
     return s.keys;
   }
-  keyWait(type, now = Date.now()) { return this.keys(type, now) >= DATA.dungeon.keyCap ? 0 : Math.ceil(DATA.dungeon.keyEvery - (now - this.keyBox(type).keyT) / 1000); }
+  keyWait(type, now = Date.now()) { return this.keys(type, now) >= DATA.dungeon.keyCap ? 0 : Math.ceil(this.keyEvery(type) - (now - this.keyBox(type).keyT) / 1000); }
   canEnter(id, f) { return !!DATA.dungeons[id] && this.dungeonOpen() && !this.dg && f >= 1 && f <= this.floorTop(id) && this.keys(this.dgType(id)) > 0; }
   enterDungeon(id, f) { if (!this.canEnter(id, f)) return false; this.startStage(this.s.stage, true, { id, f }); return true; }
   leaveDungeon() { if (this.dg) this.startStage(this.s.stage); }
@@ -815,7 +819,7 @@ class Game {
       this.s.pity = 0; const lv = Math.max(1, Math.floor(Math.max(...Object.values(this.s.heroes).map(h => h.lv)) * .7));
       this.s.heroes[id] = { lv, star: 1, dup: 0 }; if (this.s.team.length < DATA.slots.length) this.s.team = this.lineUp([...this.s.team, id]); return { t: 'hero', id, isNew: true, star: 1 };
     }
-    if (h.star + (h.dup || 0) < DATA.maxStar) { h.dup = (h.dup || 0) + 1; return { t: 'hero', id, star: h.star, dup: h.dup }; } // เก็บตัวซ้ำไว้กดอัพดาวเอง
+    if ((h.dup || 0) < dupLeft(h.star)) { h.dup = (h.dup || 0) + 1; return { t: 'hero', id, star: h.star, dup: h.dup }; } // เก็บตัวซ้ำไว้กดอัพดาวเอง
     this.s.gems += DATA.pull.overflowGems; return { t: 'hero', id, star: h.star, gems: DATA.pull.overflowGems };
   }
 
