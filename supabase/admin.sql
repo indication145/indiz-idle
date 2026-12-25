@@ -41,7 +41,7 @@ create or replace function public.indiz_admin_me() returns jsonb language plpgsq
 declare a text := indiz.admin();
 begin
   return (select jsonb_build_object('email', a, 'members', count(*), 'today', count(*) filter (where m.seen > now() - interval '1 day'), 'banned', count(*) filter (where m.banned is not null),
-    'pending', (select count(*) from indiz.mail x where x.done is null)) from indiz.members m);
+    'pending', (select count(*) from indiz.mail x where x.done is null and (x.until is null or x.until > now()))) from indiz.members m);
 end $$;
 
 create or replace function public.indiz_admin_list(q text, sort text, page int) returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -51,7 +51,7 @@ begin
   select coalesce(jsonb_agg(to_jsonb(t) - 'o' order by t.o), '[]'::jsonb) into r from (
     select m.email, m.best, m.seen, m.created, m.banned, m.hidden, m.save->>'name' as name, m.save->'gems' as gems, m.save->'gold' as gold, m.save->'kills' as kills,
       (select count(*) from jsonb_object_keys(case when jsonb_typeof(m.save->'heroes') = 'object' then m.save->'heroes' else '{}'::jsonb end)) as heroes,
-      (select count(*) from indiz.mail x where x.email = m.email and x.done is null) as pending,
+      (select count(*) from indiz.mail x where x.email = m.email and x.done is null and (x.until is null or x.until > now())) as pending,
       row_number() over (order by case $2 when 'best' then m.best when 'gems' then indiz.num(m.save->'gems') when 'created' then extract(epoch from m.created) else extract(epoch from m.seen) end desc, m.email) as o
     from indiz.members m where f = '' or strpos(m.email, f) > 0 or strpos(lower(coalesce(m.save->>'name', '')), f) > 0
     order by o limit 50 offset greatest(coalesce($3, 0), 0) * 50) t;
@@ -68,16 +68,23 @@ begin
     'audit', (select coalesce(jsonb_agg(to_jsonb(t) - 'key' order by t.id desc), '[]'::jsonb) from (select * from indiz.audit x where x.email = m.email order by x.id desc limit 30) t));
 end $$;
 
--- email = null ส่งให้ทุกบัญชีที่มีอยู่ตอนนี้และไม่ถูกระงับ (เพิ่มได้อย่างเดียว ห้าม set)  key = รหัสของการกดครั้งนั้น กดซ้ำหรือเน็ตหลุดแล้วส่งใหม่จะไม่แจกซ้ำ
-create or replace function public.indiz_admin_send(email text, ops jsonb, note text, key text) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare a text := indiz.admin(); n int; t text := left(btrim(coalesce($3, '')), 200);
+-- email = null ส่งให้ทุกบัญชีที่มีอยู่ตอนนี้และไม่ถูกระงับ (เพิ่มได้อย่างเดียว ห้าม set หรือลด)  key = รหัสของการกดครั้งนั้น กดซ้ำหรือเน็ตหลุดแล้วส่งใหม่จะไม่แจกซ้ำ
+-- kind = gift thanks sorry info  รายการที่มี set หรือลดค่าเป็น fix เสมอ (มีผลทันที ไม่เข้ากล่อง ไม่หมดอายุ)  days = รับได้กี่วัน (null หรือ 0 = ไม่หมดเวลา)  ops ว่างได้ถ้ามีข้อความ
+drop function if exists public.indiz_admin_send(text, jsonb, text, text);
+create or replace function public.indiz_admin_send(email text, ops jsonb, note text, key text, title text default null, kind text default null, days int default null) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz.admin(); n int; t text := left(btrim(coalesce($3, '')), 500); h text := left(btrim(coalesce($5, '')), 60); k text := coalesce($6, 'gift'); e timestamptz;
 begin
-  perform indiz.check_ops($2); if coalesce(length($4), 0) not between 8 and 80 then perform indiz.bad(400, 'ไม่มีรหัสรายการ'); end if;
-  if $1 is null and $2 ? 'set' then perform indiz.bad(400, 'แจกทุกคนใช้ได้เฉพาะการเพิ่ม'); end if;
-  insert into indiz.audit (who, act, email, data, key) values (a, case when $1 is null then 'send_all' else 'send' end, $1, jsonb_build_object('ops', $2, 'note', t), $4) on conflict do nothing;
+  if $2 = '{}'::jsonb then if t = '' then perform indiz.bad(400, 'ต้องมีของหรือข้อความอย่างน้อยหนึ่งอย่าง'); end if; else perform indiz.check_ops($2); end if;
+  if coalesce(length($4), 0) not between 8 and 80 then perform indiz.bad(400, 'ไม่มีรหัสรายการ'); end if;
+  if k not in ('gift', 'thanks', 'sorry', 'info') then perform indiz.bad(400, 'ประเภทจดหมายไม่ถูกต้อง'); end if;
+  if coalesce($7, 0) not between 0 and 365 then perform indiz.bad(400, 'จำนวนวันต้องอยู่ระหว่าง 0 ถึง 365'); end if;
+  if $2 ? 'set' or exists (select 1 from jsonb_each(coalesce($2->'add', '{}'::jsonb)) v where v.value::numeric < 0) then
+    if $1 is null then perform indiz.bad(400, 'แจกทุกคนใช้ได้เฉพาะการเพิ่ม'); end if; k := 'fix';
+  elsif $7 > 0 then e := now() + make_interval(days => $7); end if;
+  insert into indiz.audit (who, act, email, data, key) values (a, case when $1 is null then 'send_all' else 'send' end, $1, jsonb_build_object('ops', $2, 'note', t, 'title', h, 'kind', k, 'until', e), $4) on conflict do nothing;
   if not found then return '{"count": 0, "again": true}'::jsonb; end if;
   if $1 is not null then perform indiz.backup($1); end if;
-  insert into indiz.mail (email, ops, note, by) select m.email, $2, t, a from indiz.members m where case when $1 is null then m.banned is null else m.email = $1 end;
+  insert into indiz.mail (email, ops, note, by, title, kind, until) select m.email, $2, t, a, h, k, e from indiz.members m where case when $1 is null then m.banned is null else m.email = $1 end;
   get diagnostics n = row_count; if n = 0 then perform indiz.bad(404, 'ไม่พบผู้เล่นนี้'); end if;
   return jsonb_build_object('count', n);
 end $$;

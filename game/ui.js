@@ -314,7 +314,7 @@ function refresh() {
   html('goal', dg ? `ชนะบอสรับ${DG[dg.id].gold ? 'ทอง' : DG[dg.id].mat ? DATA.mats[DG[dg.id].mat] : 'รูน'}` : s.stage < s.best ? 'ผ่านด่านนี้แล้ว' : `ผ่านด่านรับ <i class="gem"></i> <b>${left ? DATA.gemStage : DATA.gemBoss}</b>`);
   const ids = Object.keys(s.heroes);
   $('openShop').classList.toggle('dot', game.canDaily(today()));
-  const qs = Object.keys(DATA.quests), qn = qs.filter(k => game.canQuest(k, today())).length; $('openQuest').classList.toggle('dot', qn > 0);
+  const qs = Object.keys(DATA.quests), qn = qs.filter(k => game.canQuest(k, today())).length; $('openQuest').classList.toggle('dot', qn > 0); const mn = game.mails().length; $('openMail').classList.toggle('dot', mn > 0); $('openMail').setAttribute('aria-label', mn ? `กล่องจดหมาย ${mn} ฉบับ` : 'กล่องจดหมาย');
   if (dlg.open) for (const k of qs) { const b = $('q-' + k); if (b) b.disabled = !game.canQuest(k, today()); set('qn-' + k, questN(k)); }
   const full = t => game.dungeonOpen() && (t === 'gold' ? game.keys(t) > 0 : game.keys(t) >= DATA.dungeon.keyCap);
   $('t-map').classList.toggle('dot', full('rune') || full('mat') || full('gold')); $('ribGold').classList.toggle('dot', full('gold')); $('ribRune').classList.toggle('dot', full('rune')); $('ribMat').classList.toggle('dot', full('mat'));
@@ -615,7 +615,7 @@ function settings(msg = '') {
     <p class="note">${Member.email ? 'เซฟเก็บทั้งในบัญชีและ' : 'เกมบันทึก'}ในเบราว์เซอร์เครื่องนี้${saveOk ? 'ให้อัตโนมัติ' : 'ไม่ได้ กรุณาคัดลอกรหัสเซฟเก็บไว้'} ถ้าย้ายเครื่องให้ใช้${Member.email ? 'อีเมลเดิม' : 'รหัสเซฟ'}</p>
     <label for="code" class="note">รหัสเซฟ</label><textarea id="code" spellcheck="false"></textarea>
     <button class="plain" data-act="export">สร้างและคัดลอกรหัสเซฟ</button><button class="plain" data-act="import">โหลดจากรหัสในช่อง</button>
-    ${game.noHero() ? '' : '<button class="plain" data-act="news">ประกาศล่าสุด</button>'}
+    ${game.noHero() ? '' : '<button class="plain" data-act="mail">กล่องจดหมาย</button><button class="plain" data-act="news">ประกาศล่าสุด</button>'}
     <button class="plain warn" data-act="reset">เริ่มเกมใหม่ทั้งหมด</button><p class="note" id="setMsg">${msg}</p>${OK('ปิด')}`);
 }
 // ---------- ประกาศ: ขึ้นตอนเข้าเกมจนกว่าจะปิดหน้าต่าง 1 ครั้ง ดูซ้ำได้ในตั้งค่า
@@ -671,9 +671,27 @@ async function sync(leaving) {
   if (Member.banned) return show('บัญชีถูกระงับ', `<p style="margin:0">${esc(Member.banned)}</p><p class="note">เครื่องนี้หยุดบันทึกขึ้นบัญชีแล้ว หากคิดว่าผิดพลาด ติดต่อทีมงาน</p>${OK('ปิด')}`);
   const m = 'บัญชีนี้ถูกเปิดที่เครื่องอื่น เครื่องนี้หยุดบันทึกขึ้นบัญชีแล้ว ถ้าจะเล่นเครื่องนี้ต่อ ใส่อีเมลอีกครั้ง'; dlg.open ? toast('บัญชีถูกเปิดที่เครื่องอื่น') : signup(m);
 }
-// ของแจกหรือการแก้ค่าจากแอดมิน: ใส่ลงเซฟ ส่งกลับทันทีเพื่อยืนยันว่ารับแล้ว
+// ---------- กล่องจดหมาย: ของขวัญ สมนาคุณ ชดเชยจากทีมงาน (ส่งจาก game/admin/) ผู้เล่นกดรับเอง
+const opName = k => { const h = k.split('.'); return h[0] === 'hero' ? `${H[h[1]].name} ${{ lv: 'เลเวล', star: 'ดาว', dup: 'ตัวซ้ำ' }[h[2]]}` : Core.OPS[k][0].replace(/ \(.*\)$/, ''); };
+const opIco = k => { const [a, b] = k.split('.'); return a === 'gems' ? '<i class="gem"></i>' : a === 'gold' || k === 'arena.coin' ? '<i class="coin"></i>' : a === 'stone' ? ico('stone') : a === 'key' ? `<span class="k-${b}">${ico('key')}</span>` : a === 'mat' ? matIco(b) : a === 'card' ? cardPic(b) : a === 'hero' ? portrait(b, '') : a === 'relic' ? `<img src="assets/relic_${b}.png" alt="">` : a === 'premium' ? ico('time') : ico('up'); };
+const opTiles = l => `<div class="mitems">${l.map(([k, n]) => `<div><span class="tile">${opIco(k)}</span><b>+${fmt(n)}</b><small>${esc(opName(k))}</small></div>`).join('')}</div>`;
+const mailDay = t => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+const mailLeft = m => { const h = Math.ceil((m.until - Date.now()) / 36e5); return h > 48 ? `เหลือ ${Math.floor(h / 24)} วัน` : `เหลือ ${h} ชั่วโมง`; };
+function mailShow(msg = '') {
+  const l = game.mails(), y = dlg.querySelector('.mails') ? dlg.querySelector('.paper').scrollTop : 0;
+  show('กล่องจดหมาย', `${msg ? `<p class="rmsg" role="status">${msg}</p>` : ''}<div class="mails">${l.map(m => { const it = game.mailItems(m), loss = game.mailLoss(m); return `<section class="mail ${m.kind}"><p class="mh"><span class="mtype">${Core.MAILS[m.kind]}</span><small>${m.at ? mailDay(m.at) : ''}${m.until ? ` · ${mailLeft(m)}` : ''}</small></p><h3>${esc(m.title)}</h3>${m.note ? `<p class="mnote">${esc(m.note)}</p>` : ''}${it.length ? opTiles(it) : ''}
+    ${loss.length ? `<p class="note warnt">ถ้ารับตอนนี้ของจะล้น: ${loss.map(([k, n]) => `${esc(opName(k))} ได้แค่ +${fmt(n)}`).join(', ')} ใช้ของเดิมก่อนแล้วค่อยรับได้</p>` : ''}<button class="btn ${it.length ? 'gold' : 'blue'}" data-mail="${m.id}">${it.length ? 'รับของ' : 'อ่านแล้ว'}</button></section>`; }).join('') || `<p class="kce">${Member.email ? 'ยังไม่มีจดหมาย' : Member.open ? 'เข้าบัญชีก่อน จึงจะรับของขวัญจากทีมงานได้' : 'กล่องจดหมายใช้ได้เมื่อต่อเซิร์ฟเวอร์'}</p>`}</div>
+    ${l.length ? '<p class="note">รับของก่อนหมดเวลา จดหมายที่หมดเวลาแล้วรับไม่ได้</p>' : ''}<div class="go">${l.length > 1 ? '<button class="btn gold" data-act="mailAll">รับทั้งหมด</button>' : !l.length && Member.open && !Member.email ? '<button class="btn gold" data-act="signup">สมัครสมาชิก / เข้าบัญชี</button>' : OK('ปิด')}</div>`);
+  dlg.querySelector('.paper').scrollTop = y;
+}
+// รับแล้วบันทึกและส่งเซฟกลับทันที เซิร์ฟเวอร์จึงรู้ว่ารับแล้ว
+const mailGot = l => { store(); drawSkills(); redraw(); refresh(); sync(); if (l.some(r => r.list.length)) SND.first(); };
+const mailSum = l => { const o = {}; for (const r of l) for (const [k, a, b] of r.list) o[k] = (o[k] || 0) + b - a; return Object.entries(o).map(([k, n]) => `${esc(opName(k))} +${fmt(n)}`).join(' · '); };
+function mailTake(id) { const r = game.claimMail(id); if (!r) return mailShow('รับไม่ได้ จดหมายหมดเวลาหรือรับไปแล้ว'); mailGot([r]); mailShow(r.list.length ? 'ได้รับ ' + mailSum([r]) : ''); }
+function mailAll() { const { list, left } = game.claimAll(); if (list.length) mailGot(list); const t = mailSum(list); mailShow([t && 'ได้รับ ' + t, left && `เว้นไว้ ${left} ฉบับ เพราะของจะล้น`].filter(Boolean).join('<br>')); }
+// เรียกทุกครั้งที่ซิงก์: รายการแก้ค่าทำทันทีแล้วส่งกลับเพื่อยืนยัน ที่เหลือเข้ากล่อง
 Member.onMail = mail => {
-  const l = game.takeMail(mail); if (!l.length) return; store(); drawSkills(); sync(); if (dlg.open) return toast('ได้รับของจากทีมงาน');
+  const { fixed: l, fresh } = game.putMail(mail); refresh(); if (fresh) toast(`มีจดหมายใหม่ ${fresh} ฉบับ`); if (!l.length) return; store(); drawSkills(); sync(); if (dlg.open) return toast('ทีมงานปรับข้อมูลบัญชีของคุณ');
   redraw(); show('จากทีมงาน', l.map(m => `${m.note ? `<p style="margin:0">${esc(m.note)}</p>` : ''}<table><tbody>${m.list.map(([k, a, b]) => `<tr><td>${esc(Core.OPS[k][0])}</td><td>${/^(best|hero|relic)/.test(k) ? `${fmt(a)} → ${fmt(b)}` : (b > a ? '+' : '-') + fmt(Math.abs(b - a))}</td></tr>`).join('')}</tbody></table>`).join('') + OK('รับทราบ'));
 };
 // ซื้อของ: ยืนยันราคา -> เก็บเงินผ่าน pay.js -> ให้ของ
@@ -722,7 +740,7 @@ const ACT = {
   teamSort() { draft = game.lineUp(draft); teamDraw(); }, bondInfo: () => bondInfo(), teamBack: () => teamEdit(),
   teamUse() { if (teamSave(dno)) { dlg.close(); toast(`ใช้ทีม ${dno + 1} ลงด่านแล้ว`); } },
   teamSave() { if (!teamSave(game.s.teamNo)) return; if (teamFrom) { const [id, f] = teamFrom.split(':'); dgPick[id] = dno; floorInfo(id, +f); } else { teamDraw(); toast(`บันทึกทีม ${dno + 1} แล้ว`); } },
-  news: () => newsShow(), signup: () => signup(), async leave() { await Member.save(game.s); await Member.leave(); settings('ออกจากบัญชีแล้ว เซฟยังอยู่ในเครื่องนี้'); },
+  mail: () => mailShow(), mailAll, news: () => newsShow(), signup: () => signup(), async leave() { await Member.save(game.s); await Member.leave(); game.box = []; refresh(); settings('ออกจากบัญชีแล้ว เซฟยังอยู่ในเครื่องนี้'); },
   rates, quest: questShow, runeBulk: () => runeBulk(), starAll, setInfo: () => setInfo(),
   melt: () => { melt = {}; meltShow(); }, meltAll: () => { melt = Object.keys(melt).length ? {} : Object.fromEntries(game.meltList().filter(x => x.spare).map(x => [x.id, x.spare])); meltShow(); },
   meltGo(b) { if (!game.meltGain(melt) || !twice(b, 'กดอีกครั้ง')) return; const o = game.meltHeroes(melt); melt = {}; after(); drawSkills(); meltShow(`ได้ ${Object.entries(o).map(([k, v]) => `${DATA.mats[k]} ${fmt(v)}`).join(' · ')}`); },
@@ -782,6 +800,7 @@ document.addEventListener('click', e => {
   else if (d.pay) pay(d.pay);
   else if (d.info) info(d.info);
   else if (d.skills) skillShow(d.skills);
+  else if (d.mail) mailTake(+d.mail);
   else if (d.quest) { const n = game.claimQuest(d.quest, today()); if (n) { store(); SND.first(); toast(`ได้เพชร ${n}`); refresh(); questShow(); } }
   else if (d.pull) doPull(+d.pull);
   else if (d.skill) { if (!game.cast(d.skill)) toast(game.phase === 'fight' ? 'อัลติยังไม่พร้อม' : 'รอเจอศัตรูก่อน'); }

@@ -49,7 +49,24 @@ for y in range(28):
         else: continue
         t.putpixel((x, y), ImageColor.getrgb(c) + (255,))
 t.resize((56, 56), Image.NEAREST).save(GAME / 'assets/ic_arena.png', optimize=True)
-names = [*PICK, 'def', 'arena', *sorted(p.stem[3:] for p in (GAME / 'assets').glob('ic_s-*.png'))]
+# ซองจดหมาย วาดเอง 28x28: ขอบกรม ซองครีม ฝาพับ ครั่งแดง
+t = Image.new('RGBA', (28, 28))
+for y in range(5, 24):
+    for x in range(1, 27):
+        flap = abs(x - 13.5) * .8 + (y - 6); fold = abs(x - 13.5) * .62
+        if x in (1, 26) and y in (5, 23): continue
+        if x in (1, 26) or y in (5, 23): c = '#0a0a30'
+        elif 9.6 <= flap < 11.2 and y < 18: c = '#b9822a'
+        elif flap < 9.6: c = '#fff3d0' if x < 14 else '#f6dfa4'
+        elif abs((22 - y) - (12.5 - abs(x - 13.5)) * .7) < .5: c = '#d9ab5a'
+        else: c = '#f3d796' if x < 14 else '#e6c078'
+        t.putpixel((x, y), ImageColor.getrgb(c) + (255,))
+for y in range(12, 19):
+    for x in range(10, 18):
+        q = (x - 13.5) ** 2 + (y - 15) ** 2
+        if q < 13: t.putpixel((x, y), ImageColor.getrgb('#0a0a30' if q > 9 else '#ff7a6a' if x < 13 and y < 15 else '#d8322f') + (255,))
+t.resize((56, 56), Image.NEAREST).save(GAME / 'assets/ic_mail.png', optimize=True)
+names = [*PICK, 'def', 'arena', 'mail', *sorted(p.stem[3:] for p in (GAME / 'assets').glob('ic_s-*.png'))]
 out = ('<!-- ไอคอนทั้งเกม (ภาพ assets/ic_<ชื่อ>.png) เรียกใช้ด้วย <use href="#i-ชื่อ">  สร้างจาก sprites/ui/make_icons.py -->\n<svg width="0" height="0" style="position:absolute" aria-hidden="true">\n'
        + ''.join(f'  <symbol id="i-{n}" viewBox="0 0 64 64"><image href="assets/ic_{n}.png" width="64" height="64"/></symbol>\n' for n in names) + '</svg>\n')
 p = GAME / 'index.html'; b = p.read_bytes().decode(); crlf = '\r\n' in b; b = b.replace('\r\n', '\n')

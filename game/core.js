@@ -329,7 +329,7 @@ const newSave = () => ({
   runes: { list: [], next: 1, stone: 0, keys: DATA.dungeon.keyCap, keyT: 0, floor: {} }, // floor = ชั้นสูงสุดที่ผ่านแล้วของแต่ละดันเจี้ยน
   // อารีน่า: day/n = วันนี้สู้ไปแล้วกี่ครั้ง, week = สัปดาห์ของ pts win lose buy, def = ทีมตั้งรับ (ว่าง = ใช้ทีมลงด่าน), log = ผลล่าสุด [ชื่อคู่, ชนะ, คะแนนที่เปลี่ยน]
   arena: { day: '', n: 0, week: '', pts: DATA.arena.pts, win: 0, lose: 0, coin: 0, def: [], buy: {}, log: [] },
-  mail: [], // เลขของแจกจากแอดมินที่รับแล้ว (60 รายการล่าสุด)
+  mail: [], // เลขของแจกจากแอดมินที่รับแล้ว (200 รายการล่าสุด)
   news: DATA.news, // เลขประกาศล่าสุดที่อ่านแล้ว (ผู้เล่นใหม่ไม่ต้องเห็นประกาศเก่า)
   name: '', guide: 0, // ชื่อผู้เล่น และจำนวนภารกิจเริ่มต้นที่รับรางวัลแล้ว
   rate: 0, last: 0, auto: true, speed: 1, sound: false, kills: 0,
@@ -354,7 +354,7 @@ function cleanSave(j) {
   for (const k of ['gems', 'pity', 'pulls', 'ssr', 'kills']) s[k] = int(j[k], s[k], 0, 1e12);
   for (const k of ['stage', 'best', 'lvGem']) s[k] = int(j[k], 1, 1, 1e6); s.stage = Math.min(s.stage, s.best);
   for (const k of ['push', 'auto', 'sound']) if (typeof j[k] === 'boolean') s[k] = j[k];
-  s.mail = [...new Set(arr(j.mail).filter(n => Number.isSafeInteger(n) && n > 0))].slice(-60);
+  s.mail = [...new Set(arr(j.mail).filter(n => Number.isSafeInteger(n) && n > 0))].slice(-200);
   s.news = int(j.news, 0, 0, DATA.news); s.name = cleanName(j.name); s.guide = int(j.guide, oldGuide(j), 0, DATA.guide.length);
   s.speed = j.speed === 2 ? 2 : 1; s.freeDay = day(j.freeDay); if (has(DATA.banners, j.banner)) s.banner = j.banner; if (hero(j.icon)) s.icon = j.icon;
   const q = obj(j.quest), w = obj(j.shop), r = obj(j.runes), ids = new Set(), at = new Set();
@@ -372,6 +372,9 @@ function cleanSave(j) {
 }
 
 // ค่าที่แอดมินแก้ได้ ใช้ร่วมกันทั้งเกมและหน้าแอดมิน (game/admin/)  ops = { add: { ช่อง: จำนวน }, set: { ช่อง: ค่า } }
+// จดหมายจากทีมงาน: kind = ประเภท  รายการที่มี set หรือลดค่า = แก้ค่า (mailFix) มีผลทันที ไม่เข้ากล่องจดหมาย
+const MAILS = { gift: 'ของขวัญ', thanks: 'สมนาคุณ', sorry: 'ชดเชย', info: 'แจ้งข่าว' };
+const mailFix = ops => !!ops && (Object.keys(ops.set || {}).length > 0 || Object.values(ops.add || {}).some(v => typeof v === 'number' && v < 0));
 const OPS = { gold: ['ทอง', s => [s, 'gold']], gems: ['เพชร', s => [s, 'gems']], best: ['ด่านสูงสุด (2-1 = 11)', s => [s, 'best']], kills: ['EXP ผู้เล่น', s => [s, 'kills']],
   stone: ['หินเสริมรูน', s => [s.runes, 'stone']], 'key.rune': ['กุญแจดันรูน', s => [s.runes, 'keys']], 'key.mat': ['กุญแจวัตถุดิบ', s => [s.matKeys, 'keys']], premium: ['วันพรีเมียม', null], 'arena.coin': ['เหรียญอารีน่า', s => [s.arena, 'coin']] };
 for (const k in DATA.cards) OPS['card.' + k] = [DATA.cards[k], s => [s.cards, k]];
@@ -1025,11 +1028,30 @@ class Game {
       if (!m || !Number.isSafeInteger(m.id) || m.id < 1 || this.s.mail.includes(m.id)) continue;
       const r = applyOps(this.s, m.ops); if (!r) continue;
       for (const k in r.save) if (k !== 'team' && k !== 'teams') this.s[k] = r.save[k];
-      this.s.mail = [...this.s.mail, m.id].slice(-60); out.push({ note: typeof m.note === 'string' ? m.note.slice(0, 200) : '', list: r.list });
+      this.s.mail = [...this.s.mail, m.id].slice(-200); out.push({ note: typeof m.note === 'string' ? m.note.slice(0, 500) : '', list: r.list });
     }
     if (out.length) { this.syncUnits(); this.runeChanged(); if (!this.dg && this.s.stage !== st) this.startStage(this.s.stage); }
     return out;
   }
+  // ---------- กล่องจดหมาย: ของที่ยังไม่รับอยู่บนเซิร์ฟเวอร์ this.box คือสำเนาจากการซิงก์ล่าสุด (ไม่อยู่ในเซฟ) กดรับแล้วเลขเข้า s.mail
+  // คืน { fixed: ผลของรายการแก้ค่าที่ทำทันที, fresh: จำนวนจดหมายที่เพิ่งมา }
+  putMail(list) {
+    const l = (Array.isArray(list) ? list : []).filter(m => m && Number.isSafeInteger(m.id) && m.id > 0), was = new Set((this.box || []).map(m => m.id)), text = (t, n) => typeof t === 'string' ? t.slice(0, n) : '', time = t => Date.parse(t) || 0;
+    const fixed = this.takeMail(l.filter(m => mailFix(m.ops)));
+    this.box = l.filter(m => !mailFix(m.ops) && !this.s.mail.includes(m.id)).map(m => { const kind = Object.hasOwn(MAILS, m.kind) ? m.kind : 'gift'; return { id: m.id, kind, title: text(m.title, 60) || MAILS[kind] + 'จากทีมงาน', note: text(m.note, 500), at: time(m.at), until: time(m.until), ops: m.ops || {} }; }).sort((a, b) => b.id - a.id);
+    return { fixed, fresh: this.box.filter(m => !was.has(m.id)).length };
+  }
+  mails(now = Date.now()) { return (this.box || []).filter(m => !m.until || m.until > now); }
+  mailItems(m) { return Object.entries((m.ops && m.ops.add) || {}).filter(([k, v]) => Object.hasOwn(OPS, k) && typeof v === 'number' && Number.isFinite(v) && v > 0); }
+  // ของที่จะล้นถ้ารับตอนนี้ (เช่น กุญแจเต็ม) [[ช่อง, จำนวนที่จะได้จริง]]
+  mailLoss(m) {
+    this.keys('rune'); this.keys('mat'); const r = applyOps(this.s, m.ops), out = []; if (!r) return out;
+    for (const [k, v] of this.mailItems(m)) { if (/^(gold|premium)$/.test(k)) continue; const x = r.list.find(x => x[0] === k), got = x ? x[2] - x[1] : 0; if (got < v) out.push([k, got]); } return out;
+  }
+  // คืนผลที่ได้ หรือ null ถ้าไม่มีจดหมายนี้ หมดอายุ หรือรับไปแล้ว
+  claimMail(id, now) { const m = this.mails(now).find(m => m.id === id); if (!m) return null; this.keys('rune'); this.keys('mat'); const r = this.takeMail([m])[0]; if (!r) return null; this.box = this.box.filter(x => x.id !== id); return { ...r, mail: m }; }
+  // รับทั้งหมด เว้นฉบับที่ของจะล้น  คืน { list: ผลแต่ละฉบับ, left: จำนวนที่เว้นไว้ }
+  claimAll(now) { const list = []; let left = 0; for (const m of this.mails(now)) { if (this.mailLoss(m).length) { left++; continue; } const r = this.claimMail(m.id, now); if (r) list.push(r); } return { list, left }; }
   // ของขวัญ CBT ใช้ใบเสร็จ 'cbt-gift' กันรับซ้ำ คืน null ถ้ารับแล้วหรือปิดแจก
   canGift() { return !!DATA.cbt && !this.s.shop.receipts.includes('cbt-gift'); }
   claimGift(now) { if (!this.canGift()) return null; const o = this.deliver(DATA.cbt.pack, 'cbt-gift', now); this.s.gems += DATA.cbt.gems; return Object.assign(o, { gems: o.gems + DATA.cbt.gems }); }
@@ -1093,6 +1115,6 @@ function fmt(n) {
   return (n < 9.995 ? n.toFixed(2) : n < 99.95 ? n.toFixed(1) : Math.floor(n)) + UNITS[i];
 }
 
-const api = { versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, applyOps, arenaDay, arenaTier, arenaSoft, arenaDelta };
+const api = { versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, arenaSoft, arenaDelta };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : globalThis);

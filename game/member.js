@@ -31,7 +31,7 @@ const Member = window.Member = {
     if (!me || !me.token || Member.hold || !Object.keys(s.heroes).length) return true; // เซฟที่ยังไม่มีฮีโร่ เซิร์ฟเวอร์ไม่รับ รอส่งหลังอัญเชิญครั้งแรก
     const token = me.token, body = { token, save: pack(s) };
     // เบราว์เซอร์จำกัดคำขอตอนปิดหน้าไว้ที่ 64KB
-    try { const r = await call('save', body, !!leaving && JSON.stringify(body).length < 6e4); Member.savedAt = Date.now(); if (!leaving && !Member.hold && me && me.token === token && Array.isArray(r.mail) && r.mail.length && Member.onMail) Member.onMail(r.mail); }
+    try { const r = await call('save', body, !!leaving && JSON.stringify(body).length < 6e4); Member.savedAt = Date.now(); if (!leaving && !Member.hold && me && me.token === token && Array.isArray(r.mail) && Member.onMail) Member.onMail(r.mail); }
     catch (e) { if ((e.code === 401 || e.code === 403) && me && me.token === token) { keep(null); Member.banned = e.code === 403 ? e.message : ''; return false; } }
     return true;
   },

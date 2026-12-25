@@ -1,11 +1,12 @@
 :root{color-scheme:dark;--bg:#14101f;--card:#1f1930;--line:#3b3157;--ink:#f1ecfb;--dim:#b3a8cc;--gold:#f0c75e;--bad:#ff8a7a;--ok:#8fdc8a}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Noto Sans Thai","Leelawadee UI",sans-serif}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:#2c2444;cursor:pointer}button:hover{background:#392f58}button:disabled{opacity:.45;cursor:default}
 button.main{background:var(--gold);border-color:var(--gold);color:#241a05;font-weight:700}button.danger{border-color:#8a3b36;color:var(--bad)}button.ghost{background:none}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-input,select{min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#0f0b19;width:100%}
+textarea{padding:8px 10px!important;resize:vertical}.pre{white-space:pre-line}.mailf{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+input,select,textarea{min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#0f0b19;width:100%}
 #top{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line)}
 #top nav{display:flex;gap:6px;flex:1}#top nav [aria-current]{background:var(--gold);color:#241a05;font-weight:700}#who{color:var(--dim);font-size:13px}
 main{max-width:1100px;margin:auto;padding:16px;display:grid;gap:14px}

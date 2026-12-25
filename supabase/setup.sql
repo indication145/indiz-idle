@@ -14,10 +14,13 @@ create index if not exists members_best on indiz.members (best, seen);
 create index if not exists backups_email on indiz.backups (email, id);
 alter table indiz.members add column if not exists banned text;                         -- เหตุผลที่ระงับ (null = ปกติ)
 alter table indiz.members add column if not exists hidden boolean not null default false; -- ไม่ขึ้นบนแผนที่และตารางอันดับ
--- ของแจกและการแก้ค่าจากแอดมิน: ส่งไปกับคำตอบของ indiz_save เกมทำตาม ops แล้วใส่เลข id ลง save.mail  เซฟรอบถัดไปมีเลขนั้น = รับแล้ว (done)
+-- จดหมายและการแก้ค่าจากแอดมิน: ส่งไปกับคำตอบของ indiz_save  การแก้ค่า (kind = fix) เกมทำทันที ที่เหลือรอผู้เล่นกดรับในกล่องจดหมาย ทำแล้วเกมใส่เลข id ลง save.mail  เซฟรอบถัดไปมีเลขนั้น = รับแล้ว (done)
 create table if not exists indiz.mail (
   id bigint generated always as identity primary key, email text not null references indiz.members on delete cascade,
   ops jsonb not null, note text not null default '', by text not null default '', at timestamptz not null default now(), done timestamptz);
+alter table indiz.mail add column if not exists title text not null default '';
+alter table indiz.mail add column if not exists kind text not null default 'gift'; -- gift thanks sorry info หรือ fix = แก้ค่า
+alter table indiz.mail add column if not exists until timestamptz;                -- หมดเวลารับ (null = ไม่หมด)
 create index if not exists mail_email on indiz.mail (email, id);
 alter table indiz.mail enable row level security;
 create table if not exists indiz.hits (k text primary key, n int not null, until timestamptz not null);
@@ -89,8 +92,8 @@ begin
   if b < u.best then perform indiz.backup(u.email); end if; -- เริ่มใหม่หรือใช้เซฟที่ด้อยกว่า: เก็บของเดิมไว้ก่อน
   update indiz.members m set save = s, best = b, seen = now() where m.email = u.email;
   if jsonb_typeof(s->'mail') = 'array' then update indiz.mail x set done = now() where x.email = u.email and x.done is null and s->'mail' @> to_jsonb(x.id); end if;
-  return jsonb_build_object('ok', true, 'mail', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'ops', q.ops, 'note', q.note) order by q.id), '[]'::jsonb)
-    from (select * from indiz.mail x where x.email = u.email and x.done is null order by x.id limit 20) q));
+  return jsonb_build_object('ok', true, 'mail', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'ops', q.ops, 'note', q.note, 'title', q.title, 'kind', q.kind, 'at', q.at, 'until', q.until) order by q.id), '[]'::jsonb)
+    from (select * from indiz.mail x where x.email = u.email and x.done is null and (x.until is null or x.until > now()) order by (x.kind = 'fix' or x.ops ? 'set') desc, x.id limit 50) q));
 end $$;
 
 create or replace function public.indiz_leave(token text) returns jsonb language plpgsql security definer set search_path = '' as $$
