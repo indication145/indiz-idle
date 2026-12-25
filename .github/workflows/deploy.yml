@@ -3,7 +3,7 @@ name: deploy
 on:
   push:
     branches: [main]
-    paths: ['game/**', '.github/workflows/deploy.yml']
+    paths: ['game/**', '.github/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +20,7 @@ jobs:
       url: ${{ steps.page.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - run: bash .github/stamp.sh game "${GITHUB_SHA::12}"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -12,6 +12,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=Chonburi&family=Trirong:wght@500;600;700&display=swap">
+<meta name="indiz-build" content="">
+<script>
+// กันไฟล์เก่าปนไฟล์ใหม่หลังอัปเดตเว็บ: เลขเวอร์ชันใส่ให้ตอน deploy (.github/stamp.sh) หน้าที่เบราว์เซอร์จำไว้เก่ากว่าเว็บ = โหลดใหม่ 1 ครั้ง
+(function () {
+  var v = document.querySelector('meta[name="indiz-build"]').content, u = new URL(location.href); if (!v) return;
+  fetch('version.txt?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(5000) }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (n) {
+    n = n.trim(); if (!/^[0-9a-f]{7,40}$/.test(n) || n === v || u.searchParams.get('b') === n) return; u.searchParams.set('b', n); location.replace(u);
+  }).catch(function () {});
+})();
+</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
