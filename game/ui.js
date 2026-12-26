@@ -679,7 +679,7 @@ let sumNow = null; // ข้ามไปหน้าสรุป
 // ราคาบนปุ่มอัญเชิญ: ตั๋วพอใช้ตั๋วก่อน ไม่พอใช้เพชร
 const pullPay = n => `<small>${game.canPull(n) === 'ticket' ? `${ico('ticket')} ตั๋ว ${n} ใบ` : `<i class="gem"></i> ${n === 10 ? DATA.pull.cost10 : DATA.pull.cost1}`}</small>`;
 function doPull(n) {
-  const first = game.noHero(), r = game.pull(n, today()); if (!r) return toast('ตั๋วหรือเพชรไม่พอ'); store(); sync(); drawSkills(); redraw();
+  const first = game.noHero(), r = game.pull(n, today()); if (!r) return toast('ตั๋วหรือเพชรไม่พอ'); store(); const hit = n === 10 ? ssrOnly(r.map(o => o.id)) : [], sent = sync(); if (hit.length >= DATA.pull.shout) { addShout(game.s.name || NONAME, hit, true); sent.then(() => Member.shout(hit)); } drawSkills(); redraw();
   const item = (o, i) => { const d = `style="animation-delay:${i * 60}ms"`;
     return `<div class="it hero ${ELEM[o.id]} ${H[o.id].rare}" ${d}><div class="tile"><span class="clip"><img src="${face(o.id)}" alt=""></span>${rim(o.id, 1)}${rar(o.id)}</div>${H[o.id].name}<br><b>${o.isNew ? 'ใหม่!' : 'ตัวซ้ำ +1'}</b></div>`; };
   const sum = () => open(`<div class="congrats"><h2>ยินดีด้วย!</h2><div class="res ${n === 1 ? 'one' : ''}">${r.map(item).join('')}</div><div class="btns">${game.canPull(n) ? `<button class="btn red" data-pull="${n}">อัญเชิญอีก ${n} ครั้ง${pullPay(n)}</button>` : ''}${dupReady().length ? `<button class="btn blue" data-act="starAll">อัพดาวจากตัวซ้ำ (${dupReady().length} ตัว)</button>` : ''}<button class="btn gold" data-close>ตกลง</button></div></div>`, true);
@@ -837,6 +837,21 @@ async function sync(leaving) {
   if (await Member.save(game.s, leaving)) return;
   if (Member.banned) return show('บัญชีถูกระงับ', `<p style="margin:0">${esc(Member.banned)}</p><p class="note">เครื่องนี้หยุดบันทึกขึ้นบัญชีแล้ว หากคิดว่าผิดพลาด ติดต่อทีมงาน</p>${OK('ปิด')}`);
   const m = Member.google ? 'บัญชีถูกเปิดที่เครื่องอื่น หรือยังไม่ได้ยืนยันด้วย Google เซฟในเครื่องนี้ยังอยู่ เข้าบัญชีเพื่อบันทึกต่อ' : 'บัญชีนี้ถูกเปิดที่เครื่องอื่น เครื่องนี้หยุดบันทึกขึ้นบัญชีแล้ว ถ้าจะเล่นเครื่องนี้ต่อ เข้าบัญชีอีกครั้ง'; if (dlg.open) toast('ต้องเข้าบัญชีใหม่'); whenFree(() => { if (!Member.email) signup(m); });
+}
+// ---------- ประกาศทั้งเซิร์ฟเวอร์: ใครสุ่ม 10 ครั้งได้ SSR ตั้งแต่ DATA.pull.shout ตัว  รายการมากับคำตอบตอนซิงก์ ขึ้นทีละอันเมื่อไม่มีหน้าต่างเปิดอยู่
+const SHOUTKEY = 'indiz-idle-shout', SHOUT_MS = 6500; let shouts = [], shoutAt = 0, shoutNo = 0; try { shoutNo = +localStorage.getItem(SHOUTKEY) || 0; } catch (e) { /* เห็นซ้ำได้ */ }
+const ssrOnly = l => (Array.isArray(l) ? l : []).filter(id => typeof id === 'string' && Object.hasOwn(H, id) && H[id].rare === 'SSR').slice(0, 10);
+const addShout = (name, l, me) => { if (l.length >= DATA.pull.shout) shouts[me ? 'unshift' : 'push']({ name, l, me }); };
+Member.onShout = list => {
+  for (const o of list) { const id = o && o.id; if (!Number.isSafeInteger(id) || id <= shoutNo) continue; shoutNo = id; addShout(Core.cleanName(o.name) || NONAME, ssrOnly(o.heroes)); }
+  shouts = shouts.slice(-5); try { localStorage.setItem(SHOUTKEY, shoutNo); } catch (e) { /* เห็นซ้ำได้ */ }
+};
+function nextShout() {
+  const e = $('shout'), t = performance.now(); if (dlg.open) { if (shoutAt) { e.classList.remove('on'); shoutAt = 0; } return; }
+  if (shoutAt && t - shoutAt > SHOUT_MS) e.classList.remove('on'); if (!shouts.length || shoutAt && t - shoutAt < SHOUT_MS + 500) return;
+  const { name, l, me } = shouts.shift(), n = {}; for (const id of l) n[id] = (n[id] || 0) + 1; const ids = Object.keys(n);
+  e.innerHTML = `<span class="sp">${ids.slice(0, 3).map(id => portrait(id, '')).join('')}</span><div>${me ? 'ยินดีด้วย!' : 'ยินดีกับ'} <b>${esc(name)}</b> อัญเชิญ 10 ครั้งได้ <b>SSR ${l.length} ตัว</b><small>${ids.map(id => H[id].name + (n[id] > 1 ? ` x${n[id]}` : '')).join(' ')}</small></div>`;
+  shoutAt = t; e.classList.add('on');
 }
 // ---------- กล่องจดหมาย: ของขวัญ สมนาคุณ ชดเชยจากทีมงาน (ส่งจาก game/admin/) ผู้เล่นกดรับเอง
 const opName = k => { const h = k.split('.'); return h[0] === 'hero' ? `${H[h[1]].name} ${{ lv: 'เลเวล', star: 'ดาว', dup: 'ตัวซ้ำ' }[h[2]]}` : Core.OPS[k][0].replace(/ \(.*\)$/, ''); };
@@ -1024,7 +1039,7 @@ function step(now, seen) {
     let dt = Math.min(left, 1) * game.s.speed; while (dt > 0) { const s = Math.min(dt, 1 / 30); game.tick(s); dt -= s; } events(quiet || arenaUI.on); }
   if (seen) arenaUI.frame(real);
   if (seen && tab === 'battle') { view.draw(Math.min(real, .1) * (game.s.speed > 1 ? 1.5 : 1)); coolers(); }
-  if ((ui += real) > .2) { ui = 0; if (seen) refresh(); } if ((sv += real) > 5) { sv = 0; store(); } if ((cl += real) > 60) { cl = 0; sync(); if (!Member.timed) Member.time(); }
+  if ((ui += real) > .2) { ui = 0; if (seen) { refresh(); nextShout(); } } if ((sv += real) > 5) { sv = 0; store(); } if ((cl += real) > 60) { cl = 0; sync(); if (!Member.timed) Member.time(); }
 }
 function events(quiet) {
   for (const e of game.ev) {

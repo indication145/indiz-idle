@@ -164,7 +164,8 @@ const DATA = {
   // ชดเชยฮีโร่ที่ลดเป็น SR: คนที่มี had อยู่ก่อนอัปเดตรับ get 1 ตัว ครั้งเดียว  key = ช่องในเซฟ (ต้องมีใน newSave ด้วย), was = ชื่อเดิมถ้าเปลี่ยนชื่อ
   swaps: [{ key: 'swap', had: 'chandra', get: 'circe' }, { key: 'swap2', had: 'phana', get: 'orion', was: 'โอไรออน' }],
   banners: { all: { name: 'ประตูแห่งโอลิมปัส' }, up_orion: { name: 'นายพรานดารา', up: 'orion', mul: 2 }, up_circe: { name: 'แม่มดแห่งดวงตะวัน', up: 'circe', mul: 2 }, up_tharawadi: { name: 'ราชินีเจ็ดสมุทร', up: 'tharawadi', mul: 2 } },
-  pull: { cost1: 300, cost10: 2700, pity: 5, ssr: 20, rates: { SSR: 10, SR: 36, R: 27, N: 27 } },
+  // shout = สุ่ม 10 ครั้งได้ SSR ตั้งแต่กี่ตัวจึงประกาศให้ทุกคนเห็น
+  pull: { cost1: 300, cost10: 2700, pity: 5, ssr: 20, shout: 3, rates: { SSR: 10, SR: 36, R: 27, N: 27 } },
   // ภารกิจรายวัน: ทำครบ n แล้วกดรับเพชร เริ่มนับใหม่ทุกวัน
   quests: {
     kill: { text: 'กำจัดมอนสเตอร์', n: 300, gems: 50 },

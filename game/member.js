@@ -49,7 +49,7 @@ const Member = window.Member = {
   get timed() { return !!t0 || loose; },
   clock() { return t0 ? t0 + performance.now() - p0 : loose ? Date.now() : Member.floor || Date.now(); },
   async time() { try { await call('config'); } catch (e) { /* ลองใหม่รอบหน้า */ } },
-  open: false, hold: false, savedAt: 0, onMail: null, banned: '', // hold = กำลังเลือกเซฟ ห้ามบันทึกทับ
+  open: false, hold: false, savedAt: 0, onMail: null, onShout: null, banned: '', // hold = กำลังเลือกเซฟ ห้ามบันทึกทับ
   get email() { return me && me.token ? me.email : ''; },
   google: !!SB, goGoogle, back: null, // back = ผลที่เพิ่งกลับมาจาก Google รอให้หน้าเกมหยิบไปใช้
   ready: !web ? Promise.resolve() : fromGoogle().then(r => { Member.back = r; return call('config'); }).then(c => { Member.open = !!c.open; if (!t0) loose = true; }, () => { /* ไม่มีเซิร์ฟเวอร์ */ }),
@@ -60,12 +60,14 @@ const Member = window.Member = {
     if (!me || !me.token || Member.hold || !Object.keys(s.heroes).length) return true; // เซฟที่ยังไม่มีฮีโร่ เซิร์ฟเวอร์ไม่รับ รอส่งหลังอัญเชิญครั้งแรก
     const token = me.token, body = { token, save: pack(s) };
     // เบราว์เซอร์จำกัดคำขอตอนปิดหน้าไว้ที่ 64KB
-    try { const r = await call('save', body, !!leaving && JSON.stringify(body).length < 6e4); Member.savedAt = Date.now(); if (!leaving && !Member.hold && me && me.token === token && Array.isArray(r.mail) && Member.onMail) Member.onMail(r.mail); }
+    try { const r = await call('save', body, !!leaving && JSON.stringify(body).length < 6e4); Member.savedAt = Date.now(); if (!leaving && !Member.hold && me && me.token === token && Array.isArray(r.mail) && Member.onMail) Member.onMail(r.mail); if (!leaving && Array.isArray(r.shout) && Member.onShout) Member.onShout(r.shout); }
     catch (e) { if ((e.code === 401 || e.code === 403) && me && me.token === token) { keep(null); Member.banned = e.code === 403 ? e.message : ''; return false; } }
     return true;
   },
   // ผู้เล่นบนแผนที่ของบท page (null = อันดับรวม) ไม่ได้เข้าบัญชีหรือดึงไม่ได้ = null
   async map(page) { if (!me || !me.token) return null; try { const r = await call('map', { token: me.token, page }); return Array.isArray(r.list) ? r.list : null; } catch (e) { return null; } },
+  // บอกเซิร์ฟเวอร์ว่าได้ SSR หลายตัวในครั้งเดียว ต้องส่งเซฟหลังสุ่มก่อน (Supabase เท่านั้น ส่งไม่ได้ก็ไม่เป็นไร)
+  async shout(heroes) { if (me && me.token && SB) await call('shout', { token: me.token, heroes }).catch(() => {}); },
   // อารีน่า (supabase/arena.sql): ดึงไม่ได้หรือเซิร์ฟเวอร์ไม่มีระบบนี้ = null  ข้อความจากเซิร์ฟเวอร์ (เช่น สิทธิ์หมด) = { error }
   async arena(name, body) { if (!me || !me.token) return null; try { return await call('arena' + (name ? '_' + name : ''), { token: me.token, ...body }); } catch (e) { return e.code && e.code !== 401 && e.code !== 403 && SB ? { error: e.message } : null; } },
   async leave(token) { const t = token || me && me.token; keep(null); Member.hold = false; if (t) await call('leave', { token: t }).catch(() => {}); },
