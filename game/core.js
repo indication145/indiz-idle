@@ -206,7 +206,7 @@ const DATA = {
   guide: [
     { id: 'pull',  text: 'เปิดตู้กาชาครั้งแรก',      n: 1,  gems: 50,  tab: 'gacha',   hint: 'ครั้งแรกได้ SSR แน่นอน' },
     { id: 'lv',    text: 'อัปฮีโร่ให้ถึงเลเวล 5',     n: 5,  gems: 30,  tab: 'heroes',  hint: 'สู้แล้วได้ทอง กดปุ่มใต้การ์ดเพื่ออัปเลเวล' },
-    { id: 'stage', text: 'ชนะบอสด่าน 1-5',         n: 5,  gems: 100, tab: 'battle',  hint: 'ทีมสู้เอง แตะการ์ดฮีโร่เพื่อใช้อัลติ' },
+    { id: 'stage', text: 'ชนะบอสด่าน 1-5',         n: 5,  gems: 100, tab: 'battle',  hint: 'ทีมสู้เอง แตะไอคอนท่าบนการ์ดเพื่อใช้อัลติ' },
     { id: 'relic', text: 'อัปสมบัติ 1 ครั้ง',         n: 1,  gems: 50,  tab: 'relics',  hint: 'สมบัติช่วยทั้งทีม ใช้ทองอัป' },
     { id: 'pull',  text: 'อัญเชิญครบ 5 ครั้ง',       n: 5,  gems: 100, tab: 'gacha',   hint: 'ฮีโร่ใหม่เข้าทีมให้เองถ้ายังมีที่ว่าง' },
     { id: 'stage', text: 'ผ่านด่าน 1-10',          n: 10, gems: 100, tab: 'battle',  hint: 'ถ้าสู้ไม่ไหว ให้อัปเลเวลฮีโร่ก่อน' },
@@ -219,6 +219,7 @@ const DATA = {
   shop: [
     { id: 'starter', name: 'แพ็กเริ่มต้น', baht: 35, gems: 900, goldMin: 120, once: true },
     { id: 'premium', name: 'พรีเมียมรายเดือน', baht: 149, gems: 600, days: 30 },
+    { id: 'plus', name: 'พรีเมียม+ รายเดือน', baht: 399, gems: 1000, days: 30, plus: true }, // สิทธิ์พรีเมียมครบ + DATA.plus + ความเร็ว x3
     { id: 'gem1', name: 'เพชรกำมือ', baht: 69, gems: 700 },
     { id: 'gem2', name: 'เพชรถุงใหญ่', baht: 179, gems: 2000 },
     { id: 'gem3', name: 'เพชรหีบสมบัติ', baht: 349, gems: 4200 },
@@ -228,6 +229,8 @@ const DATA = {
   cbt: { gems: 88888, pack: 'premium', wipe: 14 },
   // สิทธิ์ระหว่างเป็นพรีเมียม: เพชรรายวัน ทองเพิ่ม และเวลาเก็บทองออฟไลน์
   premium: { daily: 100, gold: .2, offlineCap: 12 * 3600 },
+  plus: { ticket: 3, keys: 2, gold: 1 }, // สิทธิ์เพิ่มของพรีเมียม+ ต่อวัน: ตั๋วสุ่ม (กดรับพร้อมเพชร) กุญแจดันรูนและวัตถุดิบอย่างละกี่ดอก ดันทองกี่ครั้ง (รวมในยอดเต็ม)
+  speed: { free: 2, plus: 3 }, // ความเร็วสูงสุด: ทุกคน / พรีเมียม+
   // รูน: ฮีโร่ตัวละ 6 ช่อง สีละ 2 (แดง=โจมตี น้ำเงิน=ป้องกัน เขียว=ชีวิต) แต่ละเม็ดมีออปชันรอง 3 อย่าง
   // ออปชันหลัก = ดาว x main x (1 + mainLv x เลเวลตีบวก)  ออปชันรองต่อครั้ง = ดาว x per x (0.7 ถึง 1) เพิ่มสุ่ม 1 อย่างทุก subEvery เลเวล
   runes: {
@@ -416,7 +419,7 @@ const newSave = () => ({
   heroes: {}, // เริ่มเกมยังไม่มีฮีโร่ อัญเชิญครั้งแรกได้ SSR แน่นอน (ssrLeft)
   team: [], teams: [[], [], []], teamNo: 0, relics: {}, pity: 0, pulls: 0, ssr: 0, banner: 'all', freeDay: '', // pity = สุ่มมากี่ครั้งแล้วตั้งแต่ได้ตัวใหม่, ssr = ตั้งแต่ได้ SSR (นับรวมทุกตู้), banner = ตู้ที่เลือกอยู่
   quest: { day: '', kill: 0, ult: 0, boss: 0, got: [] }, lvGem: 1, // lvGem = เลเวลผู้เล่นที่รับเพชรไปแล้ว
-  shop: { starter: false, until: 0, day: '', receipts: [], player: '' },
+  shop: { starter: false, until: 0, plus: 0, day: '', plusDay: '', receipts: [], player: '' },
   // teams = ทีมสำเร็จรูป 3 ทีม, teamNo = ทีมที่ใช้ลงด่าน, team = ทีมที่อยู่ในสนามตอนนี้ (ในดันเจี้ยนอาจเป็นอีกทีม)
   matKeys: { keys: DATA.dungeon.keyCap, keyT: 0 }, // กุญแจดันเจี้ยนวัตถุดิบ (ของดันเจี้ยนรูนอยู่ใน runes)
   checkin: { day: '', n: 0 }, // เช็คอิน: วันที่รับล่าสุด และรับมาแล้วทั้งหมดกี่ครั้ง
@@ -461,16 +464,16 @@ function cleanSave(j) {
   for (const k of ['push', 'auto', 'sound']) if (typeof j[k] === 'boolean') s[k] = j[k];
   s.mail = [...new Set(arr(j.mail).filter(n => Number.isSafeInteger(n) && n > 0))].slice(-200);
   for (const w of DATA.swaps) s[w.key] = int(j[w.key], oldSwap(j, w), 0, 1); s.news = int(j.news, 0, 0, DATA.news); s.name = cleanName(j.name); s.guide = int(j.guide, oldGuide(j), 0, DATA.guide.length);
-  s.speed = j.speed === 2 ? 2 : 1; s.freeDay = day(j.freeDay); if (has(DATA.banners, j.banner)) s.banner = j.banner; if (hero(j.icon)) s.icon = j.icon;
+  s.speed = int(j.speed, 1, 1, DATA.speed.plus); s.freeDay = day(j.freeDay); if (has(DATA.banners, j.banner)) s.banner = j.banner; if (hero(j.icon)) s.icon = j.icon;
   const q = obj(j.quest), w = obj(j.shop), r = obj(j.runes), ids = new Set(), at = new Set();
   s.quest = { day: day(q.day), kill: int(q.kill), ult: int(q.ult), boss: int(q.boss), got: arr(q.got).filter(k => has(DATA.quests, k)) };
-  s.shop = { starter: w.starter === true, until: num(w.until), day: day(w.day), receipts: arr(w.receipts).filter(k => typeof k === 'string' && /^[\w-]{1,80}$/.test(k)), player: typeof w.player === 'string' && /^[0-9a-f]{32}$/.test(w.player) ? w.player : '' };
+  s.shop = { starter: w.starter === true, until: num(w.until), plus: Math.min(num(w.plus), num(w.until)), day: day(w.day), plusDay: day(w.plusDay), receipts: arr(w.receipts).filter(k => typeof k === 'string' && /^[\w-]{1,80}$/.test(k)), player: typeof w.player === 'string' && /^[0-9a-f]{32}$/.test(w.player) ? w.player : '' };
   const list = arr(r.list).slice(0, R.bag + 50).map(obj).filter(x => has(R.sets, x.set) && has(R.colors, x.c) && Number.isInteger(x.id) && x.id > 0 && !ids.has(x.id) && ids.add(x.id)).map(x => {
     const o = { id: x.id, set: x.set, c: x.c, star: int(x.star, 1, 1, R.maxStar), lv: int(x.lv, 0, 0, R.rate.length), sub: arr(x.sub).filter(p => Array.isArray(p) && has(R.stats, p[0])).slice(0, 3).map(p => [p[0], num(p[1], 0, 0, 1), ...(int(p[2]) ? [int(p[2], 1, 1, 1 + R.rate.length / R.subEvery)] : [])]), by: '', at: 0, lock: x.lock === true }, slot = x.by + ':' + x.at;
     if (has(heroes, x.by) && R.slots[x.at] === x.c && !at.has(slot)) { at.add(slot); o.by = x.by; o.at = x.at; } return o; });
-  s.runes = { list, next: Math.max(int(r.next, 1, 1, 1e12), ...list.map(x => x.id + 1)), stone: int(r.stone), keys: int(r.keys, 0, 0, DATA.dungeon.keyCap), keyT: num(r.keyT), floor: pick(oldFloors(r), DATA.dungeons, v => int(v, 0, 0, DATA.dungeon.floors.length)), tiers: DATA.dungeon.floors.length };
+  s.runes = { list, next: Math.max(int(r.next, 1, 1, 1e12), ...list.map(x => x.id + 1)), stone: int(r.stone), keys: int(r.keys, 0, 0, DATA.dungeon.keyCap + DATA.plus.keys), keyT: num(r.keyT), floor: pick(oldFloors(r), DATA.dungeons, v => int(v, 0, 0, DATA.dungeon.floors.length)), tiers: DATA.dungeon.floors.length };
   const mk = obj(j.matKeys); s.matKeys = { keys: int(mk.keys, DATA.dungeon.keyCap, 0, DATA.dungeon.keyHold), keyT: num(mk.keyT) }; // เกิน keyCap ได้ (เซฟเดิมและของแจก) แต่ไม่เติมเพิ่มจนกว่าจะใช้ไป
-  const gr = obj(j.goldRun); s.goldRun = { day: day(gr.day), n: int(gr.n, 0, 0, DATA.dungeon.goldDaily) };
+  const gr = obj(j.goldRun); s.goldRun = { day: day(gr.day), n: int(gr.n, 0, 0, DATA.dungeon.goldDaily + DATA.plus.gold) };
   const ci = obj(j.checkin); s.checkin = { day: day(ci.day), n: int(ci.n, 0, 0, 1e6) }; s.tower = int(j.tower, 0, 0, DATA.tower.max);
   const ar = obj(j.arena); s.arena = { day: day(ar.day), n: int(ar.n, 0, 0, DATA.arena.daily), week: day(ar.week), pts: int(ar.pts, DATA.arena.pts, DATA.arena.floor, 1e5), win: int(ar.win, 0, 0, 1e6), lose: int(ar.lose, 0, 0, 1e6), coin: int(ar.coin, 0, 0, 1e9),
     def: [...new Set(arr(ar.def).filter(k => has(heroes, k)))].slice(0, DATA.slots.length), buy: pick(ar.buy, DATA.arena.shop, v => int(v, 0, 0, 99)), log: arr(ar.log).filter(Array.isArray).slice(0, 10).map(l => [cleanName(l[0]), l[1] === true, int(l[2], 0, -999, 999)]) };
@@ -483,7 +486,7 @@ function cleanSave(j) {
 const MAILS = { gift: 'ของขวัญ', thanks: 'สมนาคุณ', sorry: 'ชดเชย', info: 'แจ้งข่าว' };
 const mailFix = ops => !!ops && (Object.keys(ops.set || {}).length > 0 || Object.values(ops.add || {}).some(v => typeof v === 'number' && v < 0));
 const OPS = { gold: ['ทอง', s => [s, 'gold']], gems: ['เพชร', s => [s, 'gems']], ticket: ['ตั๋วสุ่ม', s => [s, 'ticket']], best: ['ด่านสูงสุด (2-1 = 11)', s => [s, 'best']], kills: ['EXP ผู้เล่น', s => [s, 'kills']],
-  stone: ['หินเสริมรูน', s => [s.runes, 'stone']], 'key.rune': ['กุญแจดันรูน', s => [s.runes, 'keys']], 'key.mat': ['กุญแจวัตถุดิบ', s => [s.matKeys, 'keys']], premium: ['วันพรีเมียม', null], 'arena.coin': ['เหรียญอารีน่า', s => [s.arena, 'coin']] };
+  stone: ['หินเสริมรูน', s => [s.runes, 'stone']], 'key.rune': ['กุญแจดันรูน', s => [s.runes, 'keys']], 'key.mat': ['กุญแจวัตถุดิบ', s => [s.matKeys, 'keys']], premium: ['วันพรีเมียม', null], plus: ['วันพรีเมียม+', null], 'arena.coin': ['เหรียญอารีน่า', s => [s.arena, 'coin']] };
 for (const k in DATA.cards) OPS['card.' + k] = [DATA.cards[k], s => [s.cards, k]];
 for (const k in DATA.mats) OPS['mat.' + k] = [DATA.mats[k], s => [s.mats, k]];
 for (const k in DATA.relics) OPS['relic.' + k] = ['สมบัติ ' + DATA.relics[k].name + ' (เลเวล)', s => [s.relics, k]];
@@ -491,10 +494,11 @@ for (const k in DATA.heroes) for (const [f, t] of [['lv', 'เลเวล'], ['
 // คืน { save: เซฟใหม่ที่ล้างค่าแล้ว, list: [[ช่อง, ก่อน, หลัง]] } ไม่แตะเซฟเดิม  ช่องที่ไม่รู้จักหรือค่าที่ไม่ใช่ตัวเลขถูกข้าม
 function applyOps(save, ops, now = api.clock()) {
   const old = cleanSave(save), s = cleanSave(save), used = []; if (!s) return null;
-  const days = x => Math.max(0, x.shop.until - now) / 864e5, read = (x, k) => { if (k === 'premium') return Math.ceil(days(x)); const h = k.startsWith('hero.') && k.split('.'); if (h && !x.heroes[h[1]]) return 0; const [o, f] = OPS[k][1](x); return o[f] || 0; };
+  const days = x => Math.max(0, x.shop.until - now) / 864e5, read = (x, k) => { if (k === 'premium') return Math.ceil(days(x)); if (k === 'plus') return Math.ceil(Math.max(0, x.shop.plus - now) / 864e5); const h = k.startsWith('hero.') && k.split('.'); if (h && !x.heroes[h[1]]) return 0; const [o, f] = OPS[k][1](x); return o[f] || 0; };
   for (const how of ['set', 'add']) for (const [k, v] of Object.entries((ops && ops[how]) || {})) {
     if (!Object.hasOwn(OPS, k) || typeof v !== 'number' || !Number.isFinite(v)) continue; if (!used.includes(k)) used.push(k);
     if (k === 'premium') { s.shop.until = Math.max(0, how === 'set' ? (v > 0 ? now + v * 864e5 : 0) : Math.max(now, s.shop.until) + v * 864e5); continue; }
+    if (k === 'plus') { const w = s.shop, had = Math.max(now, w.plus); w.plus = Math.max(0, how === 'set' ? (v > 0 ? now + v * 864e5 : 0) : had + v * 864e5); if (w.plus > had) w.until = Math.max(now, w.until) + w.plus - had; continue; } // วันพรีเมียมเดิมต่อท้าย เหมือนตอนซื้อ
     const [o, f] = OPS[k][1](s); o[f] = how === 'set' ? v : (o[f] || 0) + v;
   }
   const out = cleanSave(s); return { save: out, list: used.map(k => [k, read(old, k), read(out, k)]).filter(x => x[1] !== x[2]) };
@@ -1024,15 +1028,15 @@ class Game {
   floorTop(id) { return Math.min(DATA.dungeon.floors.length, (this.s.runes.floor[id] || 0) + 1); }
   // กุญแจตอนนี้ (เติมเต็มทุกวันตอน resetHour รวมตอนปิดเกม) keyT = เวลาที่เช็คล่าสุด  type = 'rune' | 'mat' | 'gold' (gold = จำนวนครั้งที่เหลือวันนี้)
   keyBox(type) { return type === 'mat' ? this.s.matKeys : this.s.runes; }
-  keyMax(type) { const D = DATA.dungeon; return type === 'gold' ? D.goldDaily : D.keyCap; }
+  keyMax(type, now = api.clock()) { const D = DATA.dungeon, P = this.plus(now) ? DATA.plus : { keys: 0, gold: 0 }; return type === 'gold' ? D.goldDaily + P.gold : D.keyCap + P.keys; }
   keys(type, now = api.clock()) {
-    if (type === 'gold') return Math.max(0, DATA.dungeon.goldDaily - this.goldBox(now).n);
-    const s = this.keyBox(type), cap = DATA.dungeon.keyCap; if (type === 'rune') s.keys = Math.min(cap, s.keys); // เซฟเดิมมีได้ถึง 20 ดอก
+    if (type === 'gold') return Math.max(0, this.keyMax(type, now) - this.goldBox(now).n);
+    const s = this.keyBox(type), cap = this.keyMax(type, now); if (type === 'rune') s.keys = Math.min(cap, s.keys); // เซฟเดิมมีได้ถึง 20 ดอก
     if (s.keyT && now > s.keyT && arenaDay(now).day !== arenaDay(s.keyT).day) s.keys = Math.max(cap, s.keys);
     s.keyT = now;
     return s.keys;
   }
-  keyWait(type, now = api.clock()) { return this.keys(type, now) >= this.keyMax(type) ? 0 : resetWait(now); }
+  keyWait(type, now = api.clock()) { return this.keys(type, now) >= this.keyMax(type, now) ? 0 : resetWait(now); }
   // no = ทีมสำเร็จรูปที่ส่งไป ไม่ระบุ = ทีมที่ใช้ลงด่าน จบแล้วกลับเป็นทีมลงด่านเอง
   canEnter(id, f) { if (id === 'tower') return this.dungeonOpen() && !this.dg && f > 0 && f === this.towerNext(); return !!DATA.dungeons[id] && this.dungeonOpen() && !this.dg && f >= 1 && f <= this.floorTop(id) && this.keys(this.dgType(id)) > 0; }
   enterDungeon(id, f, no = this.s.teamNo) { if (!this.canEnter(id, f) || !(this.s.teams[no] || []).length || id === 'tower' && !this.towerOk(f, this.s.teams[no])) return false; this.startStage(this.s.stage, true, { id, f, team: no }); return true; }
@@ -1209,6 +1213,12 @@ class Game {
 
   // ---------- ร้านค้า (การเก็บเงินอยู่ใน pay.js ตรงนี้แค่ให้ของ)
   premium(now = api.clock()) { return this.s.shop.until > now; }
+  // พรีเมียม+ เป็นพรีเมียมด้วยเสมอ (plus ไม่เกิน until)
+  plus(now = api.clock()) { return this.s.shop.plus > now && this.premium(now); }
+  // ความเร็วที่ใช้จริง: หมดสิทธิ์แล้วกลับมา x2 เอง
+  topSpeed() { return this.plus() ? DATA.speed.plus : DATA.speed.free; }
+  pace() { return Math.min(this.s.speed, this.topSpeed()); }
+  nextSpeed() { const n = this.pace() + 1; return this.s.speed = n > this.topSpeed() ? 1 : n; }
   canBuy(id) { const p = DATA.shop.find(p => p.id === id); return !!p && !(p.once && this.s.shop[id]); }
   // ให้ของตามใบเสร็จ ใบเดิมใช้ซ้ำไม่ได้  พรีเมียมซื้อซ้ำ = ต่อวันเพิ่ม
   // ไม่เช็ก once ตรงนี้: ถ้าจ่ายเงินมาแล้วต้องได้ของเสมอ (การกันซื้อซ้ำทำก่อนจ่าย)
@@ -1218,8 +1228,11 @@ class Game {
     const gold = p.goldMin ? Math.round(Math.max(200, (this.s.rate || this.killGold() / 3) * 60 * p.goldMin)) : 0;
     w.receipts.push(receipt); if (p.once) w[id] = true;
     if (p.days) w.until = Math.max(now, w.until) + p.days * 864e5;
+    const fresh = p.plus && !this.plus(now); if (fresh) for (const k of ['rune', 'mat']) this.keys(k, now);
+    if (p.plus) w.plus = Math.max(now, w.plus || 0) + p.days * 864e5; // ใช้พรีเมียม+ ก่อน วันพรีเมียมเดิมต่อท้าย
+    if (fresh) for (const k of ['rune', 'mat']) this.keyBox(k).keys += DATA.plus.keys; // เพิ่งเริ่มพรีเมียม+ ได้กุญแจของวันนี้ทันที ไม่ต้องรอ 23:00
     this.s.gems += p.gems; this.s.gold += gold;
-    return { gems: p.gems, gold, days: p.days || 0 };
+    return { gems: p.gems, gold, days: p.days || 0, plus: !!p.plus };
   }
   // ของแจกและการแก้ค่าจากแอดมิน: แต่ละเลขทำครั้งเดียวต่อเซฟ  คืน [{ note, list }] ของรายการที่เพิ่งทำ
   takeMail(mail) {
@@ -1246,7 +1259,7 @@ class Game {
   // ของที่จะล้นถ้ารับตอนนี้ (เช่น กุญแจเต็ม) [[ช่อง, จำนวนที่จะได้จริง]]
   mailLoss(m) {
     this.keys('rune'); this.keys('mat'); const r = applyOps(this.s, m.ops), out = []; if (!r) return out;
-    for (const [k, v] of this.mailItems(m)) { if (/^(gold|premium)$/.test(k)) continue; const x = r.list.find(x => x[0] === k), got = x ? x[2] - x[1] : 0; if (got < v) out.push([k, got]); } return out;
+    for (const [k, v] of this.mailItems(m)) { if (/^(gold|premium|plus)$/.test(k)) continue; const x = r.list.find(x => x[0] === k), got = x ? x[2] - x[1] : 0; if (got < v) out.push([k, got]); } return out;
   }
   // คืนผลที่ได้ หรือ null ถ้าไม่มีจดหมายนี้ หมดอายุ หรือรับไปแล้ว
   claimMail(id, now) { const m = this.mails(now).find(m => m.id === id); if (!m) return null; this.keys('rune'); this.keys('mat'); const r = this.takeMail([m])[0]; if (!r) return null; this.box = this.box.filter(x => x.id !== id); return { ...r, mail: m }; }
@@ -1255,8 +1268,10 @@ class Game {
   // ของขวัญ CBT ใช้ใบเสร็จ 'cbt-gift' กันรับซ้ำ คืน null ถ้ารับแล้วหรือปิดแจก
   canGift() { return !!DATA.cbt && !this.s.shop.receipts.includes('cbt-gift'); }
   claimGift(now) { if (!this.canGift()) return null; const o = this.deliver(DATA.cbt.pack, 'cbt-gift', now); this.s.gems += DATA.cbt.gems; return Object.assign(o, { gems: o.gems + DATA.cbt.gems }); }
-  canDaily(today, now) { return this.premium(now) && this.s.shop.day !== today; }
-  claimDaily(today, now) { if (!this.canDaily(today, now)) return 0; this.s.shop.day = today; this.s.gems += DATA.premium.daily; return DATA.premium.daily; }
+  // ของรายวัน: เพชร (พรีเมียม) และตั๋ว (พรีเมียม+) นับวันแยกกัน ซื้อพรีเมียม+ หลังรับเพชรแล้วยังได้ตั๋วของวันนั้น
+  dailyGift(today, now) { const w = this.s.shop; return { gems: this.premium(now) && w.day !== today ? DATA.premium.daily : 0, ticket: this.plus(now) && w.plusDay !== today ? DATA.plus.ticket : 0 }; }
+  canDaily(today, now) { const o = this.dailyGift(today, now); return o.gems + o.ticket > 0; }
+  claimDaily(today, now) { const o = this.dailyGift(today, now), w = this.s.shop; if (!(o.gems + o.ticket)) return null; if (o.gems) w.day = today; if (o.ticket) w.plusDay = today; this.s.gems += o.gems; this.s.ticket += o.ticket; return o; }
 
   // ---------- บอสโลก (สิทธิ์ ดาเมจ รางวัล) วันและสัปดาห์เดียวกับอารีน่า
   raidOpen() { return this.s.best > DATA.raid.need; }

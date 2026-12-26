@@ -62,6 +62,8 @@ main>section{position:absolute;inset:0}
 .btn.gold{--b1:linear-gradient(#ffe7a6,#eebf5c 48%,#d59f3c 52%,#efc264);--b2:#573a12;color:#2c1a08}
 .btn.blue{--b1:linear-gradient(#7a9cf0,#4a68c8 48%,#354ea6 52%,#4a68c8);--b2:#151c4a;text-shadow:0 1px 2px #131a44}
 .btn.quiet{--b1:linear-gradient(#6d57ad,#43316f);--b2:#1a1230}
+/* ปุ่มอัปเลเวลกดค้างได้ */
+[data-up]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}[data-up]>*{pointer-events:none}
 .btn:active:not(:disabled)::before{filter:brightness(.85)}
 .btn:focus-visible{outline:0}.btn:focus-visible::before{box-shadow:inset 0 0 0 3px #fff}
 .btn:disabled{color:#d7d3e4;text-shadow:none;--b1:#777190;--b2:#3b3551}
@@ -86,6 +88,8 @@ canvas#cv{position:absolute;bottom:0;left:50%;translate:-50% 0;image-rendering:p
 .tray{flex:none;position:relative;background:linear-gradient(#2b1f4d,#150e28);border-top:3px solid var(--line);box-shadow:0 -3px 0 var(--dark);padding:0 10px 8px}
 .strip{display:flex;justify-content:space-between;gap:8px;padding:7px 2px;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}.strip b{color:var(--gold)}
 .lineup{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+/* การ์ดทีม: ครึ่งบน = ข้อมูลตัวละคร ครึ่งล่าง = อัลติ (ต้องคลุมไอคอนท่า) */
+.hi,.hu{position:absolute;inset:0;z-index:2;border-radius:5px}.hi{bottom:var(--hu,54%)}.hu{top:calc(100% - var(--hu,54%))}.hi:active{background:#fff3}.hu:active:not(:disabled){background:#ffcf5a40}.hi:focus-visible,.hu:focus-visible{outline:3px solid #fff;outline-offset:-3px}
 /* ปุ่ม DPS และหน้าต่างสถิติการต่อสู้ */
 .strip{align-items:center;padding-block:2px}#dps{position:relative;display:flex;align-items:center;gap:5px;min-height:30px;padding:0 10px;font-size:13px;color:var(--ink);white-space:nowrap;background:#3f2d6e;border:1px solid var(--gold2);border-radius:15px}#dps .ico{width:15px;height:15px}#dps::after{content:"";position:absolute;inset:-7px -4px}
 .dps{display:grid;gap:12px}.dps .seg.wide{margin:0}.dpst{margin:8px 0;text-align:center;font-size:14px}.dpst b{font-size:16px}
@@ -210,6 +214,9 @@ nav [aria-selected=true] .ico{filter:drop-shadow(0 0 5px #ffd77acc);transform:tr
 .pack>.btn{width:100%}.pack>.btn+.btn{margin-top:8px}.pack small{display:block;margin-top:7px;text-align:center;font-size:13px;font-weight:500;color:var(--pdim)}
 .pack .left{margin:0 0 8px;font-weight:700;color:#2f7a3c}
 .pack.prem{color:#fff;background:radial-gradient(circle at 85% 0,#a878f0,#4b2a92 55%,#2a1660)}.prem h3,.prem li b{color:var(--gold)}.pack.prem small{color:#d9ccf5}.pack.prem .left{color:#a9f0a0}
+.pack.pplus{background:radial-gradient(circle at 85% 0,#ff9d5c,#a3283f 50%,#3d1030)}.pack.pplus li .ico{display:inline-block;width:20px;height:20px;vertical-align:-4px}.pack.pplus small{color:#ffdcc9}
+/* ปุ่มความเร็ว: x3 = แดงทอง (พรีเมียม+) */
+#speed.x3{background:radial-gradient(circle at 50% 28%,#ffe9a0,#ff8a3c 45%,#c22f2a 85%);box-shadow:inset 0 0 0 2px var(--dark),0 0 0 2px var(--gold),0 0 12px 2px #ff7a3c}
 .pack.start{background:linear-gradient(160deg,#fff6dc,#f3cf8c)}
 .gems{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.gems .pack{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;margin:0 0 4px;padding:10px 5px 8px;text-align:center}
 .gems .pack>b{font-size:18px}.gems .pack>span{font-size:13px;font-weight:500;color:var(--pdim)}.gems .btn{padding-inline:6px;margin-top:6px;min-height:44px}

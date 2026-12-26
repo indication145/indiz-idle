@@ -49,6 +49,8 @@ main{grid-area:2/2}
 .lineup .hc:not(.empty) .foot{font-size:0;padding:0 3px 8px!important}.lineup .hpb{height:6px;margin-inline:4px!important}
 .lineup .foot .stars{left:50%;top:-12px;translate:-50% 0;font-size:9px}.lineup .hc .ultic{right:-5px!important;top:-36px;width:24px;height:24px}
 .lineup .hc .lv{font-size:12px}.hc.empty{font-size:11px;gap:0}.hc.empty .ico{width:26px;height:26px}
+/* การ์ดเล็ก: ซ้าย = ข้อมูลตัวละคร ขวา (ฝั่งไอคอนท่า) = อัลติ */
+.lineup .hi{inset:-4px 50% -4px -4px}.lineup .hu{inset:-4px -4px -4px 50%}
 .actions,.stack .actions,.tight .actions{position:absolute;z-index:2;right:calc(8px + var(--sr) + 4*64px + 3*9px + 12px);bottom:calc(6px + var(--sb));height:auto;margin:0;translate:none;grid-template-columns:46px 46px;gap:8px}
 .actions .orb.big{width:44px;height:44px;margin:0 0 15px}.actions .orb.big small{top:44px;font-size:11px}
 #push,.norib #push,.tight #push{left:8px;top:auto;bottom:calc(5px + var(--sb));translate:none;width:190px;height:52px;font-size:17px}
@@ -91,7 +93,7 @@ main{grid-area:2/2}
 .scroll>.ahead{grid-column:span 3!important}.scroll>.abtns{grid-column:span 3!important;gap:5px}.scroll>.afoe{grid-column:span 2!important;padding:7px 8px}
 .afoe .afaces{gap:9px;margin-block:7px 6px}.afoe .row{flex-wrap:wrap;gap:2px 6px;font-size:13px}.afoe .af .stars{font-size:7px}.afoe .btn{width:100%;min-width:0;min-height:44px}
 /* ร้านค้า */
-.scroll:has(>.pack){display:grid;grid-template-columns:1.25fr 1fr;gap:10px;align-content:start}.scroll:has(>.pack)>:is(.shopnote,.gems){grid-column:1/-1;margin:0}.scroll>.pack{margin:0;display:flex;flex-direction:column}.scroll>.pack ul{margin-bottom:auto}.scroll>.pack>.btn{margin-top:8px}
+.scroll:has(>.pack){display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}.scroll:has(>.pack)>:is(.shopnote,.gems,.start){grid-column:1/-1;margin:0}.scroll>.pack{margin:0;display:flex;flex-direction:column}.scroll>.pack ul{margin-bottom:auto}.scroll>.pack>.btn{margin-top:8px}
 .gems{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
 
 /* ---------- ข้อมูลฮีโร่ ---------- */

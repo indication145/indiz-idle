@@ -129,15 +129,15 @@ window.RaidUI = function (ui) {
     } finally { busy = false; }
   }
   function stage(mine, el, seed, out) {
-    open(`<div class="arena raid"><div class="rhud"><span class="aicons">${mine.team.map(id => `<span class="ppic">${portrait(id, ui.formOf(mine.heroes[id].star))}<i></i></span>`).join('')}</span><span class="atime" id="rTime"></span><span class="rdmg"><small>ดาเมจ</small><b id="rDmg">0</b></span></div><div class="afield"><canvas width="480" height="330" role="img" aria-label="ทีมของคุณสู้กับบอสโลกเนเมซิส"></canvas></div><div class="abar"><button class="btn quiet" data-act="raidFast">เร็ว x${me().s.speed}</button><button class="btn gold" data-act="raidSkip">ข้ามไปดูผล</button></div></div>`, true);
+    open(`<div class="arena raid"><div class="rhud"><span class="aicons">${mine.team.map(id => `<span class="ppic">${portrait(id, ui.formOf(mine.heroes[id].star))}<i></i></span>`).join('')}</span><span class="atime" id="rTime"></span><span class="rdmg"><small>ดาเมจ</small><b id="rDmg">0</b></span></div><div class="afield"><canvas width="480" height="330" role="img" aria-label="ทีมของคุณสู้กับบอสโลกเนเมซิส"></canvas></div><div class="abar"><button class="btn quiet" data-act="raidFast">เร็ว x${me().pace()}</button><button class="btn gold" data-act="raidSkip">ข้ามไปดูผล</button></div></div>`, true);
     const fight = new Raid(mine, el, seed), cv = dlg.querySelector('canvas'); live = { fight, cv, view: new RaidView(cv, fight), out, end: 0, faces: [...dlg.querySelectorAll('.aicons .ppic')] }; fit();
   }
   function fit() { if (!live) return; const b = live.cv.parentNode, w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; live.view.v.land = ui.land.matches; if (ui.land.matches) { const [top, W, z] = ui.wide(w, h); live.view.resize(top, W); live.cv.style.width = W * z + 'px'; return; }
     const cw = Math.min(w, h * 480 / 330); live.view.resize(Math.max(60, Math.min(900, Math.ceil(h / cw * 480) - 270))); live.cv.style.width = cw + 'px'; }
   addEventListener('resize', fit);
   function frame(real) {
-    if (!live) return; if (!live.cv.isConnected || !dlg.open) return result(); const { fight, view } = live, dt = Math.min(real, .1) * me().s.speed;
-    fight.tick(dt); for (const e of fight.me.ev) if (SND[e.type]) SND[e.type](e, me().s.speed); else if (e.type === 'raidhit') SND.burst(); else if (e.type === 'raidcast') SND.rise(0); view.events(); view.draw(dt);
+    if (!live) return; if (!live.cv.isConnected || !dlg.open) return result(); const { fight, view } = live, dt = Math.min(real, .1) * me().pace();
+    fight.tick(dt); for (const e of fight.me.ev) if (SND[e.type]) SND[e.type](e, me().pace()); else if (e.type === 'raidhit') SND.burst(); else if (e.type === 'raidcast') SND.rise(0); view.events(); view.draw(dt);
     fight.me.units.forEach((u, j) => { const f = live.faces[j]; f.classList.toggle('down', u.dead); f.lastChild.style.transform = `scaleX(${Math.max(0, u.hp / u.max)})`; });
     const set = (id, s) => { if ($(id).textContent !== s) $(id).textContent = s; }; set('rTime', String(Math.max(0, Math.ceil(R.time - fight.t)))); set('rDmg', fmt(fight.total)); $('rTime').classList.toggle('rage', fight.raged);
     if (fight.result && (live.end += real) > 1.1) result();
@@ -168,7 +168,7 @@ window.RaidUI = function (ui) {
       <h3 class="shead">ระวังสกิลของบอส</h3>${foes()}
       <h3 class="shead">รางวัลทุกสัปดาห์</h3><ul><li><b>ส่วนตัว ${R.mine.length} ขั้น</b> ตามดาเมจรวมของคุณ</li><li><b>รางวัลรวม ${R.team.length} ขั้น</b> เมื่อเลือดบอสลดถึง ${R.team.map(q => pc(q.at)).join(' ')} ทุกคนที่ร่วมตีได้เหมือนกัน</li><li>ได้ทอง หินเสริมรูน หินธาตุ หินอเวค และตั๋วสุ่ม อันดับไว้โชว์ฝีมือ ไม่มีรางวัลเพิ่ม</li></ul>
       <p class="note">ปุ่มคลังรูนในหน้าผจญภัยถูกซ่อนบนบางขนาดจอ เข้าได้จากหน้าดันเจี้ยนรูน</p>`,
-    act: { raidPrep: prep, raidGo: go, raidRank: rankShow, raidHelp: help, raidPrize: () => prize(), raidClaim() { const o = me().raidClaim(); if (!o) return; ui.after(); SND.first(); prize(o); ui.redraw(); }, raidSkip: () => result(), raidFast(b) { const s = me().s; s.speed = s.speed === 1 ? 2 : 1; b.textContent = 'เร็ว x' + s.speed; } },
+    act: { raidPrep: prep, raidGo: go, raidRank: rankShow, raidHelp: help, raidPrize: () => prize(), raidClaim() { const o = me().raidClaim(); if (!o) return; ui.after(); SND.first(); prize(o); ui.redraw(); }, raidSkip: () => result(), raidFast(b) { b.textContent = 'เร็ว x' + me().nextSpeed(); } },
     click(d) { if (!d.rteam) return false; team = +d.rteam; prep(); return true; },
   };
 };
