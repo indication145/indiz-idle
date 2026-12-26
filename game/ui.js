@@ -175,10 +175,13 @@ const heroSort = by => {
   return { ids, team, own, no, elf: elf.filter(id => !team.includes(id)) }; };
 // ตามสายที่กรองอยู่ ถ้าในสายมีตัวเดียวหรือเปิดตัวนอกสาย ใช้ทุกตัว
 const stepIds = id => { const l = by => { const o = heroSort(by); return [...o.team, ...o.own, ...o.elf]; }, a = l(line); return a.length > 1 && a.includes(id) ? a : l(''); };
+// แถบเปิดสมุดฮีโร่ บนสุดของหน้าฮีโร่
+const gemSum = l => l.reduce((a, id) => a + DATA.book[H[id].rare], 0);
+const bookBar = () => { const all = Object.keys(H), n = all.filter(id => game.s.heroes[id]).length, r = game.bookReady(); return `<button class="bookbar ${r.length ? 'on' : ''}" data-act="book">${ico('skill')}<span><b>สมุดฮีโร่ ${n}/${all.length}</b><small>${r.length ? `ฮีโร่ใหม่ ${r.length} ตัว รอรับเพชร` : n < all.length ? 'ได้ฮีโร่ใหม่ครั้งแรก รับเพชร' : 'สะสมครบทุกตัวแล้ว'}</small></span>${r.length ? `<em><i class="gem"></i>${gemSum(r)}</em>` : ico('next')}</button>`; };
 const heroGrid = () => {
   const { ids, team, own, no, elf } = heroSort(line);
   const part = (name, l, more = '') => l.length ? `<h3 class="ghead">${name} <b>${l.length}</b>${more}</h3><div class="grid">${l.map(heroCard).join('')}</div>` : '';
-  return part('ทีมลงสนาม', team, `<small>มีแล้ว ${ids.length - no.length}/${ids.length} ตัว</small>`) + part('สำรอง', own) + part('ภูตธาตุ', elf, '<small>ใช้อัพดาวฮีโร่ธาตุเดียวกัน</small>') + part('ยังไม่มี', no, '<small>แตะเพื่อไปอัญเชิญ</small>'); };
+  return bookBar() + part('ทีมลงสนาม', team, line ? `<small>มีแล้ว ${ids.length - no.length}/${ids.length} ตัว</small>` : '') + part('สำรอง', own) + part('ภูตธาตุ', elf, '<small>ใช้อัพดาวฮีโร่ธาตุเดียวกัน</small>') + part('ยังไม่มี', no, '<small>แตะเพื่อไปอัญเชิญ</small>'); };
 const PANEL = {
   tower: () => sheet('หอคอย', game.dungeonOpen() ? towerPage() : dgLock('หอคอย'), mapSeg()),
   arena: () => arenaUI.panel(),
@@ -392,7 +395,7 @@ function refresh() {
   arenaUI.weekly(); const ar = game.arenaOpen() && game.arenaLeft() > 0; $('ribArena').classList.toggle('dot', ar); raidUI.weekly(); const rd = game.raidOpen() && (game.raidLeft() > 0 || game.raidReady() > 0); $('ribRaid').classList.toggle('dot', rd); $('ribTog').classList.toggle('dot', ar || rd || full('rune') || full('mat') || full('gold')); if ($('seg-arena')) $('seg-arena').classList.toggle('dot', ar); if ($('seg-raid')) $('seg-raid').classList.toggle('dot', rd);
   drawGuide();
   $('t-gacha').classList.toggle('dot', !!game.canPull(1, today()));
-  $('t-heroes').classList.toggle('dot', s.team.some(id => game.cost(id, 10) <= s.gold) || ids.some(id => game.starReady(id)));
+  $('t-heroes').classList.toggle('dot', s.team.some(id => game.cost(id, 10) <= s.gold) || ids.some(id => game.starReady(id)) || game.bookReady().length > 0);
   if (tab === 'hero') { $('subForm').classList.toggle('dot', game.starReady(hid));}
   for (const id of ids) {
     set('tl-' + id, String(s.heroes[id].lv)); set('lv-' + id, (tab === 'hero' ? 'เลเวล ' : '') + s.heroes[id].lv);
@@ -681,6 +684,15 @@ function starHelp(back) {
     <h3 class="shead">ใช้เท่าไรต่อดาว</h3>${price('purple', 'ม่วง', 'หินธาตุ')}${price('red', 'แดง', 'หินอเวค')}${nx && nx.id !== 'gold' ? `<p class="note">ช่องสีทองคือดาวถัดไปของ${H[hid].name}</p>` : ''}
     <div class="go two"><button class="btn blue" data-go="mats">ไปหาหิน</button>${back ? '<button class="btn gold" data-act="feedBack">กลับ</button>' : '<button class="btn gold" data-close>เข้าใจแล้ว</button>'}</div>`);
 }
+// สมุดฮีโร่: ทุกตัวในเกมแยกตามระดับ มีตัวไหนครั้งแรกกดรับเพชรได้ ตัวอื่นแตะดูสกิล
+function bookShow() {
+  const all = Object.keys(H), has = all.filter(id => game.s.heroes[id]), rd = game.bookReady(), y = dlg.open && dlg.querySelector('.book') ? dlg.querySelector('.paper').scrollTop : 0;
+  const cell = id => { const on = !!game.s.heroes[id], r = rd.includes(id), g = DATA.book[H[id].rare]; return `<button class="${r ? 'ready' : on ? '' : 'none'}" ${r ? `data-book="${id}"` : `data-skills="${id}"`} aria-label="${H[id].name} ${r ? `รับเพชร ${g}` : on ? 'รับเพชรแล้ว ดูสกิล' : `ยังไม่มี ได้ครั้งแรกรับเพชร ${g} ดูสกิล`}"><span class="tile"><span class="clip">${portrait(id, '')}</span>${rim(id, 1)}${elem(id)}${on ? '' : ico('lock')}</span><b>${H[id].name}</b><small>${on && !r ? 'รับแล้ว' : `${r ? 'รับ ' : ''}<i class="gem"></i>${g}`}</small></button>`; };
+  show('สมุดฮีโร่', `<div class="book"><div class="bkbar"><i style="width:${has.length / all.length * 100}%"></i><b>สะสมแล้ว ${has.length}/${all.length}</b></div><p class="note">ได้ฮีโร่ตัวใหม่ครั้งแรก รับเพชรได้ตัวละ 1 ครั้ง แตะตัวอื่นเพื่อดูสกิล</p>
+    ${RARE.map(k => { const l = all.filter(id => H[id].rare === k); return `<h3 class="ghead"><span class="rar ${k}">${k}</span><b>${l.filter(id => game.s.heroes[id]).length}/${l.length}</b><small>ตัวละ <i class="gem"></i>${DATA.book[k]}</small></h3><div class="bk">${l.map(cell).join('')}</div>`; }).join('')}</div>
+    <div class="go"><button class="btn ${rd.length ? 'red' : 'gold'}" ${rd.length ? 'data-book="all"' : 'data-close'}>${rd.length ? `รับทั้งหมด <i class="gem"></i> ${gemSum(rd)}` : 'ปิด'}</button></div>`);
+  dlg.querySelector('.paper').scrollTop = y;
+}
 // หน้าต่างย่อยตัวซ้ำ: N R SR เป็นหินธาตุ SSR เป็นหินอเวค
 let melt = {};
 function meltShow(msg = '') {
@@ -738,11 +750,11 @@ function doPull(n) {
 }
 // สกิลของฮีโร่ในตู้ ดูได้ก่อนสุ่ม แถวรูปด้านบน = ทุกตัวที่ออกได้
 function skillShow(id) {
-  const d = H[id], on = !!game.s.heroes[id] && game.awake(id), l = game.pullIds().slice().sort((a, b) => RARE.indexOf(H[a].rare) - RARE.indexOf(H[b].rare));
+  const back = dlg.open && !!dlg.querySelector('.book,[data-act=book]'), d = H[id], on = !!game.s.heroes[id] && game.awake(id), l = game.pullIds().slice().sort((a, b) => RARE.indexOf(H[a].rare) - RARE.indexOf(H[b].rare));
   show('สกิลฮีโร่', `<div class="faces" role="group" aria-label="ฮีโร่ในตู้">${l.map(k => `<button data-skills="${k}" aria-pressed="${k === id}" aria-label="${H[k].name}">${portrait(k)}</button>`).join('')}</div>
     <h3 class="skh">${rar(id)} ${d.name} ${elk(d.kind)}</h3><p class="note">${d.role} · สาย${DATA.classes[d.cls].name} ${DATA.classes[d.cls].text}</p>
     ${Object.keys(KINDS).map(k => { const s = d.skills[k]; return `<div class="skrow"><img src="${skImg(id, k)}" alt=""><div><small>${KINDS[k]}${k === 'ult' ? ` · ใช้ได้ทุก ${d.cd} วินาที` : ''}</small><b>${on ? s.awake.name : s.name}</b><p>${s.text}</p><p class="aw">${skAw(id, k, false)}</p>${skUps(id, k)}</div></div>`; }).join('')}
-    <p class="note">${on ? 'อเวคแล้ว ใช้ผลอเวคอยู่ตอนนี้' : 'ผลอเวคปลดล็อกเมื่ออัพถึงดาวแดง 1'}</p>${OK('ปิด')}`);
+    <p class="note">${on ? 'อเวคแล้ว ใช้ผลอเวคอยู่ตอนนี้' : 'ผลอเวคปลดล็อกเมื่ออัพถึงดาวแดง 1'}</p>${back ? '<button class="btn gold" data-act="book">กลับไปสมุดฮีโร่</button>' : OK('ปิด')}`);
   const e = document.querySelector('.faces [aria-pressed=true]'); e.parentNode.scrollLeft = e.offsetLeft - e.parentNode.clientWidth / 2 + e.offsetWidth / 2;
 }
 const upNote = () => { const b = DATA.banners[game.s.banner], o = game.odds(); return b.up ? `ตู้ <b>${b.name}</b> เพิ่มเรท <b>${H[b.up].name}</b> เป็น ${b.mul} เท่าของตู้รวม SSR ที่ได้จากการันตีมีโอกาสเป็น${H[b.up].name} ${p4(o[b.up] / DATA.pull.rates.SSR * 100)} ไม่ได้แน่นอนทุกครั้ง` : ''; };
@@ -992,7 +1004,7 @@ const ACT = {
   teamSave() { if (!teamSave(game.s.teamNo)) return; if (teamFrom) { const [id, f] = teamFrom.split(':'); dgPick[id] = dno; floorInfo(id, +f); } else { teamDraw(); toast(`บันทึกทีม ${dno + 1} แล้ว`); } },
   mail: () => mailShow(), mailAll, news: () => newsShow(), signup: () => signup(), async google(b) { b.disabled = true; b.textContent = 'กำลังไป Google...'; store(); try { await Member.goGoogle(); } catch (e) { signup('เปิดหน้า Google ไม่ได้ ลองใหม่อีกครั้ง'); } }, async leave() { await Member.save(game.s); await Member.leave(); game.box = []; refresh(); settings('ออกจากบัญชีแล้ว เซฟยังอยู่ในเครื่องนี้'); },
   checkin: () => checkShow(), check() { const o = game.claimCheck(today()); if (!o) return checkShow(); SND.first(); after(); checkShow(o); },
-  rates, quest: questShow, runeBulk: () => runeBulk(), starAll, setInfo: () => setInfo(),
+  rates, quest: questShow, book: bookShow, runeBulk: () => runeBulk(), starAll, setInfo: () => setInfo(),
   melt: () => { melt = {}; meltShow(); }, meltAll: () => { melt = Object.keys(melt).length ? {} : Object.fromEntries(game.meltList().filter(x => x.spare).map(x => [x.id, x.spare])); meltShow(); },
   meltGo(b) { if (!game.meltGain(melt) || !twice(b, 'กดอีกครั้ง')) return; const o = game.meltHeroes(melt); melt = {}; after(); drawSkills(); meltShow(`ได้ ${Object.entries(o).map(([k, v]) => `${DATA.mats[k]} ${fmt(v)}`).join(' · ')}`); },
   reset1: () => resetShow(),
@@ -1070,6 +1082,7 @@ document.addEventListener('click', e => {
   else if (d.pay) pay(d.pay);
   else if (d.info) info(d.info);
   else if (d.skills) skillShow(d.skills);
+  else if (d.book) { const n = game.claimBook(d.book === 'all' ? '' : d.book); if (n) { after(); SND.first(); toast(`ได้เพชร ${n}`); bookShow(); } }
   else if (d.mail) mailTake(+d.mail);
   else if (d.quest) { const n = game.claimQuest(d.quest, today()); if (n) { store(); SND.first(); toast(`ได้เพชร ${n}`); refresh(); questShow(); } }
   else if (d.pull) doPull(+d.pull);

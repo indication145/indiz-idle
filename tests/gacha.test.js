@@ -70,8 +70,8 @@ test('ภารกิจรายวัน: นับ รับได้คร�
 });
 test('ของขวัญสมัคร CBT: ได้ครบ ครั้งเดียว และจำได้หลังโหลดจากบัญชี', () => {
   const { cleanSave } = require('../game/core.js'), g = new Game(), now = Date.now(), b = g.s.gems, p = DATA.shop.find(p => p.id === 'premium');
-  assert.equal(DATA.cbt.gems, 88888); const o = g.claimGift(now); assert.equal(g.s.gems, b + 88888 + p.gems); assert.equal(o.days, 30); assert.ok(g.premium(now + 29 * 864e5) && !g.premium(now + 31 * 864e5));
-  assert.equal(g.claimGift(now), null); assert.equal(new Game(cleanSave(JSON.parse(JSON.stringify(g.s)))).claimGift(now), null); assert.equal(g.s.gems, b + 88888 + p.gems);
+  assert.equal(DATA.cbt.gems, 30000); const o = g.claimGift(now); assert.equal(g.s.gems, b + 30000 + p.gems); assert.equal(o.days, 30); assert.ok(g.premium(now + 29 * 864e5) && !g.premium(now + 31 * 864e5));
+  assert.equal(g.claimGift(now), null); assert.equal(new Game(cleanSave(JSON.parse(JSON.stringify(g.s)))).claimGift(now), null); assert.equal(g.s.gems, b + 30000 + p.gems);
 });
 test('ฮีโร่ใหม่เริ่มเลเวล 1 เสมอ แม้มีตัวเลเวลสูงอยู่แล้ว', () => {
   const g = new Game({ heroes: { suriyan: { lv: 300, star: 1, dup: 0 } }, team: ['suriyan'] }); g.pullPool = () => ['hypnos'];

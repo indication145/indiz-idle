@@ -243,6 +243,7 @@ const DATA = {
     { id: 'stage', text: 'ผ่านด่าน 1-10',          n: 10, gems: 100, tab: 'battle',  hint: 'ถ้าสู้ไม่ไหว ให้อัปเลเวลฮีโร่ก่อน' },
     { id: 'rune',  text: 'ชนะดันเจี้ยนรูนครั้งแรก',    n: 1,  gems: 150, tab: 'dungeon', hint: 'เลือกดันเจี้ยนแล้วลงระดับง่าย' },
   ],
+  book: { N: 50, R: 100, SR: 200, SSR: 500 }, // สมุดฮีโร่: เพชรที่ได้เมื่อมีฮีโร่ตัวนั้นครั้งแรก ตัวละครั้งเดียว (กดรับเอง)
   gemLevel: 30, // เพชรต่อเลเวลผู้เล่นที่เพิ่ม 1
   expBase: 10, expStep: 5,
   offlineCap: 8 * 3600, offlineRate: .6,
@@ -257,7 +258,7 @@ const DATA = {
   ],
   // ของขวัญสมัครสมาชิกช่วง CBT: ให้ครั้งเดียวต่อเซฟ (gems เพชร, pack แพ็กในร้านที่แถม) จบ CBT แล้วตั้งเป็น null
   // wipe = จบ CBT แล้วล้างเซฟทุกคน ประกาศล่วงหน้าอย่างน้อยกี่วัน (ข้อความอยู่ใน wipeNote ของ ui.js)
-  cbt: { gems: 88888, pack: 'premium', wipe: 14 },
+  cbt: { gems: 30000, pack: 'premium', wipe: 14 },
   // สิทธิ์ระหว่างเป็นพรีเมียม: เพชรรายวัน ทองเพิ่ม และเวลาเก็บทองออฟไลน์
   premium: { daily: 100, gold: .2, offlineCap: 12 * 3600 },
   plus: { ticket: 3, keys: 2, gold: 1 }, // สิทธิ์เพิ่มของพรีเมียม+ ต่อวัน: ตั๋วสุ่ม (กดรับพร้อมเพชร) กุญแจดันรูนและวัตถุดิบอย่างละกี่ดอก ดันทองกี่ครั้ง (รวมในยอดเต็ม)
@@ -496,6 +497,7 @@ const newSave = () => ({
   arena: { day: '', n: 0, week: '', pts: DATA.arena.pts, win: 0, lose: 0, coin: 0, def: [], buy: {}, log: [] },
   raid: { day: '', n: 0, week: '', dmg: 0, best: 0, part: 1, mine: 0, team: 0, old: null }, // บอสโลก: old = { week, team } สัปดาห์ก่อนที่รอเลือดสุดท้ายจากเซิร์ฟเวอร์, n = ตีไปแล้ววันนี้, dmg/best = ดาเมจรวม/สูงสุดของสัปดาห์, part = เลือดบอสที่เห็นล่าสุด, mine/team = รับรางวัลไปแล้วกี่ขั้น
   swap: 0, swap2: 0, // ของชดเชย DATA.swaps: 1 = รอรับ, 0 = รับแล้วหรือไม่มีสิทธิ์ (เซฟเก่าที่ยังไม่มีช่องนี้คิดใน oldSwap)
+  book: [], // สมุดฮีโร่: id ฮีโร่ที่รับเพชรครั้งแรกไปแล้ว
   mail: [], // เลขของแจกจากแอดมินที่รับแล้ว (200 รายการล่าสุด)
   news: DATA.news, // เลขประกาศล่าสุดที่อ่านแล้ว (ผู้เล่นใหม่ไม่ต้องเห็นประกาศเก่า)
   name: '', guide: 0, // ชื่อผู้เล่น และจำนวนภารกิจเริ่มต้นที่รับรางวัลแล้ว
@@ -527,6 +529,7 @@ function cleanSave(j) {
   for (const k of ['stage', 'best', 'lvGem']) s[k] = int(j[k], 1, 1, 1e6); s.stage = Math.min(s.stage, s.best);
   for (const k of ['push', 'auto', 'sound']) if (typeof j[k] === 'boolean') s[k] = j[k];
   s.mail = [...new Set(arr(j.mail).filter(n => Number.isSafeInteger(n) && n > 0))].slice(-200);
+  s.book = [...new Set(arr(j.book).filter(k => hero(k) && !DATA.heroes[k].elf))];
   for (const w of DATA.swaps) s[w.key] = int(j[w.key], oldSwap(j, w), 0, 1); s.news = int(j.news, 0, 0, DATA.news); s.name = cleanName(j.name); s.guide = int(j.guide, oldGuide(j), 0, DATA.guide.length);
   s.speed = int(j.speed, 1, 1, DATA.speed.plus); s.freeDay = day(j.freeDay); if (has(DATA.banners, j.banner)) s.banner = j.banner; if (hero(j.icon)) s.icon = j.icon;
   const q = obj(j.quest), w = obj(j.shop), r = obj(j.runes), ids = new Set(), at = new Set();
@@ -745,6 +748,10 @@ class Game {
   quest(today) { if (this.s.quest.day !== today) this.s.quest = { day: today, kill: 0, ult: 0, boss: 0, got: [] }; return this.s.quest; }
   canQuest(k, today) { const q = this.quest(today), d = DATA.quests[k]; return !!d && q[k] >= d.n && !q.got.includes(k); }
   claimQuest(k, today) { if (!this.canQuest(k, today)) return 0; this.s.quest.got.push(k); this.s.gems += DATA.quests[k].gems; return DATA.quests[k].gems; }
+  // ---------- สมุดฮีโร่ (ภูตธาตุไม่นับ เพราะไม่ได้มาจากการอัญเชิญ)
+  bookReady() { return Object.keys(DATA.heroes).filter(id => this.s.heroes[id] && !this.s.book.includes(id)); }
+  // รับเพชรของฮีโร่ตัวเดียว หรือทุกตัวที่รับได้ (ไม่ใส่ id)  คืนเพชรที่ได้
+  claimBook(id) { const l = this.bookReady().filter(k => !id || k === id), n = l.reduce((a, k) => a + DATA.book[DATA.heroes[k].rare], 0); this.s.book.push(...l); this.s.gems += n; return n; }
   // ---------- เช็คอินรายวัน
   checkAt() { return this.s.checkin.n % DATA.checkin.length; } // ช่องถัดไปที่จะรับ (นับจาก 0)
   canCheck(today) { return !this.noHero() && this.s.checkin.day !== today; }
