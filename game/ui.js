@@ -719,6 +719,8 @@ function settings(msg = '') {
 }
 // ---------- ประกาศ: ขึ้นตอนเข้าเกมจนกว่าจะปิดหน้าต่าง 1 ครั้ง ดูซ้ำได้ในตั้งค่า
 // ประกาศใหม่: แก้ข้อความที่นี่ แล้วเพิ่มเลข DATA.news ใน core.js  ตัวเลขอัตราและราคาอ่านจากระบบ ห้ามพิมพ์เอง
+// จบ CBT ล้างเซฟ: บอกทั้งในประกาศ หน้าสมัคร และตอนรับของขวัญ เพราะผู้เล่นใหม่ไม่เห็นประกาศเก่า
+const wipeNote = () => DATA.cbt && DATA.cbt.wipe ? `<p class="warnt"><b>ช่วง CBT เป็นช่วงทดสอบ</b> จบ CBT แล้วเซฟทุกคนจะถูกล้าง รวมถึงเพชรของขวัญ แจ้งวันล่วงหน้าอย่างน้อย ${DATA.cbt.wipe} วัน</p>` : '';
 function newsShow() {
   const B = DATA.banners, ids = game.pullIds(), P = DATA.pull, own = DATA.starUp.purple.own.SSR, slot = DATA.starUp.purple.slot;
   const ban = Object.keys(B).map(k => { const o = game.odds(ids, k), up = B[k].up, other = SSRS.find(id => id !== up); return `<li><b>${B[k].name}</b> ${up ? `เรทอัพ ${H[up].name} ${p4(o[up])} องค์อื่นองค์ละ ${p4(o[other])}` : `ตู้รวม SSR ${SSRS.length} องค์ องค์ละ ${p4(o[other])}`}</li>`; }).join('');
@@ -728,9 +730,13 @@ function newsShow() {
   const nid = DATA.swap.get, N = H[nid], O = H[DATA.swap.had];
   const D = DATA.dungeon, lvls = FL.map((F, i) => `<tr><td><b>${F.name}</b></td><td>${stg(F.lv)}</td><td>${Object.keys(F.stars).join('-')}</td><td>${D.seal(i + 1)}</td><td>${D.soul(i + 1)}</td></tr>`).join('');
   show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 26 ธ.ค. 2026</p>
+    ${DATA.cbt && DATA.cbt.wipe ? `<h3 class="shead">จบ CBT แล้วล้างเซฟทุกคน</h3><p>ตอนเปิดจริงทุกคนจะเริ่มใหม่พร้อมกัน เพื่อให้แข่งกันได้เท่าเทียม</p>
+    <ul><li><b>ที่จะถูกล้าง:</b> ฮีโร่ ดาว รูน สมบัติ เพชร ทอง ด่าน หอคอย และอันดับ รวมถึงเพชรของขวัญ CBT</li><li><b>ที่ยังใช้ได้:</b> บัญชี Google เดิม ไม่ต้องสมัครใหม่</li><li><b>ของที่ระลึก:</b> ผู้เล่นที่ร่วม CBT จะได้รับตอนเปิดจริง รายละเอียดจะแจ้งอีกครั้ง</li></ul>
+    <p class="warnt"><b>ยังไม่กำหนดวันจบ CBT</b> จะแจ้งล่วงหน้าอย่างน้อย ${DATA.cbt.wipe} วัน ระหว่างนี้เล่นได้ตามปกติ</p>` : ''}
+    <details ${game.s.news < 6 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ฮีโร่ใหม่ ${N.name}</summary>
     <h3 class="shead">ฮีโร่ใหม่ ${N.name}</h3><div class="swapd"><span class="hc ${ELEM[nid]}">${card3(nid, '')}${rim(nid)}${elem(nid)}<span class="foot"><b>${N.name}</b></span></span><div><p>${rar(nid)} ${N.role} ${N.element} สาย${DATA.classes[N.cls].name}</p><p>${['normal', 'passive', 'ult'].map(k => `<b>${N.skills[k].name}</b> ${N.skills[k].text}`).join('<br>')}</p></div></div>
     <ul><li>ตู้ <b>${B['up_' + nid].name}</b> เรทอัพ ${N.name} ${p4(game.odds(ids, 'up_' + nid)[nid])}</li><li>ตู้รวมก็ออกได้ SSR ${SSRS.length} องค์ องค์ละ ${p4(game.odds(ids, 'all')[nid])}</li></ul>
-    <h3 class="shead">${O.name}เปลี่ยนเป็น ${O.rare}</h3><p>${O.name}ย้ายจาก SSR เป็น ${O.rare} และปรับพลังลงตามระดับ ดาว เลเวล และตัวซ้ำที่มีอยู่ครบ ตัวซ้ำใช้ช่วยอัพดาวฮีโร่${O.element}องค์อื่นได้แล้ว</p><p class="warnt"><b>ชดเชย:</b> ใครมี${O.name}อยู่ก่อนอัปเดตนี้ ได้${N.name}ฟรี 1 ตัว เข้าเกมแล้วได้ทันที</p>
+    <h3 class="shead">${O.name}เปลี่ยนเป็น ${O.rare}</h3><p>${O.name}ย้ายจาก SSR เป็น ${O.rare} และปรับพลังลงตามระดับ ดาว เลเวล และตัวซ้ำที่มีอยู่ครบ ตัวซ้ำใช้ช่วยอัพดาวฮีโร่${O.element}องค์อื่นได้แล้ว</p><p class="warnt"><b>ชดเชย:</b> ใครมี${O.name}อยู่ก่อนอัปเดตนี้ ได้${N.name}ฟรี 1 ตัว เข้าเกมแล้วได้ทันที</p></details>
     <details ${game.s.news < 5 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ดันเจี้ยน ${FL.length} ระดับและเริ่มวันใหม่ ${DATA.resetHour}:00</summary>
     <h3 class="shead">ดันเจี้ยนเหลือ ${FL.length} ระดับ</h3><p>ดันรูน วัตถุดิบ และทอง เปลี่ยนจาก 10 ชั้นเป็น ${FL.map(F => F.name).join(' ')}</p>
     <table class="nlv"><thead><tr><th>ระดับ</th><th>เท่าด่าน</th><th>ดาวรูน</th><th>หินธาตุ</th><th>หินอเวค</th></tr></thead><tbody>${lvls}</tbody></table>
@@ -756,7 +762,7 @@ function newsShow() {
     <h3 class="shead">ตู้อัญเชิญใหม่</h3><p>ทุกตู้ออกได้ครบทุกตัว SSR รวม ${P.rates.SSR}% เท่าเดิม</p><ul>${ban}</ul><p>การันตีเหมือนเดิม SSR ภายใน ${P.ssr} ครั้ง ฮีโร่ใหม่ภายใน ${P.pity} ครั้งจนกว่าจะครบทุกตัว จำนวนที่นับไว้ไม่หาย และนับร่วมกันทุกตู้ SSR จากการันตีสุ่มตามสัดส่วนของตู้</p>
     <h3 class="shead">อัพดาวม่วงของ SSR</h3><p>บางดาวต้องใช้ตัวซ้ำของฮีโร่ตัวนั้น ใช้ตัวอื่นหรือการ์ดธาตุแทนไม่ได้</p><ul>${own.map((n, i) => n ? `<li><b>ม่วง ${i + 1}</b> ตัวซ้ำ ${n} ตัว${slot[i] > n ? ` + ตัวธาตุเดียวกัน ${slot[i] - n} ตัว` : ''}</li>` : '').join('')}</ul><p>หินธาตุเท่าเดิม ฮีโร่ N R SR และดาวแดงไม่เปลี่ยน ดาวที่อัพไปแล้วไม่หาย</p>
     <p class="warnt"><b>เก็บตัวซ้ำ SSR ไว้อัพดาว</b> ย่อยแล้วเอาคืนไม่ได้ ถ้ารีเซ็ตดาว ตัวซ้ำที่เคยใช้จะคืนเป็นการ์ดธาตุ</p></details></div>
-    <div class="go two"><button class="btn blue" data-go="gacha">ไปตู้อัญเชิญ</button><button class="btn gold" data-close>รับทราบ</button></div>`);
+    <div class="go"><button class="btn gold" data-close>รับทราบ</button></div>`);
   closed = () => { game.s.news = DATA.news; store(); };
 }
 // ---------- สมาชิก (CBT: อีเมลอย่างเดียว)
@@ -767,9 +773,9 @@ function account() {
 }
 const giftPack = () => DATA.shop.find(p => p.id === DATA.cbt.pack);
 const giftList = () => `<div class="bigsum"><i class="gem" style="width:28px;height:28px"></i> ${DATA.cbt.gems.toLocaleString('en-US')}</div><p style="margin:0;text-align:center"><b>+ ${giftPack().name} ${giftPack().days} วัน ฟรี</b> (รวมเพชร ${giftPack().gems} ในแพ็ก)</p>`;
-const giftShow = () => { SND.first(); show('ของขวัญ CBT', `<p style="margin:0;text-align:center">ขอบคุณที่ร่วมทดสอบ ได้รับแล้ว</p>${giftList()}<p class="note">กดรับเพชรรายวันของพรีเมียมได้ที่ร้านค้า</p>${OK('รับทราบ')}`); };
+const giftShow = () => { SND.first(); show('ของขวัญ CBT', `<p style="margin:0;text-align:center">ขอบคุณที่ร่วมทดสอบ ได้รับแล้ว</p>${giftList()}${wipeNote()}<p class="note">กดรับเพชรรายวันของพรีเมียมได้ที่ร้านค้า</p>${OK('รับทราบ')}`); };
 const inApp = () => /\bLine\/|FBAN|FBAV|Instagram/.test(navigator.userAgent); // Google ไม่ให้ล็อกอินในเบราว์เซอร์ของแอปแชต
-const signup = (msg = '', email = '') => Member.google ? show('สมาชิก CBT', `<p style="margin:0">เข้าด้วยบัญชี Google เซฟจะเก็บไว้ในบัญชี เล่นต่อจากเครื่องอื่นได้ คนอื่นเข้าแทนไม่ได้</p>${game.canGift() ? `<div class="giftbox"><b>สมัครแล้วรับทันที</b>${giftList()}</div>` : ''}
+const signup = (msg = '', email = '') => Member.google ? show('สมาชิก CBT', `<p style="margin:0">เข้าด้วยบัญชี Google เซฟจะเก็บไว้ในบัญชี เล่นต่อจากเครื่องอื่นได้ คนอื่นเข้าแทนไม่ได้</p>${game.canGift() ? `<div class="giftbox"><b>สมัครแล้วรับทันที</b>${giftList()}</div>` : ''}${wipeNote()}
     <p class="rmsg" role="status">${msg ? `<b class="bad">${esc(msg)}</b>` : ''}</p>
     ${inApp() ? `<p class="warnt" style="margin:0">Google ไม่ให้เข้าบัญชีจากในแอปนี้ ${/\bLine\//.test(navigator.userAgent) ? 'กดปุ่มด้านล่างเพื่อเปิดใน' : 'เปิดเมนูของแอปแล้วเลือกเปิดใน'}เบราว์เซอร์ เซฟที่เล่นในแอปนี้จะไม่ตามไป</p>${/\bLine\//.test(navigator.userAgent) ? '<a class="btn gold" href="?openExternalBrowser=1">เปิดในเบราว์เซอร์</a>' : ''}` : '<button class="btn gold" data-act="google">เข้าด้วย Google</button>'}
     <button class="btn quiet" data-close>เล่นก่อน ไว้สมัครทีหลัง</button>

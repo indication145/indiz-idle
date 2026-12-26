@@ -8,3 +8,4 @@ test('ประกาศ: ผู้เล่นเดิมเห็นครั
   const n = new Game(); n.pull(1, 'x'); assert.ok(!n.hasNews()); assert.ok(!new Game(copy(n.s)).hasNews());
 });
 test('อัตราที่แสดงในประกาศอ่านได้ทุกตู้โดยไม่เปลี่ยนตู้ที่เลือก', () => { const g = new Game(); for (const b of Object.keys(DATA.banners)) { const o = g.odds(g.pullIds(), b); assert.equal(g.s.banner, 'all'); const k = new Game(); k.setBanner(b); assert.deepEqual(o, k.odds()); } });
+test('คำเตือนล้างเซฟหลังจบ CBT แสดงในประกาศ หน้าสมัคร และตอนรับของขวัญ', () => { const ui = require('fs').readFileSync(require('path').join(__dirname, '../game/ui.js'), 'utf8'); assert.ok(!DATA.cbt || DATA.cbt.wipe >= 14); assert.equal(ui.split('${wipeNote()}').length - 1, 2); assert.ok(ui.includes('จบ CBT แล้วล้างเซฟทุกคน')); });
