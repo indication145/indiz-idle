@@ -233,6 +233,12 @@ const DATA = {
     main: .02, mainLv: .2, subEvery: 3, maxStar: 6, bag: 200,
     // โอกาสตีบวกสำเร็จ +1 ถึง +15 พลาดแล้วเสียหินกับทอง แต่เลเวลไม่ลด
     rate: [1, 1, 1, .9, .85, .8, .7, .65, .6, .45, .4, .35, .15, .1, .05],
+    // ทองที่ใช้ตีบวก = gold ตามดาว (1 ถึง 6) x goldUp ตามเลขบวกที่จะตี (+1 ถึง +15) เท่ากันทุกคน ไม่ขึ้นกับด่านหรือโบนัสทอง
+    // ตั้งให้รูน 6 ดาวตีถึง +15 ได้สบายเมื่อถึงด่าน 100 ขึ้นไป
+    gold: [10, 50, 500, 5e3, 1e5, 1e6],
+    goldUp: [1, 2, 3, 4, 6, 8, 12, 16, 20, 30, 45, 60, 100, 150, 200],
+    // สุ่มออปชันรองใหม่ 1 ช่อง: ทอง = ค่าตีบวกครั้งแรกของดาวนั้น x gold, หิน = ดาว x stone  เท่ากันทุกคน (สบายเมื่อถึงด่าน 100 ขึ้นไป เท่าค่าตี +13)
+    reroll: { gold: 100, stone: 5 },
     // แปลงรูน: ดาวเท่ากัน fuse เม็ด -> ดาวสูงขึ้น 1 (ได้ไม่เกิน fuseMax ดาว 6 ต้องหาจากดันเจี้ยน)
     fuse: 3, fuseMax: 5,
   },
@@ -415,7 +421,7 @@ function cleanSave(j) {
   s.quest = { day: day(q.day), kill: int(q.kill), ult: int(q.ult), boss: int(q.boss), got: arr(q.got).filter(k => has(DATA.quests, k)) };
   s.shop = { starter: w.starter === true, until: num(w.until), day: day(w.day), receipts: arr(w.receipts).filter(k => typeof k === 'string' && /^[\w-]{1,80}$/.test(k)), player: typeof w.player === 'string' && /^[0-9a-f]{32}$/.test(w.player) ? w.player : '' };
   const list = arr(r.list).slice(0, R.bag + 50).map(obj).filter(x => has(R.sets, x.set) && has(R.colors, x.c) && Number.isInteger(x.id) && x.id > 0 && !ids.has(x.id) && ids.add(x.id)).map(x => {
-    const o = { id: x.id, set: x.set, c: x.c, star: int(x.star, 1, 1, R.maxStar), lv: int(x.lv, 0, 0, R.rate.length), sub: arr(x.sub).filter(p => Array.isArray(p) && has(R.stats, p[0])).slice(0, 3).map(p => [p[0], num(p[1], 0, 0, 1)]), by: '', at: 0, lock: x.lock === true }, slot = x.by + ':' + x.at;
+    const o = { id: x.id, set: x.set, c: x.c, star: int(x.star, 1, 1, R.maxStar), lv: int(x.lv, 0, 0, R.rate.length), sub: arr(x.sub).filter(p => Array.isArray(p) && has(R.stats, p[0])).slice(0, 3).map(p => [p[0], num(p[1], 0, 0, 1), ...(int(p[2]) ? [int(p[2], 1, 1, 1 + R.rate.length / R.subEvery)] : [])]), by: '', at: 0, lock: x.lock === true }, slot = x.by + ':' + x.at;
     if (has(heroes, x.by) && R.slots[x.at] === x.c && !at.has(slot)) { at.add(slot); o.by = x.by; o.at = x.at; } return o; });
   s.runes = { list, next: Math.max(int(r.next, 1, 1, 1e12), ...list.map(x => x.id + 1)), stone: int(r.stone), keys: int(r.keys, 0, 0, DATA.dungeon.keyCap), keyT: num(r.keyT), floor: pick(oldFloors(r), DATA.dungeons, v => int(v, 0, 0, DATA.dungeon.floors.length)), tiers: DATA.dungeon.floors.length };
   const mk = obj(j.matKeys); s.matKeys = { keys: int(mk.keys, DATA.dungeon.keyCap, 0, DATA.dungeon.keyHold), keyT: num(mk.keyT) }; // เกิน keyCap ได้ (เซฟเดิมและของแจก) แต่ไม่เติมเพิ่มจนกว่าจะใช้ไป
@@ -982,10 +988,10 @@ class Game {
     s.stone += stone; return { id, f, first, runes: out, stone, lucky: n > 1 && !first };
   }
 
-  // ---------- รูน  { id, set, c: สี, star, lv, sub: [[ออปชัน, ค่า]], by: ฮีโร่ที่ใส่, at: ช่อง, lock }
+  // ---------- รูน  { id, set, c: สี, star, lv, sub: [[ออปชัน, ค่า, ทอยมากี่ครั้ง (เม็ดเก่าไม่มี อ่านผ่าน subN)]], by: ฮีโร่ที่ใส่, at: ช่อง, lock }
   newRune(star, set) {
     const S = DATA.runes, cs = Object.keys(S.colors), c = cs[Math.floor(this.rnd() * cs.length)], pool = S.colors[c].subs.slice(), sub = [];
-    while (sub.length < 3) { const k = pool.splice(Math.floor(this.rnd() * pool.length), 1)[0]; sub.push([k, this.subRoll(k, star)]); }
+    while (sub.length < 3) { const k = pool.splice(Math.floor(this.rnd() * pool.length), 1)[0]; sub.push([k, this.subRoll(k, star), 1]); }
     return { id: this.s.runes.next++, set, c, star, lv: 0, sub, by: '', at: 0, lock: false };
   }
   subRoll(k, star) { return DATA.runes.stats[k].per * star * (.7 + this.rnd() * .3); }
@@ -1036,18 +1042,32 @@ class Game {
     return n;
   }
   unequip(id) { const r = this.rune(id); if (!r || !r.by) return false; r.by = ''; this.runeChanged(); return true; }
-  // ค่าตีบวก: หินตามดาวและเลเวล ทองเทียบกับมอนสเตอร์ด่านสูงสุดที่ไปถึง
-  runeCost(r) { return { stone: r.star * (1 + Math.floor(r.lv / 3)), gold: Math.ceil(this.killGold(this.s.best) * (r.lv + 1) * r.star / 2) }; }
+  // ค่าตีบวก: ขึ้นกับดาวและเลขบวกของรูนเท่านั้น ทุกคนจ่ายเท่ากัน
+  runeCost(r) { return { stone: r.star * (1 + Math.floor(r.lv / 3)), gold: DATA.runes.gold[r.star - 1] * (DATA.runes.goldUp[r.lv] || 0) }; }
   enhance(id) {
-    const r = this.rune(id), S = DATA.runes; if (!r || r.lv >= S.rate.length) return null;
+    const r = this.rune(id), S = DATA.runes; if (!r || r.lv >= S.rate.length) return null; this.re = null;
     const c = this.runeCost(r); if (c.stone > this.s.runes.stone || c.gold > this.s.gold) return null;
     this.s.runes.stone -= c.stone; this.s.gold -= c.gold;
     if (this.rnd() >= S.rate[r.lv]) return { ok: false };
     r.lv++; let up = '';
-    if (r.lv % S.subEvery === 0) { const q = r.sub[Math.floor(this.rnd() * r.sub.length)]; q[1] += this.subRoll(q[0], r.star); up = q[0]; }
+    if (r.lv % S.subEvery === 0) { const q = r.sub[Math.floor(this.rnd() * r.sub.length)]; q[2] = this.subN(r, q) + 1; q[1] += this.subRoll(q[0], r.star); up = q[0]; }
     if (r.by) this.runeChanged();
     return { ok: true, up };
   }
+  // ---------- สุ่มออปชันรองใหม่ทีละช่อง ผลที่ได้รอใน this.re จนกดใช้ (rerollTake) ไม่กด = ของเดิมอยู่ครบ
+  subMax(k, star, n = 1) { return DATA.runes.stats[k].per * star * n; }
+  // ออปชันนี้ทอยมากี่ครั้ง (1 + ครั้งที่อัปตอนตีบวก)  เม็ดเก่าที่ไม่ได้จดไว้ประเมินจากค่า
+  subN(r, q) { return q[2] || Math.max(1, Math.min(1 + Math.floor(r.lv / DATA.runes.subEvery), Math.ceil(q[1] / this.subMax(q[0], r.star) - 1e-9))); }
+  rerollCost(r) { const q = DATA.runes.reroll; return { stone: r.star * q.stone, gold: DATA.runes.gold[r.star - 1] * q.gold }; }
+  // ออปชันที่ออกได้ของช่อง i: แบบเดิม หรือแบบที่รูนเม็ดนี้ยังไม่มี โอกาสเท่ากัน
+  rerollPool(r, i) { return DATA.runes.colors[r.c].subs.filter(k => !r.sub.some((q, j) => j !== i && q[0] === k)); }
+  canReroll(r) { const c = this.rerollCost(r); return c.stone <= this.s.runes.stone && c.gold <= this.s.gold; }
+  reroll(id, i) {
+    const r = this.rune(id), q = r && r.sub[i]; if (!q || !this.canReroll(r)) return null;
+    const c = this.rerollCost(r), pool = this.rerollPool(r, i), k = pool[Math.floor(this.rnd() * pool.length)], n = this.subN(r, q); let v = 0; for (let t = 0; t < n; t++) v += this.subRoll(k, r.star);
+    this.s.runes.stone -= c.stone; this.s.gold -= c.gold; return this.re = { id, i, sub: [k, v, n] };
+  }
+  rerollTake() { const e = this.re, r = e && this.rune(e.id); this.re = null; if (!r) return false; r.sub[e.i] = e.sub; if (r.by) this.runeChanged(); return true; }
   runeStones(r) { return r.star * r.star + r.lv * r.star; }
   // แยกเป็นหิน (ข้ามเม็ดที่ใส่อยู่หรือล็อกไว้) คืนจำนวนหินที่ได้
   salvage(ids) {

@@ -309,6 +309,10 @@ button.dgb:active .art{filter:brightness(1.15)}button.dgb:focus-visible{outline:
 @media (max-height:560px){.tedit .thead{position:static;box-shadow:none}}
 .dglock{display:grid;justify-items:center;gap:8px;padding:50px 10px;text-align:center}.dglock .ico{width:64px;height:64px}.dglock p{margin:0}
 .rhead{display:grid;grid-template-columns:78px minmax(0,1fr);gap:14px;align-items:center;margin-bottom:10px}.rhead b,.rhead span,.rhead small{display:block}.rhead b{font:400 18px/1.35 Chonburi,serif}.rhead span{font-weight:700;color:#8a3d12}.rhead small{font-size:14px;color:var(--pdim)}.rhead .rune>b{font:700 13px/1.45 Trirong,serif}.rhead .rune span{display:grid;color:#fff}.rhead .rune>.ico{display:block}
+.rname{margin:0 0 8px;text-align:center;font-weight:700}
+.rolls{display:grid;gap:6px}.rolls button{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center;min-height:52px;padding:6px 12px;text-align:left;background:#f8f7fc;border:1px solid var(--pline)}.rolls small,.cmp small{font-size:13px;color:var(--pdim)}.rolls small{grid-column:1/-1}.rolls span,.cmp span{font-weight:700;color:#8a3d12}
+.rolls [aria-pressed=true]{background:#ffeebd;border-color:var(--gold2);box-shadow:inset 3px 0 0 var(--gold2)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cmp>div{display:grid;justify-items:center;gap:2px;padding:10px 6px;text-align:center;background:#f8f7fc;border:1px solid var(--pline)}.cmp em{font-style:normal;font-size:13px;color:var(--pdim)}.cmp span{font-size:20px}.cmp .cnew{background:#ffeebd;border-color:var(--gold2)}
 .rmsg{min-height:24px;margin:8px 0 0;text-align:center;font-weight:700}.rmsg .ico{display:inline-block;vertical-align:-5px}.rmsg .ok{color:#2f7a3c}.rmsg .bad{color:#a3211c}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .btn small .ico{width:18px;height:18px}#dlgBody [data-enh]{flex-direction:column;gap:1px}

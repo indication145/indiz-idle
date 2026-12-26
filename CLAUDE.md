@@ -120,6 +120,8 @@
 - แท็บบนของหน้าแผนที่ (ด่าน ดันเจี้ยน หอคอย อารีน่า) คือ `mapSeg()` คลาส `.mtab` กรอบ `ui_tab_<on|off>.svg` จาก `py sprites/ui/make_tabs.py`
 - หน้าจอ: 3 แบบรวมในแท็บ "ดันเจี้ยน" เดียว (`dgall` = ทั้งหมด วาดด้วย `dgAll`) ปุ่มกรองคือ `dgFil()` มีรอบที่เหลือบนปุ่ม แต่ละแบบยังเป็นแท็บเดิม `PANEL.dungeon`, `PANEL.mats`, `PANEL.golds` (วาดด้วย `dgPanel`), `PANEL.runes`, `SUB.rune` ตราชุดคือไอคอน `i-s-<ชุด>` ตัดจากรูปรูนใน `make_runes.py` แล้วรัน `make_icons.py` ต่อ
 - รูปรูน `game/assets/rune_<ชุด>_<สี>.png` 60x60 ต้นฉบับ PixelLab (แดง) อยู่ใน `sprites/runes/` ตัดและย้อมสีด้วย `py sprites/runes/make_runes.py`
+- ค่าตีบวก (`game.runeCost`) เท่ากันทุกคน: ทอง = `DATA.runes.gold` ตามดาว x `goldUp` ตามเลขบวกที่จะตี (ช่วงท้ายแพง ให้ 6 ดาวตีถึง +15 สบายเมื่อถึงด่าน 100+) ห้ามผูกกับด่านหรือโบนัสทอง (ผู้ใช้กำหนด 2026-12-26) ทดสอบ: `node --test tests/rune.test.js`
+- สุ่มออปชันรองใหม่ (`rollShow` ใน `ui.js`): `game.reroll(id, ช่อง)` หักทองกับหินแล้วพักผลไว้ที่ `game.re` (ไม่อยู่ในเซฟ) กดใช้ด้วย `rerollTake()` ราคาอยู่ที่ `DATA.runes.reroll` เท่ากันทุกคน `sub[i][2]` = ทอยมากี่ครั้ง เม็ดเก่าไม่มี ต้องอ่านผ่าน `subN`
 - ปุ่มใส่อัตโนมัติ: `game.autoEquip(id)` เลือกจากคะแนน `runeScore` ใช้เฉพาะเม็ดว่างกับของตัวเอง
 - โบนัสชุด: นับจาก `game.runeSets(id)` รวมเข้า `runeSum` เอง หน้าตารางคือ `setInfo()` แถบความคืบหน้าคือ `setChip()` ใน `ui.js`
 
