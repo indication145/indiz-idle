@@ -517,7 +517,7 @@ dialog.full #dlgBody{flex:1}
 #ribTog{min-height:30px;gap:0}#ribTog .ico{width:20px;height:20px;rotate:-90deg}#ribTog span{display:none}
 .rib.shut button:not(#ribTog){display:none}.rib.shut{padding-top:4px}.rib.shut #ribTog{min-height:46px}.rib.shut #ribTog .ico{rotate:90deg}.rib.shut #ribTog span{display:block}.rib:not(.shut) #ribTog::after{content:none}
 .ndi{display:grid;gap:10px}.ndv{height:96px;border:2px solid var(--gold2);box-shadow:0 0 0 2px var(--dark);background-size:auto 150%;background-position:28% 58%;image-rendering:pixelated;display:grid;align-items:end}.ndv b{padding:3px 10px;color:#fff;background:linear-gradient(#0000,#150e28d0);text-shadow:0 1px 2px #000}
-@media (max-height:800px){.rib.l [data-tab=runes]{display:none}}
+@media (max-height:900px){.rib.l [data-tab=runes]{display:none}}
 @media (max-height:880px){.rib{width:52px;gap:0;padding-top:4px}.rib button{min-height:46px;font-size:11px;gap:1px}.rib button>i{width:28px;height:28px}.rib .ico{width:22px;height:22px}}
 
 /* จอเล็ก: ปุ่มกลมซ้อนกันแทนที่ป้ายร้านค้า */
@@ -597,6 +597,20 @@ dialog.full #dlgBody{flex:1}
 .pst .atier{display:flex;width:fit-content;margin:0 0 2px auto}.pst:has(.atier){text-align:right;line-height:1.3}
 @media (max-width:340px){.norib .rib.r{padding-top:2px}.norib .rib.r button{min-height:42px;gap:0}.norib .rib.r button>i{width:26px;height:26px}}
 
+/* ---------- บอสโลก (raid_ui.js) ฉากสู้ใช้โครง .arena ร่วมกัน */
+.rboss{position:relative;aspect-ratio:1.5;max-height:300px;width:100%;overflow:hidden;color:#fff;background:#120a22;border:2px solid var(--gold2);box-shadow:0 0 0 1px var(--dark);text-shadow:0 1px 3px #000}
+.rart{position:absolute;inset:0;background:url(assets/raid_nemesis.webp) 50% 14%/cover}.rboss::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(#120a2200,#120a22f2 75%)}
+.rwho{position:absolute;z-index:1;left:12px;bottom:58px}.rwho:last-child{bottom:12px}.rwho small{display:block;font-size:13px;color:#a9e6ff}.rwho b{font:700 30px/1.15 Chonburi,serif;color:#ffe9b0}
+.rhp{position:absolute;z-index:1;left:12px;right:12px;bottom:10px;font-size:14px}.rhp .row{padding:0;margin-bottom:4px}.rbar{position:relative;height:16px;overflow:hidden;background:#3a2140;border:2px solid #0c0616;box-shadow:0 0 0 1px var(--gold2)}.rbar i{display:block;height:100%;transform-origin:0 0;background:linear-gradient(#8fe9ff,#2a6fff 60%,#1a3fc0)}.rbar s{position:absolute;top:0;bottom:0;width:2px;background:#ffe07a}
+.rgo{margin:10px 0 6px;display:grid}.rgo .btn{flex-direction:column;gap:0;min-height:56px;font-size:19px}.rgo small{font-size:13px}
+.rfav{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;margin:6px 0;font-size:14px}.rfav .el{flex:none;width:26px;height:26px;margin:2px 9px 2px 5px}.rfav b{margin:0 2px}
+.rme{display:grid;grid-template-columns:1.5fr 1.2fr .8fr;gap:6px;margin:8px 0}.rme span{display:grid;justify-items:center;align-content:center;padding:6px 4px;text-align:center;background:linear-gradient(#f5f4fa,#d9d7e8);border:1px solid var(--pline)}.rme small{font-size:12px;line-height:1.25;color:var(--pdim)}.rme b{font-size:18px;font-variant-numeric:tabular-nums}
+.rbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}.rbtns .plain{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:2px;font-size:14px;white-space:nowrap}.rbtns .ico{width:22px;height:22px}.rbtns .dot::after{top:-3px;right:-2px}
+.rskills>div{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid #0002}.rpic{flex:none;width:58px;height:58px;display:grid;place-items:center;background:radial-gradient(#3b4fb0,#1a1238);border:2px solid var(--gold2)}.rpic img{max-width:50px;max-height:52px}.rskills p{margin:0;min-width:0;font-size:14px;line-height:1.4}.rskills b{font-size:16px}.rskills em{margin-left:6px;padding:0 7px;border-radius:8px;font-style:normal;font-size:12px;color:#fff;background:#a3283a;white-space:nowrap}.rskills small{display:block;font-size:13px;color:#1f6a3a}
+.rstep{display:grid;grid-template-columns:88px minmax(0,1fr) 54px;align-items:center;gap:6px;min-height:44px;padding:4px 2px;border-bottom:1px solid #0002;font-size:15px}.rstep ul{display:flex;flex-wrap:wrap;gap:2px 10px;margin:0;padding:0;list-style:none}.rstep li{display:flex;align-items:center;gap:3px}.rstep li :is(.ico,.coin,.gem,img){width:22px;height:22px}.rstep em{font-style:normal;font-size:12px;text-align:right;color:var(--pdim)}.rstep.ok em{color:#1f7a3a;font-weight:700}.rstep.got{opacity:.55}
+.rnew{font-weight:700;color:#b0265e}
+.rhud{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:8px 12px}.rhud .ppic{position:relative;margin-bottom:7px}.rhud .ppic>i{position:absolute;left:0;right:0;bottom:-8px;height:5px;transform-origin:0 0;background:#7be07a;box-shadow:0 0 0 1px var(--dark)}.rdmg{text-align:right;line-height:1.15}.rdmg small{display:block;font-size:12px;color:var(--dim)}.rdmg b{font-size:22px;color:var(--gold);font-variant-numeric:tabular-nums}
+
 /* ---------- หอคอยและเช็คอินรายวัน ---------- */
 .dgfil{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:2px 0 6px}
 .dgfil button{position:relative;display:grid;align-content:center;justify-items:center;min-height:48px;padding:2px 4px;line-height:1.25;color:var(--ptext,#2a1c4d);background:linear-gradient(#f8f1dd,#dcc48c);border:2px solid #a87f35;border-radius:5px;box-shadow:inset 0 0 0 1px #fff9}
@@ -604,10 +618,10 @@ dialog.full #dlgBody{flex:1}
 .dgfil button[aria-pressed=true]{color:#fff;background:linear-gradient(#6a4bb0,#3b2670);border-color:var(--gold)}.dgfil .dot::after{top:-4px;right:-3px}
 .dgs+.ghead{margin-top:14px}
 /* แท็บหน้าแผนที่ (mapSeg): กรอบจาก sprites/ui/make_tabs.py <i> คืออัญมณีชี้ลงของแท็บที่เปิดอยู่ */
-.mtab{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:2px 0 11px}
+.mtab{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:2px 0 11px}
 .mtab button{position:relative;isolation:isolate;display:grid;justify-items:center;align-content:center;min-height:60px;padding:2px 4px 3px;line-height:1.2;color:#d3c8ee;text-shadow:0 1px 0 #1a0d22,0 0 4px #1a0d22;transition:filter .15s}
 .mtab button::before{content:"";position:absolute;inset:0;z-index:-1;border:15px solid;border-image:url(assets/ui_tab_off.svg) 22 fill/15px}
-.mtab .ico{width:28px;height:28px;filter:drop-shadow(0 2px 1px #0008)}.mtab b{font-size:15px;white-space:nowrap}
+.mtab .ico{width:28px;height:28px;filter:drop-shadow(0 2px 1px #0008)}.mtab b{font-size:clamp(12px,3.5vw,14px);white-space:nowrap}
 .mtab [aria-pressed=false] .ico{opacity:.85}.mtab button:active{filter:brightness(1.2)}.mtab button:focus-visible{outline-offset:1px}
 .mtab [aria-pressed=true]{color:#fff6d6}.mtab [aria-pressed=true]::before{border-image-source:url(assets/ui_tab_on.svg);filter:drop-shadow(0 0 4px #ffb347b0)}
 .mtab i{display:none}.mtab [aria-pressed=true] i{display:block;position:absolute;left:50%;bottom:-6px;width:13px;height:13px;translate:-50% 0;rotate:45deg;background:linear-gradient(135deg,#fff3c4,#ff9d1e 60%,#a8481c);border:1.5px solid #1a0d22;box-shadow:0 0 0 1.5px #f0c257}

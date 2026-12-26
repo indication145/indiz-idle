@@ -11,6 +11,9 @@ for (const h of Object.keys(DATA.heroes)) for (const s of ['normal', 'passive', 
 for (const h of Object.keys(DATA.heroes)) names.push(`sk_${h}_passive_red`);
 const img = {};
 const ready = Promise.all(names.map(n => new Promise(r => { const i = img[n] = new Image(); i.onload = i.onerror = () => r(); i.src = `assets/${n}.png`; })));
+// ภาพเอฟเฟกต์อัลติ (sprites/fx/make_fx.py) โหลดตามหลัง ไม่ให้หน้าเข้าเกมรอนาน
+const FX = 'axe axe_s dragon dragon_s dragon_back bear sun sword trident hammer arrow scythe saber bow meteor lava horse hippocampus moon stag treant flower shark brazier lyre owl golem moonwing ram wolf phoenix phoenix_back slash wave flame vine blossom bomb burst claws sword_s trident_s hammer_s arrow_s scythe_s saber_s bow_s meteor_s moonwing_s ram_s lyre_s sun_s flower_s nscythe scales chain orb judge'.split(' ');
+ready.then(() => { for (const n of FX) (img['fx_' + n] = new Image()).src = `assets/fx_${n}.webp`; });
 
 // แถวและจำนวนเฟรมในสไปรต์ชีต  [แถว, จำนวนเฟรม, วินาทีต่อเฟรม]
 const SHEET = {
@@ -30,6 +33,9 @@ const SHEET = {
   selene:    { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 6, .08], h: 118 },
   lycaon:    { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .05], h: 128 },
   hypnos:    { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .07], h: 128 },
+  eos:       { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 9, .08], h: 128 },
+  proteus:   { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 9, .07], h: 128 },
+  atalanta:  { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .07], h: 128 },
   // ร่างม่วง/แดงที่จำนวนเฟรมไม่เท่าร่างปกติ
   tharawadi_form: { idle: [0, 4, .18], run: [1, 6, .1], attack: [2, 9, .08] },
   chandra_form:   { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 9, .08] },
@@ -127,7 +133,7 @@ class View {
   bar(x, y, w, f, c, h = 4) { const k = this.c; x |= 0; y |= 0; k.fillStyle = '#1c0d16'; k.fillRect(x - 1, y - 1, w + 2, h + 2); k.fillStyle = '#55313f'; k.fillRect(x, y, w, h); k.fillStyle = c; k.fillRect(x, y, Math.max(0, Math.round(w * f)), h); k.fillStyle = 'rgba(255,255,255,.35)'; k.fillRect(x, y, Math.max(0, Math.round(w * f)), 1); }
   petal(x, y, i) { const k = this.c, c = KIND.petal; x |= 0; y |= 0; k.fillStyle = c[1]; i % 2 ? k.fillRect(x - 3, y - 1, 6, 4) : k.fillRect(x - 2, y - 3, 4, 6); k.fillStyle = c[0]; i % 2 ? k.fillRect(x - 2, y - 1, 5, 3) : k.fillRect(x - 1, y - 3, 3, 5); k.fillStyle = c[2]; k.fillRect(x, y - 1, 1, 1); }
   note(x, y, c) { const k = this.c; x |= 0; y |= 0; for (const [d, f] of [[1, '#1c0d16'], [0, c]]) { k.fillStyle = f; k.fillRect(x - 4 - d, y - d, 6 + d * 2, 5 + d * 2); k.fillRect(x + 1 - d, y - 10 - d, 2 + d * 2, 11 + d * 2); k.fillRect(x + 1 - d, y - 10 - d, 6 + d * 2, 4 + d * 2); } }
-  flask(x, y, t) { const k = this.c, c = KIND.fire; k.save(); k.translate(x | 0, y | 0); k.rotate((t * 14 | 0) * Math.PI / 4); k.fillStyle = '#5a2a1a'; k.fillRect(-7, -6, 14, 13); k.fillRect(-3, -12, 6, 7); k.fillStyle = '#d8f2ff'; k.fillRect(-6, -5, 12, 11); k.fillRect(-2, -9, 4, 5); k.fillStyle = c[1]; k.fillRect(-6, -1, 12, 7); k.fillStyle = c[0]; k.fillRect(-4, 0, 7, 4); k.fillStyle = '#8a5a2a'; k.fillRect(-2, -12, 4, 3); k.restore(); }
+  flask(x, y, t) { const k = this.c, c = KIND.fire; k.save(); k.translate(x | 0, y | 0); k.rotate((t * 14 | 0) * Math.PI / 4); const b = img.fx_bomb; if (b && b.width) { k.drawImage(b, -12, -20); k.restore(); return; } k.fillStyle = '#5a2a1a'; k.fillRect(-7, -6, 14, 13); k.fillRect(-3, -12, 6, 7); k.fillStyle = '#d8f2ff'; k.fillRect(-6, -5, 12, 11); k.fillRect(-2, -9, 4, 5); k.fillStyle = c[1]; k.fillRect(-6, -1, 12, 7); k.fillStyle = c[0]; k.fillRect(-4, 0, 7, 4); k.fillStyle = '#8a5a2a'; k.fillRect(-2, -12, 4, 3); k.restore(); }
   shadow(x, y, r) { const k = this.c; k.fillStyle = 'rgba(20,8,24,.28)'; k.fillRect((x - r) | 0, y | 0, r * 2, 3); k.fillRect((x - r + 4) | 0, (y - 1) | 0, r * 2 - 8, 5); }
 
   // ภาพที่กำลังโดนตี: ระบายขาวผ่าน canvas สำรอง
@@ -261,5 +267,5 @@ class View {
     if (this.banner) { const q = this.banner; q.t += dt; if (q.t < 1.7) { k.globalAlpha = Math.min(1, q.t * 5, (1.7 - q.t) * 4); const by = this.land ? hy + 72 : hy ? 106 : g.boss || b ? 92 : 72; this.text(q.text, W / 2, by, 24, q.c, 5); this.text(q.sub, W / 2, by + 20, 12, '#fff', 3); k.globalAlpha = 1; } else this.banner = null; }
   }
 }
-View.KIND = KIND; window.View = View; window.viewReady = ready; window.heroImg = heroImg;
+View.KIND = KIND; View.img = img; window.View = View; window.viewReady = ready; window.heroImg = heroImg;
 })();

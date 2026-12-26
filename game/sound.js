@@ -3,7 +3,7 @@
 // HIT = เสียงของแต่ละ look, MUSIC = ดนตรีของแต่ละธาตุ (ทุกธาตุอยู่ในบันไดเสียงเดียวกัน ออกซ้อนกันได้ไม่เพี้ยน)
 (function () {
 'use strict';
-const CARE = ['bloom', 'song', 'moonbeam', 'vines']; // ท่าช่วยทีม: เสียงนุ่ม ไม่มีแรงระเบิด
+const CARE = ['bloom', 'song', 'moonbeam', 'vines', 'dawn']; // ท่าช่วยทีม: เสียงนุ่ม ไม่มีแรงระเบิด
 const hz = m => 440 * 2 ** ((m - 69) / 12); // เลขโน้ต MIDI > ความถี่
 
 // ---------- เครื่องเสียง 1 ชุดต่อ 1 context: เสียงแห้ง + เสียงก้อง > กันเสียงแตก > ลำโพง
@@ -66,7 +66,7 @@ class Kit {
 // ---------- ดนตรีประจำธาตุ (k เครื่อง, T วินาทีที่กระแทก, big = อเวคแล้ว, care = ท่าช่วยทีม)
 const run = (k, how, notes, t, gap, v) => notes.forEach((m, i) => k[how](t + i * gap, m, v));
 const MUSIC = {
-  fire(k, T, big) { k.brass(0, [57], .2); k.brass(T * .5, [60], .2); k.brass(T, big ? [38, 50, 57, 62, 65] : [50, 57, 62, 65], big ? 2.2 : 1.5, 1.1); if (big) { k.brass(T + .3, [69], .22); k.brass(T + .45, [72], .22); k.brass(T + .6, [62, 69, 74], 1.2); } },
+  fire(k, T, big, care) { if (care) { run(k, 'harp', [57, 62, 65], .04, T / 4, .9); k.choir(T, [50, 57, 62, 65], big ? 2.4 : 1.7, 1.2); run(k, 'bell', big ? [74, 77, 81, 86] : [74, 77, 81], T + .1, .12, .6); return; } k.brass(0, [57], .2); k.brass(T * .5, [60], .2); k.brass(T, big ? [38, 50, 57, 62, 65] : [50, 57, 62, 65], big ? 2.2 : 1.5, 1.1); if (big) { k.brass(T + .3, [69], .22); k.brass(T + .45, [72], .22); k.brass(T + .6, [62, 69, 74], 1.2); } },
   water(k, T, big) { run(k, 'harp', [53, 57, 60, 65, 69], .02, T / 5, .9); k.choir(T, [53, 60, 65, 69], big ? 2.4 : 1.7, 1.2); run(k, 'harp', big ? [72, 77, 81, 84, 89] : [72, 77, 81], T + .1, .09, 1); },
   moon(k, T, big) { k.choir(0, [46, 53], T / k.rate + .5, .9); run(k, 'bell', [70, 77], .04, T * .45, .7); k.choir(T, big ? [46, 58, 62, 65, 69] : [58, 62, 65, 69], big ? 2.5 : 1.8, 1.3); run(k, 'bell', big ? [82, 81, 77, 74, 86] : [82, 77, 86], T + .06, .13, .8); },
   leaf(k, T, big) { run(k, 'harp', [55, 60, 64, 67], .02, T / 4, 1); k.choir(T, [48, 55, 64], big ? 2.2 : 1.6, 1); run(k, 'harp', [48, 60, 67], T, .02, 1); k.flute(T + .04, 76, .2); k.flute(T + .2, 79, .2); k.flute(T + .36, 84, big ? 1 : .6); },
@@ -87,6 +87,9 @@ const HIT = {
   quake(k, e, T, big) { k.steel(T - .1, 1.2, 620); k.boom(T, 1); for (let i = 0; i < (big ? 10 : 7); i++) k.thud(T + .06 + i * .045, .4); k.hiss(T, 1.2, .35, 220, 70, { type: 'lowpass' }); k.fire(T, .8, .8); },
   vines(k, e, T) { k.clip(T, 'cure3', .4); for (let i = 0; i < 7; i++) k.hiss(.1 + i * .06, .14, .13, 700 + i * 90, 1700, { q: 3 }); k.thud(T, .6); k.hiss(T, .9, .07, 4200, 2600, { q: .7, a: .2 }); },
   bloom(k, e, T) { k.hiss(.2, 1, .06, 5200, 3000, { q: .7, a: .3 }); if (!k.clip(T, 'cure1', .5)) [72, 76, 79, 84, 88].forEach((m, i) => k.bell(.25 + i * .07, m, .5, .9)); k.tone(T, 130, .5, .16, { to: 65 }); },
+  dawn(k, e, T) { k.hiss(.15, 1.1, .06, 1200, 4800, { q: .7, a: .5 }); if (!k.clip(T, 'cure1', .5)) [74, 77, 81, 86].forEach((m, i) => k.bell(.25 + i * .08, m, .5, 1)); k.tone(T, 147, .6, .16, { to: 73 }); },
+  serpent(k, e, T, big) { k.clip(.24, 'growl', .4, .65); k.splash(.1, .8, .9); k.clip(T + .03, 'splash3', .7); k.boom(T, .8); for (let i = 0; i < (big ? 6 : 4); i++) k.thud(T + .06 + i * .05, .4); },
+  axes(k, e, T) { for (let i = 0; i < e.n; i++) { const d = .45 + i * .14; k.swish(d - .16, .8, 4200); k.swish(d - .04, .7, 5600); k.steel(d, .7, i % 2 ? 1700 : 1450); k.thud(d, .5); } k.boom(T, .75); },
   song(k, e, T) { k.clip(T, 'splash2', .16); [65, 69, 72, 77, 76, 72, 77, 81].forEach((m, i) => k.harp(.1 + i * .1, m, 1)); k.tone(T, 130, .5, .16, { to: 65 }); },
   moonbeam(k, e, T) { k.hiss(.15, 1.1, .05, 7000, 4000, { q: .8, a: .4 }); if (!k.clip(T + .35, 'cure2', .5)) [89, 86, 82, 77].forEach((m, i) => k.bell(.2 + i * .09, m, .45, 1.1)); k.tone(T, 117, .6, .16, { to: 58 }); },
 };

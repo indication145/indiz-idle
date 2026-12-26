@@ -20,6 +20,7 @@ function run(seed, perDay, k) {
     while (g.s.pulls < Math.floor(at(PULLS, d) * k)) for (const r of g.pull(1, 'x')) if (!r.isNew) dup[r.id] = (dup[r.id] || 0) + 1;
     const fl = D.floors.filter(f => f.lv <= at(BEST, d) * .8).length; power += fl ? (perDay + bank) * avg * D.seal(fl) / D.seal(TOP) : 0; if (fl) bank = 0;
     if (perDay && fl) power += S.max * 10 / D.soul(TOP) / 7; // หินอเวคจากร้านอารีน่า ซื้อครบทุกสัปดาห์
+    if (perDay && fl && process.env.RAID !== '0') { const l = [...DATA.raid.mine.slice(0, d < 30 ? 4 : 5), ...DATA.raid.team], q = k => l.reduce((a, p) => a + (p[k] || 0), 0); power += (q('soul') / D.soul(TOP) + q('seal') / 4 / D.seal(TOP)) / 7; } // บอสโลก รับครบทุกสัปดาห์ หินธาตุตรงธาตุ 1 ใน 4 สัปดาห์ (ปิด: RAID=0)
     power += (Math.floor(at(TOWER, d) / 10) - Math.floor(at(TOWER, d - 1) / 10)) * DATA.tower.prize(10).soul / D.soul(TOP);
     for (const [name, n] of Object.entries(goals)) if (!out[name]) for (const h of process.env.HERO ? [process.env.HERO] : g.owned().filter(q => !process.env.RARE || H[q].rare === process.env.RARE)) {
       const own = (dup[h] || 0) - 2; if (own < forced(h, n)) continue; // เหลือง 4 > 6 ใช้ตัวเดียวกัน 2 ตัว

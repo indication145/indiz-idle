@@ -3,7 +3,7 @@
 <h1>ฟังเสียงอัลติ</h1><label>ความเร็ว <select id="r"><option value="1">x1</option><option value="1.5">x2</option></select></label><div id="l"></div>
 <script src="../game/core.js"></script><script src="../game/sound.js"></script><script src="../game/sfx.js"></script>
 <script>
-const at = e => ({ meteor: .46 + (e.n - 1) * .22, dance: .45 + (e.n - 1) * .12, claw: .45 + (e.n - 1) * .12, rain: .3 + e.n * .09 })[e.look] || .5; // เหมือน hitAt ใน awake.js
+const at = e => ({ meteor: .46 + (e.n - 1) * .22, dance: .45 + (e.n - 1) * .12, claw: .45 + (e.n - 1) * .12, axes: .45 + (e.n - 1) * .14, rain: .3 + e.n * .09 })[e.look] || .5; // เหมือน hitAt ใน awake.js
 const ev = (h, awake) => { const u = Core.DATA.heroes[h].skills.ult; return { look: u.look, awake, n: awake && u.awake.n || u.n }; };
 for (const [id, h] of Object.entries(Core.DATA.heroes)) { const p = document.createElement('p'); p.innerHTML = `<b>${h.name} (${h.skills.ult.name})</b>`; for (const aw of [false, true]) { const b = document.createElement('button'); b.textContent = aw ? 'อเวค' : 'ปกติ'; b.onclick = async () => { Sound.stop(); await Sound.ctx().resume(); const e = ev(id, aw); Sound.ult(e, h.kind, at(e), { rate: +r.value }); }; p.append(b); } l.append(p); }
 </script></html>

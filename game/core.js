@@ -4,7 +4,7 @@
 
 const DATA = {
   // สกิลอัลติประกอบจาก do: รายชื่อผลใน EFFECT (อยู่ใต้ DATA) ค่าของแต่ละผลเขียนไว้ในสกิลตรงๆ วิธีเขียนทั้งหมดดูที่ EFFECT และ PASSIVE
-  // kind = สีเอฟเฟกต์ (fire water moon leaf), shot = วินาทีที่กระสุนบินถึงเป้า (ตัวตีไกล), look = ภาพเอฟเฟกต์ใน view.js (slash wave meteor rain vines bloom dance firework song eclipse quake moonbeam claw inferno)
+  // kind = สีเอฟเฟกต์ (fire water moon leaf), shot = วินาทีที่กระสุนบินถึงเป้า (ตัวตีไกล), look = ภาพเอฟเฟกต์ใน view.js (slash wave meteor rain vines bloom dance firework song eclipse quake moonbeam claw inferno starbow dawn serpent axes)
   // rare = ความหายาก (N R SR SSR) มีผลกับอัตราออกของกาชาเท่านั้น
   // awake = ค่าที่เปลี่ยนเมื่อฮีโร่ถึงดาวแดง (สกิลอเวค) ทับค่าเดิมของสกิลนั้น รวมทั้งชื่อท่า (ไอคอนคือ sk_<id>_<ท่า>_red.png)
   // skills: normal = โจมตีปกติ, passive = ทำงานเอง, ult = อัลติ (รอ cd วินาที) ไอคอนคือ assets/sk_<id>_<ชนิด>.png
@@ -54,12 +54,12 @@ const DATA = {
       ult:     { name: 'ป่าโอบล้อม', text: 'ยั่วยุ 5 วินาที และได้โล่ 30% ของชีวิตตัวเอง', do: ['taunt', 'shieldSelf'], look: 'vines', taunt: 5, shield: .3, shieldT: 5, awake: { name: 'พฤกษาโลกคุ้มภัย', text: 'ยั่วยุ 7 วินาที โล่ 50%', taunt: 7, shield: .5, shieldT: 7 } },
     } },
     chloris:   { name: 'คลอริส', rare: 'R', cls: 'support', role: 'หมอดอกไม้', element: 'ธาตุไม้', kind: 'leaf', shot: .3, atk: 8, hp: 105, every: 1.4, melee: false, cd: 12, skills: {
-      normal:  { name: 'กลีบหอม', text: 'ส่งกลีบดอกไม้ใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', look: 'petal', mul: 1, awake: { name: 'กลีบกุหลาบเพลิง', text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
+      normal:  { name: 'กลีบหอม', text: 'ส่งกลีบดอกไม้ใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', look: 'petal', mul: 1, awake: { name: 'กลีบกุหลาบเพลิง', text: 'แรงเป็น 1.3 เท่า', mul: 1, part: .12 } },
       passive: { name: 'ละอองเกสร', text: 'ตีโดนทุกครั้งที่ 3 รักษาคนที่เจ็บหนักสุด 5%', healEvery: 3, healLow: .05, awake: { name: 'เกสรทิพย์', text: 'รักษา 9%', healLow: .09 } },
       ult:     { name: 'สวนคลอริส', text: 'รักษาทั้งทีม 22%', do: ['heal'], look: 'bloom', need: .75, heal: .22, awake: { name: 'มหาอุทยานบุปผา', text: 'รักษา 35% และรักษาต่ออีกวินาทีละ 2% นาน 5 วินาที', do: ['heal', 'regen'], heal: .35, regen: .02, regenT: 5 } },
     } },
     triton:    { name: 'ไทรทัน', rare: 'N', cls: 'attack', role: 'นักดาบคู่', element: 'ธาตุน้ำ', kind: 'water', atk: 8, hp: 125, every: .95, melee: true, reach: 54, cd: 8, skills: {
-      normal:  { name: 'ดาบสายธาร', text: 'ฟันศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'ดาบกระแสคลั่ง', text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
+      normal:  { name: 'ดาบสายธาร', text: 'ฟันศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'ดาบกระแสคลั่ง', text: 'แรงเป็น 1.3 เท่า', mul: 1, part: .12 } },
       passive: { name: 'กระแสสังหาร', text: 'ศัตรูที่ชีวิตต่ำกว่า 30% โดนแรงขึ้น 1.5 เท่า', execAt: .3, execMul: 1.5, awake: { name: 'คลื่นประหาร', text: 'ชีวิตต่ำกว่า 40% โดนแรงขึ้น 2 เท่า', execAt: .4, execMul: 2 } },
       ult:     { name: 'ระบำคู่วารี', text: 'ฟันศัตรูตัวหน้าสุด 6 ครั้ง ครั้งละ 1 เท่า', do: ['hitFront'], look: 'dance', n: 6, mul: 1, awake: { name: 'ระบำวังวนพิฆาต', text: 'ฟัน 9 ครั้ง', n: 9 } },
     } },
@@ -74,7 +74,7 @@ const DATA = {
       ult:     { name: 'เพลงสมุทร', text: 'ทั้งทีมได้โล่ 22% ของชีวิต นาน 6 วินาที', do: ['shield'], look: 'song', shield: .22, shieldT: 6, awake: { name: 'มหาบรรเลงสมุทร', text: 'โล่ 35%', shield: .35 } },
     } },
     nyx:       { name: 'นิกซ์', rare: 'SR', cls: 'hybrid', role: 'นักเคียว', element: 'ธาตุจันทร์', kind: 'moon', atk: 9, hp: 125, every: 1.1, melee: true, reach: 66, cd: 11, skills: {
-      normal:  { name: 'เคียวเงา', text: 'เกี่ยวศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'เคียวรัตติกาล', text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
+      normal:  { name: 'เคียวเงา', text: 'เกี่ยวศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'เคียวรัตติกาล', text: 'แรงเป็น 1.3 เท่า', mul: 1, part: .12 } },
       passive: { name: 'ตรานิกซ์', text: 'โอกาส 20% ติดคริติคอล แรง 2.4 เท่า คริแล้วเป้าเจ็บเพิ่ม 12% นาน 4 วินาที', crit: .2, critMul: 2.4, on: 'crit', vuln: .12, vulnT: 4, awake: { name: 'ตราอเวจี', text: 'โอกาส 35% เจ็บเพิ่ม 20%', crit: .35, vuln: .2 } },
       ult:     { name: 'คืนเดือนดับ', text: 'ฟันศัตรูตัวหน้าสุด แรง 4 เท่า และทั้งทีมโจมตี +20% นาน 6 วินาที', do: ['hitFront', 'buff'], look: 'eclipse', mul: 4, buff: .2, buffT: 6, awake: { name: 'ราตรีกลืนตะวัน', text: 'แรงเป็น 6 เท่า โจมตี +35%', mul: 6, buff: .35 } },
     } },
@@ -94,9 +94,24 @@ const DATA = {
       ult:     { name: 'คลั่งใต้จันทร์เพ็ญ', text: 'ข่วนศัตรูตัวหน้าสุด 7 ครั้ง ครั้งละ 1 เท่า และศัตรูทุกตัวเจ็บเพิ่ม 10% นาน 5 วินาที', do: ['hitFront', 'debuff'], look: 'claw', n: 7, mul: 1, chance: .25, critMul: 2.4, vuln: .1, vulnT: 5, awake: { name: 'ราชันหมาป่าจันทร์เลือด', text: 'ข่วน 10 ครั้ง เจ็บเพิ่ม 18%', n: 10, vuln: .18 } },
     } },
     hypnos:    { name: 'ฮิปนอส', rare: 'N', cls: 'defense', role: 'ผู้พิทักษ์ฝัน', element: 'ธาตุจันทร์', kind: 'moon', atk: 8, hp: 215, every: 1.55, melee: true, reach: 58, cd: 12, skills: {
-      normal:  { name: 'กระแทกโล่จันทร์', text: 'กระแทกศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'โล่จันทราสะกด', text: 'แรง 1.3 เท่า', mul: 1.3 } },
+      normal:  { name: 'กระแทกโล่จันทร์', text: 'กระแทกศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'โล่จันทราสะกด', text: 'แรง 1.3 เท่า', mul: 1, part: .12 } },
       passive: { name: 'ชวนง่วง', text: 'ตีโดนมีโอกาส 25% ทำให้เป้าโจมตีเบาลง 10% นาน 4 วินาที', odds: .25, weak: .1, weakT: 4, awake: { name: 'มนตร์นิทรา', text: 'โอกาส 40% เบาลง 18%', odds: .4, weak: .18 } },
       ult:     { name: 'นิทราใต้แสงจันทร์', text: 'ยั่วยุ 4 วินาที และศัตรูทุกตัวโจมตีเบาลง 20% นาน 5 วินาที', do: ['taunt', 'debuff'], look: 'moonbeam', taunt: 4, weak: .2, weakT: 5, awake: { name: 'นิทรานิรันดร์', text: 'ยั่วยุ 6 วินาที เบาลง 32%', taunt: 6, weak: .32 } },
+    } },
+    eos:       { name: 'อีออส', rare: 'R', cls: 'support', role: 'เทพีรุ่งอรุณ', element: 'ธาตุไฟ', kind: 'fire', shot: .38, atk: 9, hp: 110, every: 1.45, melee: false, cd: 13, skills: {
+      normal:  { name: 'แสงแรกอรุณ', text: 'ส่งแสงอรุณใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'สุริยะแรกแย้ม', text: 'แรงเป็น 1.3 เท่า', mul: 1, part: .12 } },
+      passive: { name: 'โคมปลุกอรุณ', text: 'โจมตีปกติโดนเป้า ลดเวลารออัลติของตัวเอง 0.4 วินาที', haste: .4, awake: { name: 'โคมสุริยะนิรันดร์', text: 'ลดเวลารอ 0.7 วินาที', haste: .7 } },
+      ult:     { name: 'พรรุ่งอรุณ', text: 'ทั้งทีมฟื้นชีวิตวินาทีละ 3% นาน 5 วินาที และโจมตีแรงขึ้น 18% นาน 6 วินาที', do: ['regen', 'buff'], look: 'dawn', regen: .03, regenT: 5, buff: .18, buffT: 6, awake: { name: 'มหาอรุโณทัย', text: 'ฟื้นวินาทีละ 5% โจมตีแรงขึ้น 30%', regen: .05, buff: .3 } },
+    } },
+    proteus:   { name: 'โพรทูส', rare: 'R', cls: 'hybrid', role: 'เทพแปลงกาย', element: 'ธาตุน้ำ', kind: 'water', atk: 8.5, hp: 135, every: 1.05, melee: true, reach: 58, cd: 11, skills: {
+      normal:  { name: 'ดาบปะการัง', text: 'ฟันศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'ดาบมังกรสมุทร', text: 'แรงเป็น 1.3 เท่า', mul: 1, part: .12 } },
+      passive: { name: 'ร่างแปรเปลี่ยน', text: 'โอกาส 18% ติดคริติคอล แรง 2.3 เท่า คริแล้วเป้าโจมตีเบาลง 12% นาน 4 วินาที', crit: .18, critMul: 2.3, on: 'crit', weak: .12, weakT: 4, awake: { name: 'ร่างมังกรบรรพกาล', text: 'โอกาส 32% เบาลง 20%', crit: .32, weak: .2 } },
+      ult:     { name: 'อสรพิษวารี', text: 'งูน้ำกวาดศัตรูทุกตัว แรง 2.6 เท่า และทุกตัวโจมตีเบาลง 15% นาน 5 วินาที', do: ['hitAll', 'debuff'], look: 'serpent', chance: .18, mul: 2.6, weak: .15, weakT: 5, awake: { name: 'มังกรกลืนชล', text: 'แรงเป็น 4 เท่า โจมตีเบาลง 25%', mul: 4, weak: .25 } },
+    } },
+    atalanta:  { name: 'อตาลันตา', rare: 'R', cls: 'attack', role: 'นักล่าขวานคู่', element: 'ธาตุไม้', kind: 'leaf', atk: 9.5, hp: 130, every: 1, melee: true, reach: 54, cd: 10, skills: {
+      normal:  { name: 'ขวานคู่ล่าไพร', text: 'จามศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { name: 'ขวานทองผ่าไพร', text: 'แรงเหวี่ยงโดนตัวอื่น 35%', splash: .35 } },
+      passive: { name: 'แอปเปิลทองคำ', text: 'โจมตีปกติทุกครั้งที่ 3 แรงเป็น 1.7 เท่า', every: 3, mul: 1.7, look: 'slash', awake: { name: 'พรแอปเปิลสวรรค์', text: 'ทุกครั้งที่ 3 แรงเป็น 2.3 เท่า', mul: 2.3 } },
+      ult:     { name: 'พายุขวานคู่', text: 'ขว้างขวานหมุนผ่านศัตรูทุกตัว 3 รอบ รอบละ 1.1 เท่า', do: ['hitAll'], look: 'axes', at: .45, gap: .14, n: 3, mul: 1.1, awake: { name: 'พิโรธหมีทอง', text: '4 รอบ รอบละ 1.3 เท่า', n: 4, mul: 1, part: .12 } },
     } },
   },
   // สมบัติ: พาสซีฟทั้งทีม อัปด้วยทองอย่างเดียว  per = ผลต่อเลเวล, cost = ราคาเลเวลแรก, grow = ราคาคูณต่อเลเวล
@@ -158,7 +173,7 @@ const DATA = {
   // กาชาออกฮีโร่ทุกครั้ง  pity = ถ้ายังไม่ครบทุกตัว ได้ตัวใหม่แน่นอนภายในกี่ครั้ง (ครั้งแรกสุดได้ตัวใหม่เสมอ)
   // rates = โอกาสออกของแต่ละระดับ (%) รวมกันต้องได้ 100 ในระดับเดียวกันทุกตัวออกเท่ากัน  ssr = ได้ SSR แน่นอนภายในกี่ครั้ง
   resetHour: 23, // ขึ้นวันใหม่กี่โมง (เวลาไทย): รอบดันเจี้ยนและอารีน่ากลับมาเต็ม ภารกิจ เช็คอิน และสุ่มฟรีเริ่มใหม่
-  news: 11, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
+  news: 13, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
   // ตู้กาชา: ทุกตู้ออกได้ทุกตัวและ SSR รวม 10% เท่ากัน ตัวในระดับเดียวกันแบ่งเท่ากัน ยกเว้นตู้ที่มี up
   // up = SSR ที่ได้เรท mul เท่าของตู้รวม (ที่เหลือแบ่งกันใน 10% เดิม) id ตู้ห้ามใช้ชื่อฮีโร่ล้วน (เซฟเก่ามีค่านั้นค้างอยู่)
   // ชดเชยฮีโร่ที่ลดเป็น SR: คนที่มี had อยู่ก่อนอัปเดตรับ get 1 ตัว ครั้งเดียว  key = ช่องในเซฟ (ต้องมีใน newSave ด้วย), was = ชื่อเดิมถ้าเปลี่ยนชื่อ
@@ -274,6 +289,25 @@ const DATA = {
       { name: 'ง่าย', lv: 10, stars: { 1: 40, 2: 60 } }, { name: 'ปกติ', lv: 50, stars: { 3: 60, 4: 40 } }, { name: 'ยาก', lv: 115, stars: { 4: 60, 5: 40 } }, { name: 'ฝันร้าย', lv: 220, stars: { 5: 65, 6: 35 } },
     ],
   },
+  // บอสโลก (ระบบสู้อยู่ใน raid.js หน้าจออยู่ใน raid_ui.js): ทุกคนช่วยกันลดเลือดก้อนเดียว รอบละ 1 สัปดาห์ ทุกคนเลเวลเท่ากันแบบอารีน่า
+  // need daily cap base ต้องตรงกับ supabase/raid.sql  แก้รางวัลแล้วรัน node tests/red.js และ node tests/gems.js
+  raid: {
+    boss: 'nemesis', name: 'เนเมซิส', title: 'เทพีแห่งการพิพากษา', el: 'moon', need: 20, daily: 3, time: 90,
+    hp: 3, atk: 45, hit: { mul: 1, part: .11 }, every: 2.2, favor: .3, // hp = ชีวิตทีมคูณกี่เท่า, favor = ธาตุประจำสัปดาห์ตีแรงขึ้น
+    first: 4, gap: 6.5, rage: 45, rageUp: .09, gapRage: 5, // first/gap = สกิลแรก/ห่างกันกี่วินาที, หลัง rage วินาทีบอสตีแรงขึ้นวินาทีละ rageUp
+    order: ['scythe', 'chain', 'orb', 'scales'], orderRage: ['judge', 'chain', 'scythe', 'orb', 'scales'],
+    skills: { // wind = เตือนก่อนกี่วินาที, mul = แรงกี่เท่าของ atk, part = บวกกี่ส่วนของชีวิตสูงสุดของเป้า
+      scythe: { name: 'เคียวพิพากษา', wind: 1.1, mul: 1, part: .27 },
+      chain:  { name: 'โซ่พันธนาการ', wind: 1.2, mul: .6, part: .22, n: 1, stun: 3 },
+      orb:    { name: 'ลูกแก้วชะตา', wind: 1.2, mul: 1.2, part: .45, weak: .4, weakT: 6 },
+      scales: { name: 'ตราชั่งกรรม', wind: 1, time: 4, back: .03, every: .35 }, // back = เสียเลือดกี่ส่วนต่อครั้งที่ตี, every = คนละไม่ถี่กว่ากี่วินาที
+      judge:  { name: 'คำพิพากษาสุดท้าย', wind: 1.8, mul: 1.5, part: .5 },
+    },
+    base: 1000000, cap: 600000, // base = เลือดบอสต่ำสุด (สัปดาห์ถัดไป = ดาเมจรวมของสัปดาห์ก่อน), cap = ดาเมจสูงสุดที่รับต่อครั้ง
+    // รางวัลต่อสัปดาห์: mine = ดาเมจรวมของเราถึง at, team = เลือดบอสเหลือไม่เกิน at (ต้องร่วมตีอย่างน้อย 1 ครั้ง)  seal = หินธาตุของธาตุประจำสัปดาห์
+    mine: [{ at: 5000, gold: 100, stone: 60 }, { at: 25000, stone: 100, seal: 15 }, { at: 80000, gold: 200, seal: 20 }, { at: 250000, stone: 200, seal: 30 }, { at: 800000, seal: 40, soul: 15 }],
+    team: [{ at: .75, gold: 200 }, { at: .5, stone: 150 }, { at: .25, stone: 150, seal: 20 }, { at: 0, ticket: 1, soul: 15 }],
+  },
   // อารีน่า: สู้กับทีมที่ผู้เล่นอื่นตั้งรับไว้ (ระบบสู้อยู่ใน arena.js) ทุกคนเลเวลเท่ากันและไม่นับสมบัติ วัดกันที่ดาว รูน และการจัดทีม
   // pts/floor = คะแนนตั้งต้น/ต่ำสุด ใช้ค่าเดียวกันใน supabase/arena.sql  หินใน shop มีผลกับวันได้ดาวแดง แก้แล้วรัน node tests/red.js
   arena: {
@@ -281,8 +315,9 @@ const DATA = {
     // tune = ตัวคูณพลังโจมตีและชีวิตรายตัว [ก่อนอเวค, หลังอเวค] ใช้เฉพาะอารีน่า ให้ทุกตัวอัตราชนะใกล้กัน (SSR สูงกว่าเล็กน้อย)
     // เพิ่มฮีโร่หรือแก้สกิล: รัน node tests/arena-tune.js แล้ววางค่าที่ได้ที่นี่
     tune: {
-      suriyan: [0.89, 0.86], tharawadi: [0.66, 0.63], chandra: [0.92, 0.84], circe: [0.92, 0.88], phana: [1.44, 1.37], orion: [1.08, 1.02], pan: [0.7, 0.73], chloris: [1.18, 1],
-      triton: [1.19, 1.32], hestia: [1.53, 1.54], thetis: [1.47, 1.39], nyx: [1.12, 1.17], hephaestus: [0.87, 0.93], selene: [0.67, 0.67], lycaon: [0.94, 1.1], hypnos: [0.94, 1.07],
+      suriyan: [0.87, 0.86], tharawadi: [0.65, 0.62], chandra: [0.92, 0.84], circe: [0.89, 0.88], phana: [1.34, 1.33], orion: [1.07, 1.01], pan: [0.67, 0.66], chloris: [1.21, 1.07],
+      triton: [1.16, 1.23], hestia: [1.45, 1.55], thetis: [1.44, 1.39], nyx: [1.12, 1.12], hephaestus: [0.81, 0.88], selene: [0.62, 0.66], lycaon: [0.89, 1.04], hypnos: [0.9, 0.99],
+      eos: [1.42, 1.2], proteus: [1.11, 1.14], atalanta: [1.08, 1.09],
     },
     pts: 900, floor: 800, win: 30, lose: 10, // win/lose = เหรียญอารีน่าต่อครั้ง
     tiers: [ // from = คะแนนขั้นต่ำ, coin = รางวัลจบสัปดาห์
@@ -393,6 +428,7 @@ const newSave = () => ({
   runes: { list: [], next: 1, stone: 0, keys: DATA.dungeon.keyCap, keyT: 0, floor: {}, tiers: 4 }, // floor = ระดับสูงสุดที่ผ่านแล้วของแต่ละดันเจี้ยน (1-4), tiers = แปลงจาก 10 ชั้นแล้ว
   // อารีน่า: day/n = วันนี้สู้ไปแล้วกี่ครั้ง, week = สัปดาห์ของ pts win lose buy, def = ทีมตั้งรับ (ว่าง = ใช้ทีมลงด่าน), log = ผลล่าสุด [ชื่อคู่, ชนะ, คะแนนที่เปลี่ยน]
   arena: { day: '', n: 0, week: '', pts: DATA.arena.pts, win: 0, lose: 0, coin: 0, def: [], buy: {}, log: [] },
+  raid: { day: '', n: 0, week: '', dmg: 0, best: 0, part: 1, mine: 0, team: 0, old: null }, // บอสโลก: old = { week, team } สัปดาห์ก่อนที่รอเลือดสุดท้ายจากเซิร์ฟเวอร์, n = ตีไปแล้ววันนี้, dmg/best = ดาเมจรวม/สูงสุดของสัปดาห์, part = เลือดบอสที่เห็นล่าสุด, mine/team = รับรางวัลไปแล้วกี่ขั้น
   swap: 0, swap2: 0, // ของชดเชย DATA.swaps: 1 = รอรับ, 0 = รับแล้วหรือไม่มีสิทธิ์ (เซฟเก่าที่ยังไม่มีช่องนี้คิดใน oldSwap)
   mail: [], // เลขของแจกจากแอดมินที่รับแล้ว (200 รายการล่าสุด)
   news: DATA.news, // เลขประกาศล่าสุดที่อ่านแล้ว (ผู้เล่นใหม่ไม่ต้องเห็นประกาศเก่า)
@@ -438,6 +474,7 @@ function cleanSave(j) {
   const ci = obj(j.checkin); s.checkin = { day: day(ci.day), n: int(ci.n, 0, 0, 1e6) }; s.tower = int(j.tower, 0, 0, DATA.tower.max);
   const ar = obj(j.arena); s.arena = { day: day(ar.day), n: int(ar.n, 0, 0, DATA.arena.daily), week: day(ar.week), pts: int(ar.pts, DATA.arena.pts, DATA.arena.floor, 1e5), win: int(ar.win, 0, 0, 1e6), lose: int(ar.lose, 0, 0, 1e6), coin: int(ar.coin, 0, 0, 1e9),
     def: [...new Set(arr(ar.def).filter(k => has(heroes, k)))].slice(0, DATA.slots.length), buy: pick(ar.buy, DATA.arena.shop, v => int(v, 0, 0, 99)), log: arr(ar.log).filter(Array.isArray).slice(0, 10).map(l => [cleanName(l[0]), l[1] === true, int(l[2], 0, -999, 999)]) };
+  const rd = obj(j.raid); s.raid = { day: day(rd.day), n: int(rd.n, 0, 0, DATA.raid.daily), week: day(rd.week), dmg: int(rd.dmg, 0, 0, 1e12), best: int(rd.best, 0, 0, 1e12), part: num(rd.part, 1, 0, 1), mine: int(rd.mine, 0, 0, DATA.raid.mine.length), team: int(rd.team, 0, 0, DATA.raid.team.length), old: rd.old && day(rd.old.week) ? { week: rd.old.week, team: int(rd.old.team, 0, 0, DATA.raid.team.length) } : null };
   return s;
 }
 
@@ -1196,6 +1233,29 @@ class Game {
   canDaily(today, now) { return this.premium(now) && this.s.shop.day !== today; }
   claimDaily(today, now) { if (!this.canDaily(today, now)) return 0; this.s.shop.day = today; this.s.gems += DATA.premium.daily; return DATA.premium.daily; }
 
+  // ---------- บอสโลก (สิทธิ์ ดาเมจ รางวัล) วันและสัปดาห์เดียวกับอารีน่า
+  raidOpen() { return this.s.best > DATA.raid.need; }
+  // ขึ้นสัปดาห์ใหม่: รางวัลที่ถึงแล้วแต่ยังไม่กดรับ ให้เองเลย -> อยู่ใน this.raidWon จนกว่าหน้าจอจะหยิบไปแสดง
+  raidBox(now = api.clock()) {
+    const a = this.s.raid, { day, week } = arenaDay(now); if (a.day !== day) { a.day = day; a.n = 0; }
+    if (a.week !== week) { const o = a.week && this.raidTake(a); if (o) this.raidWon = o; if (a.week && a.dmg > 0) a.old = { week: a.week, team: a.team }; Object.assign(a, { week, dmg: 0, best: 0, part: 1, mine: 0, team: 0 }); }
+    return a;
+  }
+  raidLeft(now) { return Math.max(0, DATA.raid.daily - this.raidBox(now).n); }
+  raidDone(dmg, now) { const a = this.raidBox(now); if (a.n >= DATA.raid.daily) return false; dmg = Math.min(DATA.raid.cap, Math.max(0, Math.round(dmg) || 0)); a.n++; a.dmg += dmg; a.best = Math.max(a.best, dmg); return true; }
+  // จำนวนขั้นที่ถึงแล้ว [ของเรา, ของทุกคน]
+  raidGot(a = this.s.raid) { const R = DATA.raid; return [R.mine.filter(q => a.dmg >= q.at).length, a.dmg > 0 ? R.team.filter(q => a.part <= q.at).length : 0]; }
+  raidReady(now) { const a = this.raidBox(now), [m, t] = this.raidGot(a); return Math.max(0, m - a.mine) + Math.max(0, t - a.team); }
+  // เลือดสุดท้ายของสัปดาห์ที่แล้วจากเซิร์ฟเวอร์: ให้รางวัลรวมส่วนที่บอสโดนลดหลังเราเข้าดูครั้งสุดท้าย
+  raidPrev(week, part) { const a = this.s.raid, o = a.old; if (!o) return null; a.old = null; return o.week === week ? this.raidTake({ week, dmg: 1, part, mine: DATA.raid.mine.length, team: o.team }) : null; }
+  raidClaim(now) { return this.raidTake(this.raidBox(now)); }
+  raidTake(a) {
+    const [m, t] = this.raidGot(a), l = [...DATA.raid.mine.slice(a.mine, m), ...DATA.raid.team.slice(a.team, t)]; if (!l.length) return null;
+    a.mine = Math.max(a.mine, m); a.team = Math.max(a.team, t); const sum = { mat: {} };
+    for (const q of l) { const { mat = {}, ...p } = raidPrize(q, a.week); for (const k in p) sum[k] = (sum[k] || 0) + p[k]; for (const k in mat) sum.mat[k] = (sum.mat[k] || 0) + mat[k]; }
+    return this.gain(sum);
+  }
+
   // ---------- อารีน่า (สิทธิ์ คะแนน เหรียญ ร้าน) วันและสัปดาห์นับตามเวลาไทยเหมือนเซิร์ฟเวอร์ สัปดาห์เริ่มวันจันทร์
   arenaOpen() { return this.s.best > DATA.arena.need; }
   // อัปเดตวันและสัปดาห์ ถ้าขึ้นสัปดาห์ใหม่ รับเหรียญของสัปดาห์ก่อนให้เอง -> { coin, tier } อยู่ใน this.arenaWon จนกว่าหน้าจอจะหยิบไปแสดง
@@ -1246,6 +1306,10 @@ const arenaTier = pts => DATA.arena.tiers.filter(t => pts >= t.from).pop();
 const arenaSoft = pts => Math.floor((pts + DATA.arena.pts) / 2);
 const arenaDelta = (me, foe, win) => win ? Math.max(10, Math.min(30, 20 + Math.trunc((foe - me) / 20))) : -Math.max(5, Math.min(15, 10 - Math.trunc((foe - me) / 40)));
 
+// ธาตุที่ตีบอสโลกแรงขึ้นของสัปดาห์นั้น วนครบ 4 ธาตุ และรางวัล 1 ขั้นในรูปที่ gain() ใช้
+const raidEl = week => Object.keys(DATA.elements)[((Math.round(Date.parse(week) / 6048e5) || 0) % 4 + 4) % 4];
+function raidPrize(q, week) { const { at, seal, soul, ...p } = q; if (seal || soul) p.mat = Object.assign({}, seal && { [raidEl(week)]: seal }, soul && { soul }); return p; }
+
 const UNITS = ['', 'K', 'M', 'B', 'T'];
 for (const a of 'abcd') for (const b of 'abcdefghijklmnopqrstuvwxyz') UNITS.push(a + b); // ถึงราว 10^324 เท่าที่ตัวเลขในเบราว์เซอร์เก็บได้
 function fmt(n) {
@@ -1255,6 +1319,6 @@ function fmt(n) {
 }
 
 // clock = เวลาที่ใช้คิดของรายวัน กุญแจ พรีเมียม  หน้าเกมเปลี่ยนเป็นเวลาเซิร์ฟเวอร์ (Member.clock) ห้ามเรียก Date.now() ตรงๆ ในระบบเกม
-const api = { clock: () => Date.now(), towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, arenaSoft, arenaDelta };
+const api = { clock: () => Date.now(), towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, arenaSoft, arenaDelta, raidEl, raidPrize };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : globalThis);

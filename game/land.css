@@ -33,7 +33,7 @@ main{grid-area:2/2}
 .waves{margin-top:2px}.waves i{width:10px;height:10px}.waves i.boss{width:13px;height:13px;margin-top:-1px}
 .rib{width:54px;padding:2px 0 12px;gap:0}.rib.l{left:6px;top:var(--top)}.rib.r{right:calc(6px + var(--sr));top:var(--top)}
 .rib button{min-height:clamp(41px,11.8vh,50px);font-size:11px;gap:0}.rib button>i{width:27px;height:27px}.rib .ico{width:22px;height:22px}
-.rib.l:not(.shut) [data-tab=runes]{display:grid}.rib.l:not(.shut){padding:0 0 10px}.rib.l:not(.shut) button{min-height:clamp(37px,calc((100vh - 142px) / var(--rows,6)),50px)}.rib.l:not(.shut) button>i{width:24px;height:24px}.rib.l:not(.shut) button .ico{width:20px;height:20px}.rib.l:not(.shut) #ribTog{min-height:24px}.rib.shut #ribTog{min-height:44px}
+.rib.l:not(.shut) [data-tab=runes]{display:none}.rib.l:not(.shut){padding:0 0 10px}.rib.l:not(.shut) button{min-height:clamp(37px,calc((100vh - 142px) / var(--rows,6)),50px)}.rib.l:not(.shut) button>i{width:24px;height:24px}.rib.l:not(.shut) button .ico{width:20px;height:20px}.rib.l:not(.shut) #ribTog{min-height:24px}.rib.shut #ribTog{min-height:44px}
 /* มีปุ่มอันดับ = 7 แถว จอเตี้ยซ่อนคลังรูน ไม่ให้แถบชนปุ่มลุยด่าน */
 .rib.l:has(#ribRank:not([hidden])){--rows:7}@media (max-height:420px){.rib.l:has(#ribRank:not([hidden])){--rows:6}.rib.l:not(.shut):has(#ribRank:not([hidden])) [data-tab=runes]{display:none}}
 .norib .rib.r{padding-top:2px}.norib .rib.r button{min-height:46px}
@@ -60,7 +60,7 @@ main{grid-area:2/2}
 .sheet:not(:has(.side))>.plaque{position:relative;left:auto;top:auto;margin-bottom:-12px;width:auto;min-width:180px}
 .side{display:flex;flex-direction:column;gap:6px;min-height:0;overflow-y:auto;scrollbar-width:none;padding-top:26px;margin:0 -4px;padding-inline:4px;box-shadow:8px 0 0 -7px var(--pline)}
 .side>.seg.wide{flex:none;flex-direction:column;margin:0;padding:3px;gap:1px}.side>.seg.wide button{flex:none;min-height:clamp(34px,9.6vh,40px);position:relative;font-size:14px}.side .seg .dot::after{right:8px;top:6px}
-.side>.mtab{grid-template-columns:1fr 1fr;gap:4px;margin:0 0 2px}.side .mtab button{min-height:clamp(40px,13vh,56px);padding:1px 2px}.side .mtab button::before{border-width:12px;border-image-width:12px}.side .mtab .ico{width:clamp(18px,5.6vh,24px);height:clamp(18px,5.6vh,24px)}.side .mtab b{font-size:13px}.side .mtab i{display:none!important}
+.side>.mtab{grid-template-columns:repeat(6,1fr);gap:4px;margin:0 0 2px}.side .mtab button{min-height:clamp(40px,13vh,56px);padding:1px 2px}.side .mtab button::before{border-width:12px;border-image-width:12px}.side .mtab .ico{width:clamp(18px,5.6vh,24px);height:clamp(18px,5.6vh,24px)}.side .mtab b{font-size:13px}.side .mtab i{display:none!important}.side .mtab button{grid-column:span 2}.side .mtab button:nth-child(n+4){grid-column:span 3}
 .side>.seg.lines{display:grid;grid-template-columns:1fr 1fr}.side .lines button:first-child{grid-column:1/-1}
 .side .seg.lines button{flex-direction:row;gap:4px;font-size:13px}.side .lines .ico{width:18px;height:18px}
 .side .row{flex-wrap:wrap;justify-content:center;gap:6px;padding:0}.side .row>*{flex:1 1 auto;justify-content:center}.side .minis{flex-wrap:wrap}.side .minis>*,.side .row>.plain{flex:1 1 auto;min-height:40px;padding:0 6px;font-size:13px}.side .seg:not(.wide) button{flex:1;min-width:0;padding:0 4px}
@@ -173,6 +173,8 @@ dialog:has(.aprep){width:min(800px,calc(100vw - 16px - var(--sl) - var(--sr)))}
 .aside{z-index:1;align-self:start;width:min(38%,320px);padding:8px 10px 14px calc(12px + var(--sl));background:linear-gradient(#120a22d0,#120a2200);text-shadow:0 1px 3px #000}.aside.r{justify-self:end;padding:8px calc(12px + var(--sr)) 14px 10px}
 .atime{z-index:1;align-self:start;justify-self:center;margin-top:12px;font-size:30px;text-shadow:0 2px 3px #000,0 0 6px #000}
 .abar{z-index:1;align-self:end;justify-self:end;display:flex;padding:0 calc(12px + var(--sr)) calc(8px + var(--sb)) 0}.abar .btn{min-height:44px;font-size:15px}
+.rhud{z-index:1;align-self:start;padding:8px calc(12px + var(--sr)) 14px calc(12px + var(--sl));background:linear-gradient(#120a22d0,#120a2200);text-shadow:0 1px 3px #000}.rhud .atime{margin-top:0}
+.rboss{aspect-ratio:auto;height:clamp(132px,43vh,200px)}.side .rbtns{margin:4px 0 0;gap:4px}.side .rbtns .plain{flex-direction:column;gap:0;min-width:0;font-size:12px}.ares>.ico{width:52px;height:52px}.rboss~.rgo .btn{min-height:50px}.aprep:not(:has(.avs))>.rfav{grid-column:3;grid-row:1/3;align-self:end}.aprep:not(:has(.avs))>.note{grid-column:3;grid-row:3}.rart{background-position:50% 25%}.rwho:not(:last-child){bottom:50px}.rwho b{font-size:24px}
 
 /* มือถือทั่วไป (กว้างไม่ถึง 900): ซ่อนแถบ EXP ในสนามรบ ให้ป้ายด่านมีที่ */
 @media (max-width:900px){
