@@ -780,7 +780,11 @@ function newsShow() {
   const trio = ['eos', 'proteus', 'atalanta'], oddR = game.odds(ids, 'all'), Rs = Object.keys(H).filter(i => H[i].rare === 'R');
   const tkF = Array.from({ length: T.max }, (_, i) => i + 1).filter(f => Core.towerFloor(f).prize.ticket), tkD = C.findIndex(p => p.ticket) + 1;
   show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 26 ธ.ค. 2026</p>
-    ${raidUI.news()}
+    <h3 class="shead">ปรับค่าตีบวกรูน</h3><p>ทองที่ใช้ตีบวกและสุ่มออปชันรูน<b>แพงขึ้นมาก</b> และแพงขึ้นตามขั้นบวก ให้สมดุลกับทองที่หาได้ในบทหลังๆ ทุกคนจ่ายเท่ากันเหมือนเดิม</p>
+    <table class="nlv"><thead><tr><th>ตีบวก</th><th>5 ดาว</th><th>6 ดาว</th><th>6 ดาวเหมาะเมื่อถึง</th></tr></thead><tbody>${[[3, 22], [6, 32], [9, 45], [12, 67], [15, 90]].map(([n, ch]) => `<tr><td><b>+${n}</b></td><td>${cost(5, n)}</td><td>${cost(6, n)}</td><td>ราวบทที่ ${ch}</td></tr>`).join('')}</tbody></table>
+    <ul><li>สุ่มออปชันใหม่ต่อครั้ง 5 ดาว ทอง ${fmt(roll(5).gold)} 6 ดาว ทอง ${fmt(roll(6).gold)}</li><li>หินเสริมรูนและโอกาสสำเร็จเท่าเดิม</li><li>รูนที่ตีบวกหรือสุ่มออปชันไว้แล้วไม่เปลี่ยน</li></ul>
+    <details ${game.s.news < 13 ? 'open' : ''}><summary>ประกาศก่อนหน้า: บอสโลก</summary>
+    ${raidUI.news()}</details>
     <details ${game.s.news < 12 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ฮีโร่ใหม่ ${trio.length} องค์</summary>
     <h3 class="shead">ฮีโร่ใหม่ ${trio.length} องค์</h3>${trio.map(i => { const n = H[i]; return `<div class="swapd"><span class="hc ${ELEM[i]}">${card3(i, '')}${rim(i)}${elem(i)}<span class="foot"><b>${n.name}</b></span></span><div><p>${rar(i)} ${n.role} ${n.element} สาย${DATA.classes[n.cls].name}</p><p>${['passive', 'ult'].map(k => `<b>${n.skills[k].name}</b> ${n.skills[k].text}`).join('<br>')}</p></div></div>`; }).join('')}
     <ul><li>ออกได้ทุกตู้ ตู้รวมองค์ละ ${p4(oddR[trio[0]])}</li><li>ตัวซ้ำใช้ช่วยอัพดาวฮีโร่ธาตุเดียวกันได้ ธาตุไฟและน้ำมีตัวช่วยเพิ่มขึ้น</li></ul>
@@ -798,7 +802,7 @@ function newsShow() {
     <details ${game.s.news < 9 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ค่าตีบวกรูนและสุ่มออปชันรูน</summary>
     <h3 class="shead">ค่าตีบวกรูนเท่ากันทุกคน</h3><p>เดิมทองที่ใช้ขึ้นกับด่านสูงสุดและโบนัสทองของแต่ละคน ตอนนี้ขึ้นกับดาวและเลขบวกของรูนเท่านั้น หินและโอกาสสำเร็จเท่าเดิม</p>
     <table class="nlv"><thead><tr><th>ทองต่อครั้ง</th>${st4.map(s => `<th>${s} ดาว</th>`).join('')}</tr></thead><tbody>${plus.map(n => `<tr><td><b>+${n}</b></td>${st4.map(s => `<td>${cost(s, n)}</td>`).join('')}</tr>`).join('')}</tbody></table>
-    <p class="warnt"><b>รูนดาวสูงช่วงท้ายใช้ทองมาก</b> รูน 6 ดาวแนะนำให้ดันถึง +${RU.rate.length} เมื่อผ่านด่าน ${stg(100)} แล้ว รูนที่ตีบวกไว้แล้วไม่เปลี่ยน</p>
+    <p class="warnt"><b>รูนดาวสูงช่วงท้ายใช้ทองมาก</b> ราคาแต่ละขั้นบวกแพงขึ้นตามด่าน รูน 6 ดาวจะดันถึง +${RU.rate.length} ได้สบายเมื่อถึงราวบทที่ 100 รูนที่ตีบวกไว้แล้วไม่เปลี่ยน</p>
     <h3 class="shead">ใหม่ สุ่มออปชันรูน</h3><p>แตะรูนแล้วกด <b>สุ่มออปชันใหม่</b> เลือกได้ทีละช่อง</p>
     <ul><li>ได้ออปชันเดิมค่าใหม่ หรือออปชันที่รูนเม็ดนั้นยังไม่มี</li><li>เทียบก่อนแล้วเลือกเก็บของเดิมหรือใช้ของใหม่ ทองกับหินที่ใช้สุ่มไม่คืน</li><li>จำนวนครั้งที่ออปชันเคยเพิ่มจากการตีบวกไม่หาย</li><li>ราคาต่อครั้ง ${st4.slice(2).map(s => `${s} ดาว ทอง ${fmt(roll(s).gold)} หิน ${roll(s).stone}`).join(', ')}</li></ul></details>
     ${DATA.cbt && DATA.cbt.wipe ? `<details ${game.s.news < 8 ? 'open' : ''}><summary>ประกาศก่อนหน้า: จบ CBT แล้วล้างเซฟทุกคน</summary>
