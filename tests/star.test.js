@@ -81,8 +81,8 @@ test('ย่อยฮีโร่: เฉพาะตัวซ้ำ N R SR ไ�
   const g = make(3, { heroes: { suriyan: { lv: 1, star: 3, dup: 5 }, hestia: { lv: 9, star: 1, dup: 5 }, hephaestus: { lv: 1, star: 4, dup: 2 }, triton: { lv: 1, star: 3, dup: 1 }, pan: { lv: 1, star: 1, dup: 0 } }, mats: { fire: 3 } }), M = DATA.melt;
   assert.deepEqual(g.meltList().map(x => [x.id, x.have, x.spare]).sort(), [['hephaestus', 2, 0], ['hestia', 5, 3], ['suriyan', 5, 0], ['triton', 1, 1]]); const was = JSON.stringify(g.s);
   for (const bad of [{}, { suriyan: 6 }, { pan: 1 }, { hestia: 6 }, { hestia: 0 }, { hestia: -1 }, { hestia: 1.5 }, { hestia: 1, pan: 1 }, { x: 1 }]) assert.equal(g.meltHeroes(bad), null); assert.equal(JSON.stringify(g.s), was);
-  assert.deepEqual(g.meltHeroes({ hestia: 4, hephaestus: 1, triton: 1, suriyan: 2 }), { fire: 4 * M.N + M.SR, water: M.N, soul: 2 * M.SSR });
-  assert.deepEqual([g.s.mats.soul, g.s.heroes.suriyan.dup, g.s.heroes.hestia, g.s.heroes.hephaestus.dup, g.s.mats.fire, g.s.mats.water], [2 * M.SSR, 3, { lv: 9, star: 1, dup: 1 }, 1, 3 + 4 * M.N + M.SR, M.N]);
+  assert.deepEqual(g.meltHeroes({ hestia: 4, hephaestus: 1, triton: 1, suriyan: 2 }), { fire: 4 * M.N + M.R, water: M.N, soul: 2 * M.SSR });
+  assert.deepEqual([g.s.mats.soul, g.s.heroes.suriyan.dup, g.s.heroes.hestia, g.s.heroes.hephaestus.dup, g.s.mats.fire, g.s.mats.water], [2 * M.SSR, 3, { lv: 9, star: 1, dup: 1 }, 1, 3 + 4 * M.N + M.R, M.N]);
 });
 test('หน้าย่อย: เรียง N ไป SSR แล้วตามธาตุ', () => { const g = make(1); for (const id of Object.keys(DATA.heroes)) g.s.heroes[id] = { lv: 1, star: 1, dup: 1 }; const l = g.meltList().map(x => DATA.heroes[x.id]), R = ['N', 'R', 'SR', 'SSR'], E = Object.keys(DATA.elements), k = h => R.indexOf(h.rare) * 10 + E.indexOf(h.kind); assert.equal(l.length, Object.keys(DATA.heroes).length); assert.ok(l.every((h, i) => !i || k(l[i - 1]) <= k(h))); });
 test('รีเซ็ตดาว SSR: กลับเหลือง 4 ได้ตัวซ้ำของตัวเองคืนครบ ที่เหลือเป็นการ์ดธาตุ และหินคืนครบ', () => {

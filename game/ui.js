@@ -776,18 +776,21 @@ function newsShow() {
     <ul><li>ตู้ <b>${B['up_' + i].name}</b> เรทอัพ ${n.name} ${p4(game.odds(ids, 'up_' + i)[i])}</li><li>ตู้รวมก็ออกได้ SSR ${SSRS.length} องค์ องค์ละ ${p4(game.odds(ids, 'all')[i])}</li></ul>`; };
   const D = DATA.dungeon, lvls = FL.map((F, i) => `<tr><td><b>${F.name}</b></td><td>${stg(F.lv)}</td><td>${Object.keys(F.stars).join('-')}</td><td>${D.seal(i + 1)}</td><td>${D.soul(i + 1)}</td></tr>`).join('');
   const plus = [1, 5, 10, 13, 15], st4 = [3, 4, 5, 6], cost = (star, n) => fmt(game.runeCost({ star, lv: n - 1 }).gold), roll = star => game.rerollCost({ star });
-  const trio = ['eos', 'proteus', 'atalanta'], oddR = game.odds(ids, 'all'), Rs = Object.keys(H).filter(i => H[i].rare === 'R');
+  const trio = ['eos', 'proteus', 'atalanta'], oddR = game.odds(ids, 'all');
   const tkF = Array.from({ length: T.max }, (_, i) => i + 1).filter(f => Core.towerFloor(f).prize.ticket), tkD = C.findIndex(p => p.ticket) + 1;
   show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 26 ธ.ค. 2026</p>
+    <h3 class="shead">เปลี่ยนระดับฮีโร่ 2 องค์</h3>${[['eos', 'R'], ['hephaestus', 'SR']].map(([i, was]) => `<div class="swapd"><span class="hc ${ELEM[i]}">${card3(i, '')}${rim(i)}${elem(i)}<span class="foot"><b>${H[i].name}</b></span></span><div><p><b>${H[i].name}</b> จาก ${was} เป็น ${rar(i)}</p><p>อัตราในตู้รวม ${p4(oddR[i])}<br>ย่อยตัวซ้ำได้หินธาตุตัวละ ${DATA.melt[H[i].rare]} (เดิม ${DATA.melt[was]})</p></div></div>`).join('')}
+    <ul><li>ดาว เลเวล ตัวซ้ำ รูน และสกิลเท่าเดิม</li><li>อัตรารวมของแต่ละระดับเท่าเดิม ฮีโร่องค์อื่นออกเท่าเดิม</li><li>ในอารีน่าและบอสโลกปรับพลังของสององค์นี้เล็กน้อยตามระดับใหม่</li></ul>
+    <details ${game.s.news < 14 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ปรับค่าตีบวกรูน</summary>
     <h3 class="shead">ปรับค่าตีบวกรูน</h3><p>ทองที่ใช้ตีบวกและสุ่มออปชันรูน<b>แพงขึ้นมาก</b> และแพงขึ้นตามขั้นบวก ให้สมดุลกับทองที่หาได้ในบทหลังๆ ทุกคนจ่ายเท่ากันเหมือนเดิม</p>
     <table class="nlv"><thead><tr><th>ตีบวก</th><th>5 ดาว</th><th>6 ดาว</th><th>6 ดาวเหมาะเมื่อถึง</th></tr></thead><tbody>${[[3, 22], [6, 32], [9, 45], [12, 67], [15, 90]].map(([n, ch]) => `<tr><td><b>+${n}</b></td><td>${cost(5, n)}</td><td>${cost(6, n)}</td><td>ราวบทที่ ${ch}</td></tr>`).join('')}</tbody></table>
-    <ul><li>สุ่มออปชันใหม่ต่อครั้ง 5 ดาว ทอง ${fmt(roll(5).gold)} 6 ดาว ทอง ${fmt(roll(6).gold)}</li><li>หินเสริมรูนและโอกาสสำเร็จเท่าเดิม</li><li>รูนที่ตีบวกหรือสุ่มออปชันไว้แล้วไม่เปลี่ยน</li></ul>
+    <ul><li>สุ่มออปชันใหม่ต่อครั้ง 5 ดาว ทอง ${fmt(roll(5).gold)} 6 ดาว ทอง ${fmt(roll(6).gold)}</li><li>หินเสริมรูนและโอกาสสำเร็จเท่าเดิม</li><li>รูนที่ตีบวกหรือสุ่มออปชันไว้แล้วไม่เปลี่ยน</li></ul></details>
     <details ${game.s.news < 13 ? 'open' : ''}><summary>ประกาศก่อนหน้า: บอสโลก</summary>
     ${raidUI.news()}</details>
     <details ${game.s.news < 12 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ฮีโร่ใหม่ ${trio.length} องค์</summary>
     <h3 class="shead">ฮีโร่ใหม่ ${trio.length} องค์</h3>${trio.map(i => { const n = H[i]; return `<div class="swapd"><span class="hc ${ELEM[i]}">${card3(i, '')}${rim(i)}${elem(i)}<span class="foot"><b>${n.name}</b></span></span><div><p>${rar(i)} ${n.role} ${n.element} สาย${DATA.classes[n.cls].name}</p><p>${['passive', 'ult'].map(k => `<b>${n.skills[k].name}</b> ${n.skills[k].text}`).join('<br>')}</p></div></div>`; }).join('')}
-    <ul><li>ออกได้ทุกตู้ ตู้รวมองค์ละ ${p4(oddR[trio[0]])}</li><li>ตัวซ้ำใช้ช่วยอัพดาวฮีโร่ธาตุเดียวกันได้ ธาตุไฟและน้ำมีตัวช่วยเพิ่มขึ้น</li></ul>
-    <p class="warnt"><b>อัตราที่เปลี่ยน:</b> อัตรารวมของระดับ R เท่าเดิม แต่แบ่งกัน ${Rs.length} องค์ ${Rs.filter(i => !trio.includes(i)).map(i => H[i].name).join('และ')}จึงออกน้อยลงต่อองค์ ตัวช่วยอัพดาวธาตุไม้จะสะสมช้าลง ส่วน SSR ในตู้รวมยังองค์ละ ${p4(oddR[SSRS[0]])}</p>
+    <ul><li>ออกได้ทุกตู้ ตู้รวม ${trio.map(i => `${H[i].name} ${p4(oddR[i])}`).join(' ')}</li><li>ตัวซ้ำใช้ช่วยอัพดาวฮีโร่ธาตุเดียวกันได้ ธาตุไฟและน้ำมีตัวช่วยเพิ่มขึ้น</li></ul>
+    <p class="warnt"><b>อัตราที่เปลี่ยน:</b> อัตรารวมของระดับ R เท่าเดิม แต่แบ่งกัน 5 องค์ ${H.pan.name}และ${H.chloris.name}จึงออกน้อยลงต่อองค์ ตัวช่วยอัพดาวธาตุไม้จะสะสมช้าลง ส่วน SSR ในตู้รวมยังองค์ละ ${p4(oddR[SSRS[0]])}</p>
     <h3 class="shead">อัลติสวยขึ้นทุกองค์</h3><ul><li><b>ร่างปกติและร่างม่วง</b> อาวุธ คลื่น เปลวไฟ และเวทเป็นภาพวาดใหม่</li><li><b>ร่างอเวค</b> มีสัตว์หรือของวิเศษคู่กายตัวใหญ่ปรากฏหลังฮีโร่ พร้อมอาวุธยักษ์ปิดท้าย</li><li>โอไรออนและเซอร์ซีมีท่ายืนใหม่ หันหน้ามาทางผู้เล่น</li><li>พลังและดาเมจเท่าเดิม เปลี่ยนเฉพาะภาพ</li></ul></details>
     <details ${game.s.news < 11 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ตั๋วสุ่ม</summary>
     <h3 class="shead">ใหม่ ตั๋วสุ่ม</h3><div class="nz"><span class="tkpic">${ico('ticket')}</span><div><b>1 ใบ อัญเชิญได้ 1 ครั้ง</b><span>ใช้ได้ทุกตู้ แทนเพชร ${P.cost1}</span><small>อัตราและการันตีเหมือนใช้เพชร นับต่อกัน</small></div></div>
