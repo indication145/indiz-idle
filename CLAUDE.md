@@ -164,6 +164,7 @@
 - ใช้กับ Supabase เท่านั้น แก้ SQL ต้องรันทั้ง `setup.sql` และ `admin.sql` ทดสอบ: `node --test tests/mail.test.js` และ `PG_URL=... node --test --test-concurrency=1 supabase/mail.test.js supabase/arena.test.js`
 
 ## เวอร์ชันไฟล์บนเว็บ
+- push เข้า main: `.github/workflows/deploy.yml` รัน `node --test tests/*.test.js` และ `npm test` ใน `server/` ก่อน ไม่ผ่านไม่ขึ้นเว็บ รันในเครื่องให้ผ่านก่อน push
 - เบราว์เซอร์จำไฟล์ราว 10 นาที ถ้าไฟล์เก่าปนใหม่หน้าจะว่าง: ตอน deploy `.github/stamp.sh` เติม `?v=<commit>` ให้ js/css ใน `index.html` (เกมและแอดมิน) และสร้าง `version.txt` หน้าเกมเทียบเลขแล้วโหลดใหม่เอง 1 ครั้งถ้าเก่า ในโปรเจกต์ไม่ต้องใส่เลขเอง ไฟล์ js/css ใหม่ต้องเรียกจาก `index.html`
 
 ## ประกาศ
