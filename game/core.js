@@ -438,6 +438,7 @@ function applyOps(save, ops, now = Date.now()) {
 class Game {
   constructor(save, rnd) {
     this.s = Object.assign(newSave(), save || {}); if (save && save.guide === undefined) this.s.guide = oldGuide(save); if (save && save.news === undefined) this.s.news = 0;
+    if (!Object.hasOwn(DATA.banners, this.s.banner)) this.s.banner = 'all'; // เซฟเก่าเลือกตู้ที่ลบไปแล้วค้างไว้: กลับไปตู้รวม ไม่งั้นหน้าอัญเชิญว่าง
     this.rnd = rnd || Math.random;
     this.ev = [];            // เหตุการณ์ให้หน้าจอหยิบไปวาด
     this.time = 0;

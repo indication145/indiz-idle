@@ -77,3 +77,9 @@ test('ฮีโร่ใหม่เริ่มเลเวล 1 เสมอ �
   const g = new Game({ heroes: { suriyan: { lv: 300, star: 1, dup: 0 } }, team: ['suriyan'] }); g.pullPool = () => ['hypnos'];
   const r = g.grantHero(); assert.ok(r.isNew); assert.equal(g.s.heroes.hypnos.lv, 1); assert.equal(g.s.heroes.suriyan.lv, 300);
 });
+
+test('เซฟที่เลือกตู้ซึ่งลบไปแล้วค้างไว้ กลับไปตู้รวมเองตอนเปิดเกม', () => {
+  const H = { suriyan: { lv: 5, star: 1, dup: 0 } };
+  for (const b of ['suriyan', 'up_x', 'constructor', null, 0]) { const g = new Game({ v: 1, best: 9, stage: 9, heroes: H, banner: b }); assert.equal(g.s.banner, 'all'); assert.ok(g.odds().suriyan > 0); }
+  for (const b of Object.keys(DATA.banners)) assert.equal(new Game({ v: 1, best: 9, stage: 9, heroes: H, banner: b }).s.banner, b);
+});
