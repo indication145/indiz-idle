@@ -21,7 +21,7 @@ main{max-width:1160px;margin:auto;padding:16px 16px 96px;display:grid;gap:14px;a
 #top nav button{display:grid;justify-items:center;gap:2px;padding:7px 4px;border:0;border-radius:0;background:none;color:var(--dim);font-size:13px}#top nav img{width:26px;height:26px;image-rendering:pixelated;opacity:.7}
 #top nav [aria-current]{color:var(--gold);font-weight:700;box-shadow:inset 0 2px var(--gold)}#top nav [aria-current] img{opacity:1}
 @media(min-width:900px){
-  #top:not([hidden])~main{margin-left:max(220px,calc(110px + 50vw - 580px));padding:28px 32px 48px}
+  #top:not([hidden])~main{max-width:1240px;margin-left:220px;padding:28px 32px 48px}
   #top{position:fixed;inset:0 auto 0 0;z-index:3;width:220px;flex-direction:column;align-items:stretch;gap:18px;padding:22px 12px 14px;border:0;border-right:1px solid var(--line)}
   .brand{padding:0 12px;font-size:19px}#top nav{position:static;flex:1;grid-template-columns:1fr;align-content:start;gap:4px;background:none;border:0}
   #top nav button{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:8px;font-size:15px}#top nav button:hover{background:#2c2444}#top nav [aria-current]{background:#33294e;box-shadow:none}
@@ -40,14 +40,17 @@ main{max-width:1160px;margin:auto;padding:16px 16px 96px;display:grid;gap:14px;a
 
 /* ตาราง */
 .scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:10px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}tr:last-child td{border-bottom:0}th{color:var(--dim);font-weight:500;font-size:14px}.n{text-align:right}td.wrap{white-space:normal;min-width:200px;width:60%}
-td .link{min-height:0;padding:2px 0;border:0;background:none;text-align:left;white-space:normal;overflow-wrap:anywhere;font-weight:600}td .link .dim{font-weight:400}td .link:hover{background:none;text-decoration:underline;text-underline-offset:3px}
+td .link{min-height:0;padding:2px 0;border:0;background:none;text-align:left;font-weight:600}.list .link{white-space:normal;overflow-wrap:anywhere}td .link .dim{font-weight:400}td .link:hover{background:none;text-decoration:underline;text-underline-offset:3px}
 .list tbody tr{position:relative}.list .link::after{content:"";position:absolute;inset:0}.list .link:hover{text-decoration:none}.list tbody tr:hover{background:#292140}.list .n+td:not(.n){padding-left:24px}
 .tag{display:inline-block;padding:1px 9px;border-radius:10px;background:#3b3157;font-size:13px;font-weight:400;vertical-align:middle}.tag.bad{background:#4d2226}.tag.ok{background:#1f3f28}.tag.warn{background:#4b3a14;color:#ffdf94}
 @media(max-width:700px){
   .list thead{display:none}.list tr{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 8px;padding:12px 4px;border-bottom:1px solid var(--line)}.list tr:last-child{border:0}.list td{padding:0;border:0;white-space:normal}
   .list td:first-child{grid-column:1/-1;padding-right:92px}.list .n{text-align:left;font-weight:600}.list .n::before{content:attr(data-l);display:block;color:var(--dim);font-size:13px;font-weight:400}
   .list .seen{position:absolute;top:14px;right:4px;color:var(--dim);font-size:13px}.list .fl{grid-column:1/-1}.list .fl:empty{display:none}.list .n+td:not(.n){padding-left:0}
-  table:not(.list) tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}table:not(.list) tr:last-child{border:0}table:not(.list) td{padding:0;border:0;white-space:normal}table:not(.list) td.wrap{order:1;flex:1 0 100%;width:auto}table:not(.list) td:has(>button:not(.link)){margin-left:auto}
+}
+
+@media(max-width:1240px){
+  table:not(.list) tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}table:not(.list) tr:last-child{border:0}table:not(.list) td{padding:0;border:0;white-space:normal}table:not(.list) .link{white-space:normal;overflow-wrap:anywhere}table:not(.list) td.wrap{order:1;flex:1 0 100%;width:auto}table:not(.list) td:has(>button:not(.link)){margin-left:auto}
 }
 
 /* ผู้เล่นรายคน */
