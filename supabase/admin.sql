@@ -57,10 +57,10 @@ declare a text := indiz.admin(); f text := lower(btrim(coalesce($1, ''))); r jso
 begin
   select count(*) into n from indiz.members m where (f = '' or strpos(m.email, f) > 0 or strpos(lower(coalesce(m.save->>'name', '')), f) > 0) and ($4 is null or (m.email = any(g)) = $4 and m.email not like '%@ai.indiz');
   select coalesce(jsonb_agg(to_jsonb(t) - 'o' order by t.o), '[]'::jsonb) into r from (
-    select m.email, m.best, m.seen, m.created, m.banned, m.hidden, m.email = any(g) as google, m.save->>'name' as name, m.save->'gems' as gems, m.save->'gold' as gold, m.save->'kills' as kills,
+    select m.email, m.best, m.seen, m.created, m.days, m.banned, m.hidden, m.email = any(g) as google, m.save->>'name' as name, m.save->'gems' as gems, m.save->'gold' as gold, m.save->'kills' as kills, m.save->'pulls' as pulls, m.save->'tower' as tower,
       (select count(*) from jsonb_object_keys(case when jsonb_typeof(m.save->'heroes') = 'object' then m.save->'heroes' else '{}'::jsonb end)) as heroes,
       (select count(*) from indiz.mail x where x.email = m.email and x.done is null and (x.until is null or x.until > now())) as pending,
-      row_number() over (order by case $2 when 'best' then m.best when 'gems' then indiz.num(m.save->'gems') when 'created' then extract(epoch from m.created) else extract(epoch from m.seen) end desc, m.email) as o
+      row_number() over (order by case $2 when 'best' then m.best when 'gems' then indiz.num(m.save->'gems') when 'created' then extract(epoch from m.created) when 'days' then m.days when 'pulls' then indiz.num(m.save->'pulls') else extract(epoch from m.seen) end desc, m.email) as o
     from indiz.members m where (f = '' or strpos(m.email, f) > 0 or strpos(lower(coalesce(m.save->>'name', '')), f) > 0) and ($4 is null or (m.email = any(g)) = $4 and m.email not like '%@ai.indiz')
     order by o limit 50 offset greatest(coalesce($3, 0), 0) * 50) t;
   return jsonb_build_object('total', n, 'list', r);
@@ -70,7 +70,7 @@ create or replace function public.indiz_admin_get(email text) returns jsonb lang
 declare a text := indiz.admin(); m indiz.members;
 begin
   select * into m from indiz.members x where x.email = $1; if m.email is null then perform indiz.bad(404, 'ไม่พบผู้เล่นนี้'); end if;
-  return jsonb_build_object('email', m.email, 'best', m.best, 'seen', m.seen, 'created', m.created, 'banned', m.banned, 'hidden', m.hidden, 'google', m.email = any(indiz.googled()), 'save', m.save,
+  return jsonb_build_object('email', m.email, 'best', m.best, 'seen', m.seen, 'created', m.created, 'days', m.days, 'banned', m.banned, 'hidden', m.hidden, 'google', m.email = any(indiz.googled()), 'save', m.save,
     'backups', (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'at', b.at, 'day', b.day, 'best', b.save->'best', 'gems', b.save->'gems', 'gold', b.save->'gold') order by b.id desc), '[]'::jsonb) from indiz.backups b where b.email = m.email),
     'mail', (select coalesce(jsonb_agg(to_jsonb(t) - 'email' order by t.id desc), '[]'::jsonb) from (select * from indiz.mail x where x.email = m.email order by x.id desc limit 30) t),
     'audit', (select coalesce(jsonb_agg(to_jsonb(t) - 'key' order by t.id desc), '[]'::jsonb) from (select * from indiz.audit x where x.email = m.email order by x.id desc limit 30) t));

@@ -17,6 +17,11 @@ alter table indiz.backups add column if not exists day date;                    
 create unique index if not exists backups_day on indiz.backups (email, day);
 alter table indiz.members add column if not exists banned text;                         -- เหตุผลที่ระงับ (null = ปกติ)
 alter table indiz.members add column if not exists hidden boolean not null default false; -- ไม่ขึ้นบนแผนที่และตารางอันดับ
+alter table indiz.members add column if not exists days int not null default 0;         -- เล่นจริงมากี่วัน (นับใน indiz.daily วันตามเวลาไทย)
+alter table indiz.members add column if not exists last_day date;                      -- วันล่าสุดที่นับ days ไปแล้ว
+-- คนที่เล่นก่อนมีตัวนับ: นับจากวันที่สมัคร วันที่เล่นล่าสุด และวันที่มีเซฟสำรองรายวัน (ทำครั้งเดียวต่อคน)
+update indiz.members m set last_day = (m.seen at time zone 'Asia/Bangkok')::date, days = (select count(distinct d) from (select (m.created at time zone 'Asia/Bangkok')::date as d union all select (m.seen at time zone 'Asia/Bangkok')::date union all select b.day from indiz.backups b where b.email = m.email and b.day is not null) x)
+  where m.last_day is null and m.save is not null;
 -- จดหมายและการแก้ค่าจากแอดมิน: ส่งไปกับคำตอบของ indiz_save  การแก้ค่า (kind = fix) เกมทำทันที ที่เหลือรอผู้เล่นกดรับในกล่องจดหมาย ทำแล้วเกมใส่เลข id ลง save.mail  เซฟรอบถัดไปมีเลขนั้น = รับแล้ว (done)
 create table if not exists indiz.mail (
   id bigint generated always as identity primary key, email text not null references indiz.members on delete cascade,
@@ -62,6 +67,7 @@ end $$;
 create or replace function indiz.daily(who text) returns void language plpgsql set search_path = '' as $$
 declare d date := (now() at time zone 'Asia/Bangkok')::date;
 begin
+  update indiz.members m set days = m.days + 1, last_day = d where m.email = who and m.last_day is distinct from d; -- จำนวนวันที่เล่นจริง ดูในหน้าแอดมิน
   if exists (select 1 from indiz.backups b where b.email = who and b.day = d) then return; end if;
   insert into indiz.backups (email, save, day) select m.email, m.save, d from indiz.members m where m.email = who and m.save is not null on conflict do nothing;
   delete from indiz.backups where email = who and day is not null and id not in (select b.id from indiz.backups b where b.email = who and b.day is not null order by b.day desc limit 7);
