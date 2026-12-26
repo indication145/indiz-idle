@@ -26,7 +26,7 @@ header{position:relative;z-index:3;display:flex;align-items:center;gap:8px;paddi
 #avatar{position:relative;width:50px;height:50px;flex:none;border:2px solid var(--gold);background:radial-gradient(circle at 50% 30%,#8f7bd0,#2b1f4d);overflow:hidden}
 /* รูปหน้าในกรอบจัตุรัส: --fx --fy คือตำแหน่งหน้าในภาพ (0-1) */
 .pf{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 30%,#fff1cd,var(--el) 60%,var(--el2))}
-.pf img{position:absolute;width:190%;max-width:none;height:auto;left:calc(50% - var(--fx)*190%);top:calc(54% - var(--fy)*278%)}
+.pf img{--w:calc(var(--fz,1)*190%);position:absolute;width:var(--w);max-width:none;height:auto;left:calc(50% - var(--fx)*var(--w));top:calc(54% - var(--fy)*var(--w)*1.463)}
 .picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;text-align:center;font-size:14px;line-height:1.35}
 .picks .tile{width:100%;height:auto;aspect-ratio:1;margin-bottom:5px;overflow:hidden}.picks [aria-pressed=true] .tile{border-color:#fff;box-shadow:0 0 0 3px var(--ember)}
 .picks button:disabled{color:var(--pdim)}.picks button:disabled img{filter:brightness(0) opacity(.55)}.picks small{display:block;font-size:13px;font-weight:500}
@@ -627,3 +627,5 @@ dialog.full #dlgBody{flex:1}
 .ff{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:2px;width:52px;height:52px}.ff .pf{position:relative;width:25px;height:25px;overflow:hidden;border-radius:3px}.twr.duel{--tw:#7a2f6a}.vs{padding:0 5px;font-style:normal;font-size:12px;color:#fff;background:#a01434;border-radius:3px}
 .squad.enemy{margin-bottom:10px;background:linear-gradient(#5a1f3f,#2c1030)}.squad.enemy>b{display:block;margin-bottom:6px;color:#ffd0c4}
 .trule>.rar{flex:none}
+
+.swapd{display:flex;gap:12px;align-items:center}.swapd .hc{position:relative;flex:none;width:112px;aspect-ratio:3/4;border:0}.swapd p{margin:0 0 8px;font-size:14px}

@@ -25,7 +25,7 @@ test('หอคอย: ขึ้นทีละชั้น รางวัล�
 });
 test('หอคอย: แพ้ไม่เสียอะไร ทีมไม่เข้ากติกาเข้าไม่ได้ และยังไม่ถึงด่านที่กำหนดเข้าไม่ได้', () => {
   const g = make({ heroes: all(1, 1), tower: 40 }); g.setTeam(['suriyan', 'phana']); assert.ok(g.enterDungeon('tower', 41)); assert.equal(win(g).type, 'fail'); assert.equal(g.s.tower, 40);
-  const h = make({ tower: 8 }); h.setTeam(['suriyan', 'chandra']); assert.equal(h.enterDungeon('tower', 9), false); h.setTeam(['suriyan', 'pan']); assert.ok(h.enterDungeon('tower', 9));
+  const h = make({ tower: 8 }); h.setTeam(['suriyan', 'selene']); assert.equal(h.enterDungeon('tower', 9), false); h.setTeam(['suriyan', 'pan']); assert.ok(h.enterDungeon('tower', 9));
   assert.equal(make({ best: DATA.dungeon.need, stage: 1 }).enterDungeon('tower', 1), false);
 });
 test('หอคอย: ทองจากมอนสเตอร์ไม่เกินด่านสูงสุดที่เคยไป', () => { const g = make({ tower: 60 }); g.setTeam(['suriyan']); assert.ok(g.enterDungeon('tower', 61)); assert.equal(g.killGold(), g.killGold(g.s.best)); });

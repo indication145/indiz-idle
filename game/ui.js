@@ -45,6 +45,9 @@ const RARE = Object.keys(DATA.pull.rates); // เรียงจากหาย�
 const p4 = v => Math.floor(v * 1e4 + 1e-6) / 1e4 + '%'; // อัตราสุ่ม ตัดที่ 4 ตำแหน่ง ไม่ปัดขึ้น (ไม่แสดงสูงกว่าอัตราจริง)
 // ร่างปกติใช้ภาพพื้นใส cover_<id>.webp ร่างม่วง/แดงใช้ art_<id>_<form>.webp (ถ้าไม่มีไฟล์ใช้ร่างปกติ)
 const pic = (id, form = game.form(id)) => `<img ${form ? `class="full" src="assets/art_${id}_${form}.webp" onerror="this.onerror=null;this.className='';this.src='assets/cover_${id}.webp'"` : `src="assets/cover_${id}.webp"`} alt="${H[id].name}">`;
+// ภาพในการ์ดเล็ก: ฮีโร่ที่ภาพใหญ่เห็นเต็มตัวใช้ภาพครึ่งตัว card_ แทน หน้าจะได้ใหญ่เท่าเพื่อน (สร้างจาก sprites/forms/make_card.py)
+const BUST = ['circe'], face = id => `assets/${BUST.includes(id) ? 'card' : 'cover'}_${id}.webp`;
+const card3 = (id, form = game.form(id)) => BUST.includes(id) ? `<img ${form ? 'class="full" ' : ''}src="assets/card_${id}${form ? '_' + form : ''}.webp" alt="${H[id].name}">` : pic(id, form);
 const sprite = (cv, id, form) => { const i = heroImg(id, form), k = cv.getContext('2d'); cv.width = cv.height = 144; k.imageSmoothingEnabled = false; if (i.width) k.drawImage(i, 24, 18, 144, 144, 0, 0, 144, 144); };
 const sprites = root => root.querySelectorAll('canvas[data-face]').forEach(c => sprite(c, c.dataset.face, c.dataset.form));
 // มี 5 ช่องเสมอ: สีใหม่ค่อยๆ ทับสีเดิมทีละดวง
@@ -64,7 +67,7 @@ const setChip = q => { const s = RU.sets[q.id]; return `<div class="rset ${q.on 
 // ชุดที่เพิ่งครบหลังเปลี่ยนรูน (before = runeSets ก่อนเปลี่ยน)
 const newSets = (id, before) => game.runeSets(id).filter(q => q.on > ((before.find(b => b.id === q.id) || {}).on || 0)).map(q => `ครบชุด${RU.sets[q.id].name}! ${statUp(RU.sets[q.id].stat, RU.sets[q.id].v * q.on)}`).join(' ');
 const runeName = r => `${RU.colors[r.c].name}${RU.sets[r.set].name}`;
-const tile = (r, attr = `data-rune="${r.id}"`) => `<button class="rune ${r.c} s${r.star}" ${attr} aria-label="${runeName(r)} ${r.star} ดาว +${r.lv}${r.by ? ' ใส่อยู่กับ' + H[r.by].name : ''}${r.lock ? ' ล็อกไว้' : ''}"><img class="gemr" src="assets/rune_${r.set}_${r.c}.png" alt=""><i>${'★'.repeat(r.star)}</i>${r.lv ? `<b>+${r.lv}</b>` : ''}${r.by ? `<img class="face" src="assets/cover_${r.by}.webp" alt="">` : ''}${r.lock ? ico('lock') : ''}</button>`;
+const tile = (r, attr = `data-rune="${r.id}"`) => `<button class="rune ${r.c} s${r.star}" ${attr} aria-label="${runeName(r)} ${r.star} ดาว +${r.lv}${r.by ? ' ใส่อยู่กับ' + H[r.by].name : ''}${r.lock ? ' ล็อกไว้' : ''}"><img class="gemr" src="assets/rune_${r.set}_${r.c}.png" alt=""><i>${'★'.repeat(r.star)}</i>${r.lv ? `<b>+${r.lv}</b>` : ''}${r.by ? `<img class="face" src="${face(r.by)}" alt="">` : ''}${r.lock ? ico('lock') : ''}</button>`;
 const sortRunes = l => l.slice().sort((a, b) => b.star - a.star || b.lv - a.lv || a.set.localeCompare(b.set) || a.id - b.id);
 
 let toastT; const toast = (m, y) => { const t = $('toast'); t.textContent = m; t.style.top = y ? y + 'px' : ''; // y = วางต่ำกว่าปกติ ไม่ให้บังปุ่มที่เพิ่งกด
@@ -76,7 +79,7 @@ let drawn = '';
 function drawSkills() {
   drawn = game.s.team.join();
   $('skills').innerHTML = DATA.slots.map((_, i) => game.s.team[i]).map(id => id
-    ? `<button class="hc ${ELEM[id]} ${game.form(id)}" data-skill="${id}" aria-label="ใช้อัลติ ${game.sk(id, 'ult').name} ของ${H[id].name}">${pic(id)}<i class="cool"></i>${rim(id)}${elem(id)}<b class="lv" id="tl-${id}"></b><span class="foot"><img class="ultic" src="${skImg(id, 'ult')}" alt="">${stars(game.s.heroes[id].star)}${game.sk(id, 'ult').name}<span class="hpb"><i></i></span></span></button>`
+    ? `<button class="hc ${ELEM[id]} ${game.form(id)}" data-skill="${id}" aria-label="ใช้อัลติ ${game.sk(id, 'ult').name} ของ${H[id].name}">${card3(id)}<i class="cool"></i>${rim(id)}${elem(id)}<b class="lv" id="tl-${id}"></b><span class="foot"><img class="ultic" src="${skImg(id, 'ult')}" alt="">${stars(game.s.heroes[id].star)}${game.sk(id, 'ult').name}<span class="hpb"><i></i></span></span></button>`
     : game.bench().length ? `<button class="hc empty" data-act="team">${ico('team')}จัดทีม</button>`
     : `<button class="hc empty" data-go="gacha">${ico('summon')}หาฮีโร่<br>เพิ่ม</button>`).join('');
 }
@@ -157,8 +160,8 @@ const gachaBg = b => `assets/bg_gacha${b.up ? '_' + b.up : ''}.webp`; let bgRead
 const SSRS = Object.keys(H).filter(id => H[id].rare === 'SSR');
 // หน้าฮีโร่: การ์ดเล็กแถวละ 4 แยกหมวด ทีมลงสนาม > สำรอง (ดาวมากก่อน) > ยังไม่มี
 const heroCard = id => { const d = H[id], h = game.s.heroes[id]; return h
-  ? `<div><button class="hc ${ELEM[id]} ${game.form(id)}" data-info="${id}" aria-label="ดูข้อมูล ${d.name}">${pic(id)}${rim(id)}<span class="foot"><b>${d.name}</b><span class="cls">${ico(CLS[d.cls])}${stars(h.star)}</span></span>${elem(id)}${rar(id)}<b class="lv" id="lv-${id}"></b><span class="upstar" id="us-${id}" role="img" aria-label="อัพดาวได้" hidden>★</span></button><button class="btn gold" data-up="${id}" id="up-${id}"></button></div>`
-  : `<button class="hc locked" data-go="gacha" aria-label="${d.name} ยังไม่มี ไปอัญเชิญ">${pic(id, '')}${rim(id)}<span class="foot"><b>${d.name}</b><span class="cls">${ico(CLS[d.cls])}${DATA.classes[d.cls].name}</span></span>${elem(id)}${rar(id)}</button>`; };
+  ? `<div><button class="hc ${ELEM[id]} ${game.form(id)}" data-info="${id}" aria-label="ดูข้อมูล ${d.name}">${card3(id)}${rim(id)}<span class="foot"><b>${d.name}</b><span class="cls">${ico(CLS[d.cls])}${stars(h.star)}</span></span>${elem(id)}${rar(id)}<b class="lv" id="lv-${id}"></b><span class="upstar" id="us-${id}" role="img" aria-label="อัพดาวได้" hidden>★</span></button><button class="btn gold" data-up="${id}" id="up-${id}"></button></div>`
+  : `<button class="hc locked" data-go="gacha" aria-label="${d.name} ยังไม่มี ไปอัญเชิญ">${card3(id, '')}${rim(id)}<span class="foot"><b>${d.name}</b><span class="cls">${ico(CLS[d.cls])}${DATA.classes[d.cls].name}</span></span>${elem(id)}${rar(id)}</button>`; };
 const heroGrid = () => {
   const ids = Object.keys(H).filter(id => !line || H[id].cls === line), r = id => RARE.indexOf(H[id].rare);
   const team = game.s.team.filter(id => ids.includes(id)), own = ids.filter(id => game.s.heroes[id] && !team.includes(id)).sort((a, b) => game.s.heroes[b].star - game.s.heroes[a].star || r(a) - r(b)), no = ids.filter(id => !game.s.heroes[id]).sort((a, b) => r(a) - r(b));
@@ -307,8 +310,8 @@ new ResizeObserver(fit).observe($('field')); land.addEventListener('change', () 
 const set = (id, v) => { const e = $(id); if (e && e.textContent !== v) e.textContent = v; };
 const html = (id, v) => { const e = $(id); if (e && e._h !== v) { e._h = v; e.innerHTML = v; } };
 // ---------- รูปโปรไฟล์: เก็บใน s.icon ใช้ภาพร่างปัจจุบันของฮีโร่ตัวนั้น
-const FACE = { suriyan: [.46, .35], tharawadi: [.5, .28], chandra: [.46, .28], phana: [.48, .27], suriyan_form: [.46, .27], chandra_form: [.53, .27], pan: [.49, .21], chloris: [.54, .26], pan_form: [.47, .2], chloris_form: [.5, .26], chloris_red: [.59, .26], thetis: [.53, .22], thetis_form: [.52, .23], nyx: [.52, .28], nyx_form: [.53, .29], hephaestus: [.52, .26], hephaestus_form: [.5, .26], selene: [.51, .22], selene_form: [.5, .27], triton: [.46, .21], hestia: [.52, .24], triton_form: [.46, .22], hestia_form: [.48, .22], lycaon: [.48, .23], lycaon_form: [.49, .21], hypnos: [.45, .19], hypnos_form: [.48, .19], hypnos_red: [.42, .19] };
-const portrait = (id, f = game.form(id)) => { const [x, y] = f && (FACE[id + '_' + f] || FACE[id + '_form']) || FACE[id] || [.5, .28]; return `<span class="pf ${ELEM[id]}" style="--fx:${x};--fy:${y}">${pic(id, f)}</span>`; };
+const FACE = { circe: [.51, .2, 1.3], circe_purple: [.5, .22, 1.3], circe_red: [.51, .31, 1.45], suriyan: [.46, .35], tharawadi: [.5, .28], chandra: [.46, .28], phana: [.48, .27], suriyan_form: [.46, .27], chandra_form: [.53, .27], pan: [.49, .21], chloris: [.54, .26], pan_form: [.47, .2], chloris_form: [.5, .26], chloris_red: [.59, .26], thetis: [.53, .22], thetis_form: [.52, .23], nyx: [.52, .28], nyx_form: [.53, .29], hephaestus: [.52, .26], hephaestus_form: [.5, .26], selene: [.51, .22], selene_form: [.5, .27], triton: [.46, .21], hestia: [.52, .24], triton_form: [.46, .22], hestia_form: [.48, .22], lycaon: [.48, .23], lycaon_form: [.49, .21], hypnos: [.45, .19], hypnos_form: [.48, .19], hypnos_red: [.42, .19] };
+const portrait = (id, f = game.form(id)) => { const [x, y, z = 1] = f && (FACE[id + '_' + f] || FACE[id + '_form']) || FACE[id] || [.5, .28]; return `<span class="pf ${ELEM[id]}" style="--fx:${x};--fy:${y};--fz:${z}">${pic(id, f)}</span>`; };
 // แถบภาพตัวละครพุ่งเข้ามาตอนใช้อัลติ
 let cutT; const cutin = e => {
   clearTimeout(cutT); $('cutin').innerHTML = `<div class="cut ${ELEM[e.id]}${e.awake ? ' awake' : ''}">${portrait(e.id)}<span><small>${e.awake ? '<i>อเวค</i> ' : ''}${H[e.id].name}</small><b>${e.name}</b></span></div>`; cutT = setTimeout(() => { $('cutin').innerHTML = ''; }, 1150);
@@ -573,7 +576,7 @@ function nextReveal() { const f = queue.shift(); f ? f() : dlg.close(); }
 const dupReady = () => game.owned().filter(id => { const c = game.starCost(id); return c && !c.mat && game.starReady(id); });
 // หน้าต่างอัพดาวแบบ Knights Chronicle: การ์ดก่อน > หลัง, หิน + ช่องตัวละคร, รายชื่อตัวที่ใส่ได้
 let feed = []; // ตัวที่ใส่ในช่องแล้ว
-const card = (id, star) => `<span class="hc ${ELEM[id]} ${formOf(star)}">${pic(id, formOf(star))}${rim(id)}${elem(id)}<span class="foot">${stars(star)}<b>Lv. ${game.s.heroes[id].lv}</b></span></span>`;
+const card = (id, star) => `<span class="hc ${ELEM[id]} ${formOf(star)}">${card3(id, formOf(star))}${rim(id)}${elem(id)}<span class="foot">${stars(star)}<b>Lv. ${game.s.heroes[id].lv}</b></span></span>`;
 // รูปและชื่อของที่ใส่ช่อง: ฮีโร่ หรือการ์ดธาตุ (id = card_<ธาตุ>)
 const cardKind = id => id.startsWith('card_') ? id.slice(5) : '', feedName = id => cardKind(id) ? DATA.cards[cardKind(id)] : H[id].name;
 const cardPic = k => `<span class="ecard ${k === 'leaf' ? 'wood' : k}">${ico(k === 'leaf' ? 'wood' : k)}</span>`;
@@ -656,7 +659,7 @@ let sumNow = null; // ข้ามไปหน้าสรุป
 function doPull(n) {
   const first = game.noHero(), r = game.pull(n, today()); if (!r) return toast('เพชรไม่พอ'); store(); if (first) sync(); drawSkills(); redraw();
   const item = (o, i) => { const d = `style="animation-delay:${i * 60}ms"`;
-    return `<div class="it hero ${ELEM[o.id]} ${H[o.id].rare}" ${d}><div class="tile"><span class="clip"><img src="assets/cover_${o.id}.webp" alt=""></span>${rim(o.id, 1)}${rar(o.id)}</div>${H[o.id].name}<br><b>${o.isNew ? 'ใหม่!' : o.gems ? 'เพชร +' + o.gems : 'ตัวซ้ำ +1'}</b></div>`; };
+    return `<div class="it hero ${ELEM[o.id]} ${H[o.id].rare}" ${d}><div class="tile"><span class="clip"><img src="${face(o.id)}" alt=""></span>${rim(o.id, 1)}${rar(o.id)}</div>${H[o.id].name}<br><b>${o.isNew ? 'ใหม่!' : o.gems ? 'เพชร +' + o.gems : 'ตัวซ้ำ +1'}</b></div>`; };
   const sum = () => open(`<div class="congrats"><h2>ยินดีด้วย!</h2><div class="res ${n === 1 ? 'one' : ''}">${r.map(item).join('')}</div><div class="btns">${game.canPull(n) ? `<button class="btn red" data-pull="${n}">อัญเชิญอีก ${n} ครั้ง<small><i class="gem"></i> ${n === 10 ? DATA.pull.cost10 : DATA.pull.cost1}</small></button>` : ''}${dupReady().length ? `<button class="btn blue" data-act="starAll">อัพดาวจากตัวซ้ำ (${dupReady().length} ตัว)</button>` : ''}<button class="btn gold" data-close>ตกลง</button></div></div>`, true);
   const skip = n > 1 ? '<button class="skip" data-skip>ข้ามทั้งหมด</button>' : '';
   // การ์ดทีละตัว: SSR ขึ้นเงาดำกับแสงทองก่อน แล้วค่อยเปิดตัว
@@ -701,14 +704,19 @@ function newsShow() {
   const T = DATA.tower, duel = Core.towerFloor(95), C = DATA.checkin, last = C[C.length - 1], from = 3, zones = DATA.biomes.slice(from).map((b, i) => { const el = DATA.monEl[b.boss], win = Object.keys(EL).find(k => EL[k].beats === el); // บท 4 เป็นต้นไป
     return `<div class="nz"><img src="assets/map_boss_${b.boss}.png" alt=""><div><b>บทที่ ${from + i + 1} ${b.name}</b><span>${b.bossName}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div></div>`; }).join('');
   const team = [...new Set([...game.s.team, ...Object.keys(game.s.heroes)])].slice(0, 4).map(id => { const u = H[id].skills.ult; return `<div class="nz"><img src="${skImg(id, 'ult', true)}" alt=""><div><small>${H[id].name}${game.awake(id) ? ' · อเวคแล้ว' : ''}</small><b>${u.awake.name}</b><span>เดิม ${u.name}</span></div></div>`; }).join('');
+  const nid = DATA.swap.get, N = H[nid], O = H[DATA.swap.had];
   const D = DATA.dungeon, lvls = FL.map((F, i) => `<tr><td><b>${F.name}</b></td><td>${stg(F.lv)}</td><td>${Object.keys(F.stars).join('-')}</td><td>${D.seal(i + 1)}</td><td>${D.soul(i + 1)}</td></tr>`).join('');
   show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 26 ธ.ค. 2026</p>
+    <h3 class="shead">ฮีโร่ใหม่ ${N.name}</h3><div class="swapd"><span class="hc ${ELEM[nid]}">${card3(nid, '')}${rim(nid)}${elem(nid)}<span class="foot"><b>${N.name}</b></span></span><div><p>${rar(nid)} ${N.role} ${N.element} สาย${DATA.classes[N.cls].name}</p><p>${['normal', 'passive', 'ult'].map(k => `<b>${N.skills[k].name}</b> ${N.skills[k].text}`).join('<br>')}</p></div></div>
+    <ul><li>ตู้ <b>${B['up_' + nid].name}</b> เรทอัพ ${N.name} ${p4(game.odds(ids, 'up_' + nid)[nid])}</li><li>ตู้รวมก็ออกได้ SSR ${SSRS.length} องค์ องค์ละ ${p4(game.odds(ids, 'all')[nid])}</li></ul>
+    <h3 class="shead">${O.name}เปลี่ยนเป็น ${O.rare}</h3><p>${O.name}ย้ายจาก SSR เป็น ${O.rare} และปรับพลังลงตามระดับ ดาว เลเวล และตัวซ้ำที่มีอยู่ครบ ตัวซ้ำใช้ช่วยอัพดาวฮีโร่${O.element}องค์อื่นได้แล้ว</p><p class="warnt"><b>ชดเชย:</b> ใครมี${O.name}อยู่ก่อนอัปเดตนี้ ได้${N.name}ฟรี 1 ตัว เข้าเกมแล้วได้ทันที</p>
+    <details ${game.s.news < 5 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ดันเจี้ยน ${FL.length} ระดับและเริ่มวันใหม่ ${DATA.resetHour}:00</summary>
     <h3 class="shead">ดันเจี้ยนเหลือ ${FL.length} ระดับ</h3><p>ดันรูน วัตถุดิบ และทอง เปลี่ยนจาก 10 ชั้นเป็น ${FL.map(F => F.name).join(' ')}</p>
     <table class="nlv"><thead><tr><th>ระดับ</th><th>เท่าด่าน</th><th>ดาวรูน</th><th>หินธาตุ</th><th>หินอเวค</th></tr></thead><tbody>${lvls}</tbody></table>
     <p>ชั้นที่เคยผ่านแปลงให้แล้ว: ${D.was.map((n, i) => `ชั้น ${n} = ${FL[i].name}`).join(', ')}</p>
     <h3 class="shead">ลงน้อยรอบลง ได้ต่อรอบมากขึ้น</h3><ul><li>ดันรูนและดันวัตถุดิบลงได้วันละ ${D.keyCap} รอบ กุญแจแยกกัน เก็บได้สูงสุด ${D.keyCap} ดอก</li><li>ดันรูนได้รอบละ ${D.runeN} เม็ด จากเดิม 1 เม็ด หินเสริมรูนก็ได้มากขึ้น</li><li>หินธาตุและหินอเวคต่อรอบเพิ่มขึ้น ลงครบทุกวันได้รวมใกล้เคียงเดิม</li><li>กุญแจดันรูนในร้านอารีน่าเปลี่ยนเป็นครั้งละ 1 ดอก</li></ul>
     <h3 class="shead">เริ่มวันใหม่เวลา ${DATA.resetHour}:00 น.</h3><p>รอบดันเจี้ยนทุกแบบและอารีน่ากลับมาเต็มพร้อมกันทุกวัน ภารกิจ เช็คอิน และสุ่มฟรีก็เริ่มใหม่เวลานี้ รอบที่เหลือไม่สะสมข้ามวัน</p>
-    <h3 class="shead">หุบเมนูซ้ายได้แล้ว</h3><p>กดลูกศรบนแถบเมนูซ้ายในหน้าผจญภัย จะเห็นสนามรบเต็มขึ้น</p>
+    <h3 class="shead">หุบเมนูซ้ายได้แล้ว</h3><p>กดลูกศรบนแถบเมนูซ้ายในหน้าผจญภัย จะเห็นสนามรบเต็มขึ้น</p></details>
     <details ${game.s.news < 4 ? 'open' : ''}><summary>ประกาศก่อนหน้า: หอคอยและเช็คอินรายวัน</summary>
     <h3 class="shead">หอคอยโอลิมปัส ${T.max} ชั้น</h3><p>ขึ้นทีละชั้น รับรางวัลชั้นละครั้ง ไม่ใช้กุญแจ แพ้แล้วลองใหม่ได้เรื่อยๆ บางชั้นมีกติกาว่าต้องพาใครไป</p>
     <div class="nz">${foeFace(duel)}<div><b>ชั้นที่ลงท้ายด้วย ${T.duel.on.join(' และ ')}</b><span>สู้กับทีมฮีโร่ 4 องค์ ตั้งแต่ N ถึง SSR</span><small>แต่ละองค์ใช้อัลติของตัวเอง ยิ่งสูงยิ่งเจอระดับหายาก</small></div></div>
@@ -727,7 +735,7 @@ function newsShow() {
     <h3 class="shead">ตู้อัญเชิญใหม่</h3><p>ทุกตู้ออกได้ครบทุกตัว SSR รวม ${P.rates.SSR}% เท่าเดิม</p><ul>${ban}</ul><p>การันตีเหมือนเดิม SSR ภายใน ${P.ssr} ครั้ง ฮีโร่ใหม่ภายใน ${P.pity} ครั้งจนกว่าจะครบทุกตัว จำนวนที่นับไว้ไม่หาย และนับร่วมกันทุกตู้ SSR จากการันตีสุ่มตามสัดส่วนของตู้</p>
     <h3 class="shead">อัพดาวม่วงของ SSR</h3><p>บางดาวต้องใช้ตัวซ้ำของฮีโร่ตัวนั้น ใช้ตัวอื่นหรือการ์ดธาตุแทนไม่ได้</p><ul>${own.map((n, i) => n ? `<li><b>ม่วง ${i + 1}</b> ตัวซ้ำ ${n} ตัว${slot[i] > n ? ` + ตัวธาตุเดียวกัน ${slot[i] - n} ตัว` : ''}</li>` : '').join('')}</ul><p>หินธาตุเท่าเดิม ฮีโร่ N R SR และดาวแดงไม่เปลี่ยน ดาวที่อัพไปแล้วไม่หาย</p>
     <p class="warnt"><b>เก็บตัวซ้ำ SSR ไว้อัพดาว</b> ย่อยแล้วเอาคืนไม่ได้ ถ้ารีเซ็ตดาว ตัวซ้ำที่เคยใช้จะคืนเป็นการ์ดธาตุ</p></details></div>
-    <div class="go two"><button class="btn blue" data-go="dungeon">ไปดันเจี้ยน</button><button class="btn gold" data-close>รับทราบ</button></div>`);
+    <div class="go two"><button class="btn blue" data-go="gacha">ไปตู้อัญเชิญ</button><button class="btn gold" data-close>รับทราบ</button></div>`);
   closed = () => { game.s.news = DATA.news; store(); };
 }
 // ---------- สมาชิก (CBT: อีเมลอย่างเดียว)
@@ -981,9 +989,14 @@ function start() {
   else { sync(); if (!dlg.open) intro(); } });
 }
 let back = old; // เซฟที่ใช้คิดทองออฟไลน์ตอนเปิดเกม
+// ชดเชยคนที่มีเฮคาตีตอนยังเป็น SSR: ได้เซอร์ซี 1 ตัว ครั้งเดียว
+function swapShow() {
+  const a = DATA.swap.had, id = game.claimSwap(); store(); sync(); redraw(); refresh(); SND.first();
+  show(`ได้รับ ${H[id].name}`, `<div class="swapd"><span class="hc ${ELEM[id]}">${card3(id)}${rim(id)}${elem(id)}<span class="foot"><b>${H[id].name}</b></span></span><div><p>${H[a].name}เปลี่ยนระดับเป็น ${rar(a)} คุณมี${H[a].name}อยู่ก่อนแล้ว จึงได้ ${rar(id)} องค์ใหม่ไปฟรี</p><p>${H[a].name}ของคุณยังอยู่ ดาว เลเวล และตัวซ้ำครบเหมือนเดิม ตัวซ้ำใช้ช่วยอัพดาวฮีโร่${H[a].element}องค์อื่นได้แล้ว</p></div></div>${OK('รับทราบ')}`);
+}
 function intro() {
   const daily = () => { if (game.canCheck(today()) && !dlg.open) checkShow(); };
-  const next = () => { if (!game.s.name) game.s.best > CH ? naming() : tale(0); else if (game.hasNews()) { newsShow(); const f = closed; closed = () => { f(); if (tab === 'battle') daily(); }; } else daily(); };
+  const next = () => { if (game.s.name && game.s.swap) { swapShow(); closed = next; } else if (!game.s.name) game.s.best > CH ? naming() : tale(0); else if (game.hasNews()) { newsShow(); const f = closed; closed = () => { f(); if (tab === 'battle') daily(); }; } else daily(); };
   if (back && back.last) welcome((Date.now() - back.last) / 1000);
   if (dlg.open) closed = next; else next();
 }

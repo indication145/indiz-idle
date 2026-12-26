@@ -115,3 +115,7 @@ test('สกิลอเวคทุกท่ามีชื่อใหม่ �
     assert.ok(fs.existsSync(path.join(__dirname, `../game/assets/sk_${id}_${k}_red.png`)), `ไอคอน ${id} ${k}`);
   }
 });
+test('เซอร์ซี: อัลติโดนทุกตัวและลดพลังโจมตี พาสซีฟสาปให้เจ็บเพิ่ม', () => {
+  const g = arena(['circe']); assert.ok(g.cast('circe')); run(g, 1.2); assert.ok(g.mons.every(m => lost(m) >= g.stat('circe').atk * 4 * .95 && m.weak === .2 && m.weakT > 0));
+  const h = arena(['circe']), f = h.nearest(); h.units[0].cd = 0; for (let i = 0; i < 40 && !f.vuln; i++) { h.units[0].cd = 0; run(h, .6); } assert.equal(f.vuln, .12);
+});

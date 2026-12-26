@@ -43,6 +43,14 @@ Object.assign(DRAW, {
   twister(v, p, f, k, c) { const a = env(f, .15, .35), H = p.h * Math.min(1, f * 4); glow(k, c[1], p.x, p.y - H / 2, 70, a * .7, H * .6); for (let j = 0; j < H; j += 5) { const w = 10 + j / p.h * p.r, o = sin(j * .06 + p.t * 5) * 8, s = sin(j * .22 - p.t * 20); k.globalAlpha = a * .55; k.fillStyle = c[1]; k.fillRect((p.x + o - w) | 0, (p.y - j) | 0, w * 2 | 0, 3); k.globalAlpha = a; k.fillStyle = c[j % 10 ? 0 : 2]; k.fillRect((p.x + o + s * w - w * .3) | 0, (p.y - j) | 0, w * .6 | 0, 3); } k.globalAlpha = 1; },
   // รอยแยกมิติ: แผลดำขอบเรืองแสงพาดทั้งจอ
   rift(v, p, f, k, c) { const r = p.r * Math.min(1, f * 7), h = p.h * Math.min(1, f * 6) * Math.min(1, (1 - f) * 2.6); glow(k, c[1], p.x, p.y, p.r * .8, Math.min(1, (1 - f) * 2) * .8, p.r * .4); k.save(); k.translate(p.x, p.y); k.rotate(p.a); for (const [q, m] of [[c[1], 1.5], [c[0], 1.22], [c[2], 1.08], ['#0a0316', .9]]) { k.fillStyle = q; k.beginPath(); k.moveTo(-r, 0); for (let i = 1; i < 12; i++) k.lineTo(-r + r * i / 6, -h * m * sin(i / 12 * PI) * (i % 2 ? 1 : .7)); k.lineTo(r, 0); for (let i = 11; i > 0; i--) k.lineTo(-r + r * i / 6, h * m * sin(i / 12 * PI) * (i % 2 ? .7 : 1)); k.fill(); } k.restore(); },
+  // นกฟีนิกซ์โฉบจากซ้ายบนลงกลางศัตรู (ถึงพื้นที่ f = .5) แล้วพุ่งขึ้นฟ้า
+  bird(v, p, f, k, c) {
+    const d = f < .5, e = d ? (f * 2) ** 1.6 : (f - .5) * 2, x = d ? p.x - (1 - e) * 250 : p.x + e * 110, y = d ? p.y - 46 - (1 - e) * 190 : p.y - 46 - e * e * 330, r = d ? .62 : -.95, flap = sin(p.t * 22) * .22, s = p.s;
+    glow(k, c[1], x, y, 120 * s, .8); glow(k, c[0], x, y, 70 * s, .9); k.save(); k.translate(x, y); k.rotate(r); k.scale(s, s); k.globalAlpha = Math.min(1, (1 - f) * 4);
+    for (const w of [1, -1]) { k.save(); k.scale(1, w); k.rotate(flap); fan(k, c, 8, 118, -2.5, -1.15, 9); k.restore(); }
+    for (const [q, m] of [[c[1], 1], [c[0], .7], [c[2], .4]]) { k.fillStyle = q; for (const t of [-.24, 0, .24]) { k.save(); k.rotate(t); poly(k, [[0, -8 * m], [-120 * m, sin(p.t * 16 + t * 9) * 9], [0, 8 * m]]); k.fill(); k.restore(); } k.beginPath(); k.ellipse(4, 0, 30 * m, 13 * m, 0, 0, 7); k.fill(); k.beginPath(); k.arc(33, 0, 10 * m, 0, 7); k.fill(); } k.fillStyle = c[2]; poly(k, [[41, -4], [55, 0], [41, 4]]); k.fill(); k.restore();
+    for (let i = 0; i < 3; i++) v.add({ k: 'dot', x: x + rnd(-40, 20), y: y + rnd(-30, 30), vx: rnd(-50, 20), vy: rnd(-20, 40), g: 60, life: .6, c: c[i], r: 2 + i });
+  },
   // เปลวออร่ารอบตัวร่างอเวค (ใช้ตอนโจมตีปกติด้วย)
   aura(v, p, f, k, c) { const a = env(f, .15, .4); k.save(); k.globalCompositeOperation = 'lighter'; for (let i = 0; i < 9; i++) { const o = i - 4, h = (p.h - Math.abs(o) * 11) * (.75 + .25 * sin(p.t * 17 + i * 2.1)), x = p.x + o * p.w / 4.5; for (const [q, m, w] of [[c[1], 1, 8], [c[0], .7, 5], [c[2], .4, 2]]) { k.globalAlpha = a * (p.a || .4); k.fillStyle = q; poly(k, [[x - w, p.y], [x + w, p.y], [x + w * .6, p.y - h * m * .5], [x + sin(p.t * 9 + i) * 5, p.y - h * m], [x - w * .6, p.y - h * m * .5]]); k.fill(); } } k.restore(); },
 });
@@ -55,6 +63,7 @@ const FINISH = {
   meteor(v, e, kind, t) { const x = hitX(v); v.add({ k: 'mega', x, y: GY, r: 36, kind, delay: t - .42, life: .42 }); slam(v, x, t, kind, 170); v.add({ k: 'pillar', x, y: GY + 6, w: 50, delay: t, life: .6, kind }); },
   rain(v, e, kind, t) { const x = hitX(v); v.add({ k: 'weapon', w: 'arrow', x, y: GY + 8, a: -.18, kind, delay: t - .3, life: .95 }); slam(v, x, t, kind, 130); v.add({ k: 'twister', x, y: GY + 10, h: 190, r: 60, delay: t + .02, life: .75, kind }); for (let i = 0; i < 24; i++) v.add({ k: 'dot', x: rnd(200, 480), y: rnd(-40, GY), vx: rnd(90, 190), vy: rnd(-20, 40), delay: rnd(.2, t), life: rnd(.5, .9), c: KIND[kind][i % 3], r: 2 + i % 3 }); },
   quake(v, e, kind, t) { const x = hitX(v); v.add({ k: 'weapon', w: 'hammer', x, y: GY + 8, kind, delay: t - .3, life: 1.1 }); slam(v, x, t, kind, 165); for (let i = 0; i < 6; i++) { const d = t + .05 + i * .05; v.add({ k: 'mega', x: x - 130 + i * 52, y: GY + 4, r: 9, kind, delay: d + .15, life: .36 }); } },
+  inferno(v, e, kind, t) { const x = hitX(v); v.add({ k: 'bird', x, y: GY, s: 1.15, kind, delay: t - .4, life: .84 }); slam(v, x, t, kind, 170); v.add({ k: 'pillar', x, y: GY + 6, w: 56, delay: t, life: .7, kind }); for (const o of [-96, 96]) v.add({ k: 'twister', x: x + o, y: GY + 10, h: 165, r: 32, delay: t + .06, life: .95, kind }); },
   dance(v, e, kind, t) { const q = first(v, e); for (const a of [-.62, .62]) v.add({ k: 'cut', x: q.x, y: q.y, r: 330, h: 26, a, delay: t, life: .5, kind }); slam(v, q.x, t, kind, 120); for (const o of [-70, 70]) v.add({ k: 'twister', x: q.x + o, y: GY + 10, h: 150, r: 28, delay: .3, life: t + .3, kind }); },
   claw(v, e, kind, t) { const q = first(v, e); for (const s of [1, -1]) v.add({ k: 'claw', x: q.x, y: q.y - 10, r: 150, s, a: .5, delay: t + (s < 0 ? .09 : 0), life: .55, kind }); slam(v, q.x, t, kind, 130); v.add({ k: 'rift', x: q.x, y: q.y, r: 190, h: 9, a: -.5, delay: t + .06, life: .6, kind }); },
   eclipse(v, e, kind, t) { const q = first(v, e); v.add({ k: 'rift', x: q.x - 20, y: q.y - 6, r: 330, h: 24, a: -.32, delay: t, life: .95, kind }); v.add({ k: 'arc', x: q.x - 120, y: q.y - 20, go: 130, r: 150, a: .3, delay: t - .14, life: .55, kind }); slam(v, q.x, t, kind, 140); },
@@ -82,6 +91,11 @@ const WOLF = up => { const h = [[8, -30], [18, -40], [31, -78], [37, -34], [42, 
 const BACK = {
   // ปีกแสง
   moonbeam(v, k, q, g, a, c) { const s = 1 + sin(q.t * 5) * .04; for (const d of [1, -1]) { k.save(); k.translate(q.x + d * 10, q.y - 62); k.scale(d * g * s, g); k.globalAlpha = a * .8; fan(k, [c[1], c[0], '#fffbe6'], 8, 128, -1.35, .55, 9); k.restore(); } },
+  // ปีกฟีนิกซ์กางสูงกับวงสุริยะหลังตัว
+  inferno(v, k, q, g, a, c) {
+    const s = 1 + sin(q.t * 6) * .05, y = q.y - 66; k.save(); k.translate(q.x, y - 26); k.rotate((calm.matches ? 0 : q.t) * .4); k.globalAlpha = a * .9; for (const [q2, w] of [[c[1], 7], [c[2], 3]]) { k.strokeStyle = q2; k.lineWidth = w; k.beginPath(); k.arc(0, 0, 62 * g, 0, 7); k.stroke(); } k.fillStyle = c[0]; for (let i = 0; i < 16; i++) { k.rotate(PI / 8); poly(k, [[68 * g, -4], [(i % 2 ? 92 : 112) * g, 0], [68 * g, 4]]); k.fill(); } k.restore();
+    for (const d of [1, -1]) { k.save(); k.translate(q.x + d * 8, y); k.scale(d * g * s, g); k.globalAlpha = a * .85; fan(k, c, 10, 165, -1.45, .5, 11); k.restore(); }
+  },
   // วงคลื่นเสียงซ้อนกับปีกน้ำ
   song(v, k, q, g, a, c) { for (const d of [1, -1]) { k.save(); k.translate(q.x + d * 8, q.y - 58); k.scale(d * g, g); k.globalAlpha = a * .7; fan(k, c, 6, 112, -1.1, .7, 11); k.restore(); } k.strokeStyle = c[2]; k.lineWidth = 2; for (let i = 0; i < 5; i++) { const f = (q.t * .7 + i / 5) % 1; k.globalAlpha = a * (1 - f); k.beginPath(); k.arc(q.x, q.y - 60, 30 + f * 190, 0, 7); k.stroke(); } },
   // ดอกบัวยักษ์

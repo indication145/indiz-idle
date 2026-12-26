@@ -97,6 +97,8 @@ const DRAW = {
   },
   // ลำแสงจันทร์
   moonray(v, p, f, k, c) { const a = env(f, .2, .4), w = p.w * Math.min(1, f * 5); k.save(); k.globalCompositeOperation = 'lighter'; for (const [m, q, o] of [[1, c[1], .22], [.7, c[0], .16], [.35, c[2], .2]]) { k.globalAlpha = a * o; k.fillStyle = q; k.beginPath(); k.moveTo(p.x - w * m * .45 + 26, -v.top); k.lineTo(p.x + w * m * .45 + 26, -v.top); k.lineTo(p.x + w * m, p.y); k.lineTo(p.x - w * m, p.y); k.fill(); } k.restore(); glow(k, c[2], p.x, p.y, w * 1.5, a * .5, w * .5); },
+  // วงเวทบนพื้นหมุนช้าๆ มีดาวหกแฉก
+  sigil(v, p, f, k, c) { const a = env(f, .15, .3), R = p.r * Math.min(1, f * 5); glow(k, c[1], p.x, p.y, R * 1.3, a * .7, R * .45); k.save(); k.translate(p.x, p.y); k.scale(1, .28); k.rotate((calm.matches ? 0 : p.t) * 1.6); k.globalAlpha = a; for (const [q, w] of [[c[1], 7], [c[2], 3]]) { k.strokeStyle = q; k.lineWidth = w; for (const r of [1, .86, .42]) { k.beginPath(); k.arc(0, 0, R * r, 0, 7); k.stroke(); } for (let s = 0; s < 2; s++) { k.beginPath(); for (let i = 0; i < 3; i++) { const g = i * PI * 2 / 3 + s * PI; k[i ? 'lineTo' : 'moveTo'](cos(g) * R * .86, sin(g) * R * .86); } k.closePath(); k.stroke(); } } k.restore(); },
   feather(v, p, f, k, c) { k.globalAlpha = Math.min(1, (1 - f) * 2.5, f * 6); const x = p.x + sin(p.t * 4 + p.s) * 9 | 0, y = p.y | 0, d = sin(p.t * 4 + p.s) > 0 ? 1 : -1; k.fillStyle = c[0]; k.fillRect(x - 3, y + 1, 7, 2); k.fillStyle = '#fff'; k.fillRect(x - 3 + d, y - 1, 6, 2); k.fillRect(x + d * 3, y - 2, 2, 2); k.globalAlpha = 1; },
 };
 
@@ -135,10 +137,17 @@ const ULT = {
   song(v, e, kind, big) { const l = team(v), a = Math.min(...l.map(u => u.x)) - 50, b = Math.max(...l.map(u => u.x)) + 60; v.add({ k: 'staff', x: a, y: GY - 84, w: b - a, delay: .1, life: 1.1, kind }); for (const u of l) { v.add({ k: 'shock', x: u.x, y: GY + u.y, r: 40, delay: .45, life: .6, kind }); v.add({ k: 'glow', x: u.x, y: GY + u.y - 45, r: 58, c: KIND[kind][1], a: .8, delay: .45, life: .6 }); for (let i = 0; i < (big ? 9 : 7); i++) v.add({ k: 'bubble', x: u.x + rnd(-36, 36), y: GY + u.y - rnd(0, 30), vy: rnd(-95, -40), delay: rnd(.2, .8), life: 1, r: rnd(2, 8) | 0 }); } },
   eclipse(v, e, kind, big) { const t = first(v, e); v.add({ k: 'arc', x: t.x - 74, y: t.y - 14, go: 70, r: big ? 96 : 80, a: .35, delay: .4, life: .5, kind }); for (let i = 0; i < (big ? 3 : 2); i++) v.add({ k: 'cut', x: t.x, y: t.y, a: i * 1.1 - .7, r: 130, h: 11, delay: .47 + i * .07, life: .42, kind }); boomAt(v, t.x, GY + 2, .5, kind, 100); for (let i = 0; i < 16; i++) v.add({ k: 'dot', x: t.x + rnd(-60, 60), y: t.y + rnd(-30, 40), vx: rnd(-20, 20), vy: rnd(-90, -20), delay: rnd(.5, .8), life: .7, c: i % 3 ? KIND.moon[i % 2] : '#1a0b2e', r: 3 }); },
   quake(v, e, kind, big) { const n = big ? 10 : 7; v.add({ k: 'crack', x: e.x + 30, y: GY + 8, n: Math.max(6, (470 - e.x - 30) / 10 | 0), delay: .36, life: 1, kind }); for (let i = 0; i < n; i++) { const x = e.x + 48 + i * (big ? 27 : 38), d = .4 + i * .045; v.add({ k: 'geyser', x, y: GY + 8 + i % 3 * 3, delay: d, life: .75, h: 62 + (i * 37 % 40) + (big ? 26 : 0), kind }); for (let j = 0; j < 4; j++) v.add({ k: 'dot', x, y: GY - 10, vx: rnd(-60, 60), vy: rnd(-230, -110), g: 380, delay: d, life: .8, c: j === 3 ? '#5a2a1a' : KIND.fire[j], r: j === 3 ? 5 : 3 }); } v.add({ k: 'shock', x: e.x + 30, y: GY + 4, r: 130, delay: .4, life: .6, kind }); },
+  // วงเวทใต้ศัตรู ผลึกไฟผุดเป็นวงแล้วเผาทั้งแถว
+  inferno(v, e, kind, big) {
+    const x = hitX(v), n = big ? 9 : 7; v.add({ k: 'sigil', x, y: GY + 6, r: big ? 150 : 124, delay: .12, life: 1.05, kind });
+    for (let i = 0; i < n; i++) { const o = i - (n - 1) / 2, g = x + o * (big ? 31 : 34); v.add({ k: 'geyser', x: g, y: GY + 8 + (i % 2 ? 5 : -3), h: 124 - Math.abs(o) * 15 + (big ? 26 : 0), delay: .46 + Math.abs(o) * .05, life: .8, kind }); v.add({ k: 'spark', x: g, y: GY - rnd(40, 120), r: 8, delay: rnd(.5, .9), life: .35, c: KIND[kind][2] }); }
+    for (let i = 0; i < 26; i++) v.add({ k: 'dot', x: x + rnd(-130, 130), y: GY - rnd(0, 30), vx: rnd(-20, 20), vy: rnd(-150, -60), delay: rnd(.2, .8), life: rnd(.5, .9), c: KIND[kind][i % 3], r: 2 + i % 2 });
+    boomAt(v, x, GY + 2, .5, kind, 120);
+  },
   moonbeam(v, e, kind) { for (const u of v.g.units) { v.add({ k: 'moonray', x: u.x, y: GY + u.y + 2, w: 30, delay: .2, life: 1.05, kind }); for (let i = 0; i < 6; i++) v.add({ k: 'feather', x: u.x + rnd(-28, 28), y: GY + u.y - rnd(70, 130), vy: rnd(35, 70), s: rnd(0, 6), delay: rnd(.2, .6), life: 1, kind }); v.add({ k: 'spark', x: u.x + rnd(-18, 18), y: GY + u.y - rnd(30, 90), r: 9, delay: rnd(.4, .8), life: .4, c: '#fff' }); } },
 };
 // ท่าที่มีดวงดาวใหญ่ลอยหลังฉาก
-const ORB = { slash: 'sun', meteor: 'moon', eclipse: 'dark', moonbeam: 'moon', claw: 'moon' };
+const ORB = { slash: 'sun', meteor: 'moon', eclipse: 'dark', moonbeam: 'moon', claw: 'moon', inferno: 'sun' };
 
 View.fx = { DRAW, GY, glow, crescent, env, rnd, team, hitX, first, boomAt };
 

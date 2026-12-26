@@ -44,3 +44,6 @@ lycaon_ult = fierce black wolf head howling, glowing red eyes, blood moon
 hypnos_normal = round silver shield with golden crescent moon, purple shockwave
 hypnos_passive = sleepy golden crescent moon face with closed eye, purple smoke
 hypnos_ult = closed golden eye with crescent moon, purple dream clouds and wings
+circe_normal = colossal blazing sun crystal bursting out of a golden filigree sphere cage
+circe_passive = burning black grimoire book with a golden sun eye sigil
+circe_ult = huge golden and crimson phoenix with spread fire wings, sun halo behind
