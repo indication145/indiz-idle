@@ -399,6 +399,10 @@ dialog.full #dlgBody{flex:1}
 .congrats .btns{display:grid;gap:10px;margin:8px 30px 0}
 @keyframes pop{from{transform:scale(.3) rotate(-8deg);opacity:0}}
 #toast{position:fixed;left:50%;top:184px;translate:-50% 0;z-index:5;max-width:calc(var(--fw) - 30px);padding:9px 34px;text-align:center;color:var(--gold);background:linear-gradient(90deg,#120a2200,#120a22f2 14% 86%,#120a2200);opacity:0;transition:opacity .2s;pointer-events:none}#toast.on{opacity:1}
+/* ประกาศผู้เล่นที่ได้ SSR หลายตัว ทับแถบบนสุดชั่วคราว จะได้ไม่บังปุ่มของหน้า ไม่รับการแตะ */
+#shout{position:fixed;left:50%;top:6px;z-index:5;box-sizing:border-box;min-height:62px;width:min(calc(var(--fw) - 12px),440px);translate:-50% -16px;display:flex;align-items:center;gap:10px;padding:7px 14px 7px 8px;color:#fff;font-size:13px;line-height:1.45;background:linear-gradient(100deg,#5a2408f5,#3a1466f5 55%,#1d0f3cf5);border:2px solid var(--gold2);border-radius:12px;box-shadow:0 0 18px #ffb93c80,0 4px 12px #0009;opacity:0;visibility:hidden;transition:opacity .3s,translate .3s,visibility 0s .3s;pointer-events:none}
+#shout.on{opacity:1;visibility:visible;translate:-50% 0;transition-delay:0s}#shout .sp{display:flex;flex:none}#shout .pf{position:relative;inset:auto;flex:none;width:42px;height:42px;border:2px solid var(--gold);border-radius:50%}#shout .pf+.pf{margin-left:-14px}
+#shout>div{min-width:0}#shout b{color:var(--gold)}#shout small{display:block;font-size:12px;color:#ffe9c4}@media (prefers-reduced-motion:reduce){#shout{transition:none}}
 
 @media (max-width:429px){.purses{gap:4px}.purse{font-size:13px;gap:3px;padding:0 3px}.purse .ico,.purse>i{width:17px;height:17px}.plus{width:16px;height:16px;font-size:14px}}
 @media (max-width:374px){.purse{font-size:12px;gap:3px;padding-right:3px}.purse .ico,.purse i{width:14px;height:14px}}

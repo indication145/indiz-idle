@@ -1,7 +1,7 @@
 -- ระบบสมาชิก CBT ของ Indiz Idle บน Supabase (เข้าด้วย Google ผ่าน Supabase Auth)
 -- ก่อนใช้: เปิด Google ที่ Authentication > Sign In / Providers และใส่ที่อยู่เกมที่ Authentication > URL Configuration > Redirect URLs
 -- วิธีใช้: Supabase > SQL Editor > วางทั้งไฟล์ > Run  (รันซ้ำได้ ข้อมูลเดิมไม่หาย)
--- ตารางอยู่ใน schema indiz ซึ่งเว็บมองไม่เห็น เว็บเรียกได้แค่ 5 ฟังก์ชัน indiz_* ด้านล่าง (อารีน่าอยู่ใน arena.sql)
+-- ตารางอยู่ใน schema indiz ซึ่งเว็บมองไม่เห็น เว็บเรียกได้แค่ 6 ฟังก์ชัน indiz_* ด้านล่าง (อารีน่าอยู่ใน arena.sql)
 create schema if not exists indiz;
 revoke all on schema indiz from public;
 
@@ -26,6 +26,11 @@ alter table indiz.mail add column if not exists kind text not null default 'gift
 alter table indiz.mail add column if not exists until timestamptz;                -- หมดเวลารับ (null = ไม่หมด)
 create index if not exists mail_email on indiz.mail (email, id);
 alter table indiz.mail enable row level security;
+-- ประกาศ SSR: คนที่สุ่ม 10 ครั้งได้ SSR หลายตัว ส่งให้ผู้เล่นอื่นพร้อมคำตอบของ indiz_save เก็บ 1 วัน  pulls = จำนวนครั้งที่สุ่มตอนนั้น กันประกาศซ้ำ
+create table if not exists indiz.shout (
+  id bigint generated always as identity primary key, email text not null references indiz.members on delete cascade,
+  heroes jsonb not null, pulls bigint not null, at timestamptz not null default now(), unique (email, pulls));
+alter table indiz.shout enable row level security;
 create table if not exists indiz.hits (k text primary key, n int not null, until timestamptz not null);
 alter table indiz.members enable row level security;
 alter table indiz.backups enable row level security;
@@ -113,7 +118,10 @@ begin
   update indiz.members m set save = s, best = b, seen = now() where m.email = u.email;
   if jsonb_typeof(s->'mail') = 'array' then update indiz.mail x set done = now() where x.email = u.email and x.done is null and s->'mail' @> to_jsonb(x.id); end if;
   return jsonb_build_object('ok', true, 'now', floor(extract(epoch from now()) * 1000), 'mail', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'ops', q.ops, 'note', q.note, 'title', q.title, 'kind', q.kind, 'at', q.at, 'until', q.until) order by q.id), '[]'::jsonb)
-    from (select * from indiz.mail x where x.email = u.email and x.done is null and (x.until is null or x.until > now()) order by (x.kind = 'fix' or x.ops ? 'set') desc, x.id limit 50) q));
+    from (select * from indiz.mail x where x.email = u.email and x.done is null and (x.until is null or x.until > now()) order by (x.kind = 'fix' or x.ops ? 'set') desc, x.id limit 50) q),
+    'shout', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'name', q.name, 'heroes', q.heroes) order by q.id), '[]'::jsonb)
+    from (select x.id, x.heroes, left(coalesce(m.save->>'name', ''), 16) as name from indiz.shout x join indiz.members m on m.email = x.email
+      where x.email <> u.email and x.at > now() - interval '10 minutes' and m.banned is null and not m.hidden order by x.id desc limit 5) q));
 end $$;
 
 create or replace function public.indiz_leave(token text) returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -147,9 +155,24 @@ begin
   return jsonb_build_object('list', r);
 end $$;
 
-revoke all on function public.indiz_config(), public.indiz_login(), public.indiz_save(text, jsonb), public.indiz_leave(text), public.indiz_map(text, int) from public, anon, authenticated;
+-- แจ้งว่าเพิ่งสุ่ม 10 ครั้งได้ SSR หลายตัว: heroes = id ฮีโร่ที่ได้ ต้องมีในเซฟที่ส่งขึ้นมาแล้ว  ครั้งละ 1 ประกาศต่อจำนวนครั้งที่สุ่ม
+-- เซิร์ฟเวอร์ไม่รู้ระดับของฮีโร่ เกมฝั่งคนรับจึงกรองเฉพาะ SSR เองอีกที
+create or replace function public.indiz_shout(token text, heroes jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz.members := indiz.auth($1); h jsonb := $2; p bigint := indiz.num(u.save->'pulls');
+begin
+  perform indiz.limit_hits('shout:' || u.email, 20);
+  if jsonb_typeof(h) is distinct from 'array' then perform indiz.bad(400, 'ข้อมูลไม่ถูกต้อง'); end if;
+  if jsonb_array_length(h) not between 2 and 10 or p < 10
+    or exists (select 1 from jsonb_array_elements(h) e where jsonb_typeof(e) <> 'string' or jsonb_typeof(u.save->'heroes'->(e#>>'{}')) is distinct from 'object') then perform indiz.bad(400, 'ข้อมูลไม่ถูกต้อง'); end if;
+  if u.hidden then return '{"ok": false}'::jsonb; end if;
+  delete from indiz.shout x where x.at < now() - interval '1 day';
+  insert into indiz.shout (email, heroes, pulls) values (u.email, h, p) on conflict do nothing;
+  return jsonb_build_object('ok', found);
+end $$;
+
+revoke all on function public.indiz_shout(text, jsonb), public.indiz_config(), public.indiz_login(), public.indiz_save(text, jsonb), public.indiz_leave(text), public.indiz_map(text, int) from public, anon, authenticated;
 grant execute on function public.indiz_login() to authenticated;
-grant execute on function public.indiz_config(), public.indiz_save(text, jsonb), public.indiz_leave(text), public.indiz_map(text, int) to anon;
+grant execute on function public.indiz_shout(text, jsonb), public.indiz_config(), public.indiz_save(text, jsonb), public.indiz_leave(text), public.indiz_map(text, int) to anon;
 
 -- ---------- สำหรับทีมงาน (รันใน SQL Editor เท่านั้น)
 --   select * from indiz.list;                       รายชื่อสมาชิก
