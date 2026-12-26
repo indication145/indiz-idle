@@ -77,6 +77,7 @@ main{grid-area:2/2}
 .matbar{display:flex!important;justify-content:space-between;gap:6px;padding:2px 0!important}.matbar>span{display:flex!important;align-items:center;gap:4px}.matbar small{display:none}.matbar .mat{width:24px;height:24px}
 /* คลังรูน */
 .sheet .bag{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}
+.bag.many{grid-template-columns:repeat(10,minmax(0,1fr))}
 /* แผนที่ */
 .cland{max-width:640px;margin-inline:auto}.cttl{top:4px;margin-top:4px}
 /* อารีน่า */
@@ -127,7 +128,7 @@ dialog:has(.tedit) #dlgBody{flex:1}dialog:has(.tedit) .paper{flex:1;display:flex
 dialog:has(.dgb.head){width:min(860px,calc(100vw - 16px - var(--sl) - var(--sr)));height:calc(100% - 20px)}
 #dlgBody:has(>.dgb.head){flex:1;flex-direction:row}.dgb.head{width:34%;margin:8px 0 0;display:flex;flex-direction:column}.dgb.head .ban{flex:1;aspect-ratio:auto}.dgb.head .ban .art{background-position:14% 0}.dgb.head .ban .art::after{background:linear-gradient(#0000 45%,#0d0819d9 85%)}.dgb.head .ttl{right:12px;left:8px}.dgb.head .dgbar{flex:none;grid-template-columns:48% 1fr;font-size:12px}
 #dlgBody>.dgb.head+.x+.paper{flex:1;margin:0 0 0 6px;padding-top:14px}#dlgBody>.dgb.head~.x{top:-6px}
-#dlgBody>.floors{display:grid;grid-template-columns:1fr 1fr;gap:9px;align-content:start}.floors .fl{margin:0}
+#dlgBody>.floors{display:grid;gap:8px;grid-auto-rows:minmax(64px,92px)}.floors .fl{margin:0;height:auto}.floors .fl .lvl{top:3px;right:40px;font-size:22px}
 #dlgBody>.prep{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:14px;align-content:start}.prep>*{grid-column:2}.prep>.row{grid-column:1/-1;padding-right:36px}.prep>.squad{grid-column:1;grid-row:2/span 9;align-self:start;margin:0}.prep>.go{grid-column:1/-1}.prep .squad .picks{grid-template-columns:repeat(4,minmax(0,1fr))}.prep td{padding:5px 4px}.prep .squad .picks{font-size:12px;white-space:nowrap}.prep .squad .picks small{font-size:11px}
 /* ข้อมูลด่าน */
 .ndi{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);column-gap:16px;align-items:start}.ndi>*{grid-column:2}.ndi>.ndv{grid-column:1;grid-row:1/span 5;height:100%;min-height:150px}

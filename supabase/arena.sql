@@ -15,9 +15,9 @@ create index if not exists fights_foe on indiz.fights (foe, id);
 alter table indiz.arena enable row level security;
 alter table indiz.fights enable row level security;
 
--- วันและวันจันทร์ของสัปดาห์ตามเวลาไทย
+-- วันและวันจันทร์ของสัปดาห์ตามเวลาไทย ขึ้นวันใหม่ตอน 23:00 (บวก 1 ชั่วโมง ต้องตรงกับ DATA.resetHour ใน core.js)
 create or replace function indiz.arena_now(out d date, out w date) language sql stable set search_path = '' as $$
-  select (now() at time zone 'Asia/Bangkok')::date, date_trunc('week', now() at time zone 'Asia/Bangkok')::date $$;
+  select (now() at time zone 'Asia/Bangkok' + interval '1 hour')::date, date_trunc('week', now() at time zone 'Asia/Bangkok' + interval '1 hour')::date $$;
 -- คะแนนของสัปดาห์นี้ (แถวของสัปดาห์เก่า = ขยับกลับเข้าหา 900 ครึ่งทาง)
 create or replace function indiz.arena_pts(a indiz.arena, w date) returns int language sql immutable set search_path = '' as $$
   select case when a.week = w then a.pts else floor((a.pts + 900) / 2.0)::int end $$;

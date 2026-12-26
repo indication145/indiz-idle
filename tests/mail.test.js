@@ -16,7 +16,7 @@ test('หมดเวลาแล้วรับไม่ได้ ไม่ม�
   A.equal(g.claimMail(1), null); A.equal(g.claimMail(3, Date.now() + 2 * 864e5), null); A.ok(g.claimMail(2)); A.equal(g.s.gems, 105);
 });
 test('กุญแจจะล้น: เตือนก่อน และรับทั้งหมดเว้นฉบับนั้นไว้', () => {
-  const C = DATA.dungeon.keyCap, g = make({ matKeys: { keys: C - 2, keyT: Date.now() } }); g.putMail([{ id: 1, ops: { add: { 'key.mat': 5 } } }, { id: 2, ops: { add: { gems: 5, premium: 3, gold: 10 } } }, { id: 3, kind: 'info', note: 'สวัสดี', ops: {} }]);
+  const C = DATA.dungeon.keyHold, g = make({ matKeys: { keys: C - 2, keyT: Date.now() } }); g.putMail([{ id: 1, ops: { add: { 'key.mat': 5 } } }, { id: 2, ops: { add: { gems: 5, premium: 3, gold: 10 } } }, { id: 3, kind: 'info', note: 'สวัสดี', ops: {} }]);
   const [m] = g.mails().filter(m => m.id === 1); A.deepEqual(g.mailLoss(m), [['key.mat', 2]]); const r = g.claimAll(); A.deepEqual([r.list.length, r.left, g.s.gems, g.mails().map(m => m.id)], [2, 1, 105, [1]]);
   A.equal(g.s.matKeys.keys, C - 2); g.s.matKeys.keys = 0; g.s.matKeys.keyT = Date.now(); A.deepEqual(g.mailLoss(m), []); A.equal(g.claimAll().left, 0); A.equal(g.s.matKeys.keys, 5);
 });

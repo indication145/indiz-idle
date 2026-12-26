@@ -8,28 +8,29 @@ if (process.env.STAR) for (const [k, v] of Object.entries(JSON.parse(process.env
 const PULLS = [[0, 0], [1, 20], [2, 29], [3, 35], [5, 44], [7, 51], [10, 60], [14, 74], [21, 91], [30, 121], [40, 153], [50, 182], [60, 204], [150, 434]], BEST = [[0, 1], [1, 128], [2, 200], [3, 237], [5, 288], [150, 1000]];
 const TOWER = [[0, 0], [1, 13], [3, 36], [7, 46], [14, 53], [30, 69], [60, 90], [90, 100], [151, 100]]; // ชั้นหอคอยที่ถึง (จาก gems.js) ได้หินอเวคทุก 10 ชั้น หินธาตุคละธาตุจึงไม่นับ
 const at = (t, d) => { const i = Math.max(1, t.findIndex(r => r[0] >= d)), [a, b] = [t[i - 1], t[i]]; return a[1] + (b[1] - a[1]) * (d - a[0]) / (b[0] - a[0]); };
+const TOP = DATA.dungeon.floors.length; // ระดับสูงสุดของดันเจี้ยน
 const P = DATA.starUp.purple, R = DATA.starUp.red, D = DATA.dungeon, H = DATA.heroes, avg = 1 + D.bonus, S = DATA.arena.shop.soul;
-const steps = [...P.slot.map((p, i) => [p, P.n[i] / D.seal(10)]), ...R.slot.map((p, i) => [p, R.n[i] / D.soul(10)])], goals = { 'ม่วง 1': 1, 'ม่วง 3': 3, 'ม่วง 6': 6, 'แดง 1': 7, 'แดง 6': 12 };
+const steps = [...P.slot.map((p, i) => [p, P.n[i] / D.seal(TOP)]), ...R.slot.map((p, i) => [p, R.n[i] / D.soul(TOP)])], goals = { 'ม่วง 1': 1, 'ม่วง 3': 3, 'ม่วง 6': 6, 'แดง 1': 7, 'แดง 6': 12 };
 const forced = (h, n) => (P.own[H[h].rare] || []).slice(0, n).reduce((a, x) => a + x, 0); // ตัวซ้ำของตัวเองที่บังคับใช้ถึงดาวนั้น
 const sum = (n, j) => steps.slice(0, n).reduce((a, q) => a + q[j], 0);
 function run(seed, perDay, k) {
   let x = seed; const g = new Game(null, () => (x = x * 16807 % 2147483647) / 2147483647), out = {}, dup = {}; g.s.gems = 1e9;
-  let power = 0, bank = perDay ? D.keyCap : 0; if (process.env.BANNER) g.setBanner(process.env.BANNER); // รอบฟาร์มสะสม หน่วย = รอบของชั้น 10, bank = กุญแจเต็มถังที่ได้ตั้งแต่เปิดดันเจี้ยน
+  let power = 0, bank = perDay ? D.keyCap : 0; if (process.env.BANNER) g.setBanner(process.env.BANNER); // รอบฟาร์มสะสม หน่วย = รอบของระดับสูงสุด, bank = กุญแจเต็มถังที่ได้ตั้งแต่เปิดดันเจี้ยน
   for (let d = 1; d <= DAYS; d++) {
     while (g.s.pulls < Math.floor(at(PULLS, d) * k)) for (const r of g.pull(1, 'x')) if (!r.isNew) dup[r.id] = (dup[r.id] || 0) + 1;
-    const fl = D.floors.filter(f => f.lv <= at(BEST, d) * .8).length; power += fl ? (perDay + bank) * avg * D.seal(fl) / D.seal(10) : 0; if (fl) bank = 0;
-    if (perDay && fl) power += S.max * 10 / D.soul(10) / 7; // หินอเวคจากร้านอารีน่า ซื้อครบทุกสัปดาห์
-    power += (Math.floor(at(TOWER, d) / 10) - Math.floor(at(TOWER, d - 1) / 10)) * DATA.tower.prize(10).soul / D.soul(10);
+    const fl = D.floors.filter(f => f.lv <= at(BEST, d) * .8).length; power += fl ? (perDay + bank) * avg * D.seal(fl) / D.seal(TOP) : 0; if (fl) bank = 0;
+    if (perDay && fl) power += S.max * 10 / D.soul(TOP) / 7; // หินอเวคจากร้านอารีน่า ซื้อครบทุกสัปดาห์
+    power += (Math.floor(at(TOWER, d) / 10) - Math.floor(at(TOWER, d - 1) / 10)) * DATA.tower.prize(10).soul / D.soul(TOP);
     for (const [name, n] of Object.entries(goals)) if (!out[name]) for (const h of process.env.HERO ? [process.env.HERO] : g.owned().filter(q => !process.env.RARE || H[q].rare === process.env.RARE)) {
       const own = (dup[h] || 0) - 2; if (own < forced(h, n)) continue; // เหลือง 4 > 6 ใช้ตัวเดียวกัน 2 ตัว
       const pool = own + g.owned().reduce((a, q) => a + (q !== h && H[q].kind === H[h].kind && DATA.helper.includes(H[q].rare) ? dup[q] || 0 : 0), 0); // ย่อยตัวที่เหลือ: จากช่อง = หินธาตุ (คิดเฉลี่ยราคา R) SSR ตัวอื่นที่เกินดาวเหลือง = หินอเวค
       const seal = sum(Math.min(n, 6), 1), soul = sum(n, 1) - seal, ssr = g.owned().reduce((a, q) => a + (q !== h && H[q].rare === 'SSR' ? Math.max(0, (dup[q] || 0) - 2) : 0), 0);
-      if (pool >= sum(n, 0) && Math.max(0, seal - (pool - sum(n, 0)) * DATA.melt.R / D.seal(10)) + Math.max(0, soul - ssr * DATA.melt.SSR / D.soul(10)) <= power) { out[name] = d; break; }
+      if (pool >= sum(n, 0) && Math.max(0, seal - (pool - sum(n, 0)) * DATA.melt.R / D.seal(TOP)) + Math.max(0, soul - ssr * DATA.melt.SSR / D.soul(TOP)) <= power) { out[name] = d; break; }
     }
   }
   return out;
 }
-const CASES = [['ฟาร์มครบ 12 รอบ', 12, 1], ['ฟาร์ม 6 รอบ', 6, 1], ['ไม่ฟาร์มเลย', 0, 1], ['12 รอบ + เพชรมากกว่าปกติ 30%', 12, 1.3]];
+const CASES = [['ฟาร์มครบ 10 รอบ', 10, 1], ['ฟาร์ม 5 รอบ', 5, 1], ['ไม่ฟาร์มเลย', 0, 1], ['10 รอบ + เพชรมากกว่าปกติ 30%', 10, 1.3]];
 if (!process.argv[3]) { const out = CASES.map((_, i) => new Promise(ok => require('child_process').execFile(process.execPath, [__filename, N, i], (e, o, err) => ok(o + err)))); Promise.all(out).then(l => process.stdout.write(l.join(''))); }
 else { const [name, perDay, k] = CASES[process.argv[3]];
   const l = Array.from({ length: N }, (_, i) => run(i * 97 + 5, perDay, k));
