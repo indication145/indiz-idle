@@ -54,6 +54,7 @@
   <symbol id="i-wood" viewBox="0 0 64 64"><image href="assets/ic_wood.png" width="64" height="64"/></symbol>
   <symbol id="i-up" viewBox="0 0 64 64"><image href="assets/ic_up.png" width="64" height="64"/></symbol>
   <symbol id="i-auto" viewBox="0 0 64 64"><image href="assets/ic_auto.png" width="64" height="64"/></symbol>
+  <symbol id="i-stat" viewBox="0 0 64 64"><path d="M7 34h12v22H7zM26 20h12v36H26zM45 8h12v48H45z" fill="#f3d27c" stroke="#1a1230" stroke-width="4" stroke-linejoin="round"/></symbol>
   <symbol id="i-speed" viewBox="0 0 64 64"><image href="assets/ic_speed.png" width="64" height="64"/></symbol>
   <symbol id="i-def" viewBox="0 0 64 64"><image href="assets/ic_def.png" width="64" height="64"/></symbol>
   <symbol id="i-raid" viewBox="0 0 64 64"><image href="assets/ic_raid.png" width="64" height="64"/></symbol>
@@ -131,7 +132,7 @@
         <button id="speed" class="orb big"><svg class="ico"><use href="#i-speed"/></svg><small id="speedText">เร็ว x1</small></button>
       </div>
       <div class="tray">
-        <div class="strip"><span><i class="coin"></i> <b id="rate">0</b>/วินาที</span><span id="goal"></span></div>
+        <div class="strip"><span><i class="coin"></i> <b id="rate">0</b>/วินาที</span><button id="dps" data-act="dps" aria-label="สถิติการต่อสู้"><svg class="ico"><use href="#i-stat"/></svg>DPS <b id="dpsN">0</b></button><span id="goal"></span></div>
         <div id="skills" class="lineup"></div>
       </div>
     </section>

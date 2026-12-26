@@ -39,7 +39,9 @@ main{grid-area:2/2}
 .norib .rib.r{padding-top:2px}.norib .rib.r button{min-height:46px}
 .tray{position:absolute;z-index:2;right:calc(8px + var(--sr));bottom:calc(5px + var(--sb));padding:0;background:none;border:0;box-shadow:none}
 .strip{position:fixed;left:calc(var(--rail) + 68px);top:calc(var(--top) + 4px);padding:1px 10px;gap:12px;border-radius:10px;background:#120a22a8;font-size:12.5px;line-height:1.5;display:grid;max-width:150px;gap:0}.strip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#app:has(#guide:not([hidden])) .strip{display:none}
+#app:has(#guide:not([hidden])) .strip{padding:0;background:none;top:calc(var(--top) + 46px)}#app:has(#guide:not([hidden])) .strip>span{display:none}
+#dps{justify-self:start;min-height:28px;margin:2px 0;padding:0 8px;font-size:12.5px}
+.dps{grid-template-columns:minmax(0,.85fr) minmax(0,1fr);gap:16px;align-items:start}.dpst{margin:5px 0}.dpss b{font-size:20px}.dpsr>div{padding:4px 0}.dpsr>div:first-child{padding-top:0}.dpsr .tile{width:46px;height:46px}
 #app:has(#battle:not([hidden])) #guide{grid-area:2/2;align-self:start;margin:4px 0 0 66px;width:min(320px,42%);padding-right:8px;border:1px solid var(--gold2);border-radius:19px}
 .lineup{grid-template-columns:repeat(4,64px);gap:9px;padding:0}
 .lineup .hc,.lineup .hc:has(>.fr){width:64px;height:80px}

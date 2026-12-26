@@ -740,11 +740,32 @@ class Game {
   }
   startStage(st, quiet, dg = null) {
     const t = this.s.teams[dg ? dg.team : this.s.teamNo]; if (t !== this.s.team) { this.s.team = t; this.syncUnits(); } // เข้าออกดันเจี้ยนสลับทีมให้เอง
+    this.meterNew(st, dg);
     this.dg = dg; this.s.stage = st; this.wave = 0; this.mons = []; this.shots = []; this.jobs = [];
     this.stageT = 0; this.stageGold = 0; this.boss = null; this.duel = false;
     for (const u of this.units) { u.max = this.stat(u.id).hp; u.hp = u.max; this.clearFx(u); if (u.dead) { u.dead = false; u.x = -60; } }
     this.phase = 'run'; this.phaseT = 1.5;
+    this.meter.gate = this.bossGate();
     if (dg) this.emit('dungeon', { id: dg.id, f: dg.f }); else if (!quiet) this.emit('stage', { st });
+  }
+  // ---------- สถิติการต่อสู้ (ไม่อยู่ในเซฟ)  meter = รอบนี้, meterOld = รอบก่อน  นับเวลาเฉพาะตอนสู้ ดาเมจนับก่อนหักโล่ เท่ากับตัวเลขที่ลอยขึ้น
+  // who[id] = { out ทำได้, in รับ (รวมที่โล่กัน), block โล่กัน }  tap = แตะช่วยตี  boss bossT = ดาเมจและเวลาช่วงสู้บอส  end = 'win' | 'fail'
+  meterNew(st, dg) {
+    const m = this.meter; if (m && m.t > 0 && (m.end || m.t > 2)) this.meterOld = m;
+    this.meter = { st, dg: dg && { id: dg.id, f: dg.f }, t: 0, tap: 0, boss: 0, bossT: 0, end: '', gate: null, who: Object.fromEntries(this.units.map(u => [u.id, { out: 0, in: 0, block: 0 }])) };
+  }
+  meterAdd(id, k, v) { const w = this.meter.who; (w[id] = w[id] || { out: 0, in: 0, block: 0 })[k] += v; }
+  // รวมผลให้หน้าจอ: dps = ดาเมจต่อวินาที, hurt = รับต่อวินาที, bossDps = เฉพาะช่วงสู้บอส (0 = ยังไม่ได้สู้บอสนานพอ)
+  meterSum(m = this.meter) {
+    const t = Math.max(1, m.t), l = Object.entries(m.who), sum = k => l.reduce((a, [, w]) => a + w[k], 0), out = sum('out') + m.tap, took = sum('in');
+    return { t: m.t, out, in: took, dps: out / t, hurt: took / t, tap: m.tap / t, bossDps: m.bossT >= 2 ? m.boss / m.bossT : 0,
+      rows: l.map(([id, w]) => ({ id, ...w, dps: w.out / t, part: out ? w.out / out : 0, hurt: took ? w.in / took : 0 })) };
+  }
+  // บอสของด่านนี้ หรือด่านบอสถัดไป: เลือดรวม เวลา และดาเมจต่อวินาทีที่ต้องทำให้ทัน (ยังไม่คิดธาตุ)
+  bossGate() {
+    const st = this.dg ? this.level() : Math.ceil(this.s.stage / DATA.bossEvery) * DATA.bossEvery, b = this.dg ? this.biome() : this.biome(st), D = DATA.tower.duel;
+    const n = b.heroes ? b.heroes.reduce((a, id) => a + D.hp * D.hpBy[DATA.heroes[id].cls], 0) : 1, hp = DATA.monHp * Math.pow(DATA.monHpGrow, st - 1) * DATA.bossHp * n, time = b.heroes ? D.time : DATA.bossTime;
+    return { st, hp, time, dps: hp / time };
   }
   spawn() {
     const st = this.level(), b = this.biome(), last = this.wave === DATA.wavesPerStage - 1;
@@ -776,6 +797,7 @@ class Game {
     if (m.vulnT > 0) dmg *= 1 + m.vuln;
     const crit = o.crit || false; if (crit) dmg *= o.critMul || 2;
     dmg *= .92 + this.rnd() * .16;
+    if (o.by) this.meterAdd(o.by, 'out', dmg); else this.meter.tap += dmg; if (m.boss || m.hero) this.meter.boss += dmg;
     if (m.shield > 0) { const k = Math.min(m.shield, dmg); m.shield -= k; dmg -= k; }
     m.hp -= dmg; m.hurt = .16;
     this.emit('dmg', { x: m.x, y: m.y, v: dmg, crit, boss: m.boss || !!m.hero, kind: o.kind, adv: o.adv || 0 });
@@ -790,7 +812,7 @@ class Game {
   strike(id, m, dmg, o = {}) {
     if (!m || m.hp <= 0) return false;
     const r = this.runeStat(id), crit = this.rnd() < (o.chance || 0) + r.crit + this.bondSum().crit, el = DATA.heroes[id].kind;
-    this.hit(m, dmg * (m.boss ? 1 + r.boss : 1) * elemMul(el, m.el), { kind: o.kind, adv: versus(el, m.el), crit, critMul: (o.critMul || 2) + r.cdmg }); return crit;
+    this.hit(m, dmg * (m.boss ? 1 + r.boss : 1) * elemMul(el, m.el), { by: id, kind: o.kind, adv: versus(el, m.el), crit, critMul: (o.critMul || 2) + r.cdmg }); return crit;
   }
   later(t, fn) { this.jobs.push({ t, fn }); }
   // ---------- ชิ้นส่วนที่ EFFECT และพาสซีฟใช้
@@ -895,6 +917,7 @@ class Game {
     else this.shots.push({ id: u.id, x: u.x + 26, y: u.y, m, dmg: a, t: 0, dur: d.shot || .38, kind: d.kind });
   }
   fight(dt) {
+    this.meter.t += dt; if (this.boss || this.duel) this.meter.bossT += dt;
     if (this.boss || this.duel) { this.bossT -= dt; if (this.bossT <= 0 && (this.duel ? this.alive().length : this.boss.hp > 0)) return this.fail(this.duel ? 'หมดเวลาประลอง' : 'หมดเวลาสู้บอส'); }
     if (this.duel) this.foeUlts(dt);
     const front = this.nearest();
@@ -918,6 +941,7 @@ class Game {
         if (m.buffT > 0) atk *= 1 + m.buff;
         const r = this.runeStat(u.id), ps = this.sk(u.id, 'passive'), low = ps.lowAt && u.hp / u.max < ps.lowAt ? 1 - ps.lowGuard : 1;
         const el = DATA.heroes[u.id].kind, g = this.guard() * (1 - this.bondSum().guard) * elemMul(m.el, el) / (1 + r.def) * low * (m.weakT > 0 ? 1 - m.weak : 1), dmg = atk * g * (.9 + this.rnd() * .2), block = Math.min(u.shield || 0, dmg);
+        this.meterAdd(u.id, 'in', dmg); this.meterAdd(u.id, 'block', block);
         if (block) u.shield -= block;
         u.hp -= dmg - block; u.hurt = .18;
         if (block >= dmg) this.emit('block', { x: u.x, y: u.y, v: block }); else this.emit('ouch', { x: u.x, y: u.y, v: block ? dmg - block : atk * g, guard: this.guard() < 1 || low < 1, adv: versus(m.el, el) });
@@ -964,7 +988,7 @@ class Game {
     if (u.cd <= 0) { u.act = 'attack'; u.t = 0; u.pending = true; u.target = front; u.cd = d.every / (1 + this.runeStat(u.id).aspd); }
   }
   fail(why) {
-    this.phase = 'fail'; this.phaseT = 1.6; this.jobs = []; this.shots = [];
+    this.meter.end = 'fail'; this.phase = 'fail'; this.phaseT = 1.6; this.jobs = []; this.shots = [];
     this.emit('fail', { why, dg: this.dg });
     if (this.dg) { this.boss = null; return; } // แพ้ดันเจี้ยน: ไม่เสียกุญแจ กลับไปด่านเดิม
     if (this.s.stage > 1) { this.s.stage--; }
@@ -975,6 +999,7 @@ class Game {
     this.mons = []; this.wave++; this.boss = null; this.duel = false;
     for (const u of this.units) if (!u.dead) u.hp = Math.min(u.max, u.hp + u.max * .12);
     if (this.wave < DATA.wavesPerStage) { this.phase = 'run'; this.phaseT = 1.1; return; }
+    this.meter.end = 'win';
     if (this.dg) { const { id, f } = this.dg; this.winDungeon(id, f); this.startStage(this.s.stage, true); return; }
     const st = this.s.stage;
     // รายได้ต่อวินาที ใช้คิดทองตอนออฟไลน์

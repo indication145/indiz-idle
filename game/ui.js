@@ -280,6 +280,28 @@ async function rankShow() {
   show('อันดับผู้เล่น', '<p class="note" id="rankMsg">กำลังโหลด...</p>'); const l = await getPeers(null); if (!dlg.open || !$('rankMsg')) return;
   const draw = () => { peerList(draw); show('อันดับผู้เล่น', l ? `<p class="note">เรียงตามด่านไกลสุด 50 คนแรก แตะชื่อเพื่อดูทีม</p>${l.map((p, i) => peerRow(p, i + 1)).join('')}` : `<p class="note">ดึงรายชื่อไม่ได้ ลองใหม่อีกครั้ง</p>${OK('ปิด')}`); }; draw();
 }
+// ---------- สถิติการต่อสู้: ปุ่ม DPS ใต้สนามรบ  ตัวเลขทั้งหมดมาจาก game.meterSum()  วาดโครงครั้งเดียวแล้วอัปเดตเฉพาะตัวเลข รูปจะได้ไม่กะพริบ
+let dpsOld = false, dpsIds = '';
+const dpsRec = () => dpsOld && game.meterOld || game.meter;
+function dpsShow(old = false) {
+  dpsOld = old && !!game.meterOld; const m = dpsRec(), ids = Object.keys(m.who); dpsIds = ids.join();
+  show('สถิติการต่อสู้', `<div class="dps"><div class="dpsl"><div class="seg wide" role="group" aria-label="เลือกรอบ"><button data-act="dpsNow" aria-pressed="${!dpsOld}">รอบนี้</button><button data-act="dpsPrev" aria-pressed="${dpsOld}" ${game.meterOld ? '' : 'disabled'}>รอบก่อน</button></div>
+    <p class="dpst"><b id="dpsAt"></b> <span id="dpsEnd"></span></p>
+    <div class="dpss"><div><small>ทีมทำดาเมจ</small><b id="dpsOut"></b><small>ต่อวินาที</small></div><div class="r"><small>ทีมรับดาเมจ</small><b id="dpsIn"></b><small>ต่อวินาที</small></div></div>
+    <div class="dpsg" id="dpsGate"></div></div>
+    <div class="dpsr">${ids.map(id => `<div><span class="tile">${portrait(id)}${rim(id, 1)}</span><div><b>${H[id].name}</b><span class="dl"><em>ทำ</em><i class="db"><i id="do-${id}"></i></i><span id="dot-${id}"></span></span><span class="dl r"><em>รับ</em><i class="db"><i id="di-${id}"></i></i><span id="dit-${id}"></span></span></div></div>`).join('')}<p class="note" id="dpsTap"></p></div></div>`); dpsDraw();
+}
+function dpsDraw() {
+  if (!dlg.open || !$('dpsGate')) return; const m = dpsRec(); if (Object.keys(m.who).join() !== dpsIds) return dpsShow(dpsOld);
+  const o = game.meterSum(m), g = m.gate, bar = (id, v) => { $(id).style.transform = `scaleX(${v})`; }, top = Math.max(1e-9, ...o.rows.map(r => r.part)), hot = Math.max(1e-9, ...o.rows.map(r => r.hurt));
+  const pb = dlg.querySelector('[data-act=dpsPrev]'); pb.disabled = !game.meterOld;
+  set('dpsAt', m.dg ? m.dg.id === 'tower' ? 'หอคอยชั้น ' + m.dg.f : `${DG[m.dg.id].name} ${FL[m.dg.f - 1].name}` : 'ด่าน ' + stg(m.st));
+  set('dpsEnd', `สู้ ${Math.floor(o.t)} วินาที${m.end ? m.end === 'win' ? ' · ชนะ' : ' · แพ้' : m === game.meter ? '' : ' · ออกก่อนจบ'}`); set('dpsOut', fmt(o.dps)); set('dpsIn', fmt(o.hurt));
+  for (const r of o.rows) { bar('do-' + r.id, r.part / top); bar('di-' + r.id, r.hurt / hot); set('dot-' + r.id, `${fmt(r.dps)}/วิ · ${Math.round(r.part * 100)}%`); set('dit-' + r.id, fmt(r.in) + (r.block >= 1 ? ` · โล่กัน ${fmt(r.block)}` : '')); }
+  set('dpsTap', o.tap ? `แตะช่วยตี ${fmt(o.tap)}/วิ` : '');
+  const have = o.bossDps || o.dps, ok = have >= g.dps; // เคยสู้บอสในรอบนี้แล้วใช้ค่าตอนตีบอสจริง
+  html('dpsGate', `<b>${m.dg ? m.dg.id === 'tower' ? 'ศัตรูชั้นนี้' : 'บอสดันเจี้ยนนี้' : 'บอสด่าน ' + stg(g.st)}</b><span>ต้องทำราว <b>${fmt(g.dps)}</b>/วิ ให้ทัน ${g.time} วินาที</span><span>${o.bossDps ? 'ทีมตีบอสได้' : 'ทีมทำได้'} <b>${fmt(have)}</b>/วิ ${o.t < 2 ? '' : `<em class="${ok ? 'ok' : 'no'}">${ok ? 'พอ' : 'ยังไม่พอ'}</em>`}</span>${o.bossDps ? '' : '<small>ตอนสู้หลายตัวพร้อมกัน ตัวเลขจะสูงกว่าตอนตีบอสตัวเดียว</small>'}`);
+}
 // แตะหมุด: ดูศัตรูและรางวัลก่อนไป
 function nodeInfo(n) {
   const s = game.s, b = game.biome(n), sc = Core.sceneOf(n), boss = game.isBossStage(n), lock = n > s.best, now = n === s.stage; peerList(() => nodeInfo(n));
@@ -340,7 +362,7 @@ function refresh() {
   $('auto').setAttribute('aria-pressed', s.auto); set('autoText', s.auto ? 'ออโต้ เปิด' : 'ออโต้ ปิด'); $('speed').setAttribute('aria-pressed', s.speed > 1); set('speedText', 'เร็ว x' + s.speed);
   // ข้อความบนปุ่มบอกสถานะตอนนี้ บรรทัดล่างบอกว่าแตะแล้วเกิดอะไร
   set('pushText', dg ? dg.id === 'tower' ? 'ออกจากหอคอย' : 'ออกจากดัน' : s.push ? 'กำลังลุยด่าน' : 'วนด่านเดิม'); set('pushSub', dg ? '' : s.push ? 'แตะเพื่อหยุด' : 'แตะเพื่อลุยต่อ'); const pc = dg ? 'leave' : s.push ? 'on' : 'off'; if (!$('push').classList.contains(pc)) $('push').className = pc;
-  set('rate', fmt(s.rate || game.killGold() / 3));
+  set('rate', fmt(s.rate || game.killGold() / 3)); set('dpsN', fmt(game.meterSum(game.meter.t < 3 && game.meterOld || game.meter).dps)); dpsDraw();
   const left = (DATA.bossEvery - s.stage % DATA.bossEvery) % DATA.bossEvery;
   html('goal', dg && dg.id === 'tower' ? `ชนะแล้วรับ <span class="pr">${prizeRow(game.prize(game.place().prize))}</span>` : dg ? `ชนะบอสรับ${DG[dg.id].gold ? 'ทอง' : DG[dg.id].mat ? DATA.mats[DG[dg.id].mat] : 'รูน'}` : s.stage < s.best ? 'ผ่านด่านนี้แล้ว' : `ผ่านด่านรับ <i class="gem"></i> <b>${left ? DATA.gemStage : DATA.gemBoss}</b>`);
   const ids = Object.keys(s.heroes);
@@ -950,7 +972,7 @@ const ACT = {
   import() { if (noCode()) return; try { const j = Core.cleanSave(JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))))); if (!j) throw 0; const me = game.s.shop.player; swap(j); game.s.shop.player = game.s.shop.player || me; store(); set('setMsg', 'โหลดเซฟแล้ว'); } catch (e) { set('setMsg', 'รหัสไม่ถูกต้อง ลองคัดลอกใหม่ทั้งหมด'); } },
   reset(b) { if (Date.now() - armed > 4000) { armed = Date.now(); b.textContent = 'กดอีกครั้งเพื่อลบความคืบหน้าทั้งหมด'; return; } armed = 0; const shop = game.s.shop; swap(null); game.s.shop = shop; if (DATA.cbt && !game.canGift()) game.s.gems += DATA.cbt.gems; store(); redraw(); // สิทธิ์ที่ซื้อไว้ไม่หาย
     tale(0); },
-  ...arenaUI.act, ...raidUI.act, rank: rankShow, rename: () => naming(), guide: guideGo,
+  ...arenaUI.act, ...raidUI.act, rank: rankShow, dps: () => dpsShow(), dpsNow: () => dpsShow(), dpsPrev: () => dpsShow(true), rename: () => naming(), guide: guideGo,
 };
 
 // ---------- รับการกด
