@@ -110,6 +110,8 @@ const DRAW = {
     for (const [q, m, o] of [[c[1], 1, .55], [c[0], .55, .75], [c[2], .2, 1]]) { k.globalAlpha = a * o; k.fillStyle = q; k.beginPath(); k.moveTo(x - l, p.y); k.lineTo(x - w * 2, p.y - w * m); k.lineTo(x - w * 3, p.y - w * m * 2.1); k.lineTo(x + w * 2.4 * m, p.y); k.lineTo(x - w * 3, p.y + w * m * 2.1); k.lineTo(x - w * 2, p.y + w * m); k.fill(); } k.restore(); glow(k, c[0], x - w, p.y, w * 5, a * .8);
     if (f < .42) for (let i = 0; i < 2; i++) v.add({ k: 'dot', x: x - rnd(0, 40), y: p.y + rnd(-w, w), vx: rnd(-90, -10), vy: rnd(-50, 50), life: .4, c: c[i * 2], r: 2 + i });
   },
+  // ดาวตก: ภาพ star ร่วงเฉียงจากซ้ายบน ถึงพื้นตอนจบ (s = ขนาด, w = ชื่อภาพ)
+  fallstar(v, p, f, k, c) { const e = f * f, L = p.L || 230, x = p.x - (1 - e) * L * .55, y = p.y - (1 - e) * L, s = p.s || 1; glow(k, c[0], x, y, 40 * s, .8); View.pic(k, p.w, x, y, 0, Math.min(1, f * 6), 0, .74, .74, s); if (Math.random() < .5) v.add({ k: 'dot', x: x + rnd(-8, 4), y: y - rnd(0, 20), vx: rnd(-30, 5), vy: -20, life: .45, c: c[Math.random() * 3 | 0], r: 2 }); },
   // แสงรุ่งอรุณ: ครึ่งดวงอาทิตย์โผล่จากพื้น แผ่ลำแสงเป็นพัด
   sunrise(v, p, f, k, c) {
     const a = env(f, .2, .35) * (p.a || .8), r = p.r * Math.min(1, f * 3), R = r * 4.2, s = calm.matches ? 0 : p.t * .35; glow(k, c[1], p.x, p.y, r * 3.2, a * .55); glow(k, KIND.petal[0], p.x, p.y - r, r * 2.4, a * .3);
@@ -204,11 +206,23 @@ const ULT = {
     const x = hitX(v), go = Math.min(480 + v.ox - 20, x + 90) - e.x - 20; for (let i = 0; i < e.n; i++) { const d = .45 + i * .14; for (const s of [1, -1]) v.add({ k: 'axe', x: e.x + 20, y: GY - 44 + s * 12, go: go - i * 14, dy: s * 26, r: big ? 34 : 27, s, delay: d - .25, life: .66, kind }); v.add({ k: 'cut', x: x + rnd(-30, 30), y: GY - 44 + rnd(-12, 12), a: i % 2 ? .35 : -.35, r: 130, h: 9, delay: d, life: .32, kind }); v.add({ k: 'shock', x, y: GY + 4, r: 70 + i * 20, delay: d, life: .45, kind }); }
     for (let i = 0; i < 26; i++) v.add({ k: 'dot', x: x + rnd(-120, 120), y: GY - rnd(0, 90), vx: rnd(-90, 90), vy: rnd(-110, -20), g: 90, delay: rnd(.4, .95), life: rnd(.5, .9), c: KIND[kind][i % 3], r: 2 + i % 3 }); boomAt(v, x, GY + 2, .45 + (e.n - 1) * .14, kind, 105);
   },
+  // สมอเรือทิ้งดิ่งลงกลางศัตรู น้ำพุ่งไล่ออกสองข้าง
+  anchor(v, e, kind, big) {
+    const x = hitX(v), n = big ? 9 : 7; if (!big) mini(v, 'anchor_s', x, .5, kind); v.add({ k: 'tide', x: e.x - 10, y: GY + 18, go: 460, h: big ? 84 : 64, delay: .3, life: .9, kind });
+    for (let i = 0; i < n; i++) { const o = i - (n - 1) / 2; v.add({ k: 'geyser', x: x + o * 32, y: GY + 8 + i % 2 * 4, h: 112 - Math.abs(o) * 16 + (big ? 24 : 0), delay: .5 + Math.abs(o) * .05, life: .75, kind }); }
+    for (let i = 0; i < 16; i++) v.add({ k: 'bubble', x: x + rnd(-120, 120), y: GY - rnd(0, 30), vy: rnd(-95, -40), delay: rnd(.5, .85), life: .9, r: rnd(2, 7) | 0 }); boomAt(v, x, GY + 2, .5, kind, 118);
+  },
+  // ดาวตกทั้งแถวศัตรู ประกายดาวลอยขึ้นรอบเพื่อนทุกคน
+  starfall(v, e, kind, big) {
+    const x = hitX(v), n = big ? 11 : 7; for (let i = 0; i < n; i++) { const q = x + ((i * 5 % n) / (n - 1) - .5) * 230, d = .5 + i * .05; v.add({ k: 'fallstar', w: 'star_s', x: q, y: GY + i % 3 * 5, s: i ? .7 + i % 3 * .15 : 1.15, delay: d - .34, life: .34, kind }); v.add({ k: 'shock', x: q, y: GY + 4, r: 34, delay: d, life: .4, kind }); for (let j = 0; j < 4; j++) v.add({ k: 'dot', x: q, y: GY, vx: rnd(-80, 80), vy: rnd(-140, -40), g: 300, delay: d, life: .5, c: KIND[kind][j % 3], r: 2 + j % 2 }); }
+    for (const u of team(v)) { v.add({ k: 'shock', x: u.x, y: GY + u.y, r: 34, delay: .5, life: .55, kind }); for (let i = 0; i < 5; i++) v.add({ k: 'spark', x: u.x + rnd(-26, 26), y: GY + u.y - rnd(10, 95), r: rnd(5, 10), delay: rnd(.5, .95), life: .4, c: i % 2 ? '#fff6c8' : '#dff1ff' }); }
+    boomAt(v, x, GY + 2, .5, kind, 100);
+  },
   moonbeam(v, e, kind) { for (const u of v.g.units) { v.add({ k: 'moonray', x: u.x, y: GY + u.y + 2, w: 30, delay: .2, life: 1.05, kind }); for (let i = 0; i < 6; i++) v.add({ k: 'feather', x: u.x + rnd(-28, 28), y: GY + u.y - rnd(70, 130), vy: rnd(35, 70), s: rnd(0, 6), delay: rnd(.2, .6), life: 1, kind }); v.add({ k: 'spark', x: u.x + rnd(-18, 18), y: GY + u.y - rnd(30, 90), r: 9, delay: rnd(.4, .8), life: .4, c: '#fff' }); } },
 };
 // ท่าที่มีดวงดาวใหญ่ลอยหลังฉาก
 // ร่างปกติ: ภาพเล็กลอยหลังตัว [ภาพ, สูงจากเท้า] (ร่างอเวคใช้ SPIRIT ใน awake.js ตัวใหญ่กว่า) ใช้แทนดวงดาวใน ORB
-const MINI = { eos: ['sun_s', 138], selene: ['moonwing_s', 138], hypnos: ['ram_s', 152], thetis: ['lyre_s', 142], chloris: ['flower_s', 132], orion: ['bow_s', 122] };
+const MINI = { eos: ['sun_s', 138], asteria: ['astrolabe_s', 138], selene: ['moonwing_s', 138], hypnos: ['ram_s', 152], thetis: ['lyre_s', 142], chloris: ['flower_s', 132], orion: ['bow_s', 122] };
 const ORB = { slash: 'sun', meteor: 'moon', eclipse: 'dark', moonbeam: 'moon', claw: 'moon', inferno: 'sun', dawn: 'sun' };
 
 View.fx = { DRAW, GY, glow, crescent, env, rnd, team, hitX, first, boomAt };

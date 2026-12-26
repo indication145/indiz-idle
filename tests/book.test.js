@@ -5,7 +5,7 @@ test('ทุกระดับมีรางวัล และระดับ�
 test('รับได้ตัวละครั้งเดียว ตัวซ้ำและการโหลดเซฟใหม่ไม่ทำให้รับซ้ำ', () => {
   let g = make(); A.deepEqual(g.bookReady(), ['suriyan']); A.equal(g.claimBook('pan'), 0); A.equal(g.claimBook('suriyan'), DATA.book.SSR); A.equal(g.s.gems, DATA.book.SSR);
   A.equal(g.claimBook('suriyan'), 0); g.s.heroes.suriyan.dup = 3; g = copy(g); A.deepEqual(g.s.book, ['suriyan']); A.equal(g.claimBook(), 0); A.equal(g.s.gems, DATA.book.SSR);
-  g.addHero('pan'); g.addHero('nyx'); A.equal(g.claimBook(), DATA.book.R + DATA.book.SR); A.equal(g.bookReady().length, 0);
+  g.addHero('chloris'); g.addHero('nyx'); A.equal(g.claimBook(), DATA.book.R + DATA.book.SR); A.equal(g.bookReady().length, 0);
 });
 test('อัญเชิญได้ตัวใหม่แล้วรับได้ และรีเซ็ตดาวไม่เปิดให้รับซ้ำ', () => {
   const g = make({ gems: DATA.pull.cost1 * 5 }); g.claimBook(); while (g.owned().length < 2) g.pull(1, 'd'); A.equal(g.bookReady().length, 1); g.claimBook();

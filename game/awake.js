@@ -60,6 +60,10 @@ const FINISH = {
   starbow(v, e, kind, t) { const x = hitX(v); v.add({ k: 'lance', x: e.x - 20, y: GY - 54, go: 620, w: 34, delay: t - .14, life: .7, kind }); v.add({ k: 'weapon', w: 'arrow', x, y: GY + 8, kind, delay: t - .1, life: 1.05 }); slam(v, x, t, kind, 165); slam(v, x, t + .22, kind, 110); v.add({ k: 'pillar', x, y: GY + 6, w: 48, delay: t + .2, life: .65, kind }); for (let i = 0; i < 9; i++) v.add({ k: 'comet', x: x - 130 + i * 33, y: GY + 4, delay: t + .1 + (i * 5 % 9) * .045, life: .3, kind }); },
   // มังกรยักษ์ดิ่งจากฟ้าลงกลางศัตรู คลื่นซัดตาม
   serpent(v, e, kind, t) { const x = hitX(v); v.add({ k: 'serpent', x: -v.ox - 40, y: GY - 60, go: x + 130 + v.ox, h: 130, r: 34, kind, delay: t - .4, life: 1.15 }); slam(v, x, t, kind, 165); v.add({ k: 'tide', x: 60, y: GY + 18, go: 470, h: 96, delay: t - .1, life: .95, kind }); for (const o of [-96, 0, 96]) v.add({ k: 'twister', x: x + o, y: GY + 10, h: o ? 160 : 210, r: o ? 30 : 46, delay: t + .05, life: .95, kind }); },
+  // สมอทองยักษ์ทิ้งดิ่งจากฟ้า คลื่นและเสาน้ำซัดทั้งแถว
+  anchor(v, e, kind, t) { const x = hitX(v); v.add({ k: 'weapon', w: 'anchor', x, y: GY + 10, kind, delay: t - .3, life: 1.15 }); slam(v, x, t, kind, 160); v.add({ k: 'tide', x: 60, y: GY + 18, go: 470, h: 104, delay: t, life: .95, kind }); for (const o of [-104, 104]) v.add({ k: 'twister', x: x + o, y: GY + 10, h: 175, r: 34, delay: t + .05, life: .95, kind }); },
+  // ดาวตกยักษ์ลงกลางศัตรู ดาวดวงเล็กร่วงทั้งจอ เสาแสงให้ทั้งทีม
+  starfall(v, e, kind, t) { const x = hitX(v); v.add({ k: 'fallstar', w: 'star', x, y: GY - 6, L: 330, delay: t - .42, life: .42, kind }); slam(v, x, t, kind, 150); v.add({ k: 'pillar', x, y: GY + 6, w: 34, delay: t, life: .6, kind }); for (let i = 0; i < 12; i++) v.add({ k: 'fallstar', w: 'star_s', x: -v.ox + 40 + i * (440 + v.ox * 2) / 11, y: GY - 60 - i * 37 % 110, s: .5 + i % 3 * .1, L: 170, delay: .25 + (i * 5 % 12) * .08, life: .45, kind }); for (const u of team(v)) v.add({ k: 'pillar', x: u.x, y: GY + u.y, w: 8, delay: t, life: .65, kind }); },
   // ขวานทองยักษ์จามจากฟ้า กรงเล็บหมีตะปบซ้ำ
   axes(v, e, kind, t) { const x = hitX(v); v.add({ k: 'weapon', w: 'axe', x, y: GY + 10, kind, delay: t - .3, life: 1.15 }); slam(v, x, t, kind, 160); for (const s of [1, -1]) v.add({ k: 'claw', x: x + s * 50, y: GY - 60, r: 112, s, a: .4, delay: t + .12 + (s < 0 ? .1 : 0), life: .5, kind: 'fire' }); v.add({ k: 'twister', x, y: GY + 10, h: 200, r: 64, delay: t + .02, life: .85, kind }); },
   // อรุณเต็มฟ้า: เสาแสงให้ทุกคน ขนนกทองและกลีบชมพูโปรยทั้งจอ
@@ -93,7 +97,7 @@ const SPIRIT = {
   suriyan: { n: 'horse' }, tharawadi: { n: 'hippocampus' }, chandra: { n: 'moon', up: 128, solo: 1 }, phana: { n: 'stag' }, orion: { n: 'bow', up: 128, dx: 10, c: '#ffd24a' }, circe: { n: 'phoenix_back', up: 116 },
   pan: { n: 'treant' }, chloris: { n: 'flower', up: 118, c: '#ff8fc0' }, triton: { n: 'shark', up: 80 }, hestia: { n: 'brazier' }, thetis: { n: 'lyre', up: 122 }, nyx: { n: 'owl', up: 96 },
   hephaestus: { n: 'golem' }, selene: { n: 'moonwing', up: 128, solo: 1, c: '#fff1b8' }, lycaon: { n: 'wolf', dx: 40, c: '#ff4f5c' }, hypnos: { n: 'ram', up: 158, dx: -44 },
-  eos: { n: 'sun', up: 140, c: '#ff8fc0' }, proteus: { n: 'dragon_back', dx: -6 }, atalanta: { n: 'bear', dx: 6, c: '#ffd24a' },
+  eos: { n: 'sun', up: 140, c: '#ff8fc0' }, proteus: { n: 'dragon_back', dx: -6 }, atalanta: { n: 'bear', dx: 6, c: '#ffd24a' }, glaucus: { n: 'whale', up: 96 }, asteria: { n: 'astrolabe', up: 128, solo: 1, c: '#fff1b8' },
 };
 const spirit = (v, k, q, S, g, a, c) => {
   const i = View.img['fx_' + S.n], fit = S.up ? 1 : Math.min(1, (GY + v.top) / i.height), W = i.width * fit, H = i.height * fit, /* จอเตี้ย: ย่อให้เห็นทั้งตัว */ t = calm.matches ? 0 : q.t, hit = q.t > q.hit - .15 && q.t < q.hit + .3 ? 1.06 : 1, x = Math.max(q.x + (S.dx || 0), W * .4 - v.ox);

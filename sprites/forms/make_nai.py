@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import label
-R = Path(__file__).resolve().parents[2]; TALL = {'eos': 112, 'proteus': 116, 'atalanta': 114}; MID = 90
+R = Path(__file__).resolve().parents[2]; TALL = {'eos': 112, 'proteus': 116, 'atalanta': 114, 'glaucus': 116, 'asteria': 112}; MID = 90
 # ช่องขาวที่ถูกล้อม พิกัดภาพ 832x832
 HOLES = {
     'eos': {('base', 'idle'): [], ('base', 'run'): [(155, 412), (719, 471), (181, 480), (116, 538), (337, 573), (134, 601)], ('base', 'run2'): [(182, 384), (125, 423), (720, 469), (180, 479), (347, 574)], ('base', 'wind'): [(566, 160), (515, 515), (269, 412), (182, 677), (263, 726)], ('base', 'attack'): [(564, 313), (212, 351), (558, 393), (156, 391), (227, 629)], ('purple', 'idle'): [(626, 331), (654, 311), (692, 316), (653, 348), (688, 351)], ('purple', 'run'): [(652, 117), (701, 124), (613, 142), (732, 163), (607, 183), (723, 205), (638, 219), (684, 227), (636, 271), (611, 380), (670, 276), (117, 546), (249, 621), (134, 616)], ('purple', 'run2'): [(685, 102), (714, 110), (660, 113), (645, 133), (731, 132), (637, 157), (713, 192), (687, 218), (637, 308), (155, 388), (611, 436), (140, 435), (117, 557), (136, 619)], ('purple', 'wind'): [(568, 207), (611, 206), (566, 288), (181, 676)], ('purple', 'attack'): [(106, 417), (109, 491)], ('red', 'idle'): [(416, 168), (398, 174), (382, 183), (370, 196), (642, 266), (673, 267), (611, 399), (648, 290), (688, 298), (662, 320), (682, 337), (640, 364), (673, 374), (652, 418), (623, 526), (639, 545), (171, 627)], ('red', 'run'): [(681, 259), (440, 287), (608, 329), (586, 343), (609, 360), (585, 427), (566, 557), (188, 516), (118, 558), (135, 616)], ('red', 'run2'): [(441, 276), (618, 266), (659, 292), (610, 301), (653, 308), (579, 438), (191, 473), (81, 599), (318, 631), (136, 618), (206, 642), (197, 679)], ('red', 'wind'): [(594, 257), (637, 262), (596, 294), (633, 298), (595, 326), (624, 329), (574, 536), (182, 602), (195, 647), (191, 685)], ('red', 'attack'): [(122, 423), (624, 431), (691, 446), (650, 467), (490, 531), (132, 615)]},
@@ -17,11 +17,21 @@ HEAD = {
     'eos': {('base', 'idle'): (419, 107, 1), ('base', 'run'): (495, 185, 1), ('base', 'run2'): (495, 190, 1), ('base', 'wind'): (406, 236, 1.16), ('base', 'attack'): (401, 147, 1.06), ('purple', 'idle'): (495, 178, 1), ('purple', 'run'): (482, 203, 1), ('purple', 'run2'): (520, 185, 1), ('purple', 'wind'): (495, 208, 1.03), ('purple', 'attack'): (457, 185, 1.03), ('red', 'idle'): (469, 185, 1), ('red', 'run'): (495, 292, 1.13), ('red', 'run2'): (482, 292, 1.13), ('red', 'wind'): (482, 299, 1.13), ('red', 'attack'): (431, 294, 1.12)},
     'proteus': {('base', 'idle'): (406, 71, 1), ('base', 'run'): (457, 38, 0.9), ('base', 'run2'): (457, 38, 0.9), ('base', 'wind'): (457, 198, 1.04), ('base', 'attack'): (406, 114, 1), ('purple', 'idle'): (419, 71, 1), ('purple', 'run'): (507, 134, 1), ('purple', 'run2'): (482, 122, 1), ('purple', 'wind'): (507, 173, 1), ('purple', 'attack'): (393, 190, 1.08), ('red', 'idle'): (393, 114, 1), ('red', 'run'): (507, 132, 1), ('red', 'run2'): (507, 132, 1), ('red', 'wind'): (507, 178, 1.06), ('red', 'attack'): (381, 190, 1.08)},
     'atalanta': {('base', 'idle'): (457, 94, 1), ('base', 'run'): (507, 127, 1), ('base', 'run2'): (507, 127, 1), ('base', 'wind'): (457, 173, 1), ('base', 'attack'): (419, 203, 1.04), ('purple', 'idle'): (431, 89, 1), ('purple', 'run'): (507, 127, 1), ('purple', 'run2'): (533, 127, 1), ('purple', 'wind'): (444, 185, 1), ('purple', 'attack'): (482, 178, 1), ('red', 'idle'): (395, 89, 1), ('red', 'run'): (533, 185, 1.08), ('red', 'run2'): (520, 185, 1.06), ('red', 'wind'): (469, 266, 1.26), ('red', 'attack'): (419, 304, 1.2)},
+    'glaucus': {('base', 'idle'): (410, 125, 1), ('base', 'run'): (422, 250, 1.72), ('base', 'run2'): (471, 211, 0.92), ('base', 'wind'): (388, 233, 1.05), ('base', 'attack'): (374, 144, 1.05), ('purple', 'idle'): (430, 105, 1), ('purple', 'run'): (513, 61, 0.97), ('purple', 'run2'): (458, 222, 1.07), ('purple', 'wind'): (444, 300, 1.1), ('purple', 'attack'): (416, 180, 1), ('red', 'idle'): (444, 105, 1), ('red', 'run'): (513, 227, 1.08), ('red', 'run2'): (471, 236, 1.08), ('red', 'wind'): (513, 361, 1.05), ('red', 'attack'): (458, 153, 0.95)},
+    'asteria': {('base', 'idle'): (383, 42, 1), ('base', 'run'): (399, 78, 1.05), ('base', 'run2'): (438, 89, 1), ('base', 'wind'): (383, 158, 1.12), ('base', 'attack'): (311, 44, 1), ('purple', 'idle'): (374, 83, 1), ('purple', 'run'): (471, 161, 1.05), ('purple', 'run2'): (458, 100, 1), ('purple', 'wind'): (416, 194, 1.1), ('purple', 'attack'): (402, 111, 1.03), ('red', 'idle'): (388, 166, 1), ('red', 'run'): (402, 133, 0.95), ('red', 'run2'): (402, 125, 1.02), ('red', 'wind'): (402, 250, 1.1), ('red', 'attack'): (347, 172, 1)},
 }
+# ภาพที่เจนแบบพื้นใส: WIPE = กรอบที่ลบทิ้ง (ตัวจิ๋วหรือเงาที่เกินมา), SPARK = ประกายที่ลบเฉพาะเฟรมหลังโจมตี, FOOT = ระดับพื้นที่ตั้งเอง (มีคลื่นหรือเศษดินต่ำกว่าเท้า)
+WIPE = {('glaucus', 'base', 'run2'): (646, 638, 777, 790), ('glaucus', 'purple', 'wind'): (374, 760, 471, 832), ('glaucus', 'purple', 'attack'): (361, 0, 499, 94), ('asteria', 'red', 'attack'): (222, 801, 499, 832)}
+SPARK = {('asteria', 'base'): (760, 327, 821, 416), ('asteria', 'purple'): (732, 449, 821, 541), ('asteria', 'red'): (749, 383, 826, 477)}
+FOOT = {('glaucus', 'base', 'attack'): 693, ('glaucus', 'purple', 'attack'): 727, ('glaucus', 'red', 'attack'): 743}
+def clear(a, w=None):  # พื้นใสมาแล้ว: ตัดเงาใต้เท้า (จาง) กับเศษเล็กๆ ทิ้ง
+    m = a[..., 3] > 140; m[slice(w[1], w[3]) if w else slice(0), slice(w[0], w[2]) if w else slice(0)] = False; L, _ = label(m, np.ones((3, 3))); sz = np.bincount(L.ravel()); m &= (sz > 300)[L]; a = a.copy(); a[..., 3] = np.where(m, 255, 0); return a
 def cut(i, form, k):
-    a = np.array(Image.open(R / f'art/novelai/sprite/{i}/{form}_{k}.png').convert('RGB')).astype(int); bg = np.median(a[:6].reshape(-1, 3), 0)
+    im = Image.open(R / f'art/novelai/sprite/{i}/{form}_{k}.png')
+    if im.mode == 'RGBA' and (np.array(im.getchannel('A')) < 9).mean() > .1: return clear(np.array(im), WIPE.get((i, form, k)))  # เจนแบบพื้นใส
+    a = np.array(im.convert('RGB')).astype(int); bg = np.median(a[:6].reshape(-1, 3), 0)
     p = Image.new('L', (834, 834), 255); p.paste(Image.fromarray(((abs(a - bg).max(-1) < 14) * 255).astype(np.uint8)), (1, 1)); ImageDraw.floodfill(p, (0, 0), 128)
-    for x, y in HOLES[i].get((form, k), []): assert p.getpixel((x + 1, y + 1)) in (255, 128), (i, form, k, x, y); ImageDraw.floodfill(p, (x + 1, y + 1), 128)
+    for x, y in HOLES.get(i, {}).get((form, k), []): assert p.getpixel((x + 1, y + 1)) in (255, 128), (i, form, k, x, y); ImageDraw.floodfill(p, (x + 1, y + 1), 128)
     return np.dstack([a, np.where(np.array(p)[1:-1, 1:-1] == 128, 0, 255)]).astype(np.uint8)
 def still(a, i, form):  # อตาลันตา โพรทูส: เฟรมหลังฟัน ไม่มีเสี้ยวแสง
     a = a.copy(); r, g, b = [a[..., j].astype(int) for j in range(3)]; y, x = np.mgrid[0:832, 0:832]
@@ -29,6 +39,12 @@ def still(a, i, form):  # อตาลันตา โพรทูส: เฟร
         L, _ = label((g > r + 14) & (g > b + 14) & (a[..., 3] > 0)); m = np.isin(L, np.unique(L[(L > 0) & ((y < 165) | ((x > 700) & (y < 300)))]))
         for _ in range(3): m |= np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1)
         a[m & (g > r + 4) & (y < (475 if form == 'base' else 462)), 3] = 0
+    if (i, form) in SPARK: x0, y0, x1, y1 = SPARK[i, form]; a[y0:y1, x0:x1, 3] = 0
+    if i == 'glaucus':  # เศษดิน เสี้ยวฟัน และคลื่น (เว้นผลึกบนสมอ)
+        box = lambda *q: (x > q[0]) & (y > q[1]) & (x < q[2]) & (y < q[3]); cy = (b > r + 40) & (g > r + 30) & (g > 120)
+        m = {'base': box(444, 277, 832, 832) & (r > b + 5), 'purple': box(555, 0, 832, 832) & cy & ~box(541, 532, 621, 621) & ~box(693, 555, 771, 655), 'red': (box(208, 527, 832, 832) | box(727, 416, 832, 832)) & cy & ~box(588, 588, 682, 682)}[form]
+        for _ in range(2): m |= (np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1)) & (g > r)
+        a[m, 3] = 0
     if i == 'proteus' and form == 'base': a[(x > 555) & (r < g + 20), 3] = 0
     return a
 def warp(a, lift, sway, lean, foot, top, eye):
@@ -43,7 +59,7 @@ for i in sys.argv[1:] or TALL:
     for form in ('base', 'purple', 'red'):
         P = {}
         for k in ('idle', 'run', 'run2', 'wind', 'attack'):
-            a = cut(i, form, k); foot = np.nonzero((a[..., 3] > 0).sum(1) > 6)[0].max(); P[k] = (a, foot, *HEAD[i][form, k])
+            a = cut(i, form, k); foot = FOOT.get((i, form, k)) or np.nonzero((a[..., 3] > 0).sum(1) > 6)[0].max(); P[k] = (a, foot, *HEAD[i][form, k])
         P['still'] = (still(P['attack'][0], i, form), *P['attack'][1:]); s0 = TALL[i] / (P['idle'][1] - P['idle'][3]) / P['idle'][4]; rows = []
         for act, fr in ACT.items():
             L = []

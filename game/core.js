@@ -4,7 +4,7 @@
 
 const DATA = {
   // สกิลอัลติประกอบจาก do: รายชื่อผลใน EFFECT (อยู่ใต้ DATA) ค่าของแต่ละผลเขียนไว้ในสกิลตรงๆ วิธีเขียนทั้งหมดดูที่ EFFECT และ PASSIVE
-  // kind = สีเอฟเฟกต์ (fire water moon leaf), shot = วินาทีที่กระสุนบินถึงเป้า (ตัวตีไกล), look = ภาพเอฟเฟกต์ใน view.js (slash wave meteor rain vines bloom dance firework song eclipse quake moonbeam claw inferno starbow dawn serpent axes)
+  // kind = สีเอฟเฟกต์ (fire water moon leaf), shot = วินาทีที่กระสุนบินถึงเป้า (ตัวตีไกล), look = ภาพเอฟเฟกต์ใน view.js (slash wave meteor rain vines bloom dance firework song eclipse quake moonbeam claw inferno starbow dawn serpent axes anchor starfall)
   // rare = ความหายาก (N R SR SSR) มีผลกับอัตราออกของกาชาเท่านั้น
   // awake = ค่าที่เปลี่ยนเมื่อฮีโร่ถึงดาวแดง (สกิลอเวค) ทับค่าเดิมของสกิลนั้น รวมทั้งชื่อท่า (ไอคอนคือ sk_<id>_<ท่า>_red.png)
   // skills: normal = โจมตีปกติ, passive = ทำงานเอง, ult = อัลติ (รอ cd วินาที) ไอคอนคือ assets/sk_<id>_<ชนิด>.png
@@ -70,7 +70,7 @@ const DATA = {
       passive: { name: 'เนตรนักล่า', text: 'ธนูปกติมีโอกาส 25% ติดคริติคอล แรง 2.4 เท่า และทำให้เป้าเจ็บเพิ่ม 10% นาน 4 วินาที', crit: .25, critMul: 2.4, on: 'crit', vuln: .1, vulnT: 4, awake: { name: 'เนตรเทพดารา', text: 'โอกาส 40% แรง 2.8 เท่า เป้าเจ็บเพิ่ม 16%', crit: .4, critMul: 2.8, vuln: .16 } },
       ult:     { name: 'ศรกลุ่มดาว', text: 'ยิงศรดาวทะลุศัตรูทุกตัว 3 ระลอก ระลอกละ 1.3 เท่า และทีมโจมตีแรงขึ้น 15% นาน 5 วินาที', do: ['hitAll', 'buff'], look: 'starbow', at: .4, gap: .1, chance: .25, n: 3, mul: 1.3, buff: .15, buffT: 5, awake: { name: 'ศรเทพดารา', text: 'ระลอกละ 1.9 เท่า ทีมโจมตีแรงขึ้น 25%', mul: 1.9, buff: .25 } },
     } },
-    pan:       { name: 'แพน', rare: 'R', cls: 'defense', role: 'ผู้พิทักษ์ป่า', element: 'ธาตุไม้', kind: 'leaf', atk: 8, hp: 230, every: 1.5, melee: true, reach: 60, cd: 13, skills: {
+    pan:       { name: 'แพน', rare: 'SR', cls: 'defense', role: 'ผู้พิทักษ์ป่า', element: 'ธาตุไม้', kind: 'leaf', atk: 8, hp: 230, every: 1.5, melee: true, reach: 60, cd: 13, skills: {
       normal:  { name: 'กระแทกโล่ไม้', text: 'กระแทกศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { name: 'โล่พฤกษาคลั่ง', text: 'ฟื้นชีวิตตัวเอง 2% ทุกครั้งที่ตี', healSelf: .02 } },
       passive: { name: 'รากมั่นคง', text: 'ชีวิตต่ำกว่าครึ่ง เจ็บน้อยลง 25%', lowAt: .5, lowGuard: .25, awake: { name: 'รากนิรันดร์', text: 'ชีวิตต่ำกว่าครึ่ง เจ็บน้อยลง 40%', lowGuard: .4 } },
       ult:     { name: 'ป่าโอบล้อม', text: 'ยั่วยุ 5 วินาที และได้โล่ 30% ของชีวิตตัวเอง', do: ['taunt', 'shieldSelf'], look: 'vines', taunt: 5, shield: .3, shieldT: 5, awake: { name: 'พฤกษาโลกคุ้มภัย', text: 'ยั่วยุ 7 วินาที โล่ 50%', taunt: 7, shield: .5, shieldT: 7 } },
@@ -125,7 +125,7 @@ const DATA = {
       passive: { name: 'โคมปลุกอรุณ', text: 'โจมตีปกติโดนเป้า ลดเวลารออัลติของตัวเอง 0.4 วินาที', haste: .4, awake: { name: 'โคมสุริยะนิรันดร์', text: 'ลดเวลารอ 0.7 วินาที', haste: .7 } },
       ult:     { name: 'พรรุ่งอรุณ', text: 'ทั้งทีมฟื้นชีวิตวินาทีละ 3% นาน 5 วินาที และโจมตีแรงขึ้น 18% นาน 6 วินาที', do: ['regen', 'buff'], look: 'dawn', regen: .03, regenT: 5, buff: .18, buffT: 6, awake: { name: 'มหาอรุโณทัย', text: 'ฟื้นวินาทีละ 5% โจมตีแรงขึ้น 30%', regen: .05, buff: .3 } },
     } },
-    proteus:   { name: 'โพรทูส', rare: 'R', cls: 'hybrid', role: 'เทพแปลงกาย', element: 'ธาตุน้ำ', kind: 'water', atk: 8.5, hp: 135, every: 1.05, melee: true, reach: 58, cd: 11, skills: {
+    proteus:   { name: 'โพรทูส', rare: 'SR', cls: 'hybrid', role: 'เทพแปลงกาย', element: 'ธาตุน้ำ', kind: 'water', atk: 8.5, hp: 135, every: 1.05, melee: true, reach: 58, cd: 11, skills: {
       normal:  { name: 'ดาบปะการัง', text: 'ฟันศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'ดาบมังกรสมุทร', text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
       passive: { name: 'ร่างแปรเปลี่ยน', text: 'โอกาส 18% ติดคริติคอล แรง 2.3 เท่า คริแล้วเป้าโจมตีเบาลง 12% นาน 4 วินาที', crit: .18, critMul: 2.3, on: 'crit', weak: .12, weakT: 4, awake: { name: 'ร่างมังกรบรรพกาล', text: 'โอกาส 32% เบาลง 20%', crit: .32, weak: .2 } },
       ult:     { name: 'อสรพิษวารี', text: 'งูน้ำกวาดศัตรูทุกตัว แรง 2.6 เท่า และทุกตัวโจมตีเบาลง 15% นาน 5 วินาที', do: ['hitAll', 'debuff'], look: 'serpent', chance: .18, mul: 2.6, weak: .15, weakT: 5, awake: { name: 'มังกรกลืนชล', text: 'แรงเป็น 4 เท่า โจมตีเบาลง 25%', mul: 4, weak: .25 } },
@@ -134,6 +134,16 @@ const DATA = {
       normal:  { name: 'ขวานคู่ล่าไพร', text: 'จามศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { name: 'ขวานทองผ่าไพร', text: 'แรงเหวี่ยงโดนตัวอื่น 35%', splash: .35 } },
       passive: { name: 'แอปเปิลทองคำ', text: 'โจมตีปกติทุกครั้งที่ 3 แรงเป็น 1.7 เท่า', every: 3, mul: 1.7, look: 'slash', awake: { name: 'พรแอปเปิลสวรรค์', text: 'ทุกครั้งที่ 3 แรงเป็น 2.3 เท่า', mul: 2.3 } },
       ult:     { name: 'พายุขวานคู่', text: 'ขว้างขวานหมุนผ่านศัตรูทุกตัว 3 รอบ รอบละ 1.1 เท่า', do: ['hitAll'], look: 'axes', at: .45, gap: .14, n: 3, mul: 1.1, awake: { name: 'พิโรธหมีทอง', text: '4 รอบ รอบละ 1.3 เท่า', n: 4, mul: 1.3 } },
+    } },
+    glaucus:   { name: 'กลอคัส', rare: 'R', cls: 'hybrid', role: 'นักรบสมอเรือ', element: 'ธาตุน้ำ', kind: 'water', atk: 9, hp: 140, every: 1.2, melee: true, reach: 60, cd: 11, skills: {
+      normal:  { name: 'เหวี่ยงสมอ', text: 'ฟาดสมอใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { name: 'สมอทองกวาดทะเล', text: 'แรงเหวี่ยงโดนตัวอื่น 35%', splash: .35 } },
+      passive: { name: 'ใจชาวเล', text: 'โอกาส 18% ติดคริติคอล แรง 2.3 เท่า และเมื่อชีวิตต่ำกว่า 40% เจ็บน้อยลง 15%', crit: .18, critMul: 2.3, lowAt: .4, lowGuard: .15, awake: { name: 'หัวใจเทพสมุทร', text: 'คริติคอล 30% เจ็บน้อยลง 25%', crit: .3, lowGuard: .25 } },
+      ult:     { name: 'สมอผ่าสมุทร', text: 'ทุ่มสมอยักษ์ใส่ศัตรูทุกตัว แรง 2.3 เท่า และทุกตัวโจมตีเบาลง 18% นาน 5 วินาที', do: ['hitAll', 'debuff'], look: 'anchor', chance: .18, mul: 2.3, weak: .18, weakT: 5, awake: { name: 'วาฬพิโรธ', text: 'แรงเป็น 3.5 เท่า โจมตีเบาลง 28%', mul: 3.5, weak: .28 } },
+    } },
+    asteria:   { name: 'แอสทีเรีย', rare: 'R', cls: 'support', role: 'เทพีดาวตก', element: 'ธาตุจันทร์', kind: 'moon', shot: .38, atk: 9, hp: 110, every: 1.45, melee: false, cd: 13, skills: {
+      normal:  { name: 'ละอองดาว', text: 'ส่งดาวดวงเล็กใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { name: 'ประกายดาราจักร', text: 'ทุกครั้งที่ตีโดน ฟื้นชีวิตคนที่เจ็บหนักสุด 1.5%', healLow: .015 } },
+      passive: { name: 'เข็มทิศดวงดาว', text: 'ตีโดนมีโอกาส 30% ทำให้เป้าเจ็บเพิ่ม 10% นาน 4 วินาที', odds: .3, vuln: .1, vulnT: 4, awake: { name: 'แผนที่จักรวาล', text: 'โอกาส 45% เจ็บเพิ่ม 16%', odds: .45, vuln: .16 } },
+      ult:     { name: 'ฝนดาวอธิษฐาน', text: 'ดาวตกใส่ศัตรูทุกตัว แรง 1.9 เท่า และทั้งทีมโจมตีแรงขึ้น 20% นาน 6 วินาที', do: ['hitAll', 'buff'], look: 'starfall', mul: 1.9, buff: .2, buffT: 6, awake: { name: 'ทางช้างเผือก', text: 'แรงเป็น 3 เท่า โจมตีแรงขึ้น 32%', mul: 3, buff: .32 } },
     } },
   },
   // สมบัติ: พาสซีฟทั้งทีม อัปด้วยทองอย่างเดียว  per = ผลต่อเลเวล, cost = ราคาเลเวลแรก, grow = ราคาคูณต่อเลเวล
@@ -204,7 +214,7 @@ const DATA = {
   // กาชาออกฮีโร่ทุกครั้ง  pity = ถ้ายังไม่ครบทุกตัว ได้ตัวใหม่แน่นอนภายในกี่ครั้ง (ครั้งแรกสุดได้ตัวใหม่เสมอ)
   // rates = โอกาสออกของแต่ละระดับ (%) รวมกันต้องได้ 100 ในระดับเดียวกันทุกตัวออกเท่ากัน  ssr = ได้ SSR แน่นอนภายในกี่ครั้ง
   resetHour: 23, // ขึ้นวันใหม่กี่โมง (เวลาไทย): รอบดันเจี้ยนและอารีน่ากลับมาเต็ม ภารกิจ เช็คอิน และสุ่มฟรีเริ่มใหม่
-  news: 16, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
+  news: 17, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
   // ตู้กาชา: ทุกตู้ออกได้ทุกตัวและ SSR รวม 10% เท่ากัน ตัวในระดับเดียวกันแบ่งเท่ากัน ยกเว้นตู้ที่มี up
   // up = SSR ที่ได้เรท mul เท่าของตู้รวม (ที่เหลือแบ่งกันใน 10% เดิม) id ตู้ห้ามใช้ชื่อฮีโร่ล้วน (เซฟเก่ามีค่านั้นค้างอยู่)
   // ชดเชยฮีโร่ที่ลดเป็น SR: คนที่มี had อยู่ก่อนอัปเดตรับ get 1 ตัว ครั้งเดียว  key = ช่องในเซฟ (ต้องมีใน newSave ด้วย), was = ชื่อเดิมถ้าเปลี่ยนชื่อ
@@ -350,9 +360,9 @@ const DATA = {
     // tune = ตัวคูณพลังโจมตีและชีวิตรายตัว [ก่อนอเวค, หลังอเวค] ใช้เฉพาะอารีน่า ให้ทุกตัวอัตราชนะใกล้กัน (SSR สูงกว่าเล็กน้อย)
     // เพิ่มฮีโร่หรือแก้สกิล: รัน node tests/arena-tune.js แล้ววางค่าที่ได้ที่นี่
     tune: {
-      suriyan: [0.86, 0.85], tharawadi: [0.64, 0.64], chandra: [0.92, 0.83], circe: [0.91, 0.89], phana: [1.36, 1.31], orion: [1.06, 0.98], pan: [0.67, 0.67], chloris: [1.22, 1.07],
-      triton: [1.15, 1.21], hestia: [1.45, 1.65], thetis: [1.43, 1.32], nyx: [1.12, 1.08], hephaestus: [0.79, 0.88], selene: [0.62, 0.7], lycaon: [0.9, 1.07], hypnos: [0.9, 1.01],
-      eos: [1.47, 1.19], proteus: [1.1, 1.15], atalanta: [1.08, 1.07],
+      suriyan: [0.84, 0.85], tharawadi: [0.63, 0.63], chandra: [0.88, 0.81], circe: [0.89, 0.88], phana: [1.3, 1.26], orion: [1, 0.92], pan: [0.65, 0.65], chloris: [1.16, 1],
+      triton: [1.11, 1.19], hestia: [1.44, 1.57], thetis: [1.34, 1.24], nyx: [1.09, 1.08], hephaestus: [0.78, 0.86], selene: [0.61, 0.67], lycaon: [0.86, 1.05], hypnos: [0.88, 1.01],
+      eos: [1.45, 1.17], proteus: [1.1, 1.13], atalanta: [1.02, 1.03], glaucus: [1.06, 1.1], asteria: [1.7, 1.53],
     },
     pts: 900, floor: 800, win: 30, lose: 10, // win/lose = เหรียญอารีน่าต่อครั้ง
     tiers: [ // from = คะแนนขั้นต่ำ, coin = รางวัลจบสัปดาห์

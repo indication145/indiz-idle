@@ -90,6 +90,8 @@ const HIT = {
   dawn(k, e, T) { k.hiss(.15, 1.1, .06, 1200, 4800, { q: .7, a: .5 }); if (!k.clip(T, 'cure1', .5)) [74, 77, 81, 86].forEach((m, i) => k.bell(.25 + i * .08, m, .5, 1)); k.tone(T, 147, .6, .16, { to: 73 }); },
   serpent(k, e, T, big) { k.clip(.24, 'growl', .4, .65); k.splash(.1, .8, .9); k.clip(T + .03, 'splash3', .7); k.boom(T, .8); for (let i = 0; i < (big ? 6 : 4); i++) k.thud(T + .06 + i * .05, .4); },
   axes(k, e, T) { for (let i = 0; i < e.n; i++) { const d = .45 + i * .14; k.swish(d - .16, .8, 4200); k.swish(d - .04, .7, 5600); k.steel(d, .7, i % 2 ? 1700 : 1450); k.thud(d, .5); } k.boom(T, .75); },
+  anchor(k, e, T, big) { k.tone(.1, 520, .36 / k.rate, .07, { to: 120, type: 'triangle', a: .1 }); for (let i = 0; i < 5; i++) k.steel(.12 + i * .06, .22, 900 + i % 2 * 260); k.steel(T, 1.1, 520); k.boom(T, .95); k.splash(T - .02, .9, 1); k.clip(T + .05, 'splash3', .7); for (let i = 0; i < (big ? 7 : 5); i++) k.thud(T + .06 + i * .05, .4); },
+  starfall(k, e, T, big) { const n = big ? 11 : 7; for (let i = 0; i < n; i++) { const d = T + i * .05; k.tone(d - .3, 2100 - i % 3 * 240, .28 / k.rate, .04, { to: 700, type: 'triangle', a: .08 }); k.bell(d, [89, 86, 82, 94, 77, 91, 84][i % 7], .4, .6); k.thud(d, .3); } k.boom(T, .7); },
   song(k, e, T) { k.clip(T, 'splash2', .16); [65, 69, 72, 77, 76, 72, 77, 81].forEach((m, i) => k.harp(.1 + i * .1, m, 1)); k.tone(T, 130, .5, .16, { to: 65 }); },
   moonbeam(k, e, T) { k.hiss(.15, 1.1, .05, 7000, 4000, { q: .8, a: .4 }); if (!k.clip(T + .35, 'cure2', .5)) [89, 86, 82, 77].forEach((m, i) => k.bell(.2 + i * .09, m, .45, 1.1)); k.tone(T, 117, .6, .16, { to: 58 }); },
 };
