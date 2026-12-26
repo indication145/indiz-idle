@@ -593,7 +593,15 @@ dialog.full #dlgBody{flex:1}
 .dgfil b{font-size:15px;white-space:nowrap}.dgfil small{display:flex;align-items:center;gap:3px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}.dgfil small .ico,.dgfil small .coin{width:15px;height:15px}
 .dgfil button[aria-pressed=true]{color:#fff;background:linear-gradient(#6a4bb0,#3b2670);border-color:var(--gold)}.dgfil .dot::after{top:-4px;right:-3px}
 .dgs+.ghead{margin-top:14px}
-.seg.wide:has(#seg-tower) button{flex:1 1 auto;padding-inline:3px;font-size:14px}
+/* แท็บหน้าแผนที่ (mapSeg): กรอบจาก sprites/ui/make_tabs.py <i> คืออัญมณีชี้ลงของแท็บที่เปิดอยู่ */
+.mtab{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:2px 0 11px}
+.mtab button{position:relative;isolation:isolate;display:grid;justify-items:center;align-content:center;min-height:60px;padding:2px 4px 3px;line-height:1.2;color:#d3c8ee;text-shadow:0 1px 0 #1a0d22,0 0 4px #1a0d22;transition:filter .15s}
+.mtab button::before{content:"";position:absolute;inset:0;z-index:-1;border:15px solid;border-image:url(assets/ui_tab_off.svg) 22 fill/15px}
+.mtab .ico{width:28px;height:28px;filter:drop-shadow(0 2px 1px #0008)}.mtab b{font-size:15px;white-space:nowrap}
+.mtab [aria-pressed=false] .ico{opacity:.85}.mtab button:active{filter:brightness(1.2)}.mtab button:focus-visible{outline-offset:1px}
+.mtab [aria-pressed=true]{color:#fff6d6}.mtab [aria-pressed=true]::before{border-image-source:url(assets/ui_tab_on.svg);filter:drop-shadow(0 0 4px #ffb347b0)}
+.mtab i{display:none}.mtab [aria-pressed=true] i{display:block;position:absolute;left:50%;bottom:-6px;width:13px;height:13px;translate:-50% 0;rotate:45deg;background:linear-gradient(135deg,#fff3c4,#ff9d1e 60%,#a8481c);border:1.5px solid #1a0d22;box-shadow:0 0 0 1.5px #f0c257}
+.mtab .dot::after{top:-3px;right:-1px}
 .tban{margin:0 0 8px;text-align:right}.tban .ban{aspect-ratio:3.1}.tban .ban .art{background-position:0 30%}
 .tgo{width:100%;margin:2px 0 10px}
 .tws{display:grid;gap:6px;padding:7px;background:linear-gradient(90deg,#1a1230,#33245a 12% 88%,#1a1230);border:2px solid var(--gold2);box-shadow:0 0 0 1px var(--dark)}

@@ -58,6 +58,7 @@ main{grid-area:2/2}
 .sheet:not(:has(.side))>.plaque{position:relative;left:auto;top:auto;margin-bottom:-12px;width:auto;min-width:180px}
 .side{display:flex;flex-direction:column;gap:6px;min-height:0;overflow-y:auto;scrollbar-width:none;padding-top:26px;margin:0 -4px;padding-inline:4px;box-shadow:8px 0 0 -7px var(--pline)}
 .side>.seg.wide{flex:none;flex-direction:column;margin:0;padding:3px;gap:1px}.side>.seg.wide button{flex:none;min-height:clamp(34px,9.6vh,40px);position:relative;font-size:14px}.side .seg .dot::after{right:8px;top:6px}
+.side>.mtab{grid-template-columns:1fr 1fr;gap:4px;margin:0 0 2px}.side .mtab button{min-height:clamp(40px,13vh,56px);padding:1px 2px}.side .mtab button::before{border-width:12px;border-image-width:12px}.side .mtab .ico{width:clamp(18px,5.6vh,24px);height:clamp(18px,5.6vh,24px)}.side .mtab b{font-size:13px}.side .mtab i{display:none!important}
 .side>.seg.lines{display:grid;grid-template-columns:1fr 1fr}.side .lines button:first-child{grid-column:1/-1}
 .side .seg.lines button{flex-direction:row;gap:4px;font-size:13px}.side .lines .ico{width:18px;height:18px}
 .side .row{flex-wrap:wrap;justify-content:center;gap:6px;padding:0}.side .row>*{flex:1 1 auto;justify-content:center}.side .minis{flex-wrap:wrap}.side .minis>*,.side .row>.plain{flex:1 1 auto;min-height:40px;padding:0 6px;font-size:13px}.side .seg:not(.wide) button{flex:1;min-width:0;padding:0 4px}
@@ -71,7 +72,7 @@ main{grid-area:2/2}
 /* สมบัติ */
 .scroll:has(>.item){display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px;align-content:start}.scroll>.item{margin:0;min-height:84px}.scroll:has(>.item)>.note{grid-column:1/-1;margin:0}
 /* ดันเจี้ยน */
-.side .dgfil{flex:none;grid-template-columns:1fr 1fr;gap:5px;margin:0}.side .dgfil button{min-height:40px}.side .dgfil b{font-size:13px}.side .dgfil .dot::after{right:-2px}@media (max-height:400px){.side>.seg.wide:has(#seg-tower){display:grid;grid-template-columns:1fr 1fr}.side>.seg.wide:has(#seg-tower) button{padding-inline:2px}.side .seg.wide:has(#seg-tower) .dot::after{right:2px;top:2px}.side .dgfil button{min-height:36px;padding-block:0}}
+.side .dgfil{flex:none;grid-template-columns:1fr 1fr;gap:5px;margin:0}.side .dgfil button{min-height:40px}.side .dgfil b{font-size:13px}.side .dgfil .dot::after{right:-2px}@media (max-height:360px){.side .dgfil~.row .keys{display:none}}@media (max-height:400px){.side .dgfil button{min-height:36px;padding-block:0}}
 .dgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:16px}.dgs>.dgb{margin:12px 0 8px}.dgs>.dgb:only-child{grid-column:1/-1;max-width:520px}
 .sheet:has(.tws) .scroll{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);column-gap:12px;align-content:start}.tws{grid-column:2;grid-row:1/span 6}.sheet:has(.tws) .scroll>:not(.tws){grid-column:1}.tban .ban{aspect-ratio:2.4}
 .chk{grid-template-columns:repeat(8,minmax(0,1fr))}
