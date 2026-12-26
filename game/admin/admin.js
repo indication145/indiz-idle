@@ -73,7 +73,7 @@ function tab(t) { cur = t; for (const b of document.querySelectorAll('[data-tab]
 let ops = [], target = null;
 const opText = o => Object.entries({ set: (o || {}).set || {}, add: (o || {}).add || {} }).flatMap(([h, l]) => Object.entries(l).map(([k, v]) => `${esc(OPS[k] ? OPS[k][0] : k)} ${h === 'set' ? '= ' : v > 0 ? '+' : ''}${esc(num(v).toLocaleString('en-US'))}`)).join(', ');
 const pack = () => { const o = {}; for (const [k, h, v] of ops) (o[h] = o[h] || {})[k] = v; return o; };
-const opGroup = k => { const [a, id] = k.split('.'); return a === 'hero' ? 'ฮีโร่ ' + DATA.heroes[id].name : a === 'relic' ? 'สมบัติ' : a === 'mat' || a === 'card' ? 'หินและการ์ดธาตุ' : 'ทั่วไป'; };
+const opGroup = k => { const [a, id] = k.split('.'); return a === 'hero' ? 'ฮีโร่ ' + DATA.heroes[id].name : a === 'relic' ? 'สมบัติ' : a === 'mat' || a === 'card' ? 'หินและภูตธาตุ' : 'ทั่วไป'; };
 const opList = () => { const g = {}; for (const k in OPS) (g[opGroup(k)] = g[opGroup(k)] || []).push(k); return Object.entries(g).map(([t, l]) => `<optgroup label="${esc(t)}">${l.map(k => `<option value="${k}">${esc(OPS[k][0])}</option>`).join('')}</optgroup>`).join(''); };
 const builder = one => `<div class="compose"><div class="card"><h2>1. ของที่ส่ง</h2><form class="build" id="addOp"><select id="opK" aria-label="ช่อง">${opList()}</select>
   <select id="opH" aria-label="วิธี"><option value="add">เพิ่ม / ลด</option>${one ? '<option value="set">ตั้งเป็น</option>' : ''}</select><input id="opV" type="number" step="1" placeholder="จำนวน" aria-label="จำนวน" required><button>ใส่รายการ</button></form>

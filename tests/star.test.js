@@ -85,7 +85,7 @@ test('ย่อยฮีโร่: เฉพาะตัวซ้ำ N R SR ไ�
   assert.deepEqual([g.s.mats.soul, g.s.heroes.suriyan.dup, g.s.heroes.hestia, g.s.heroes.hephaestus.dup, g.s.mats.fire, g.s.mats.water], [2 * M.SSR, 3, { lv: 9, star: 1, dup: 1 }, 1, 3 + 4 * M.N + M.R, M.N]);
 });
 test('หน้าย่อย: เรียง N ไป SSR แล้วตามธาตุ', () => { const g = make(1); for (const id of Object.keys(DATA.heroes)) g.s.heroes[id] = { lv: 1, star: 1, dup: 1 }; const l = g.meltList().map(x => DATA.heroes[x.id]), R = ['N', 'R', 'SR', 'SSR'], E = Object.keys(DATA.elements), k = h => R.indexOf(h.rare) * 10 + E.indexOf(h.kind); assert.equal(l.length, Object.keys(DATA.heroes).length); assert.ok(l.every((h, i) => !i || k(l[i - 1]) <= k(h))); });
-test('รีเซ็ตดาว SSR: กลับเหลือง 4 ได้ตัวซ้ำของตัวเองคืนครบ ที่เหลือเป็นการ์ดธาตุ และหินคืนครบ', () => {
+test('รีเซ็ตดาว SSR: กลับเหลือง 4 ได้ตัวซ้ำของตัวเองคืนครบ ที่เหลือเป็นภูตธาตุ และหินคืนครบ', () => {
   for (const star of [1, 3]) { const g = make(star); assert.equal(g.resetGain('suriyan'), null); assert.equal(g.resetStar('suriyan'), null); }
   const sum = (l, n = 6) => l.slice(0, n).reduce((a, x) => a + x, 0), g = make(1, { heroes: { suriyan: { lv: 9, star: 1, dup: 99 }, hestia: { lv: 1, star: 1, dup: 20 } }, mats: { ...ALL } }), hp = g.stat('suriyan').hp, was = { ...g.s.mats };
   while (g.s.heroes.suriyan.star < 11) assert.ok(g.starUp('suriyan')); const used = 99 - g.s.heroes.suriyan.dup, el = 20 - g.s.heroes.hestia.dup; // แดง 2 มีทั้งตัวซ้ำที่บังคับและที่ใส่เอง
@@ -94,7 +94,7 @@ test('รีเซ็ตดาว SSR: กลับเหลือง 4 ได�
   assert.deepEqual(g.s.heroes.suriyan, { lv: 9, star: 1, dup: 99 }); assert.equal(g.stat('suriyan').hp, hp); assert.equal(g.awake('suriyan'), false);
   if (DATA.reset.mat === 1) assert.deepEqual(g.s.mats, was); // อัพแล้วรีเซ็ตต้องไม่ได้หินเกินที่จ่าย
 });
-test('รีเซ็ตดาว N R SR: กลับเหลือง 6 ทุกตัวเป็นการ์ดธาตุ', () => {
+test('รีเซ็ตดาว N R SR: กลับเหลือง 6 ทุกตัวเป็นภูตธาตุ', () => {
   const g = make(1, { heroes: { hestia: { lv: 9, star: 3, dup: 60 } }, mats: { ...ALL } }), was = { ...g.s.mats }; while (g.s.heroes.hestia.star < 12) assert.ok(g.starUp('hestia'));
   const used = 60 - g.s.heroes.hestia.dup, o = g.resetStar('hestia'); assert.deepEqual([o.star, o.dup, o.n, g.s.heroes.hestia], [3, 0, used, { lv: 9, star: 3, dup: 60 - used }]); assert.deepEqual(g.s.mats, was);
 });
@@ -105,7 +105,7 @@ test('รีเซ็ตฮีโร่ที่อัพไว้ก่อน�
   g.s.heroes.suriyan.star = 4; assert.deepEqual([g.resetGain('suriyan').dup, g.resetGain('suriyan').n], [2, U.purple.slot[0]]);
   assert.equal(cleanSave({ ...g.s, heroes: { suriyan: { lv: 1, star: 4, dup: 0, used: { at: 4, own: 1e9, el: -5, seal: 'x' } } } }).heroes.suriyan.used.own, 1e3);
 });
-test('การ์ดธาตุ: ใช้ได้เฉพาะม่วงและแดงธาตุเดียวกัน ย่อยไม่ได้ อยู่ในเซฟ', () => {
+test('ภูตธาตุ: ใช้ได้เฉพาะม่วงและแดงธาตุเดียวกัน ย่อยไม่ได้ อยู่ในเซฟ', () => {
   const g = make(1, { heroes: { suriyan: { lv: 1, star: 5, dup: 0 }, phana: { lv: 1, star: 5, dup: 0 }, hestia: { lv: 1, star: 2, dup: 1 } }, mats: { ...ALL }, cards: { fire: 5 } });
   assert.deepEqual(g.feedPlan('suriyan'), ['card_fire', 'card_fire']); assert.equal(g.feedHave('phana'), 0); assert.equal(g.starUp('phana', ['card_fire', 'card_fire']), null);
   assert.ok(!g.feedList('hestia').some(x => x.card)); assert.equal(g.starUp('hestia', ['card_fire']), null); assert.equal(g.meltHeroes({ card_fire: 1 }), null);

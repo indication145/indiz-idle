@@ -9,6 +9,7 @@ for (const b of new Set([...DATA.biomes, ...Object.values(DATA.dungeons)].map(b 
 for (const h of Object.keys(DATA.heroes)) for (const f of ['', '_purple', '_red']) names.push('h_' + h + f);
 for (const h of Object.keys(DATA.heroes)) for (const s of ['normal', 'passive', 'ult']) names.push(`sk_${h}_${s}`);
 for (const h of Object.keys(DATA.heroes)) names.push(`sk_${h}_passive_red`);
+for (const k in DATA.elves) names.push('h_elf_' + k);
 const img = {};
 const ready = Promise.all(names.map(n => new Promise(r => { const i = img[n] = new Image(); i.onload = i.onerror = () => r(); i.src = `assets/${n}.png`; })));
 // ภาพเอฟเฟกต์อัลติ (sprites/fx/make_fx.py) โหลดตามหลัง ไม่ให้หน้าเข้าเกมรอนาน
@@ -36,6 +37,11 @@ const SHEET = {
   eos:       { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 9, .08], h: 128 },
   proteus:   { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 9, .07], h: 128 },
   atalanta:  { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .07], h: 128 },
+  // ภูตธาตุ (sprites/elf/make_elf.py)
+  elf_fire: { idle: [0, 4, .2], run: [1, 6, .08], attack: [2, 9, .08], h: 104 },
+  elf_water: { idle: [0, 4, .2], run: [1, 6, .08], attack: [2, 9, .08], h: 104 },
+  elf_leaf: { idle: [0, 4, .2], run: [1, 6, .08], attack: [2, 9, .08], h: 104 },
+  elf_moon: { idle: [0, 4, .2], run: [1, 6, .08], attack: [2, 9, .08], h: 104 },
   // ร่างม่วง/แดงที่จำนวนเฟรมไม่เท่าร่างปกติ
   tharawadi_form: { idle: [0, 4, .18], run: [1, 6, .1], attack: [2, 9, .08] },
   chandra_form:   { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 9, .08] },

@@ -89,7 +89,7 @@ canvas#cv{position:absolute;bottom:0;left:50%;translate:-50% 0;image-rendering:p
 .strip{display:flex;justify-content:space-between;gap:8px;padding:7px 2px;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}.strip b{color:var(--gold)}
 .lineup{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 /* การ์ดทีม: ครึ่งบน = ข้อมูลตัวละคร ครึ่งล่าง = อัลติ (ต้องคลุมไอคอนท่า) */
-.hi,.hu{position:absolute;inset:0;z-index:2;border-radius:5px}.hi{bottom:var(--hu,54%)}.hu{top:calc(100% - var(--hu,54%))}.hi:active{background:#fff3}.hu:active:not(:disabled){background:#ffcf5a40}.hi:focus-visible,.hu:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.hi,.hu{position:absolute;inset:0;z-index:2;border-radius:5px}.hi{bottom:var(--hu,54%)}.hu{top:calc(100% - var(--hu,54%))}.elf .hi{bottom:0}.hc>.cnt{position:absolute;right:4px;top:24px;z-index:1;padding:0 5px;border-radius:8px;background:#1d1238d9;color:#fff;font-size:11px;line-height:1.5}.hi:active{background:#fff3}.hu:active:not(:disabled){background:#ffcf5a40}.hi:focus-visible,.hu:focus-visible{outline:3px solid #fff;outline-offset:-3px}
 /* ปุ่ม DPS และหน้าต่างสถิติการต่อสู้ */
 .strip{align-items:center;padding-block:2px}#dps{position:relative;display:flex;align-items:center;gap:5px;min-height:30px;padding:0 10px;font-size:13px;color:var(--ink);white-space:nowrap;background:#3f2d6e;border:1px solid var(--gold2);border-radius:15px}#dps .ico{width:15px;height:15px}#dps::after{content:"";position:absolute;inset:-7px -4px}
 .dps{display:grid;gap:12px}.dps .seg.wide{margin:0}.dpst{margin:8px 0;text-align:center;font-size:14px}.dpst b{font-size:16px}
@@ -129,7 +129,7 @@ canvas#cv{position:absolute;bottom:0;left:50%;translate:-50% 0;image-rendering:p
 .cls{display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px}.cls .ico{width:16px;height:16px}
 .lineup .hc{height:clamp(92px,14vh,150px)}
 .lineup .foot{font-size:13px;padding-bottom:5px}
-.lineup .hc>img{height:125%}
+.lineup .hc>img{height:125%}.lineup .elf>img{height:86%;object-fit:contain}
 .hpb{display:block;height:6px;margin:3px 2px 0;background:#3a1522;box-shadow:0 0 0 1px #000}.hpb i{display:block;height:100%;background:#7be07a;transform-origin:left}
 .hc .cool{position:absolute;inset:0;background:#120a22b8;transform-origin:bottom;pointer-events:none}
 /* ไอคอนอัลติเกาะมุมขวาเหนือชื่อท่า ต่ำกว่าคาง ไม่บังหน้า */
@@ -580,7 +580,7 @@ dialog.full #dlgBody{flex:1}
 .mgain{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 10px;min-height:26px;margin:0;padding-top:8px;font-weight:600}.mgain span{display:flex;align-items:center;gap:2px}.warnt{color:#a02a14}
 @media (max-width:420px){.hbar .mini:not([data-act=starAll]) .ico{display:none}}
 /* รีเซ็ตดาวและการ์ดธาตุ */
-.ecard{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:repeating-linear-gradient(45deg,#ffffff14 0 5px,#0000 5px 10px),radial-gradient(circle at 50% 45%,var(--el),var(--el2) 78%)}.ecard::after{content:"";position:absolute;inset:3px;border:1.5px solid var(--gold);border-radius:3px}.ecard .ico{width:62%;height:62%;filter:drop-shadow(0 1px 3px #0008)}
+
 .kcv.rs{grid-template-columns:96px auto 96px;justify-content:center;gap:14px}.kcv.rs .hc.hc{box-shadow:0 0 0 2px var(--dark)}.kcv.rs .stars.stars{font-size:13px}
 .rgain{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;text-align:center;font-size:13px;line-height:1.35}.rgain>div{display:grid;justify-items:center}.rgain .tile{width:58px;height:58px;margin-bottom:4px;overflow:hidden}.rgain .mat{width:42px;height:42px}.rgain>div>span:last-child{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
 .starup>.btn.quiet{margin-top:22px}

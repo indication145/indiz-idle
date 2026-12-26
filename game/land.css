@@ -45,12 +45,12 @@ main{grid-area:2/2}
 #app:has(#battle:not([hidden])) #guide{grid-area:2/2;align-self:start;margin:4px 0 0 66px;width:min(320px,42%);padding-right:8px;border:1px solid var(--gold2);border-radius:19px}
 .lineup{grid-template-columns:repeat(4,64px);gap:9px;padding:0}
 .lineup .hc,.lineup .hc:has(>.fr){width:64px;height:80px}
-.lineup .hc>img{height:118%}.lineup .hc:has(>.fr)>img{clip-path:inset(0 0 15% 0)}
+.lineup .hc>img{height:118%}.lineup .elf>img{height:90%}.lineup .hc:has(>.fr)>img{clip-path:inset(0 0 15% 0)}
 .lineup .hc:not(.empty) .foot{font-size:0;padding:0 3px 8px!important}.lineup .hpb{height:6px;margin-inline:4px!important}
 .lineup .foot .stars{left:50%;top:-12px;translate:-50% 0;font-size:9px}.lineup .hc .ultic{right:-5px!important;top:-36px;width:24px;height:24px}
 .lineup .hc .lv{font-size:12px}.hc.empty{font-size:11px;gap:0}.hc.empty .ico{width:26px;height:26px}
 /* การ์ดเล็ก: ซ้าย = ข้อมูลตัวละคร ขวา (ฝั่งไอคอนท่า) = อัลติ */
-.lineup .hi{inset:-4px 50% -4px -4px}.lineup .hu{inset:-4px -4px -4px 50%}
+.lineup .hi{inset:-4px 50% -4px -4px}.lineup .hu{inset:-4px -4px -4px 50%}.lineup .elf .hi{inset:-4px}
 .actions,.stack .actions,.tight .actions{position:absolute;z-index:2;right:calc(8px + var(--sr) + 4*64px + 3*9px + 12px);bottom:calc(6px + var(--sb));height:auto;margin:0;translate:none;grid-template-columns:46px 46px;gap:8px}
 .actions .orb.big{width:44px;height:44px;margin:0 0 15px}.actions .orb.big small{top:44px;font-size:11px}
 #push,.norib #push,.tight #push{left:8px;top:auto;bottom:calc(5px + var(--sb));translate:none;width:190px;height:52px;font-size:17px}

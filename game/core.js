@@ -187,8 +187,15 @@ const DATA = {
   // full = ระดับที่กลับไปดาวแรกและได้ตัวซ้ำของตัวเองคืนเป็นตัวซ้ำครบ ที่เหลือเป็นการ์ดธาตุ  ระดับอื่นกลับไปเหลืองเต็ม ทุกตัวคืนเป็นการ์ดธาตุ
   // old = ราคาดาวแดงก่อน 26 ธ.ค. 2026 ใช้ประเมินฮีโร่ที่อัพไว้ก่อนเริ่มจด
   reset: { mat: 1, full: ['SSR'], old: { slot: [9, 4, 4, 5, 5, 6], n: [1400, 700, 750, 800, 850, 900] } },
-  // การ์ดธาตุ: ใส่ช่องอัพดาวม่วงและแดงของธาตุเดียวกันได้อย่างเดียว ลงสนามหรือย่อยไม่ได้
-  cards: { fire: 'การ์ดธาตุไฟ', water: 'การ์ดธาตุน้ำ', leaf: 'การ์ดธาตุไม้', moon: 'การ์ดธาตุจันทร์' },
+  // ภูตธาตุ (เดิมชื่อการ์ดธาตุ): s.cards = จำนวนที่ใส่ช่องอัพดาวธาตุเดียวกันได้ ย่อยไม่ได้  ตัวที่ลงสนามคือ elf_<ธาตุ> ใน DATA.elves
+  cards: { fire: 'ภูตไฟ', water: 'ภูตน้ำ', leaf: 'ภูตไม้', moon: 'ภูตจันทร์' },
+  // ตัวละครภูต: ระดับ N ดาวเหลือง 4 ตลอด มีแค่โจมตีปกติ อัปเลเวลและใส่รูนได้ ไม่ออกในกาชา
+  elves: {
+    fire:  { cls: 'attack', role: 'ภูตเปลวไฟ', element: 'ธาตุไฟ', shot: .3, atk: 8, hp: 100, every: 1.2, melee: false, hit: { name: 'พ่นไฟ', text: 'พ่นลูกไฟใส่ศัตรูทีละตัว' } },
+    water: { cls: 'hybrid', role: 'ภูตหยดน้ำ', element: 'ธาตุน้ำ', shot: .3, atk: 7.5, hp: 115, every: 1.2, melee: false, hit: { name: 'พ่นฟองน้ำ', text: 'พ่นฟองน้ำใส่ศัตรูทีละตัว' } },
+    leaf:  { cls: 'defense', role: 'ภูตเมล็ดพันธุ์', element: 'ธาตุไม้', atk: 7, hp: 190, every: 1.5, melee: true, reach: 50, hit: { name: 'พุ่งชน', text: 'กระโดดชนศัตรูทีละตัว' } },
+    moon:  { cls: 'attack', role: 'ภูตราตรี', element: 'ธาตุจันทร์', shot: .3, atk: 8, hp: 100, every: 1.2, melee: false, hit: { name: 'แสงเสี้ยวจันทร์', text: 'ยิงแสงจันทร์ใส่ศัตรูทีละตัว' } },
+  },
   mats: { fire: 'หินธาตุไฟ', water: 'หินธาตุน้ำ', leaf: 'หินธาตุไม้', moon: 'หินธาตุจันทร์', soul: 'หินอเวค' },
   costBase: 9, costGrow: 1.115,
   monHp: 26, monHpGrow: 1.155, monAtk: 5, monAtkGrow: 1.125, bossHp: 9, bossAtk: 2.2,
@@ -449,6 +456,9 @@ function makeFloor(f) {
 const upBox = {};
 const skillUps = id => upBox[id] = upBox[id] || ['purple', 'red'].flatMap(tier => Object.entries(DATA.skillUp.at).map(([kind, n]) => {
   const U = DATA.skillUp[tier][kind], v = U.up ? U : U[DATA.heroes[id].cls]; return { ...v, kind, tier, n, star: DATA.starTiers.findIndex(t => t.id === tier) * DATA.starsPerTier + n - DATA.starStart + 1, text: v.text || `แรงขึ้น ${Math.round(v.up * 100)}%` }; }));
+// ภูตธาตุอ่านผ่าน DATA.heroes[id] ได้เหมือนฮีโร่ แต่ไม่โผล่ตอนวน Object.keys(DATA.heroes) จึงไม่เข้ากาชา หอคอย คู่ซ้อม หรือรายชื่อฮีโร่
+const ELVES = Object.keys(DATA.elves).map(k => 'elf_' + k);
+for (const k in DATA.elves) { const { hit, ...d } = DATA.elves[k]; Object.defineProperty(DATA.heroes, 'elf_' + k, { value: { name: DATA.cards[k], rare: 'N', kind: k, elf: true, cd: 0, ...d, skills: { normal: hit, passive: {}, ult: {} } } }); }
 // ค่าสกิลจริงที่ดาวนี้ = ค่าเดิม + อเวค + โบนัสตามดาว (จำผลไว้ เพราะถูกเรียกทุกเฟรม)
 const skBox = {};
 function skillAt(id, kind, star) {
@@ -506,11 +516,11 @@ const oldFloors = r => r.tiers === DATA.dungeon.floors.length ? r.floor : Object
 function cleanSave(j) {
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, arr = v => Array.isArray(v) ? v : [], has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
   const num = (v, d = 0, min = 0, max = Number.MAX_VALUE) => typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d, int = (...a) => Math.floor(num(...a));
-  const day = v => typeof v === 'string' && /^[\d-]{1,10}$/.test(v) ? v : '', pick = (v, D, f) => Object.fromEntries(Object.keys(obj(v)).filter(k => has(D, k)).map(k => [k, f(v[k])]));
+  const day = v => typeof v === 'string' && /^[\d-]{1,10}$/.test(v) ? v : '', pick = (v, D, f) => Object.fromEntries(Object.keys(obj(v)).filter(k => has(D, k)).map(k => [k, f(v[k], k)]));
   if (obj(j).v !== SAVE_VERSION) return null;
   const s = newSave(), hero = k => has(DATA.heroes, k), R = DATA.runes;
-  const heroes = pick(j.heroes, DATA.heroes, h => { const o = { lv: int(obj(h).lv, 1, 1, 1e5), star: int(obj(h).star, 1, 1, DATA.maxStar), dup: int(obj(h).dup, 0, 0, 1e5) }, u = obj(obj(h).used);
-    if (o.star > 1 && u.at === o.star) o.used = { at: o.star, own: int(u.own, 0, 0, 1e3), el: int(u.el, 0, 0, 1e3), seal: int(u.seal, 0, 0, 1e5), soul: int(u.soul, 0, 0, 1e5) }; return o; }); if (!Object.keys(heroes).length && (!j.heroes || Object.keys(j.heroes).length || int(j.pulls) || int(j.best) > 1)) return null; // ไม่มีฮีโร่ได้เฉพาะเซฟที่ยังไม่เคยอัญเชิญ
+  const heroes = pick(j.heroes, DATA.heroes, (h, h0) => { const o = { lv: int(obj(h).lv, 1, 1, 1e5), star: int(obj(h).star, 1, 1, DATA.maxStar), dup: int(obj(h).dup, 0, 0, 1e5) }, u = obj(obj(h).used);
+    if (DATA.heroes[h0].elf) { o.star = 1; o.dup = 0; } if (o.star > 1 && u.at === o.star) o.used = { at: o.star, own: int(u.own, 0, 0, 1e3), el: int(u.el, 0, 0, 1e3), seal: int(u.seal, 0, 0, 1e5), soul: int(u.soul, 0, 0, 1e5) }; return o; }); if (!Object.keys(heroes).length && (!j.heroes || Object.keys(j.heroes).length || int(j.pulls) || int(j.best) > 1)) return null; // ไม่มีฮีโร่ได้เฉพาะเซฟที่ยังไม่เคยอัญเชิญ
   s.heroes = heroes; s.team = arr(j.team).filter(k => has(heroes, k)); s.teams = s.teams.map((_, i) => arr(arr(j.teams)[i]).filter(k => has(heroes, k))); s.teamNo = int(j.teamNo, 0, 0, s.teams.length - 1); s.relics = pick(j.relics, DATA.relics, v => int(v, 0, 0, 1e5)); s.mats = pick(j.mats, DATA.mats, v => int(v, 0, 0, 1e9)); s.cards = pick(j.cards, DATA.cards, v => int(v, 0, 0, 1e6));
   for (const k of ['gold', 'rate', 'last']) s[k] = num(j[k], s[k]);
   for (const k of ['gems', 'ticket', 'pity', 'pulls', 'ssr', 'kills']) s[k] = int(j[k], s[k], 0, 1e12);
@@ -570,7 +580,7 @@ class Game {
     this.units = [];
     this.dg = null;          // ดันเจี้ยนที่กำลังสู้ { id, f }
     this.rb = {};            // ผลรวมรูนของฮีโร่แต่ละตัว (คำนวณครั้งเดียวจนกว่าจะเปลี่ยนรูน)
-    this.fixTeam(); this.syncUnits();
+    this.joinElves(); this.fixTeam(); this.syncUnits();
     this.startStage(this.s.stage);
   }
   emit(type, o) { if (this.ev.length < 300) this.ev.push(Object.assign({ type }, o)); }
@@ -615,14 +625,14 @@ class Game {
   mat(k) { return this.s.mats[k] || 0; }
   // ราคาของดาวถัดไป: slot = จำนวนตัวละคร, own = ในนั้นต้องเป็นตัวซ้ำของตัวเองกี่ตัว, mat/n/have = หินที่ใช้ (ดาวเหลืองไม่มี)  คืน null ถ้าดาวเต็ม
   starCost(id) {
-    const h = this.s.heroes[id]; if (!h || h.star >= DATA.maxStar) return null;
+    const h = this.s.heroes[id]; if (!h || h.star >= DATA.maxStar || DATA.heroes[id].elf) return null;
     const i = starInfo(h.star + 1), q = DATA.starUp[i.id], o = { slot: slotNeed(h.star), own: ownNeed(DATA.heroes[id].rare, h.star) }; if (!q) return o;
     o.mat = q.mat === 'seal' ? DATA.heroes[id].kind : q.mat; o.n = q.n[i.n - 1]; o.have = this.mat(o.mat); return o;
   }
   // ตัวละครที่ใส่ช่องได้: ตัวเดียวกันก่อน แล้ว N R SR ธาตุเดียวกัน (ม่วงขึ้นไป)  นับเฉพาะตัวซ้ำ ฮีโร่ที่มีอยู่ไม่หาย
   feedList(id) {
     const c = this.starCost(id), H = DATA.heroes, r = k => DATA.helper.indexOf(H[k].rare); if (!c) return [];
-    const l = c.mat ? this.owned().filter(k => k !== id && H[k].kind === H[id].kind && r(k) >= 0).sort((a, b) => r(a) - r(b)) : [];
+    const l = c.mat ? this.owned().filter(k => k !== id && !H[k].elf && H[k].kind === H[id].kind && r(k) >= 0).sort((a, b) => r(a) - r(b)) : [];
     const o = [id, ...l].map(k => ({ id: k, have: this.s.heroes[k].dup || 0 })), k = H[id].kind;
     if (c.mat && this.s.cards[k]) o.splice(1, 0, { id: 'card_' + k, card: k, have: this.s.cards[k] }); return o; // การ์ดใช้อย่างอื่นไม่ได้ จึงใช้ก่อนตัวช่วย
   }
@@ -655,7 +665,7 @@ class Game {
     return o;
   }
   resetStar(id) {
-    const o = this.resetGain(id), h = this.s.heroes[id]; if (!o) return null; h.star = o.star; h.dup = (h.dup || 0) + o.dup; delete h.used; if (o.n) this.s.cards[o.card] = (this.s.cards[o.card] || 0) + o.n;
+    const o = this.resetGain(id), h = this.s.heroes[id]; if (!o) return null; h.star = o.star; h.dup = (h.dup || 0) + o.dup; delete h.used; if (o.n) this.s.cards[o.card] = (this.s.cards[o.card] || 0) + o.n; this.joinElves();
     for (const k in o.mats) this.s.mats[k] = this.mat(k) + o.mats[k]; this.runeChanged(); return o;
   }
   // ---------- ย่อยฮีโร่: เฉพาะตัวซ้ำ ฮีโร่ที่มีอยู่ไม่หาย
@@ -767,7 +777,9 @@ class Game {
   lineUp(ids) { const all = Object.keys(DATA.heroes), rank = id => (DATA.heroes[id].cls === 'defense' ? 0 : DATA.heroes[id].melee ? 1 : 2) * 100 + all.indexOf(id); return ids.slice().sort((a, b) => rank(a) - rank(b)); }
   // แทรกคนใหม่ในจุดที่เหมาะ โดยไม่ขยับลำดับที่จัดไว้
   joinTeam(ids, id) { const i = ids.findIndex(k => this.lineUp([k, id])[0] === id); return i < 0 ? [...ids, id] : [...ids.slice(0, i), id, ...ids.slice(i)]; }
-  owned() { return Object.keys(DATA.heroes).filter(id => this.s.heroes[id]); }
+  owned() { return [...Object.keys(DATA.heroes), ...ELVES].filter(id => this.s.heroes[id]); }
+  // ได้ภูตธาตุตัวแรก = ภูตตัวนั้นเข้าร่วมถาวร (ใช้อัพดาวจนหมดก็ไม่หาย) ไม่หักจำนวน  รอจนมีฮีโร่จริงก่อน ไม่งั้นข้ามการอัญเชิญครั้งแรก
+  joinElves() { if (!this.noHero()) for (const k in this.s.cards) if (this.s.cards[k] > 0 && !this.s.heroes['elf_' + k]) this.s.heroes['elf_' + k] = { lv: 1, star: 1, dup: 0 }; }
   bench() { return this.owned().filter(id => !this.s.team.includes(id)); }
   // เซฟเก่าที่ยังไม่มีทีม: เอาตัวที่พลังสูงสุดลงให้เอง
   fixTeam() {
@@ -911,7 +923,7 @@ class Game {
   cast(id) {
     const u = this.units.find(u => u.id === id);
     if (!u || u.dead || u.sk > 0 || this.phase !== 'fight' || !this.alive().length) return false;
-    const q = this.sk(id, 'ult'), a = this.atk(u);
+    const q = this.sk(id, 'ult'), a = this.atk(u); if (!q.do) return false; // ภูตธาตุไม่มีอัลติ
     this.s.quest.ult++; u.sk = this.stat(id).cd * (1 - (q.refund || 0)); u.act = 'attack'; u.t = 0; u.pending = false; u.cd = Math.max(u.cd, .9);
     this.emit('skill', { id, x: u.x, y: u.y, name: q.name, awake: this.awake(id), n: q.n, look: q.look });
     for (const k of q.do) EFFECT[k](this, u, q, a); if (q.plus) for (const k of q.plus.do) EFFECT[k](this, u, q.plus, a);
@@ -1240,7 +1252,7 @@ class Game {
     return this.s.pulls ? Math.max(1, DATA.pull.pity - this.s.pity) : 1;
   }
   hasNews() { return !this.noHero() && this.s.news < DATA.news; }
-  noHero() { return !this.owned().length; }
+  noHero() { return !this.owned().some(id => !DATA.heroes[id].elf); }
   // เหลืออีกกี่ครั้งจะได้ SSR แน่นอน (ยังไม่มีฮีโร่เลย = ครั้งแรกได้ SSR)
   ssrLeft() { return this.noHero() ? 1 : Math.max(1, DATA.pull.ssr - this.s.ssr); }
   // โอกาสออก (%) ของฮีโร่แต่ละตัวในรายชื่อ ids: แบ่งตามระดับก่อน แล้วแบ่งในระดับตาม weight (ระดับที่ไม่มีตัวให้ออกถูกตัดออก)
@@ -1304,7 +1316,7 @@ class Game {
       for (const k in r.save) if (k !== 'team' && k !== 'teams') this.s[k] = r.save[k];
       this.s.mail = [...this.s.mail, m.id].slice(-200); out.push({ note: typeof m.note === 'string' ? m.note.slice(0, 500) : '', list: r.list });
     }
-    if (out.length) { this.syncUnits(); this.runeChanged(); if (!this.dg && this.s.stage !== st) this.startStage(this.s.stage); }
+    if (out.length) { this.joinElves(); this.syncUnits(); this.runeChanged(); if (!this.dg && this.s.stage !== st) this.startStage(this.s.stage); }
     return out;
   }
   // ---------- กล่องจดหมาย: ของที่ยังไม่รับอยู่บนเซิร์ฟเวอร์ this.box คือสำเนาจากการซิงก์ล่าสุด (ไม่อยู่ในเซฟ) กดรับแล้วเลขเข้า s.mail
