@@ -735,12 +735,18 @@ function newsShow() {
     <ul><li>ตู้ <b>${B['up_' + i].name}</b> เรทอัพ ${n.name} ${p4(game.odds(ids, 'up_' + i)[i])}</li><li>ตู้รวมก็ออกได้ SSR ${SSRS.length} องค์ องค์ละ ${p4(game.odds(ids, 'all')[i])}</li></ul>`; };
   const D = DATA.dungeon, lvls = FL.map((F, i) => `<tr><td><b>${F.name}</b></td><td>${stg(F.lv)}</td><td>${Object.keys(F.stars).join('-')}</td><td>${D.seal(i + 1)}</td><td>${D.soul(i + 1)}</td></tr>`).join('');
   const plus = [1, 5, 10, 13, 15], st4 = [3, 4, 5, 6], cost = (star, n) => fmt(game.runeCost({ star, lv: n - 1 }).gold), roll = star => game.rerollCost({ star });
+  const trio = ['eos', 'proteus', 'atalanta'], oddR = game.odds(ids, 'all'), Rs = Object.keys(H).filter(i => H[i].rare === 'R');
   const tkF = Array.from({ length: T.max }, (_, i) => i + 1).filter(f => Core.towerFloor(f).prize.ticket), tkD = C.findIndex(p => p.ticket) + 1;
   show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 26 ธ.ค. 2026</p>
+    <h3 class="shead">ฮีโร่ใหม่ ${trio.length} องค์</h3>${trio.map(i => { const n = H[i]; return `<div class="swapd"><span class="hc ${ELEM[i]}">${card3(i, '')}${rim(i)}${elem(i)}<span class="foot"><b>${n.name}</b></span></span><div><p>${rar(i)} ${n.role} ${n.element} สาย${DATA.classes[n.cls].name}</p><p>${['passive', 'ult'].map(k => `<b>${n.skills[k].name}</b> ${n.skills[k].text}`).join('<br>')}</p></div></div>`; }).join('')}
+    <ul><li>ออกได้ทุกตู้ ตู้รวมองค์ละ ${p4(oddR[trio[0]])}</li><li>ตัวซ้ำใช้ช่วยอัพดาวฮีโร่ธาตุเดียวกันได้ ธาตุไฟและน้ำมีตัวช่วยเพิ่มขึ้น</li></ul>
+    <p class="warnt"><b>อัตราที่เปลี่ยน:</b> อัตรารวมของระดับ R เท่าเดิม แต่แบ่งกัน ${Rs.length} องค์ ${Rs.filter(i => !trio.includes(i)).map(i => H[i].name).join('และ')}จึงออกน้อยลงต่อองค์ ตัวช่วยอัพดาวธาตุไม้จะสะสมช้าลง ส่วน SSR ในตู้รวมยังองค์ละ ${p4(oddR[SSRS[0]])}</p>
+    <h3 class="shead">อัลติสวยขึ้นทุกองค์</h3><ul><li><b>ร่างปกติและร่างม่วง</b> อาวุธ คลื่น เปลวไฟ และเวทเป็นภาพวาดใหม่</li><li><b>ร่างอเวค</b> มีสัตว์หรือของวิเศษคู่กายตัวใหญ่ปรากฏหลังฮีโร่ พร้อมอาวุธยักษ์ปิดท้าย</li><li>โอไรออนและเซอร์ซีมีท่ายืนใหม่ หันหน้ามาทางผู้เล่น</li><li>พลังและดาเมจเท่าเดิม เปลี่ยนเฉพาะภาพ</li></ul>
+    <details ${game.s.news < 11 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ตั๋วสุ่ม</summary>
     <h3 class="shead">ใหม่ ตั๋วสุ่ม</h3><div class="nz"><span class="tkpic">${ico('ticket')}</span><div><b>1 ใบ อัญเชิญได้ 1 ครั้ง</b><span>ใช้ได้ทุกตู้ แทนเพชร ${P.cost1}</span><small>อัตราและการันตีเหมือนใช้เพชร นับต่อกัน</small></div></div>
     <table class="nlv"><thead><tr><th>ได้จาก</th><th>จำนวน</th></tr></thead><tbody><tr><td><b>เช็คอินวันที่ ${tkD}</b></td><td>${C[tkD - 1].ticket} ใบ</td></tr><tr><td><b>หอคอยชั้น ${tkF.join(' ')}</b></td><td>ชั้นละ ${Core.towerFloor(tkF[0]).prize.ticket} ใบ</td></tr></tbody></table>
     <ul><li>มีตั๋วพอ ปุ่มอัญเชิญจะใช้ตั๋วก่อนเพชร ดูที่ปุ่มได้ก่อนกด</li><li>อัญเชิญ 10 ครั้งใช้ตั๋ว 10 ใบ ถ้าไม่ครบจะใช้เพชรทั้งหมด</li><li>สุ่มฟรีรายวันยังมีเหมือนเดิม และใช้ก่อนตั๋ว</li></ul>
-    <p class="warnt"><b>ของรางวัลเดิมที่เปลี่ยน:</b> ตั๋วมาแทนเพชรในเช็คอินวันที่ ${tkD} และหอคอยชั้นข้างบน ส่วนเช็คอินวันที่ 3 เปลี่ยนจากเพชรเป็นทอง ชั้นหอคอยที่ผ่านไปแล้วไม่ได้ตั๋วย้อนหลัง</p>
+    <p class="warnt"><b>ของรางวัลเดิมที่เปลี่ยน:</b> ตั๋วมาแทนเพชรในเช็คอินวันที่ ${tkD} และหอคอยชั้นข้างบน ส่วนเช็คอินวันที่ 3 เปลี่ยนจากเพชรเป็นทอง ชั้นหอคอยที่ผ่านไปแล้วไม่ได้ตั๋วย้อนหลัง</p></details>
     <details ${game.s.news < 10 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ฮีโร่ใหม่ ${N2.name}</summary>
     ${heroNew(W.get)}
     <h3 class="shead">องค์เดิมเปลี่ยนชื่อเป็น ${O2.name}</h3><div class="swapd"><span class="hc ${ELEM[W.had]}">${card3(W.had, '')}${rim(W.had)}${elem(W.had)}<span class="foot"><b>${O2.name}</b></span></span><div><p>${W.was}ฮู้ดเขียวย้ายจาก SSR เป็น ${rar(W.had)} และปรับพลังลงตามระดับ ภาพและท่าเหมือนเดิม</p><p>ดาว เลเวล และตัวซ้ำที่มีอยู่ครบ ตัวซ้ำใช้ช่วยอัพดาวฮีโร่${O2.element}องค์อื่นได้แล้ว</p></div></div>
