@@ -53,9 +53,9 @@ window.ArenaUI = function (ui) {
       <div class="abtns"><button class="plain mini" data-act="arenaDef">${ico('def')}ทีมตั้งรับ</button><button class="plain mini" data-act="arenaRank">${ico('arena')}อันดับ</button><button class="plain mini" data-act="arenaShop">${coin}ร้าน</button><button class="plain mini" data-act="arenaHelp">${ico('info')}กติกา</button></div>
       <h3 class="ghead">เลือกคู่ต่อสู้<button class="plain mini" data-act="arenaNew" ${loading || !foes.length ? 'disabled' : ''}>${ico('auto')}เปลี่ยนคู่</button></h3>
       ${foes.length ? foes.map((f, i) => `<div class="afoe"><div class="row"><b>${esc(f.name || ui.NONAME)}${f.bot ? '<small class="abot">คู่ซ้อม</small>' : ''}</b><span>${badge(f.pts)}${fmt(f.pts)}</span></div>${faces(f)}<div class="row"><span class="pw">${ico('battle')}พลัง <b>${fmt(f.pow)}</b></span><button class="btn red" data-foe="${i}" ${left ? '' : 'disabled'}>สู้<small>ชนะ ${gain(f)} คะแนน</small></button></div></div>`).join('') : '<p class="note">กำลังหาคู่...</p>'}
-      ${left ? '' : '<p class="note"><b>วันนี้ครบแล้ว กลับมาใหม่พรุ่งนี้</b></p>'}
+      ${left ? '' : `<p class="note"><b>วันนี้ครบแล้ว กลับมาเต็มเวลา ${DATA.resetHour}:00 น.</b></p>`}
       ${log.length ? `<h3 class="ghead">ประวัติล่าสุด</h3>${log.map(l => `<div class="alog ${l.win ? 'w' : ''}"><b>${l.def ? (l.win ? 'กันได้' : 'กันไม่ได้') : l.win ? 'ชนะ' : 'แพ้'}</b><span>${l.def ? 'ถูกบุกโดย ' : ''}${esc(l.name)}</span><em>${l.delta >= 0 ? '+' : ''}${l.delta}</em></div>`).join('')}` : ''}`,
-    ui.mapSeg() + `<div class="row"><span class="keys">${ico('battle')}<b>${left}/${A.daily}</b> <small>ครั้งวันนี้</small></span><span class="keys">${coin}<b>${fmt(a.coin)}</b></span></div>`);
+    ui.mapSeg() + `<div class="row"><span class="keys">${ico('battle')}<b>${left}/${A.daily}</b> <small>เต็มทุก ${DATA.resetHour}:00</small></span><span class="keys">${coin}<b>${fmt(a.coin)}</b></span></div>`);
   }
   // ก่อนสู้: เลือกทีมและเทียบพลัง (อารีน่าทุกคนเลเวลเท่ากัน พลังจึงไม่เท่าหน้าอื่น)
   function prep(i) {

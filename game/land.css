@@ -33,7 +33,7 @@ main{grid-area:2/2}
 .waves{margin-top:2px}.waves i{width:10px;height:10px}.waves i.boss{width:13px;height:13px;margin-top:-1px}
 .rib{width:54px;padding:2px 0 12px;gap:0}.rib.l{left:6px;top:var(--top)}.rib.r{right:calc(6px + var(--sr));top:var(--top)}
 .rib button{min-height:clamp(41px,11.8vh,50px);font-size:11px;gap:0}.rib button>i{width:27px;height:27px}.rib .ico{width:22px;height:22px}
-.rib.l [data-tab=runes]{display:grid}
+.rib.l:not(.shut) [data-tab=runes]{display:grid}.rib.l:not(.shut){padding:0 0 10px}.rib.l:not(.shut) button{min-height:clamp(37px,calc((100vh - 142px) / 6),50px)}.rib.l:not(.shut) button>i{width:24px;height:24px}.rib.l:not(.shut) button .ico{width:20px;height:20px}.rib.l:not(.shut) #ribTog{min-height:24px}.rib.shut #ribTog{min-height:44px}
 .norib .rib.r{padding-top:2px}.norib .rib.r button{min-height:46px}
 .tray{position:absolute;z-index:2;right:calc(8px + var(--sr));bottom:calc(5px + var(--sb));padding:0;background:none;border:0;box-shadow:none}
 .strip{position:fixed;left:calc(var(--rail) + 68px);top:calc(var(--top) + 4px);padding:1px 10px;gap:12px;border-radius:10px;background:#120a22a8;font-size:12.5px;line-height:1.5;display:grid;max-width:150px;gap:0}.strip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -58,6 +58,7 @@ main{grid-area:2/2}
 .sheet:not(:has(.side))>.plaque{position:relative;left:auto;top:auto;margin-bottom:-12px;width:auto;min-width:180px}
 .side{display:flex;flex-direction:column;gap:6px;min-height:0;overflow-y:auto;scrollbar-width:none;padding-top:26px;margin:0 -4px;padding-inline:4px;box-shadow:8px 0 0 -7px var(--pline)}
 .side>.seg.wide{flex:none;flex-direction:column;margin:0;padding:3px;gap:1px}.side>.seg.wide button{flex:none;min-height:clamp(34px,9.6vh,40px);position:relative;font-size:14px}.side .seg .dot::after{right:8px;top:6px}
+.side>.mtab{grid-template-columns:1fr 1fr;gap:4px;margin:0 0 2px}.side .mtab button{min-height:clamp(40px,13vh,56px);padding:1px 2px}.side .mtab button::before{border-width:12px;border-image-width:12px}.side .mtab .ico{width:clamp(18px,5.6vh,24px);height:clamp(18px,5.6vh,24px)}.side .mtab b{font-size:13px}.side .mtab i{display:none!important}
 .side>.seg.lines{display:grid;grid-template-columns:1fr 1fr}.side .lines button:first-child{grid-column:1/-1}
 .side .seg.lines button{flex-direction:row;gap:4px;font-size:13px}.side .lines .ico{width:18px;height:18px}
 .side .row{flex-wrap:wrap;justify-content:center;gap:6px;padding:0}.side .row>*{flex:1 1 auto;justify-content:center}.side .minis{flex-wrap:wrap}.side .minis>*,.side .row>.plain{flex:1 1 auto;min-height:40px;padding:0 6px;font-size:13px}.side .seg:not(.wide) button{flex:1;min-width:0;padding:0 4px}
@@ -71,12 +72,14 @@ main{grid-area:2/2}
 /* สมบัติ */
 .scroll:has(>.item){display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px;align-content:start}.scroll>.item{margin:0;min-height:84px}.scroll:has(>.item)>.note{grid-column:1/-1;margin:0}
 /* ดันเจี้ยน */
+.side .dgfil{flex:none;grid-template-columns:1fr 1fr;gap:5px;margin:0}.side .dgfil button{min-height:40px}.side .dgfil b{font-size:13px}.side .dgfil .dot::after{right:-2px}@media (max-height:360px){.side .dgfil~.row .keys{display:none}}@media (max-height:400px){.side .dgfil button{min-height:36px;padding-block:0}}
 .dgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:16px}.dgs>.dgb{margin:12px 0 8px}.dgs>.dgb:only-child{grid-column:1/-1;max-width:520px}
 .sheet:has(.tws) .scroll{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);column-gap:12px;align-content:start}.tws{grid-column:2;grid-row:1/span 6}.sheet:has(.tws) .scroll>:not(.tws){grid-column:1}.tban .ban{aspect-ratio:2.4}
 .chk{grid-template-columns:repeat(8,minmax(0,1fr))}
 .matbar{display:flex!important;justify-content:space-between;gap:6px;padding:2px 0!important}.matbar>span{display:flex!important;align-items:center;gap:4px}.matbar small{display:none}.matbar .mat{width:24px;height:24px}
 /* คลังรูน */
 .sheet .bag{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}
+.bag.many{grid-template-columns:repeat(10,minmax(0,1fr))}
 /* แผนที่ */
 .cland{max-width:640px;margin-inline:auto}.cttl{top:4px;margin-top:4px}
 /* อารีน่า */
@@ -127,7 +130,7 @@ dialog:has(.tedit) #dlgBody{flex:1}dialog:has(.tedit) .paper{flex:1;display:flex
 dialog:has(.dgb.head){width:min(860px,calc(100vw - 16px - var(--sl) - var(--sr)));height:calc(100% - 20px)}
 #dlgBody:has(>.dgb.head){flex:1;flex-direction:row}.dgb.head{width:34%;margin:8px 0 0;display:flex;flex-direction:column}.dgb.head .ban{flex:1;aspect-ratio:auto}.dgb.head .ban .art{background-position:14% 0}.dgb.head .ban .art::after{background:linear-gradient(#0000 45%,#0d0819d9 85%)}.dgb.head .ttl{right:12px;left:8px}.dgb.head .dgbar{flex:none;grid-template-columns:48% 1fr;font-size:12px}
 #dlgBody>.dgb.head+.x+.paper{flex:1;margin:0 0 0 6px;padding-top:14px}#dlgBody>.dgb.head~.x{top:-6px}
-#dlgBody>.floors{display:grid;grid-template-columns:1fr 1fr;gap:9px;align-content:start}.floors .fl{margin:0}
+#dlgBody>.floors{display:grid;gap:8px;grid-auto-rows:minmax(64px,92px)}.floors .fl{margin:0;height:auto}.floors .fl .lvl{top:3px;right:40px;font-size:22px}
 #dlgBody>.prep{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:14px;align-content:start}.prep>*{grid-column:2}.prep>.row{grid-column:1/-1;padding-right:36px}.prep>.squad{grid-column:1;grid-row:2/span 9;align-self:start;margin:0}.prep>.go{grid-column:1/-1}.prep .squad .picks{grid-template-columns:repeat(4,minmax(0,1fr))}.prep td{padding:5px 4px}.prep .squad .picks{font-size:12px;white-space:nowrap}.prep .squad .picks small{font-size:11px}
 /* ข้อมูลด่าน */
 .ndi{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);column-gap:16px;align-items:start}.ndi>*{grid-column:2}.ndi>.ndv{grid-column:1;grid-row:1/span 5;height:100%;min-height:150px}

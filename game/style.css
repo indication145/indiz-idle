@@ -262,6 +262,7 @@ span.gemr{display:grid;place-items:center;width:66%;aspect-ratio:1/1.1;font-size
 .sub .two{margin-top:8px}.sub .two .btn{min-height:44px;font-size:15px;padding-inline:18px}.sub .three{grid-template-columns:repeat(3,1fr);gap:6px}.sub .three .btn{padding-inline:12px;font-size:14px}
 .bag{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:4px}
 .bag.won{grid-template-columns:repeat(auto-fit,84px);justify-content:center;gap:18px;text-align:center}.bag.won small{display:block;font-size:12px}
+.bag.many{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 6px}.bag.many b{display:block;margin-top:3px;font-size:11px;line-height:1.7}.bag.many small{font-size:11px;line-height:1.3}
 .seg.wide{margin-bottom:6px}.seg.wide button{flex:1}
 .keys{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}.keys small{font-weight:500;color:var(--pdim)}.keys .ico{width:26px;height:26px}
 .minis{display:flex;gap:6px}.plain.mini{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:auto;min-height:44px;margin:0;padding:0 11px}.plain:disabled{opacity:.5}
@@ -283,11 +284,11 @@ button.dgb:active .art{filter:brightness(1.15)}button.dgb:focus-visible{outline:
 .dgb.head{flex:none;z-index:2;margin:12px 0 0}#dlgBody>.dgb.head~.x{top:-8px}#dlgBody>.dgb.head+.x+.paper{padding-top:14px;margin:0 5px}
 /* รายการชั้น */
 #dlgBody>.floors{position:relative;padding:12px 10px}
-.fl{position:relative;display:block;width:100%;height:66px;margin-bottom:9px;overflow:hidden;color:#fff;background:#150e28;border:2px solid var(--gold2);border-radius:4px;box-shadow:0 0 0 1px var(--dark)}.fl:last-child{margin:0}
+.fl{position:relative;display:block;width:100%;height:92px;margin-bottom:10px;overflow:hidden;color:#fff;background:#150e28;border:2px solid var(--gold2);border-radius:4px;box-shadow:0 0 0 1px var(--dark)}.fl:last-child{margin:0}
 .fl .art{position:absolute;inset:0;background-size:112%;background-position:0 30%}.fl .art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0000 30%,var(--ht) 74%)}
 .h1{--ht:#1d5a35d9;--hc:#b9f58c}.h2{--ht:#6b5312e0;--hc:#ffe27a}.h3{--ht:#7a3512e0;--hc:#ffb37a}.h4{--ht:#6d1030e6;--hc:#ff9db0}
 .fl .tag{position:absolute;left:0;top:0;padding:0 18px 1px 8px;font-size:14px;line-height:1.55;background:linear-gradient(90deg,#33206e,#5a3fa6);clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
-.fl .lvl{position:absolute;right:9px;top:5px;font:400 17px/1.4 Chonburi,serif;color:var(--hc);text-shadow:0 1px 3px #0d0819,0 0 3px #0d0819}
+.fl .lvl{position:absolute;right:12px;top:10px;font:400 25px/1.4 Chonburi,serif;color:var(--hc);text-shadow:0 1px 3px #0d0819,0 0 3px #0d0819}
 .fl .get{position:absolute;left:8px;bottom:4px;display:flex;align-items:center;gap:4px;padding:0 8px 0 4px;font-size:13px;line-height:22px;background:#0d0819c9;border-radius:3px}.fl .get .ico,.fl .get .mat{width:18px;height:18px}
 .fl .cost{position:absolute;right:0;bottom:0;display:flex;align-items:center;gap:5px;padding:0 9px 0 22px;font-size:14px;line-height:26px;background:#0d0819e0;clip-path:polygon(13px 0,100% 0,100% 100%,0 100%)}.fl .cost .ico{width:19px;height:19px}.fl em{font-style:normal;font-size:13px;color:#a9e6a0}.fl em.x2{color:#ffe08a}
 .fl.here{border-color:#fff3b8;box-shadow:0 0 0 2px var(--ember),0 0 10px #ff9a4a}.fl:disabled .art{filter:grayscale(1) brightness(.5)}.fl:disabled .lvl,.fl:disabled .get{opacity:.65}.fl:focus-visible{outline:3px solid #fff;outline-offset:-4px}
@@ -324,7 +325,7 @@ button.dgb:active .art{filter:brightness(1.15)}button.dgb:focus-visible{outline:
 .gods:not(.solo) img{--w:min(104cqw,max(230px,(100cqh - 158px)/.55),100cqh);position:absolute;left:50%;top:max(28px,min(46px,(100cqh - var(--w))*.6));width:var(--w);translate:-50% 0;-webkit-mask:linear-gradient(90deg,#0000,#000 9% 91%,#0000),linear-gradient(#0000,#000 7% 80%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 9% 91%,#0000) intersect,linear-gradient(#0000,#000 7% 80%,#0000)}
 .gods.solo{-webkit-mask:linear-gradient(#000 70%,#0000 98%);mask:linear-gradient(#000 70%,#0000 98%)}
 /* ตู้เรทอัพ: องค์เดียวตัวใหญ่ */
-.gods.solo img{left:50%;bottom:-4cqh;height:min(calc(100cqh - 60px),140cqw);filter:drop-shadow(0 0 16px #ffdf9acc)}
+.gods.solo img{position:absolute;left:50%;translate:-50% 0;bottom:-4cqh;height:min(calc(100cqh - 60px),140cqw);filter:drop-shadow(0 0 16px #ffdf9acc)}
 /* เลือกตู้ แถบซ้ายใต้ปุ่มข้อมูล */
 .gtabs{position:absolute;z-index:6;left:8px;top:72px;display:grid;gap:6px}.gtabs button{position:relative;width:52px;height:52px;padding:0;overflow:hidden;border:2px solid var(--line);border-radius:10px;background:#170f33}.gtabs .ico{display:block;width:32px;height:32px;margin:1px auto 14px}.gtabs em{position:absolute;inset:auto 0 0;font-size:11px;line-height:15px;font-weight:600;font-style:normal;color:#fff;background:#120a22e6}.gtabs [aria-pressed=false]>:not(em){filter:brightness(.6)}.gtabs [aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 10px var(--gold)}
 @keyframes godsin{from{opacity:0;transform:translateY(5%)}}
@@ -473,6 +474,7 @@ dialog.full #dlgBody{flex:1}
 .cut small{display:block;font-size:14px;font-weight:600}.cut b{font-size:24px;color:#ffe07a}.cut.awake{filter:saturate(1.35) drop-shadow(0 0 10px var(--el))}.cut.awake b{color:#ffe9a8;text-shadow:0 2px 0 var(--dark),0 0 10px #ff7a2a,0 0 18px #ff7a2a}
 .cut.awake::before{background:repeating-linear-gradient(97deg,#fff0 0 14px,#fff6c866 14px 19px,#fff0 19px 34px,#ffd24a55 34px 42px)}.cut.awake::after{border-width:5px;border-color:#ffd24a;box-shadow:inset 0 0 26px #ff7a2acc}
 .skrow .awi,.skt .awi{display:inline-block;width:24px;height:24px;margin-right:5px;vertical-align:-7px;border-radius:4px}.skrow .awn,.skt .awn{display:inline;margin-right:3px}
+.news .nlv{width:100%;margin:6px 0;border-collapse:collapse;font-size:13px;text-align:center}.nlv th{font-weight:600;font-size:12px;opacity:.75}.nlv :is(th,td){padding:4px 2px;border-bottom:1px solid #0002}.news .nlv :is(th,td):not(:first-child){text-align:center;font-weight:500}.nlv :is(th,td):first-child{text-align:left}
 .newsk{display:flex;justify-content:center;gap:10px;margin:6px 0;font-size:12px;line-height:1.3}.newsk span{flex:0 1 96px}.newsk img{display:block;width:48px;height:48px;margin:0 auto 3px;border-radius:6px}
 .cut.awake small i{font-style:normal;padding:0 7px;border-radius:3px;background:#c62334;color:#ffe9a8}
 @keyframes cutin{0%{transform:scaleY(0)}10%,82%{transform:none;opacity:1}100%{transform:scaleY(.1);opacity:0}}
@@ -500,6 +502,9 @@ dialog.full #dlgBody{flex:1}
 .rib button>i{position:relative;isolation:isolate;display:grid;place-items:center;width:34px;height:34px}.rib button>i::before{content:"";position:absolute;inset:4px;z-index:-1;rotate:45deg;background:#3f2d6e;box-shadow:0 0 0 1.5px var(--gold2),0 0 0 3px var(--dark)}
 .rib .ico{width:27px;height:27px}.rib .gem,.rib .coin{width:22px;height:22px}.rib .dot::after{top:2px;right:6px}.rib button:active>i{transform:scale(.92)}
 .norib .rib.r{background:none;clip-path:none;padding-top:10px}
+/* แถบซ้ายหุบได้: หุบแล้วเหลือปุ่มเมนูปุ่มเดียว จุดแดงรวมของทุกปุ่ม */
+#ribTog{min-height:30px;gap:0}#ribTog .ico{width:20px;height:20px;rotate:-90deg}#ribTog span{display:none}
+.rib.shut button:not(#ribTog){display:none}.rib.shut{padding-top:4px}.rib.shut #ribTog{min-height:46px}.rib.shut #ribTog .ico{rotate:90deg}.rib.shut #ribTog span{display:block}.rib:not(.shut) #ribTog::after{content:none}
 .ndi{display:grid;gap:10px}.ndv{height:96px;border:2px solid var(--gold2);box-shadow:0 0 0 2px var(--dark);background-size:auto 150%;background-position:28% 58%;image-rendering:pixelated;display:grid;align-items:end}.ndv b{padding:3px 10px;color:#fff;background:linear-gradient(#0000,#150e28d0);text-shadow:0 1px 2px #000}
 @media (max-height:800px){.rib.l [data-tab=runes]{display:none}}
 @media (max-height:880px){.rib{width:52px;gap:0;padding-top:4px}.rib button{min-height:46px;font-size:11px;gap:1px}.rib button>i{width:28px;height:28px}.rib .ico{width:22px;height:22px}}
@@ -583,7 +588,20 @@ dialog.full #dlgBody{flex:1}
 @media (max-width:340px){.norib .rib.r{padding-top:2px}.norib .rib.r button{min-height:42px;gap:0}.norib .rib.r button>i{width:26px;height:26px}}
 
 /* ---------- หอคอยและเช็คอินรายวัน ---------- */
-.seg.wide:has(#seg-tower) button{flex:1 1 auto;padding-inline:3px;font-size:14px}
+.dgfil{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:2px 0 6px}
+.dgfil button{position:relative;display:grid;align-content:center;justify-items:center;min-height:48px;padding:2px 4px;line-height:1.25;color:var(--ptext,#2a1c4d);background:linear-gradient(#f8f1dd,#dcc48c);border:2px solid #a87f35;border-radius:5px;box-shadow:inset 0 0 0 1px #fff9}
+.dgfil b{font-size:15px;white-space:nowrap}.dgfil small{display:flex;align-items:center;gap:3px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}.dgfil small .ico,.dgfil small .coin{width:15px;height:15px}
+.dgfil button[aria-pressed=true]{color:#fff;background:linear-gradient(#6a4bb0,#3b2670);border-color:var(--gold)}.dgfil .dot::after{top:-4px;right:-3px}
+.dgs+.ghead{margin-top:14px}
+/* แท็บหน้าแผนที่ (mapSeg): กรอบจาก sprites/ui/make_tabs.py <i> คืออัญมณีชี้ลงของแท็บที่เปิดอยู่ */
+.mtab{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:2px 0 11px}
+.mtab button{position:relative;isolation:isolate;display:grid;justify-items:center;align-content:center;min-height:60px;padding:2px 4px 3px;line-height:1.2;color:#d3c8ee;text-shadow:0 1px 0 #1a0d22,0 0 4px #1a0d22;transition:filter .15s}
+.mtab button::before{content:"";position:absolute;inset:0;z-index:-1;border:15px solid;border-image:url(assets/ui_tab_off.svg) 22 fill/15px}
+.mtab .ico{width:28px;height:28px;filter:drop-shadow(0 2px 1px #0008)}.mtab b{font-size:15px;white-space:nowrap}
+.mtab [aria-pressed=false] .ico{opacity:.85}.mtab button:active{filter:brightness(1.2)}.mtab button:focus-visible{outline-offset:1px}
+.mtab [aria-pressed=true]{color:#fff6d6}.mtab [aria-pressed=true]::before{border-image-source:url(assets/ui_tab_on.svg);filter:drop-shadow(0 0 4px #ffb347b0)}
+.mtab i{display:none}.mtab [aria-pressed=true] i{display:block;position:absolute;left:50%;bottom:-6px;width:13px;height:13px;translate:-50% 0;rotate:45deg;background:linear-gradient(135deg,#fff3c4,#ff9d1e 60%,#a8481c);border:1.5px solid #1a0d22;box-shadow:0 0 0 1.5px #f0c257}
+.mtab .dot::after{top:-3px;right:-1px}
 .tban{margin:0 0 8px;text-align:right}.tban .ban{aspect-ratio:3.1}.tban .ban .art{background-position:0 30%}
 .tgo{width:100%;margin:2px 0 10px}
 .tws{display:grid;gap:6px;padding:7px;background:linear-gradient(90deg,#1a1230,#33245a 12% 88%,#1a1230);border:2px solid var(--gold2);box-shadow:0 0 0 1px var(--dark)}

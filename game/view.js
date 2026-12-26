@@ -117,7 +117,7 @@ class View {
       case 'boss': this.banner = { text: e.name, sub: e.duel ? 'ขอท้าประลอง!' : 'บอสปรากฏตัว!', t: 0, c: '#ff8d7a' }; this.shake = 5; break;
       case 'stage': this.banner = { text: 'ด่าน ' + Core.stageName(e.st), sub: (s => s.name + ' · ' + s.mood.name)(Scene.info(e.st)), t: 0, c: '#ffe07a' }; break;
       case 'dungeon': if (e.id === 'tower') { const F = Core.towerFloor(e.f); this.banner = { text: 'หอคอย ชั้น ' + e.f, sub: F.bossName + ' รออยู่', t: 0, c: '#ffe07a' }; break; }
-        this.banner = { text: DATA.dungeons[e.id].name, sub: (DATA.dungeons[e.id].gold ? 'ดันเจี้ยนทอง ชั้น ' : DATA.dungeons[e.id].mat ? 'ดันเจี้ยนวัตถุดิบ ชั้น ' : 'ดันเจี้ยนรูน ชั้น ') + e.f, t: 0, c: '#d6b4ff' }; break;
+        this.banner = { text: DATA.dungeons[e.id].name, sub: (DATA.dungeons[e.id].gold ? 'ดันเจี้ยนทอง ระดับ' : DATA.dungeons[e.id].mat ? 'ดันเจี้ยนวัตถุดิบ ระดับ' : 'ดันเจี้ยนรูน ระดับ') + DATA.dungeon.floors[e.f - 1].name, t: 0, c: '#d6b4ff' }; break;
       case 'proc': this.popup(e.x, y - 118, e.text, '#9beeff', 12); break;
       case 'fail': this.banner = { text: e.why, sub: e.dg ? e.dg.id === 'tower' ? 'ไม่เสียอะไร อัปทีมแล้วลองใหม่' : DATA.dungeons[e.dg.id].gold ? 'ไม่เสียสิทธิ์ อัปทีมแล้วลองใหม่' : 'ไม่เสียกุญแจ อัปทีมแล้วลองใหม่' : 'ถอยไปเก็บทองก่อน แล้วค่อยลุยใหม่', t: 0, c: '#ffb3a4' }; break;
     }

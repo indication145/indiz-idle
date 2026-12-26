@@ -152,7 +152,8 @@ const DATA = {
   gemStage: 15, gemBoss: 100,
   // กาชาออกฮีโร่ทุกครั้ง  pity = ถ้ายังไม่ครบทุกตัว ได้ตัวใหม่แน่นอนภายในกี่ครั้ง (ครั้งแรกสุดได้ตัวใหม่เสมอ)
   // rates = โอกาสออกของแต่ละระดับ (%) รวมกันต้องได้ 100 ในระดับเดียวกันทุกตัวออกเท่ากัน  ssr = ได้ SSR แน่นอนภายในกี่ครั้ง
-  news: 4, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
+  resetHour: 23, // ขึ้นวันใหม่กี่โมง (เวลาไทย): รอบดันเจี้ยนและอารีน่ากลับมาเต็ม ภารกิจ เช็คอิน และสุ่มฟรีเริ่มใหม่
+  news: 6, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
   // ตู้กาชา: ทุกตู้ออกได้ทุกตัวและ SSR รวม 10% เท่ากัน ตัวในระดับเดียวกันแบ่งเท่ากัน ยกเว้นตู้ที่มี up
   // up = SSR ที่ได้เรท mul เท่าของตู้รวม (ที่เหลือแบ่งกันใน 10% เดิม) id ตู้ห้ามใช้ชื่อฮีโร่ล้วน (เซฟเก่ามีค่านั้นค้างอยู่)
   swap: { had: 'chandra', get: 'circe' }, // ชดเชยเฮคาตีลดเป็น SR (26 ธ.ค. 2026): คนที่มีอยู่ก่อนอัปเดตรับ get 1 ตัว ครั้งเดียว (s.swap)
@@ -187,7 +188,7 @@ const DATA = {
     { id: 'relic', text: 'อัปสมบัติ 1 ครั้ง',         n: 1,  gems: 50,  tab: 'relics',  hint: 'สมบัติช่วยทั้งทีม ใช้ทองอัป' },
     { id: 'pull',  text: 'อัญเชิญครบ 5 ครั้ง',       n: 5,  gems: 100, tab: 'gacha',   hint: 'ฮีโร่ใหม่เข้าทีมให้เองถ้ายังมีที่ว่าง' },
     { id: 'stage', text: 'ผ่านด่าน 1-10',          n: 10, gems: 100, tab: 'battle',  hint: 'ถ้าสู้ไม่ไหว ให้อัปเลเวลฮีโร่ก่อน' },
-    { id: 'rune',  text: 'ชนะดันเจี้ยนรูนครั้งแรก',    n: 1,  gems: 150, tab: 'dungeon', hint: 'เลือกดันเจี้ยนแล้วลงชั้น 1' },
+    { id: 'rune',  text: 'ชนะดันเจี้ยนรูนครั้งแรก',    n: 1,  gems: 150, tab: 'dungeon', hint: 'เลือกดันเจี้ยนแล้วลงระดับง่าย' },
   ],
   gemLevel: 30, // เพชรต่อเลเวลผู้เล่นที่เพิ่ม 1
   expBase: 10, expStep: 5,
@@ -250,12 +251,13 @@ const DATA = {
   },
   // lv = ความยากเทียบเท่าด่านนั้น, stars = โอกาสได้ดาวต่างๆ (%)  กุญแจเสียเมื่อชนะเท่านั้น
   dungeon: {
-    need: 10, keyCap: 20, keyEvery: 15 * 60, matKeyEvery: 120 * 60, bonus: .25, // กุญแจวัตถุดิบเติมช้ากว่า: วันละไม่เกิน 12 ดอก คุมเวลาไปถึงดาวแดง
-    goldDaily: 2, goldKills: f => 150 + 150 * f, // ดันเจี้ยนทอง: ชนะได้วันละกี่ครั้ง / ทองที่ได้เท่ากับมอนสเตอร์กี่ตัวของด่านสูงสุดที่ไปถึง (ชั้น f)
-    seal: f => [2, 4, 6, 7, 8, 10, 11, 12, 14, 20][f - 1], soul: f => [2, 3, 4, 5, 6, 7, 8, 10, 12, 16][f - 1], // จำนวนวัตถุดิบต่อครั้งของชั้น f ชั้นสูงกว่าต้องได้มากกว่าเสมอ (โชคดีหรือผ่านครั้งแรกได้ 2 เท่า)
-    floors: [
-      { lv: 10, stars: { 1: 70, 2: 30 } }, { lv: 20, stars: { 1: 40, 2: 60 } }, { lv: 35, stars: { 2: 60, 3: 40 } }, { lv: 50, stars: { 2: 30, 3: 70 } }, { lv: 70, stars: { 3: 60, 4: 40 } },
-      { lv: 90, stars: { 3: 30, 4: 70 } }, { lv: 115, stars: { 4: 75, 5: 25 } }, { lv: 145, stars: { 4: 50, 5: 50 } }, { lv: 180, stars: { 5: 85, 6: 15 } }, { lv: 220, stars: { 5: 65, 6: 35 } },
+    need: 10, keyCap: 10, keyHold: 20, bonus: .25, // กุญแจรูนและวัตถุดิบ (แยกกัน): เติมเต็มทุกวันตอน resetHour (วันละ 10 รอบ) คุมเวลาไปถึงดาวแดง  keyHold = กุญแจวัตถุดิบที่ถือเกินได้จากเซฟเดิมหรือของแจก
+    runeN: 5, runeStone: f => [77, 134, 182, 230][f - 1], // รูนกี่เม็ดและหินเสริมรูนต่อรอบของระดับ f
+    goldDaily: 2, goldKills: f => [450, 900, 1300, 1650][f - 1], // ดันเจี้ยนทอง: ชนะได้วันละกี่ครั้ง / ทองที่ได้เท่ากับมอนสเตอร์กี่ตัวของด่านสูงสุดที่ไปถึง
+    seal: f => [5, 10, 14, 24][f - 1], soul: f => [4, 7, 12, 19][f - 1], // จำนวนวัตถุดิบต่อครั้งของระดับ f ระดับสูงกว่าต้องได้มากกว่าเสมอ (โชคดีหรือผ่านครั้งแรกได้ 2 เท่า)
+    was: [1, 4, 7, 10], // เซฟเดิมมี 10 ชั้น: ผ่านชั้นไหนแล้วนับว่าผ่านระดับ 1-4 (oldFloors)
+    floors: [ // 4 ระดับ เลขระดับ f = 1-4 ชื่อเรียกผ่าน name
+      { name: 'ง่าย', lv: 10, stars: { 1: 40, 2: 60 } }, { name: 'ปกติ', lv: 50, stars: { 3: 60, 4: 40 } }, { name: 'ยาก', lv: 115, stars: { 4: 60, 5: 40 } }, { name: 'ฝันร้าย', lv: 220, stars: { 5: 65, 6: 35 } },
     ],
   },
   // อารีน่า: สู้กับทีมที่ผู้เล่นอื่นตั้งรับไว้ (ระบบสู้อยู่ใน arena.js) ทุกคนเลเวลเท่ากันและไม่นับสมบัติ วัดกันที่ดาว รูน และการจัดทีม
@@ -276,7 +278,7 @@ const DATA = {
     shop: { // max = ซื้อได้กี่ครั้งต่อสัปดาห์
       rune:  { name: 'รูน 6 ดาว สุ่มชุด', cost: 250, max: 1 },
       soul:  { name: 'หินอเวค 10 ก้อน', cost: 150, max: 2 },
-      keys:  { name: 'กุญแจดันรูน 5 ดอก', cost: 60, max: 3 },
+      keys:  { name: 'กุญแจดันรูน 1 ดอก', cost: 60, max: 3 },
       stone: { name: 'หินเสริมรูน 200 ก้อน', cost: 80, max: 3 },
       gold:  { name: 'ทอง 2 ชั่วโมง', cost: 40, max: 7 },
     },
@@ -373,7 +375,7 @@ const newSave = () => ({
   goldRun: { day: '', n: 0 }, // ดันเจี้ยนทอง: วันนี้ใช้สิทธิ์ไปแล้วกี่ครั้ง
   cards: {}, // การ์ดธาตุจากการรีเซ็ตดาว (ชื่อใน DATA.cards)
   mats: {}, // วัตถุดิบอัพดาว (ชื่อใน DATA.mats)  ตัวซ้ำที่ยังไม่ใช้อยู่ใน heroes.<id>.dup
-  runes: { list: [], next: 1, stone: 0, keys: DATA.dungeon.keyCap, keyT: 0, floor: {} }, // floor = ชั้นสูงสุดที่ผ่านแล้วของแต่ละดันเจี้ยน
+  runes: { list: [], next: 1, stone: 0, keys: DATA.dungeon.keyCap, keyT: 0, floor: {}, tiers: 4 }, // floor = ระดับสูงสุดที่ผ่านแล้วของแต่ละดันเจี้ยน (1-4), tiers = แปลงจาก 10 ชั้นแล้ว
   // อารีน่า: day/n = วันนี้สู้ไปแล้วกี่ครั้ง, week = สัปดาห์ของ pts win lose buy, def = ทีมตั้งรับ (ว่าง = ใช้ทีมลงด่าน), log = ผลล่าสุด [ชื่อคู่, ชนะ, คะแนนที่เปลี่ยน]
   arena: { day: '', n: 0, week: '', pts: DATA.arena.pts, win: 0, lose: 0, coin: 0, def: [], buy: {}, log: [] },
   swap: 0, // ของชดเชย DATA.swap: 1 = รอรับ, 0 = รับแล้วหรือไม่มีสิทธิ์ (เซฟเก่าที่ยังไม่มีช่องนี้คิดใน oldSwap)
@@ -392,6 +394,8 @@ const oldSwap = j => j.heroes && j.heroes[DATA.swap.had] && !j.heroes[DATA.swap.
 
 // ตรวจเซฟที่มาจากภายนอก (รหัสเซฟ หรือเซิร์ฟเวอร์สมาชิก): รับเฉพาะช่องและค่าที่รู้จัก เพราะค่าในเซฟถูกนำไปวาดหน้าจอ คืน null ถ้าใช้ไม่ได้
 // เพิ่มช่องใหม่ใน newSave ต้องเพิ่มที่นี่ด้วย ไม่งั้นค่าหายตอนโหลดจากบัญชี
+// ชั้นที่ผ่านแล้วของเซฟเดิม (10 ชั้น) -> 4 ระดับ  เซฟที่แปลงแล้วคืนค่าเดิม
+const oldFloors = r => r.tiers === DATA.dungeon.floors.length ? r.floor : Object.fromEntries(Object.entries(r.floor || {}).map(([k, v]) => [k, DATA.dungeon.was.filter(n => v >= n).length]));
 function cleanSave(j) {
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, arr = v => Array.isArray(v) ? v : [], has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
   const num = (v, d = 0, min = 0, max = Number.MAX_VALUE) => typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d, int = (...a) => Math.floor(num(...a));
@@ -413,8 +417,8 @@ function cleanSave(j) {
   const list = arr(r.list).slice(0, R.bag + 50).map(obj).filter(x => has(R.sets, x.set) && has(R.colors, x.c) && Number.isInteger(x.id) && x.id > 0 && !ids.has(x.id) && ids.add(x.id)).map(x => {
     const o = { id: x.id, set: x.set, c: x.c, star: int(x.star, 1, 1, R.maxStar), lv: int(x.lv, 0, 0, R.rate.length), sub: arr(x.sub).filter(p => Array.isArray(p) && has(R.stats, p[0])).slice(0, 3).map(p => [p[0], num(p[1], 0, 0, 1)]), by: '', at: 0, lock: x.lock === true }, slot = x.by + ':' + x.at;
     if (has(heroes, x.by) && R.slots[x.at] === x.c && !at.has(slot)) { at.add(slot); o.by = x.by; o.at = x.at; } return o; });
-  s.runes = { list, next: Math.max(int(r.next, 1, 1, 1e12), ...list.map(x => x.id + 1)), stone: int(r.stone), keys: int(r.keys, 0, 0, DATA.dungeon.keyCap), keyT: num(r.keyT), floor: pick(r.floor, DATA.dungeons, v => int(v, 0, 0, DATA.dungeon.floors.length)) };
-  const mk = obj(j.matKeys); s.matKeys = { keys: int(mk.keys, DATA.dungeon.keyCap, 0, DATA.dungeon.keyCap), keyT: num(mk.keyT) };
+  s.runes = { list, next: Math.max(int(r.next, 1, 1, 1e12), ...list.map(x => x.id + 1)), stone: int(r.stone), keys: int(r.keys, 0, 0, DATA.dungeon.keyCap), keyT: num(r.keyT), floor: pick(oldFloors(r), DATA.dungeons, v => int(v, 0, 0, DATA.dungeon.floors.length)), tiers: DATA.dungeon.floors.length };
+  const mk = obj(j.matKeys); s.matKeys = { keys: int(mk.keys, DATA.dungeon.keyCap, 0, DATA.dungeon.keyHold), keyT: num(mk.keyT) }; // เกิน keyCap ได้ (เซฟเดิมและของแจก) แต่ไม่เติมเพิ่มจนกว่าจะใช้ไป
   const gr = obj(j.goldRun); s.goldRun = { day: day(gr.day), n: int(gr.n, 0, 0, DATA.dungeon.goldDaily) };
   const ci = obj(j.checkin); s.checkin = { day: day(ci.day), n: int(ci.n, 0, 0, 1e6) }; s.tower = int(j.tower, 0, 0, DATA.tower.max);
   const ar = obj(j.arena); s.arena = { day: day(ar.day), n: int(ar.n, 0, 0, DATA.arena.daily), week: day(ar.week), pts: int(ar.pts, DATA.arena.pts, DATA.arena.floor, 1e5), win: int(ar.win, 0, 0, 1e6), lose: int(ar.lose, 0, 0, 1e6), coin: int(ar.coin, 0, 0, 1e9),
@@ -448,6 +452,7 @@ class Game {
   constructor(save, rnd) {
     this.s = Object.assign(newSave(), save || {}); if (save && save.guide === undefined) this.s.guide = oldGuide(save); if (save && save.news === undefined) this.s.news = 0; if (save && save.swap === undefined) this.s.swap = oldSwap(save);
     if (!Object.hasOwn(DATA.banners, this.s.banner)) this.s.banner = 'all'; // เซฟเก่าเลือกตู้ที่ลบไปแล้วค้างไว้: กลับไปตู้รวม ไม่งั้นหน้าอัญเชิญว่าง
+    const r = this.s.runes; if (r.tiers !== DATA.dungeon.floors.length) this.s.runes = { ...r, floor: oldFloors(r), tiers: DATA.dungeon.floors.length };
     this.rnd = rnd || Math.random;
     this.ev = [];            // เหตุการณ์ให้หน้าจอหยิบไปวาด
     this.time = 0;
@@ -514,11 +519,13 @@ class Game {
   feedHave(id) { return this.feedList(id).reduce((a, x) => a + x.have, 0); }
   // ตัวซ้ำของตัวเองที่ต้องเก็บไว้ใช้กับดาวหลังจากดาวถัดไป
   ownLater(id, from = this.s.heroes[id].star + 1) { let n = 0; for (let i = from; i < DATA.maxStar; i++) n += ownNeed(DATA.heroes[id].rare, i); return n; }
-  // เลือกให้อัตโนมัติ: ตัวซ้ำของตัวเองที่บังคับและที่เกินใช้ก่อน แล้วการ์ดกับตัวช่วย ตัวซ้ำที่ดาวหลังต้องใช้หยิบท้ายสุด  คืนรายชื่อเท่าที่มี ไม่เกินจำนวนช่อง
-  feedPlan(id) {
-    const c = this.starCost(id); if (!c) return []; const [me, ...l] = this.feedList(id), fill = (k, n) => Array(Math.min(n, c.slot)).fill(k);
-    const first = Math.min(me.have, Math.max(c.own, me.have - this.ownLater(id))), rest = l.flatMap(x => fill(x.id, x.have)).slice(0, c.slot - c.own);
-    return [...fill(id, first), ...rest, ...fill(id, me.have - first)].slice(0, c.slot);
+  // เลือกให้อัตโนมัติ: ตัวซ้ำของตัวเองเท่าที่ดาวนี้บังคับ > การ์ดธาตุ > N R SR (ระดับต่ำก่อน)  คืนรายชื่อเท่าที่มี ไม่เกินจำนวนช่อง
+  // SSR ที่ไม่ได้บังคับหยิบท้ายสุด  safe = ไม่หยิบเลย ปล่อยช่องว่างไว้ (หน้าจอใช้แบบนี้เสมอ ผู้เล่นต้องแตะใส่เอง)
+  feedPlan(id, safe) {
+    const c = this.starCost(id); if (!c) return []; const [me, ...l] = this.feedList(id), fill = (k, n) => Array(Math.max(0, Math.min(n, c.slot))).fill(k), must = Math.min(me.have, c.own);
+    const ssr = DATA.heroes[id].rare === 'SSR', own = { id, have: me.have - must }, r = x => x.card ? -1 : DATA.helper.indexOf(DATA.heroes[x.id].rare);
+    const rest = (ssr ? l : [own, ...l].sort((a, b) => r(a) - r(b))).flatMap(x => fill(x.id, x.have)).slice(0, c.slot - c.own);
+    return [...fill(id, must), ...rest, ...(ssr && !safe ? fill(id, own.have) : [])].slice(0, c.slot);
   }
   matReady(id) { const c = this.starCost(id); return !!c && (!c.mat || c.have >= c.n); }
   starReady(id) { return this.matReady(id) && this.feedHave(id) >= this.starCost(id).slot && this.s.heroes[id].dup >= this.starCost(id).own; }
@@ -933,23 +940,22 @@ class Game {
   // ---------- ดันเจี้ยน (รูน วัตถุดิบ และทอง)
   dgType(id) { if (id === 'tower') return 'tower'; const d = DATA.dungeons[id]; return d.gold ? 'gold' : d.mat ? 'mat' : 'rune'; }
   goldDrop(f) { return Math.ceil(this.killGold(this.s.best) * DATA.dungeon.goldKills(f)); }
-  // สิทธิ์ดันเจี้ยนทองที่เหลือวันนี้ เริ่มใหม่ตอนเที่ยงคืนตามเวลาเครื่อง
-  goldBox(now = Date.now()) { const d = new Date(now), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; if (this.s.goldRun.day !== day) this.s.goldRun = { day, n: 0 }; return this.s.goldRun; }
+  // สิทธิ์ดันเจี้ยนทองที่เหลือวันนี้ เริ่มใหม่ตอน resetHour
+  goldBox(now = Date.now()) { const { day } = arenaDay(now); if (this.s.goldRun.day !== day) this.s.goldRun = { day, n: 0 }; return this.s.goldRun; }
   matDrop(id, f) { const D = DATA.dungeon; return DATA.dungeons[id].mat === 'soul' ? D.soul(f) : D.seal(f); }
   dungeonOpen() { return this.s.best > DATA.dungeon.need; }
   floorTop(id) { return Math.min(DATA.dungeon.floors.length, (this.s.runes.floor[id] || 0) + 1); }
-  // กุญแจตอนนี้ (เติมตามเวลาจริง รวมตอนปิดเกม)  type = 'rune' | 'mat' | 'gold' (gold = จำนวนครั้งที่เหลือวันนี้)
-  keyEvery(type) { return type === 'mat' ? DATA.dungeon.matKeyEvery : DATA.dungeon.keyEvery; }
+  // กุญแจตอนนี้ (เติมเต็มทุกวันตอน resetHour รวมตอนปิดเกม) keyT = เวลาที่เช็คล่าสุด  type = 'rune' | 'mat' | 'gold' (gold = จำนวนครั้งที่เหลือวันนี้)
   keyBox(type) { return type === 'mat' ? this.s.matKeys : this.s.runes; }
-  keyMax(type) { return type === 'gold' ? DATA.dungeon.goldDaily : DATA.dungeon.keyCap; }
+  keyMax(type) { const D = DATA.dungeon; return type === 'gold' ? D.goldDaily : D.keyCap; }
   keys(type, now = Date.now()) {
     if (type === 'gold') return Math.max(0, DATA.dungeon.goldDaily - this.goldBox(now).n);
-    const s = this.keyBox(type), D = DATA.dungeon, ms = this.keyEvery(type) * 1000;
-    if (s.keys >= D.keyCap || !s.keyT || now < s.keyT) s.keyT = now;
-    else { const n = Math.floor((now - s.keyT) / ms); s.keys = Math.min(D.keyCap, s.keys + n); s.keyT = s.keys >= D.keyCap ? now : s.keyT + n * ms; }
+    const s = this.keyBox(type), cap = DATA.dungeon.keyCap; if (type === 'rune') s.keys = Math.min(cap, s.keys); // เซฟเดิมมีได้ถึง 20 ดอก
+    if (s.keyT && now > s.keyT && arenaDay(now).day !== arenaDay(s.keyT).day) s.keys = Math.max(cap, s.keys);
+    s.keyT = now;
     return s.keys;
   }
-  keyWait(type, now = Date.now()) { if (type === 'gold') return Math.ceil((new Date(now).setHours(24, 0, 0, 0) - now) / 1000); return this.keys(type, now) >= DATA.dungeon.keyCap ? 0 : Math.ceil(this.keyEvery(type) - (now - this.keyBox(type).keyT) / 1000); }
+  keyWait(type, now = Date.now()) { return this.keys(type, now) >= this.keyMax(type) ? 0 : resetWait(now); }
   // no = ทีมสำเร็จรูปที่ส่งไป ไม่ระบุ = ทีมที่ใช้ลงด่าน จบแล้วกลับเป็นทีมลงด่านเอง
   canEnter(id, f) { if (id === 'tower') return this.dungeonOpen() && !this.dg && f > 0 && f === this.towerNext(); return !!DATA.dungeons[id] && this.dungeonOpen() && !this.dg && f >= 1 && f <= this.floorTop(id) && this.keys(this.dgType(id)) > 0; }
   enterDungeon(id, f, no = this.s.teamNo) { if (!this.canEnter(id, f) || !(this.s.teams[no] || []).length || id === 'tower' && !this.towerOk(f, this.s.teams[no])) return false; this.startStage(this.s.stage, true, { id, f, team: no }); return true; }
@@ -967,13 +973,13 @@ class Game {
     const n = 1 + (first || this.rnd() < D.bonus ? 1 : 0);
     if (type === 'gold') { const v = this.goldDrop(f) * n; this.s.gold += v; return { id, f, first, gold: v, lucky: n > 1 && !first }; }
     if (mat) { const v = this.matDrop(id, f) * n; this.s.mats[mat] = this.mat(mat) + v; return { id, f, first, mat, n: v, lucky: n > 1 && !first }; }
-    let stone = 4 + f * 2;
-    for (let i = 0; i < n; i++) {
+    let stone = D.runeStone(f);
+    for (let i = 0; i < n * D.runeN; i++) {
       let x = this.rnd() * 100, star = 1; for (const k of Object.keys(t)) { star = +k; if ((x -= t[k]) < 0) break; }
       const r = this.newRune(star, sets[Math.floor(this.rnd() * sets.length)]);
       if (s.list.length < DATA.runes.bag) { s.list.push(r); out.push(r); } else { r.melted = true; stone += this.runeStones(r); out.push(r); } // คลังเต็ม: แยกเป็นหินให้เอง
     }
-    s.stone += stone; return { id, f, first, runes: out, stone };
+    s.stone += stone; return { id, f, first, runes: out, stone, lucky: n > 1 && !first };
   }
 
   // ---------- รูน  { id, set, c: สี, star, lv, sub: [[ออปชัน, ค่า]], by: ฮีโร่ที่ใส่, at: ช่อง, lock }
@@ -1184,11 +1190,11 @@ class Game {
   arenaCan(k, now) { const q = DATA.arena.shop[k], a = this.arenaBox(now); return !!q && a.coin >= q.cost && (a.buy[k] || 0) < q.max; }
   arenaBuy(k, now) {
     if (!this.arenaCan(k, now)) return null; const a = this.s.arena, r = this.s.runes, out = {};
-    if (k === 'rune' && r.list.length >= DATA.runes.bag || k === 'keys' && this.keys('rune', now) + 5 > DATA.dungeon.keyCap) return { full: true }; // ไม่มีที่เก็บ ไม่เสียเหรียญ
+    if (k === 'rune' && r.list.length >= DATA.runes.bag || k === 'keys' && this.keys('rune', now) >= DATA.dungeon.keyCap) return { full: true }; // ไม่มีที่เก็บ ไม่เสียเหรียญ
     a.coin -= DATA.arena.shop[k].cost; a.buy[k] = (a.buy[k] || 0) + 1;
     if (k === 'rune') { const l = Object.keys(DATA.runes.sets); out.rune = this.newRune(6, l[Math.floor(this.rnd() * l.length)]); r.list.push(out.rune); }
     else if (k === 'soul') this.s.mats.soul = this.mat('soul') + 10;
-    else if (k === 'keys') r.keys = this.keys('rune', now) + 5;
+    else if (k === 'keys') r.keys = this.keys('rune', now) + 1;
     else if (k === 'stone') r.stone += 200;
     else if (k === 'gold') this.s.gold += out.gold = Math.max(this.s.rate, this.killGold(this.s.best) / 3) * 7200;
     return out;
@@ -1203,8 +1209,9 @@ class Game {
   }
 }
 
-// วันและวันจันทร์ของสัปดาห์ตามเวลาไทย (ตรงกับ indiz.arena_now ใน supabase/arena.sql)
-function arenaDay(now) { const d = new Date(now + 7 * 36e5), f = x => x.toISOString().slice(0, 10); return { day: f(d), week: f(new Date(+d - (d.getUTCDay() + 6) % 7 * 864e5)) }; }
+// วันและวันจันทร์ของสัปดาห์ตามเวลาไทย โดยขึ้นวันใหม่ตอน DATA.resetHour (ตรงกับ indiz.arena_now ใน supabase/arena.sql แก้แล้วต้องแก้ทั้งสองที่) ใช้กับดันเจี้ยน อารีน่า ภารกิจ เช็คอิน และสุ่มฟรี
+function arenaDay(now) { const d = new Date(now + (31 - DATA.resetHour) * 36e5), f = x => x.toISOString().slice(0, 10); return { day: f(d), week: f(new Date(+d - (d.getUTCDay() + 6) % 7 * 864e5)) }; }
+const resetWait = now => Math.ceil((864e5 - (now + (31 - DATA.resetHour) * 36e5) % 864e5) / 1000); // อีกกี่วินาทีถึงเวลาเติมรอบ
 const arenaTier = pts => DATA.arena.tiers.filter(t => pts >= t.from).pop();
 // ขึ้นสัปดาห์ใหม่: คะแนนขยับกลับเข้าหาค่าตั้งต้นครึ่งทาง
 const arenaSoft = pts => Math.floor((pts + DATA.arena.pts) / 2);

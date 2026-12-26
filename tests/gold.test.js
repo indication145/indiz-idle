@@ -5,7 +5,7 @@ test('เก็บทองได้วันละ 2 ครั้ง แล้�
   const g = make(); g.s.runes.floor.g_gold = 3; assert.equal(g.keys('gold'), 2);
   const want = g.goldDrop(3), o = g.sweep('g_gold', 3); assert.equal(o.gold, want); assert.equal(g.s.gold, want);
   assert.ok(g.sweep('g_gold', 3)); assert.equal(g.sweep('g_gold', 3), null); assert.equal(g.enterDungeon('g_gold', 1), false); assert.equal(g.keys('gold'), 0);
-  assert.deepEqual([g.keys('rune'), g.keys('mat')], [20, 20]);
+  assert.deepEqual([g.keys('rune'), g.keys('mat')], [10, 10]);
   assert.equal(g.keys('gold', Date.now() + g.keyWait('gold') * 1000 + 1000), 2);
 });
 test('ชนะบอสเสีย 1 ครั้ง ครั้งแรกได้ 2 เท่า แพ้ไม่เสีย', () => {
