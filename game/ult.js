@@ -134,8 +134,8 @@ const DRAW = {
   feather(v, p, f, k, c) { k.globalAlpha = Math.min(1, (1 - f) * 2.5, f * 6); const x = p.x + sin(p.t * 4 + p.s) * 9 | 0, y = p.y | 0, d = sin(p.t * 4 + p.s) > 0 ? 1 : -1; k.fillStyle = c[0]; k.fillRect(x - 3, y + 1, 7, 2); k.fillStyle = '#fff'; k.fillRect(x - 3 + d, y - 1, 6, 2); k.fillRect(x + d * 3, y - 2, 2, 2); k.globalAlpha = 1; },
 };
 
-// ภาพเอฟเฟกต์ fx_<n>.png (sprites/fx/make_fx.py) กว้าง w จุด (ax, ay) ของภาพอยู่ที่ x, y
-View.pic = (k, n, x, y, w, a = 1, rot = 0, ax = .5, ay = .5) => { const i = View.img['fx_' + n]; if (!i || !i.width || a <= 0) return; const s = w / i.width; k.save(); k.translate(x | 0, y | 0); if (rot) k.rotate(rot); k.globalAlpha = Math.min(1, a); k.drawImage(i, -i.width * s * ax | 0, -i.height * s * ay | 0, i.width * s | 0, i.height * s | 0); k.restore(); };
+// ภาพเอฟเฟกต์ fx_<n>.png (sprites/fx/make_fx.py) กว้าง w (0 = ขนาดจริง x m) จุด (ax, ay) ของภาพอยู่ที่ x, y
+View.pic = (k, n, x, y, w, a = 1, rot = 0, ax = .5, ay = .5, m = 1) => { const i = View.img['fx_' + n]; if (!i || !i.width || a <= 0) return; const s = (w ? w / i.width : 1) * m; k.save(); k.translate(x | 0, y | 0); if (rot) k.rotate(rot); k.globalAlpha = Math.min(1, a); k.drawImage(i, -i.width * s * ax | 0, -i.height * s * ay | 0, i.width * s | 0, i.height * s | 0); k.restore(); };
 
 const team = v => v.g.units.filter(u => !u.dead), hitX = v => { const l = v.g.mons.filter(m => m.hp > 0); return l.length ? l.reduce((a, m) => a + m.x, 0) / l.length : 350; };
 const first = (v, e) => { const m = v.g.nearest(); return m ? { x: m.x, y: GY + m.y - (m.boss ? 84 : 30) } : { x: e.x + 80, y: GY - 34 }; };
@@ -227,7 +227,7 @@ P.ultBack = function (k, dt) {
   if (!q) return; q.t += dt; const f = q.t / q.life; if (f >= 1) { this.ult = null; return; }
   const c = KIND[q.kind], a = env(f, .16, .3), spin = calm.matches ? 0 : q.t, orb = ORB[q.look];
   if (q.big) View.awakeBack(this, k, q, dt);
-  if (orb) this.orb(k, orb, orb === 'sun' ? q.x + 60 : 350, GY - 142 - Math.min(40, this.top * .15), (q.big ? 48 : 38) * Math.min(1, f * 5), a, c);
+  if (orb && !q.solo) this.orb(k, orb, orb === 'sun' ? q.x + 60 : 350, GY - 142 - Math.min(40, this.top * .15), (q.big ? 48 : 38) * Math.min(1, f * 5), a, c);
   if (q.top) q.top();
   k.save(); k.translate(q.x, q.y - 48); k.rotate(spin * .7); k.globalCompositeOperation = 'lighter'; k.globalAlpha = a * .3; const ray = k.createRadialGradient(0, 0, 20, 0, 0, 230); ray.addColorStop(0, c[0]); ray.addColorStop(1, c[1] + '00'); k.fillStyle = ray; for (let i = 0; i < 10; i++) { k.rotate(PI / 5); k.beginPath(); k.moveTo(0, 0); k.lineTo(230, -17 - i % 2 * 13); k.lineTo(230, 17 + i % 2 * 13); k.fill(); } k.restore();
   glow(k, c[1], q.x, q.y - 46, 96, a * .75);

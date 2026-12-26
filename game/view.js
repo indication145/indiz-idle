@@ -3,7 +3,7 @@
 'use strict';
 const { DATA, fmt } = Core, W = 480, H = 270, GY = 228, FOOT = 159, CELL = 192;
 const names = [];
-names.push(...Scene.names, 'fx_axe', 'fx_axe_s', 'fx_dragon', 'fx_dragon_s', 'fx_dragon_back', 'fx_bear', 'fx_sun');
+names.push(...Scene.names);
 for (const m of Object.keys(DATA.monsters)) names.push('m_' + m);
 for (const b of new Set([...DATA.biomes, ...Object.values(DATA.dungeons)].map(b => b.boss).filter(Boolean))) names.push('b_' + b);
 for (const h of Object.keys(DATA.heroes)) for (const f of ['', '_purple', '_red']) names.push('h_' + h + f);
@@ -11,6 +11,9 @@ for (const h of Object.keys(DATA.heroes)) for (const s of ['normal', 'passive', 
 for (const h of Object.keys(DATA.heroes)) names.push(`sk_${h}_passive_red`);
 const img = {};
 const ready = Promise.all(names.map(n => new Promise(r => { const i = img[n] = new Image(); i.onload = i.onerror = () => r(); i.src = `assets/${n}.png`; })));
+// ภาพเอฟเฟกต์อัลติ (sprites/fx/make_fx.py) โหลดตามหลัง ไม่ให้หน้าเข้าเกมรอนาน
+const FX = 'axe axe_s dragon dragon_s dragon_back bear sun sword trident hammer arrow scythe saber bow meteor lava horse hippocampus moon stag treant flower shark brazier lyre owl golem moonwing ram wolf phoenix phoenix_back'.split(' ');
+ready.then(() => { for (const n of FX) (img['fx_' + n] = new Image()).src = `assets/fx_${n}.webp`; });
 
 // แถวและจำนวนเฟรมในสไปรต์ชีต  [แถว, จำนวนเฟรม, วินาทีต่อเฟรม]
 const SHEET = {

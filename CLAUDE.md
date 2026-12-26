@@ -11,7 +11,7 @@
 - `game/core.js` ระบบเกมล้วน ไม่ยุ่งกับหน้าจอ ตัวเลขสมดุลอยู่ใน `DATA`
 - `game/view.js` วาดฉาก ตัวละคร เอฟเฟกต์ แถวและจำนวนเฟรมอยู่ในตาราง `SHEET`
 - `game/ult.js` ภาพตอนใช้อัลติ: `ULT` = ท่าของแต่ละ `look`, `DRAW` = วิธีวาดเอฟเฟกต์แต่ละชนิด, `ultBack` = ฉากมืด วงเวท ดวงอาทิตย์/จันทร์ แถบภาพตัวละครคือ `cutin()` ใน `ui.js`
-- `game/awake.js` ภาพเฉพาะร่างอเวค (ดาวแดง) ต่อจาก `ult.js`: `REALM` สีฟ้าของธาตุ, `BACK` ของใหญ่หลังตัวละคร, `FINISH` ท่าปิดฉากของแต่ละ `look` (ต้องมีครบทุก `look`), `hitAt` เวลาที่ดาเมจก้อนหลักออก, `awakeSwing`/`awakeShot` โจมตีปกติแบบอเวค ท่าช่วยทีมใส่ใน `CARE` ให้แสงนุ่ม เป็นภาพล้วน ห้ามแตะดาเมจ
+- `game/awake.js` ภาพเฉพาะร่างอเวค (ดาวแดง) ต่อจาก `ult.js`: `REALM` สีฟ้าของธาตุ, `SPIRIT` ภาพคู่กายหลังตัวละครแยกตามฮีโร่, `FINISH` ท่าปิดฉากของแต่ละ `look` (ต้องมีครบทุก `look`), `hitAt` เวลาที่ดาเมจก้อนหลักออก, `awakeSwing`/`awakeShot` โจมตีปกติแบบอเวค ท่าช่วยทีมใส่ใน `CARE` ให้แสงนุ่ม เป็นภาพล้วน ห้ามแตะดาเมจ
 - `game/scene.js` ฉากหลังของด่าน (พารัลแลกซ์ แสง อากาศ)
 - `game/ui.js` ปุ่ม เมนู การบันทึก (localStorage) เสียง
 - ไอคอนเมนูเป็นภาพ PixelLab `game/assets/ic_<ชื่อ>.png` เรียกผ่าน `#i-ชื่อ` ใน `game/index.html` ต้นฉบับ `sprites/ui/pixellab_sheet1-2.png` เลือกช่องที่ `PICK` ใน `sprites/ui/make_icons.py` แล้วรันใหม่
@@ -96,7 +96,7 @@
 - ฮีโร่ตัวละ 3 สกิล: `normal` โจมตีปกติ, `passive` พาสซีฟ, `ult` อัลติ ข้อมูลอยู่ใน `DATA.heroes.<id>.skills`
 - อัลติประกอบจาก `do: ['hitAll', 'heal', ...]` ผลทั้งหมดอยู่ใน `EFFECT` พาสซีฟผสมจากค่าที่ลิสต์ไว้ใต้ `EFFECT` ใน `game/core.js` อย่าเช็กชื่อตัวละครในโค้ดสกิล
 - `kind` = สีเอฟเฟกต์และธาตุ, `look` = ภาพอัลติ (`slash` `wave` `meteor` `rain` `vines` `bloom` `dance` `firework` `song` `eclipse` `quake` `moonbeam` `claw` `inferno` `starbow` `dawn` `serpent` `axes`), `shot` = เวลากระสุน (ภาพของ `look` อยู่ใน `game/ult.js` จังหวะระเบิดต้องตรงกับดาเมจที่ราววินาทีที่ .5) ป้ายสถานะเหนือหัวอยู่ใน `MARK` ของ `game/view.js`
-- ภาพเอฟเฟกต์อัลติจาก NovelAI (มังกร หมี ขวาน ดวงอาทิตย์ปีก): `game/assets/fx_<ชื่อ>.png` ต้นฉบับ `art/novelai/fx/` ตัดและย่อด้วย `py sprites/fx/make_fx.py [ชื่อ]` ใส่ชื่อใน `names` ของ `view.js` แล้ววาดผ่าน `View.pic(k, ชื่อ, x, y, กว้าง, ความเข้ม, หมุน, จุดยึด)` ชื่อท่าอัลติควรสั้นราว "พายุขวานคู่" ไม่งั้นล้นการ์ดในสนามรบ
+- ภาพเอฟเฟกต์อัลติจาก NovelAI ครบทั้ง 19 ตัว (ผู้ใช้เลือกแนวนี้ 2026-12-26): `game/assets/fx_<ชื่อ>.webp` ต้นฉบับ `art/novelai/fx/` ตัดและย่อด้วย `py sprites/fx/make_fx.py [ชื่อ]` ใส่ชื่อใน `FX` ของ `view.js` (โหลดตามหลัง ไม่ให้หน้าเข้าเกมรอ) แล้ววาดผ่าน `View.pic(k, ชื่อ, x, y, กว้าง, ความเข้ม, หมุน, จุดยึด)` ฮีโร่ใหม่ต้องมีภาพคู่กาย 1 ภาพใน `SPIRIT` ของ `awake.js` ส่วนอาวุธยักษ์ใน `FINISH` เลือกด้วย `w` ทดสอบว่าครบ: `node --test tests/fx.test.js` ชื่อท่าอัลติควรสั้นราว "พายุขวานคู่" ไม่งั้นล้นการ์ดในสนามรบ
 - ทดสอบสกิล: `node --test tests/skills.test.js` จำลองสมดุลทีม: `node tests/balance.js id,id,id,id`
 - ไอคอน 48x48: `game/assets/sk_<id>_<normal|passive|ult>.png` ต้นฉบับอยู่ใน `sprites/skills/`
 - ร่างอเวคเปลี่ยนทั้งชื่อท่า (`awake.name`) และไอคอน `sk_<id>_<ท่า>_red.png` 64x64 (NovelAI ต้นฉบับ `sprites/skills/awake/` แปลงด้วย `py sprites/skills/make_awake.py [ชื่อ]`) หน้าจอเรียกผ่าน `skImg` `skAw` ใน `ui.js` และ `game.sk(id, kind).name` ฮีโร่ใหม่ต้องมีครบ 3 ชื่อ 3 ไอคอน
