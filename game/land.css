@@ -71,6 +71,7 @@ main{grid-area:2/2}
 /* สมบัติ */
 .scroll:has(>.item){display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px;align-content:start}.scroll>.item{margin:0;min-height:84px}.scroll:has(>.item)>.note{grid-column:1/-1;margin:0}
 /* ดันเจี้ยน */
+.side .dgfil{flex:none;grid-template-columns:1fr 1fr;gap:5px;margin:0}.side .dgfil button{min-height:40px}.side .dgfil b{font-size:13px}.side .dgfil .dot::after{right:-2px}@media (max-height:400px){.side>.seg.wide:has(#seg-tower){display:grid;grid-template-columns:1fr 1fr}.side>.seg.wide:has(#seg-tower) button{padding-inline:2px}.side .seg.wide:has(#seg-tower) .dot::after{right:2px;top:2px}.side .dgfil button{min-height:36px;padding-block:0}}
 .dgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:16px}.dgs>.dgb{margin:12px 0 8px}.dgs>.dgb:only-child{grid-column:1/-1;max-width:520px}
 .sheet:has(.tws) .scroll{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);column-gap:12px;align-content:start}.tws{grid-column:2;grid-row:1/span 6}.sheet:has(.tws) .scroll>:not(.tws){grid-column:1}.tban .ban{aspect-ratio:2.4}
 .chk{grid-template-columns:repeat(8,minmax(0,1fr))}

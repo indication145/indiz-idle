@@ -115,7 +115,7 @@
 - ดันเจี้ยนทอง (`g_gold` แท็บ `golds`): ชนะได้วันละ `goldDaily` ครั้ง นับใน `s.goldRun` อ่านผ่าน `game.keys('gold')` ทองคิดจากด่านสูงสุดที่ `goldDrop(f)` แบนเนอร์บอสมิมิกประกอบจากสไปรต์ด้วย `py sprites/dungeon/make_gold_banner.py` ทดสอบ: `node --test tests/gold.test.js`
 - ระหว่างสู้ดันเจี้ยน `game.dg = { id, f }` ความยากอ่านจาก `game.level()` ไม่ใช่ `s.stage`
 - หน้าตาดันเจี้ยนแนว Knights Chronicle: แบนเนอร์ `dgBan` > หน้าเลือกระดับ `dgInfo` > หน้าเตรียมสู้ `floorInfo` กรอบทอง `ui_gold.svg` ภาพแบนเนอร์ `game/assets/dg_<บอส>.webp` 960x384 (บอสอยู่ซ้าย ขวาเว้นให้ชื่อ) ต้นฉบับ NovelAI 1280x512 อยู่ที่ `art/novelai/banner_<บอส>.png` แปลงด้วย `py sprites/dungeon/make_banners.py [บอส]`
-- หน้าจอ: `PANEL.dungeon`, `PANEL.mats` (วาดด้วย `dgPanel`), `PANEL.runes`, `SUB.rune` ตราชุดคือไอคอน `i-s-<ชุด>` ตัดจากรูปรูนใน `make_runes.py` แล้วรัน `make_icons.py` ต่อ
+- หน้าจอ: 3 แบบรวมในแท็บ "ดันเจี้ยน" เดียว (`dgall` = ทั้งหมด วาดด้วย `dgAll`) ปุ่มกรองคือ `dgFil()` มีรอบที่เหลือบนปุ่ม แต่ละแบบยังเป็นแท็บเดิม `PANEL.dungeon`, `PANEL.mats`, `PANEL.golds` (วาดด้วย `dgPanel`), `PANEL.runes`, `SUB.rune` ตราชุดคือไอคอน `i-s-<ชุด>` ตัดจากรูปรูนใน `make_runes.py` แล้วรัน `make_icons.py` ต่อ
 - รูปรูน `game/assets/rune_<ชุด>_<สี>.png` 60x60 ต้นฉบับ PixelLab (แดง) อยู่ใน `sprites/runes/` ตัดและย้อมสีด้วย `py sprites/runes/make_runes.py`
 - ปุ่มใส่อัตโนมัติ: `game.autoEquip(id)` เลือกจากคะแนน `runeScore` ใช้เฉพาะเม็ดว่างกับของตัวเอง
 - โบนัสชุด: นับจาก `game.runeSets(id)` รวมเข้า `runeSum` เอง หน้าตารางคือ `setInfo()` แถบความคืบหน้าคือ `setChip()` ใน `ui.js`
