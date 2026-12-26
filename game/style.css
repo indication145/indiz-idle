@@ -469,9 +469,9 @@ dialog.full #dlgBody{flex:1}
 .c-tharawadi{--h:80;--x:-68}.c-orion{--h:80;--x:68}.c-chandra{--h:84;--x:38}.c-suriyan{--h:80;--x:-40}
 #cover::before{content:"";position:absolute;inset:0;background:radial-gradient(2px 2px at 40px 60px,#fff,#0000),radial-gradient(3px 3px at 130px 190px,#ffe7a6,#0000),radial-gradient(2px 2px at 210px 100px,#ffd0e6,#0000);background-size:250px 260px;animation:rise2 16s linear infinite}@keyframes rise2{to{background-position:0 -260px}}
 #cover::after{content:"";position:absolute;inset:auto 0 0;height:46%;background:linear-gradient(#1d123800,#1d1238c4 55%,#150c2c)}
-#cover .logo{position:absolute;z-index:1;left:0;right:0;bottom:17%;text-align:center;pointer-events:none}
-#cover h2{font:400 clamp(52px,17vmin,150px)/1.05 Chonburi,serif;margin:0;color:var(--gold);background:linear-gradient(#fffbe6 16%,#ffd978 50%,#d58e2c 80%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 0 #4a1d5e) drop-shadow(0 0 2px #2a1248) drop-shadow(0 4px 14px #1d1238)}
-#cover p{display:flex;align-items:center;justify-content:center;gap:12px;margin:4px 0 0;font:400 clamp(17px,3.6vmin,30px)/1.4 Chonburi,serif;text-shadow:0 0 4px #1d1238,0 2px 6px #1d1238}
+#cover .logo{position:absolute;z-index:1;left:0;right:0;top:max(1.5%,8px);text-align:center;pointer-events:none}
+#cover h2{margin:0;line-height:0}#cover h2 img{width:min(92vw,72vh,760px);height:auto}
+#cover p{display:flex;align-items:center;justify-content:center;gap:12px;margin:-6px 0 0;font:400 clamp(17px,3.6vmin,30px)/1.4 Chonburi,serif;color:#fff3cf;text-shadow:0 0 3px #1d1238,0 0 6px #1d1238,0 0 10px #1d1238,0 2px 14px #1d1238}
 #cover p::before,#cover p::after{content:"";width:clamp(44px,12vmin,110px);height:2px;background:linear-gradient(90deg,#0000,var(--gold))}#cover p::after{rotate:180deg}
 #start{position:absolute;z-index:2;inset:0;width:100%;background:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:max(5vh,24px)}
 #start:focus-visible{outline-offset:-6px}
@@ -479,7 +479,7 @@ dialog.full #dlgBody{flex:1}
 #start:disabled #startText{opacity:.7;animation:none}
 @keyframes breathe{to{transform:scale(1.06);filter:brightness(1.12)}}
 /* แนวตั้ง: ชื่อเกมบนฟ้า วิหารอยู่เหนือหัวทีม */
-@media (max-aspect-ratio:1/1){#cover{--u:min(1vw,.5vh);background-image:url(assets/bg_login_tall.webp);background-position:50% 100%}#cover .cast{bottom:9%}.c-tharawadi{--h:84;--x:-27;margin-bottom:calc(35*var(--u))}.c-orion{--h:84;--x:28;margin-bottom:calc(35*var(--u))}.c-chandra{--h:90;--x:21}.c-suriyan{--h:88;--x:-21}#cover .c-tharawadi,#cover .c-orion{-webkit-mask:linear-gradient(#000 62%,#0000 97%);mask:linear-gradient(#000 62%,#0000 97%)}#cover .logo{top:max(4%,18px);bottom:auto}#cover::after{height:38%;background:linear-gradient(#1d123800,#1d1238e0 58%,#150c2c)}}
+@media (max-aspect-ratio:1/1){#cover{--u:min(1vw,.5vh);background-image:url(assets/bg_login_tall.webp);background-position:50% 100%}#cover .cast{bottom:9%}.c-tharawadi{--h:84;--x:-27;margin-bottom:calc(35*var(--u))}.c-orion{--h:84;--x:28;margin-bottom:calc(35*var(--u))}.c-chandra{--h:90;--x:21}.c-suriyan{--h:88;--x:-21}#cover .c-tharawadi,#cover .c-orion{-webkit-mask:linear-gradient(#000 62%,#0000 97%);mask:linear-gradient(#000 62%,#0000 97%)}#cover .logo{top:max(4%,18px)}#cover::after{height:38%;background:linear-gradient(#1d123800,#1d1238e0 58%,#150c2c)}}
 /* ธาตุและโบนัสทีม */
 .bonds{display:grid;gap:4px;margin:6px 0}.bond{display:flex;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:#2a1b50;color:#fff;font-size:13px;line-height:1.5}.bond b{color:#ffcf5a}.bond .ico{width:18px;height:18px;flex:none}.bond .el .ico,.foes .el .ico,.btab .el .ico{width:14px;height:14px}.bond.none{background:none;color:var(--pdim);padding-inline:0}
 .foes{display:inline-flex;gap:4px;vertical-align:middle}.foes .el,.bond .el,.btab .el{width:18px;height:18px;display:inline-grid;vertical-align:middle}
