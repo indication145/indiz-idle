@@ -5,6 +5,7 @@
 const { DATA, OPS, MAILS, mailFix, applyOps, cleanSave, stageName, starInfo, fmt } = Core, $ = id => document.getElementById(id), KEY = 'indiz-admin';
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), num = v => typeof v === 'number' && Number.isFinite(v) ? v : 0, big = v => fmt(num(v));
 const when = t => t ? new Date(t).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : '-', name = r => esc(r || 'นักเดินทาง');
+const ago = t => { if (!t) return '-'; const m = Math.max(0, (Date.now() - new Date(t)) / 6e4), s = m < 1 ? 'เมื่อกี้' : m < 60 ? `${Math.floor(m)} นาทีก่อน` : m < 1440 ? `${Math.floor(m / 60)} ชม.ก่อน` : m < 43200 ? `${Math.floor(m / 1440)} วันก่อน` : when(t); return `<span title="${when(t)}">${s}</span>`; };
 let toastT; const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3000); };
 
 // ---------- เชื่อมต่อ: ที่อยู่กับ Publishable key อ่านจาก meta ของหน้าเกม จะได้แก้ที่เดียว
@@ -33,7 +34,7 @@ async function api(fn, body) {
 // ---------- ล็อกอิน
 function login(msg = '') {
   $('top').hidden = true; if ($('ask').open) $('ask').close();
-  $('main').innerHTML = `<form class="card login" id="login"><h1>Indiz แอดมิน</h1><label>อีเมล<input id="em" type="email" autocomplete="username" required></label><label>รหัสผ่าน<input id="pw" type="password" autocomplete="current-password" required></label><p class="bad" role="alert">${esc(msg)}</p><button class="main">เข้าสู่ระบบ</button></form>`;
+  $('main').innerHTML = `<form class="card login" id="login"><h1>Indiz แอดมิน</h1><p class="dim">สำหรับทีมงานเท่านั้น</p><label>อีเมล<input id="em" type="email" autocomplete="username" required></label><label>รหัสผ่าน<input id="pw" type="password" autocomplete="current-password" required></label><p class="bad" role="alert">${esc(msg)}</p><button class="main">เข้าสู่ระบบ</button></form>`;
 }
 async function enter() {
   try { const i = await api('me'); $('who').textContent = i.email; $('top').hidden = false; tab('players'); }
@@ -41,56 +42,70 @@ async function enter() {
 }
 
 // ---------- หน้าหลัก
-let cur = '', st = { q: '', sort: 'seen', page: 0 }, logPage = 0, seq = 0;
+let cur = '', st = { q: '', sort: 'seen', page: 0, google: null }, logPage = 0, seq = 0;
 const TAB = {
   async players() {
     const [i, l] = await Promise.all([api('me'), api('list', st)]), pages = Math.max(1, Math.ceil(l.total / 50));
-    return `<div class="stats"><div><b>${i.members}</b>สมาชิก</div><div><b>${i.today}</b>เล่นใน 24 ชม.</div><div><b>${i.pending}</b>ของรอรับ</div><div><b>${i.banned}</b>ถูกระงับ</div></div>
+    return `<h1>ผู้เล่น</h1><div class="stats"><div><b>${i.members}</b>สมาชิก</div><div><b>${i.today}</b>เล่นใน 24 ชม.</div><div><b>${i.pending}</b>ของรอรับ</div><div><b>${i.banned}</b>ถูกระงับ</div></div>
       <div class="card"><form class="row" id="find"><input id="q" type="search" placeholder="ค้นหาอีเมลหรือชื่อ" aria-label="ค้นหาอีเมลหรือชื่อ" value="${esc(st.q)}"><select id="sort" aria-label="เรียงตาม">${Object.entries({ seen: 'เล่นล่าสุด', best: 'ด่านไกลสุด', gems: 'เพชรมากสุด', created: 'สมัครล่าสุด' }).map(([k, t]) => `<option value="${k}" ${k === st.sort ? 'selected' : ''}>${t}</option>`).join('')}</select><button>ค้นหา</button></form>
-      <div class="scroll"><table><thead><tr><th>ผู้เล่น</th><th>ด่าน</th><th>เพชร</th><th>ทอง</th><th>ฮีโร่</th><th>เล่นล่าสุด</th><th></th></tr></thead><tbody>${l.list.map(r => `<tr><td><button class="link" data-open="${esc(r.email)}">${name(r.name)}<br><span class="dim">${esc(r.email)}</span></button></td><td>${r.best ? stageName(r.best) : '-'}</td><td>${big(r.gems)}</td><td>${big(r.gold)}</td><td>${num(r.heroes)}</td><td>${when(r.seen)}</td><td>${flags(r)}</td></tr>`).join('') || '<tr><td colspan="7">ไม่พบผู้เล่น</td></tr>'}</tbody></table></div>
+      <div class="row"><div class="seg" role="group" aria-label="กรองตามการผูก Google">${[['', 'ทุกคน', num(i.members)], ['1', 'ผูก Google แล้ว', num(i.google)], ['0', 'ยังไม่ผูก', num(i.members) - num(i.google)]].map(([k, t, n]) => `<button data-google="${k}" aria-pressed="${k === (st.google === null ? '' : st.google ? '1' : '0')}">${t} <i>${n}</i></button>`).join('')}</div>${st.q ? `<span class="dim">ค้นหา "${esc(st.q)}" พบ ${num(l.total)} คน</span>` : ''}</div>
+      <div class="scroll"><table class="list"><thead><tr><th>ผู้เล่น</th><th class="n">ด่าน</th><th class="n">เพชร</th><th class="n">ทอง</th><th class="n">ฮีโร่</th><th>เล่นล่าสุด</th><th>บัญชี</th></tr></thead><tbody>${l.list.map(r => `<tr><td><button class="link" data-open="${esc(r.email)}">${name(r.name)}<br><span class="dim">${esc(r.email)}</span></button></td><td class="n" data-l="ด่าน">${r.best ? stageName(r.best) : '-'}</td><td class="n" data-l="เพชร">${big(r.gems)}</td><td class="n" data-l="ทอง">${big(r.gold)}</td><td class="n" data-l="ฮีโร่">${num(r.heroes)}</td><td class="seen">${ago(r.seen)}</td><td class="fl">${flags(r)}</td></tr>`).join('') || '<tr><td colspan="7">ไม่พบผู้เล่น</td></tr>'}</tbody></table></div>
       ${pager(st.page, pages, 'page')}</div>`;
   },
-  async gift() { ops = []; target = null; return `<div class="card"><h1>ส่งจดหมายให้ทุกคน</h1><p class="dim">เข้ากล่องจดหมายของทุกบัญชีที่มีอยู่ตอนนี้และไม่ถูกระงับ ผู้เล่นกดรับเอง คนที่กำลังเล่นเห็นภายใน 1 นาที คนอื่นเห็นตอนเข้าเกมครั้งหน้า คนที่สมัครหลังจากนี้ไม่ได้</p>${builder(false)}</div>`; },
-  async log() { const l = (await api('log', { page: logPage })).list; return `<div class="card"><h1>บันทึกการทำงานของแอดมิน</h1>${audit(l, true)}${pager(logPage, logPage + (l.length === 50 ? 2 : 1), 'log')}</div>`; },
+  async gift() { ops = []; target = null; return `<h1>ส่งจดหมายให้ทุกคน</h1><p class="dim lead">เข้ากล่องจดหมายของทุกบัญชีที่มีอยู่ตอนนี้และไม่ถูกระงับ ผู้เล่นกดรับเอง คนที่กำลังเล่นเห็นภายใน 1 นาที คนอื่นเห็นตอนเข้าเกมครั้งหน้า คนที่สมัครหลังจากนี้ไม่ได้</p>${builder(false)}`; },
+  async log() { const l = (await api('log', { page: logPage })).list; return `<h1>บันทึกการทำงานของแอดมิน</h1><div class="card">${audit(l, true)}${pager(logPage, logPage + (l.length === 50 ? 2 : 1), 'log')}</div>`; },
 };
-const flags = r => (r.banned ? '<span class="tag bad">ระงับ</span> ' : '') + (r.hidden ? '<span class="tag">ซ่อน</span> ' : '') + (r.pending ? `<span class="tag ok">รอรับ ${num(r.pending)}</span>` : '');
-const pager = (p, n, k) => n > 1 ? `<div class="row"><button data-${k}="${p - 1}" ${p ? '' : 'disabled'}>ก่อนหน้า</button><span>หน้า ${p + 1}</span><button data-${k}="${p + 1}" ${p + 1 < n ? '' : 'disabled'}>ถัดไป</button></div>` : '';
+const flags = r => (r.google ? '<span class="tag ok">ผูก Google แล้ว</span> ' : '<span class="tag warn">ยังไม่ผูก</span> ') + (r.banned ? '<span class="tag bad">ระงับ</span> ' : '') + (r.hidden ? '<span class="tag">ซ่อน</span> ' : '') + (r.pending ? `<span class="tag">รอรับ ${num(r.pending)}</span>` : '');
+const pager = (p, n, k) => n > 1 ? `<div class="row pager"><button data-${k}="${p - 1}" ${p ? '' : 'disabled'}>ก่อนหน้า</button><span>หน้า ${p + 1}</span><button data-${k}="${p + 1}" ${p + 1 < n ? '' : 'disabled'}>ถัดไป</button></div>` : '';
 async function draw(f) {
   const n = ++seq; $('main').setAttribute('aria-busy', 'true');
   try { const h = await f(); if (n === seq && me) { $('main').innerHTML = h; showOps(); } } catch (e) { if (n === seq && me) $('main').innerHTML = `<div class="card"><p class="bad">${esc(e.message)}</p><button data-retry>ลองใหม่</button></div>`; }
   $('main').removeAttribute('aria-busy');
 }
 let again = () => {}; const run = f => { again = () => draw(f); return again(); };
-function tab(t) { cur = t; for (const b of document.querySelectorAll('[data-tab]')) b.toggleAttribute('aria-current', b.dataset.tab === t); return run(TAB[t]); }
+function tab(t) { cur = t; for (const b of document.querySelectorAll('[data-tab]')) b.dataset.tab === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); scrollTo(0, 0); return run(TAB[t]); }
 
 // ---------- รายการแก้ค่า: ใช้ทั้งแจกทุกคนและแก้รายคน  target = ผู้เล่นที่เปิดอยู่ (null = ทุกคน)
 let ops = [], target = null;
 const opText = o => Object.entries({ set: (o || {}).set || {}, add: (o || {}).add || {} }).flatMap(([h, l]) => Object.entries(l).map(([k, v]) => `${esc(OPS[k] ? OPS[k][0] : k)} ${h === 'set' ? '= ' : v > 0 ? '+' : ''}${esc(num(v).toLocaleString('en-US'))}`)).join(', ');
 const pack = () => { const o = {}; for (const [k, h, v] of ops) (o[h] = o[h] || {})[k] = v; return o; };
-const builder = one => `<form class="build" id="addOp"><select id="opK" aria-label="ช่อง">${Object.entries(OPS).map(([k, o]) => `<option value="${k}">${esc(o[0])}</option>`).join('')}</select>
+const opGroup = k => { const [a, id] = k.split('.'); return a === 'hero' ? 'ฮีโร่ ' + DATA.heroes[id].name : a === 'relic' ? 'สมบัติ' : a === 'mat' || a === 'card' ? 'หินและการ์ดธาตุ' : 'ทั่วไป'; };
+const opList = () => { const g = {}; for (const k in OPS) (g[opGroup(k)] = g[opGroup(k)] || []).push(k); return Object.entries(g).map(([t, l]) => `<optgroup label="${esc(t)}">${l.map(k => `<option value="${k}">${esc(OPS[k][0])}</option>`).join('')}</optgroup>`).join(''); };
+const builder = one => `<div class="compose"><div class="card"><h2>1. ของที่ส่ง</h2><form class="build" id="addOp"><select id="opK" aria-label="ช่อง">${opList()}</select>
   <select id="opH" aria-label="วิธี"><option value="add">เพิ่ม / ลด</option>${one ? '<option value="set">ตั้งเป็น</option>' : ''}</select><input id="opV" type="number" step="1" placeholder="จำนวน" aria-label="จำนวน" required><button>ใส่รายการ</button></form>
-  <div id="ops"></div><p id="how" class="dim"></p>
-  <div class="mailf"><label>ประเภท<select id="kind">${Object.entries(MAILS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label><label>รับได้ภายใน (วัน, 0 = ไม่หมดเวลา)<input id="days" type="number" min="0" max="365" step="1" value="30"></label></div>
-  <label>หัวข้อ (ไม่ใส่ = ใช้ชื่อประเภท)<input id="title" maxlength="60"></label><label>ข้อความถึงผู้เล่น<textarea id="note" maxlength="500" rows="4"></textarea></label><p id="opMsg" class="bad" role="alert"></p><button class="main" id="send" disabled>ตรวจแล้วส่ง</button>`;
+  <div id="ops"></div>
+  <h2>2. ข้อความ</h2><div class="mailf"><label>ประเภท<select id="kind">${Object.entries(MAILS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label><label>รับได้กี่วัน (0 = ตลอด)<input id="days" type="number" min="0" max="365" step="1" value="30"></label></div>
+  <label>หัวข้อ<input id="title" maxlength="60" placeholder="ไม่ใส่ = ใช้ชื่อประเภท"></label><label>ข้อความถึงผู้เล่น<textarea id="note" maxlength="500" rows="4"></textarea></label></div>
+  <div class="card side"><h2>3. ตรวจแล้วส่ง</h2><p id="how" class="dim"></p><div id="peek"></div><p id="opMsg" class="bad" role="alert"></p><button class="main" id="send" disabled>ตรวจแล้วส่ง</button></div></div>`;
+// ตัวอย่างจดหมายแบบที่ผู้เล่นเห็น
+function peek(fix) {
+  const k = $('kind').value, d = Math.round(Number($('days').value)), t = $('title').value.trim(), n = $('note').value.trim(), o = opText(pack());
+  $('peek').innerHTML = fix ? `<div class="letter fix"><b>แก้ค่าในบัญชี</b><p>${o}</p></div>` : `<div class="letter"><small>${MAILS[k]}</small><b>${esc(t || MAILS[k] + 'จากทีมงาน')}</b>${n ? `<p class="pre">${esc(n)}</p>` : ''}${o ? `<p class="got">${o}</p>` : ''}<small>${d > 0 ? `รับได้ภายใน ${d} วัน` : 'ไม่หมดเวลา'}</small></div>`;
+}
 function showOps() {
   const e = $('ops'); if (!e) return; const fix = mailFix(pack()); $('send').disabled = !ops.length && !$('note').value.trim() || !!(target && !target.save);
-  $('how').textContent = fix ? 'มีการตั้งค่าหรือลดค่า: มีผลทันที ไม่เข้ากล่องจดหมาย ผู้เล่นไม่ต้องกดรับ' : 'เข้ากล่องจดหมาย ผู้เล่นกดรับเอง ส่งข้อความอย่างเดียวได้'; if (!ops.length) return e.innerHTML = `<p class="dim">${target && !target.save ? 'ผู้เล่นนี้ยังไม่มีเซฟในบัญชี' : 'ยังไม่มีรายการ'}</p>`;
+  $('how').textContent = fix ? 'มีการตั้งค่าหรือลดค่า: มีผลทันที ไม่เข้ากล่องจดหมาย ผู้เล่นไม่ต้องกดรับ' : 'เข้ากล่องจดหมาย ผู้เล่นกดรับเอง ส่งข้อความอย่างเดียวได้'; peek(fix); if (!ops.length) return e.innerHTML = `<p class="dim">${target && !target.save ? 'ผู้เล่นนี้ยังไม่มีเซฟในบัญชี' : 'ยังไม่มีรายการ'}</p>`;
   const r = target && target.save && applyOps(target.save, pack()), at = k => r && r.list.find(x => x[0] === k);
   e.innerHTML = `<div class="scroll"><table><tbody>${ops.map(([k, h, v], i) => `<tr><td>${esc(OPS[k][0])}</td><td>${h === 'set' ? '=' : v > 0 ? '+' : ''}${esc(v.toLocaleString('en-US'))}</td><td>${!target ? '' : at(k) ? `${big(at(k)[1])} → <b>${big(at(k)[2])}</b>` : '<span class="bad">ไม่มีผล (เต็มหรือค่าเดิม)</span>'}</td><td><button data-del="${i}" aria-label="ลบรายการ">ลบ</button></td></tr>`).join('')}</tbody></table></div>`;
 }
 
-// ---------- ผู้เล่นรายคน
+// ---------- ผู้เล่นรายคน  pane = แท็บย่อยที่เปิดอยู่ (จำไว้ตอนวาดใหม่หลังส่งของหรือกู้เซฟ)
+let pane = 'info';
+const PANE = { info: 'ภาพรวม', send: 'ส่งของ / แก้ค่า', mail: 'ที่ส่งไป', backup: 'เซฟสำรอง', audit: 'ประวัติ' };
+const box = (id, h) => `<section id="p-${id}" ${id === pane ? '' : 'hidden'}>${h}</section>`;
+function showPane(p) { pane = p; for (const k in PANE) $('p-' + k).hidden = k !== p; for (const b of document.querySelectorAll('[data-pane]')) b.setAttribute('aria-pressed', b.dataset.pane === p); }
 const player = email => async () => {
   const r = await api('get', { email }), s = r.save && cleanSave(r.save); target = { email, save: s, banned: r.banned, hidden: r.hidden }; ops = [];
-  const kv = s ? [['ด่านสูงสุด', stageName(s.best)], ['เพชร', big(s.gems)], ['ทอง', big(s.gold)], ['เลเวลผู้เล่น', new Core.Game(s).playerExp().lv], ['อัญเชิญ', big(s.pulls)], ['หินเสริมรูน', big(s.runes.stone)], ['รูน', s.runes.list.length], ['พรีเมียมถึง', s.shop.until > Date.now() ? when(s.shop.until) : '-'], ...Object.entries(DATA.mats).map(([k, t]) => [t, big(s.mats[k])])] : [];
-  return `<div class="row"><button data-tab="players">← กลับ</button><button data-retry>รีเฟรช</button></div>
-    <div class="card"><h1>${name(s && s.name)} ${flags(r)}</h1><p class="dim">${esc(r.email)} · สมัคร ${when(r.created)} · เล่นล่าสุด ${when(r.seen)}</p>${r.banned ? `<p class="bad">เหตุผลที่ระงับ: ${esc(r.banned)}</p>` : ''}
-      ${s ? `<div class="stats">${kv.map(([k, v]) => `<div><b>${esc(v)}</b>${esc(k)}</div>`).join('')}</div><div class="heroes">${Object.entries(s.heroes).map(([id, h]) => { const i = starInfo(h.star); return `<div><img src="../assets/cover_${id}.webp" alt="">${esc(DATA.heroes[id].name)}<br>Lv.${h.lv} · ${esc(i.name)} ${i.n}★${h.dup ? `<br>ซ้ำ ${h.dup}` : ''}</div>`; }).join('')}</div>` : '<p>ยังไม่มีเซฟ หรือเซฟอ่านไม่ได้</p>'}</div>
-    <div class="card"><h2>ส่งของหรือแก้ค่า</h2><p class="dim">ของที่เพิ่มเข้ากล่องจดหมายให้ผู้เล่นกดรับ การตั้งค่าหรือลดค่ามีผลเอง ถ้ากำลังเล่นอยู่เห็นภายใน 1 นาที ไม่งั้นตอนเข้าเกมครั้งหน้า ค่าเดิมถูกเก็บเป็นเซฟสำรองก่อน ค่าหลังลูกศรคิดจากเซฟล่าสุดในบัญชี</p>${builder(true)}</div>
-    <div class="two"><div class="card"><h2>ของและการแก้ค่าที่ส่งไป</h2><div class="scroll"><table><tbody>${r.mail.map(m => `<tr><td>${when(m.at)}</td><td class="wrap">${mailHead(m)}${opText(m.ops)}${m.note ? `<br><span class="dim">${esc(m.note)}</span>` : ''}</td><td>${m.done ? '<span class="tag ok">รับแล้ว</span>' : m.until && Date.parse(m.until) < Date.now() ? '<span class="tag bad">หมดเวลา</span>' : `<button data-cancel="${num(m.id)}">ยกเลิก</button>`}</td></tr>`).join('') || '<tr><td class="dim">ยังไม่มี</td></tr>'}</tbody></table></div></div>
-    <div class="card"><h2>เซฟสำรอง</h2><div class="scroll"><table><tbody>${r.backups.map(b => `<tr><td>${when(b.at)}${b.day ? ' <span class="tag ok">รายวัน</span>' : ''}</td><td>ด่าน ${num(b.best) ? stageName(num(b.best)) : '-'}</td><td>เพชร ${big(b.gems)}</td><td><button data-restore="${num(b.id)}">กู้</button></td></tr>`).join('') || '<tr><td class="dim">ยังไม่มี</td></tr>'}</tbody></table></div></div></div>
-    <div class="card"><h2>สถานะบัญชี</h2><div class="row"><button data-hide>${r.hidden ? 'แสดงบนอันดับ' : 'ซ่อนจากอันดับและแผนที่'}</button><button data-ban class="${r.banned ? '' : 'danger'}">${r.banned ? 'ปลดระงับ' : 'ระงับบัญชี'}</button></div></div>
-    <div class="card"><h2>ประวัติจากแอดมิน</h2>${audit(r.audit)}</div>`;
+  const kv = s ? [['ด่านสูงสุด', stageName(s.best)], ['เพชร', big(s.gems)], ['ตั๋วสุ่ม', big(s.ticket)], ['ทอง', big(s.gold)], ['เลเวลผู้เล่น', new Core.Game(s).playerExp().lv], ['อัญเชิญ', big(s.pulls)], ['หินเสริมรูน', big(s.runes.stone)], ['รูน', s.runes.list.length], ['พรีเมียมถึง', s.shop.until > Date.now() ? when(s.shop.until) : '-']] : [], hs = s ? Object.entries(s.heroes).sort((a, b) => b[1].star - a[1].star || b[1].lv - a[1].lv) : [], cnt = { mail: r.mail.length, backup: r.backups.length, audit: r.audit.length };
+  return `<div class="row"><button class="ghost" data-tab="${cur}">← กลับ</button><button class="ghost" data-retry>รีเฟรช</button></div>
+    <div class="card head">${hs.length ? `<img src="../assets/cover_${hs[0][0]}.webp" alt="">` : ''}<div><h1>${name(s && s.name)} ${flags(r)}</h1><p class="mailad">${esc(r.email)}</p><p class="dim">สมัคร ${when(r.created)} · เล่นล่าสุด ${ago(r.seen)}</p>${r.banned ? `<p class="bad">เหตุผลที่ระงับ: ${esc(r.banned)}</p>` : ''}</div>
+      <div class="row acts"><button data-hide>${r.hidden ? 'แสดงบนอันดับ' : 'ซ่อนจากอันดับ'}</button><button data-ban class="${r.banned ? '' : 'danger'}">${r.banned ? 'ปลดระงับ' : 'ระงับบัญชี'}</button></div></div>
+    <div class="tabs">${Object.entries(PANE).map(([k, t]) => `<button data-pane="${k}" aria-pressed="${k === pane}">${t}${cnt[k] ? ` <i>${cnt[k]}</i>` : ''}</button>`).join('')}</div>
+    ${box('info', `<div class="card">${s ? `<div class="stats">${kv.map(([k, v]) => `<div><b>${esc(v)}</b>${esc(k)}</div>`).join('')}</div><div class="mats">${Object.entries(DATA.mats).map(([k, t]) => `<span><img src="../assets/mat_${k}.png" alt="">${esc(t)} <b>${big(s.mats[k])}</b></span>`).join('')}</div><h2>ฮีโร่ ${hs.length} ตัว</h2><div class="heroes">${hs.map(([id, h]) => { const i = starInfo(h.star); return `<div><img src="../assets/cover_${id}.webp" alt="" loading="lazy"><b>${esc(DATA.heroes[id].name)}</b>Lv.${h.lv}<br>${esc(i.name)} ${i.n}★${h.dup ? ` · ซ้ำ ${h.dup}` : ''}</div>`; }).join('')}</div>` : '<p>ยังไม่มีเซฟ หรือเซฟอ่านไม่ได้</p>'}</div>`)}
+    ${box('send', `<p class="dim lead">ของที่เพิ่มเข้ากล่องจดหมายให้ผู้เล่นกดรับ การตั้งค่าหรือลดค่ามีผลเอง ถ้ากำลังเล่นอยู่เห็นภายใน 1 นาที ไม่งั้นตอนเข้าเกมครั้งหน้า ค่าเดิมถูกเก็บเป็นเซฟสำรองก่อน ค่าหลังลูกศรคิดจากเซฟล่าสุดในบัญชี</p>${builder(true)}`)}
+    ${box('mail', `<div class="card"><h2>ของและการแก้ค่าที่ส่งไป</h2><div class="scroll"><table><tbody>${r.mail.map(m => `<tr><td>${when(m.at)}</td><td class="wrap">${mailHead(m)}${opText(m.ops)}${m.note ? `<br><span class="dim">${esc(m.note)}</span>` : ''}</td><td>${m.done ? '<span class="tag ok">รับแล้ว</span>' : m.until && Date.parse(m.until) < Date.now() ? '<span class="tag bad">หมดเวลา</span>' : `<button data-cancel="${num(m.id)}">ยกเลิก</button>`}</td></tr>`).join('') || '<tr><td class="dim">ยังไม่มี</td></tr>'}</tbody></table></div></div>`)}
+    ${box('backup', `<div class="card"><h2>เซฟสำรอง</h2><p class="dim">เซฟปัจจุบันจะถูกเก็บไว้ก่อนกู้ทุกครั้ง</p><div class="scroll"><table><tbody>${r.backups.map(b => `<tr><td>${when(b.at)}${b.day ? ' <span class="tag ok">รายวัน</span>' : ''}</td><td>ด่าน ${num(b.best) ? stageName(num(b.best)) : '-'}</td><td>เพชร ${big(b.gems)}</td><td><button data-restore="${num(b.id)}">กู้</button></td></tr>`).join('') || '<tr><td class="dim">ยังไม่มี</td></tr>'}</tbody></table></div></div>`)}
+    ${box('audit', `<div class="card"><h2>ประวัติจากแอดมิน</h2>${audit(r.audit)}</div>`)}`;
 };
 const mailHead = m => m.kind === 'fix' ? '<span class="tag">แก้ค่า</span> ' : MAILS[m.kind] ? `<span class="tag">${MAILS[m.kind]}</span> ${m.title ? `<b>${esc(m.title)}</b><br>` : ''}` : '';
 const ACT = { send: 'แก้/ส่งของ', send_all: 'ส่งทุกคน', cancel: 'ยกเลิกรายการ', flag: 'เปลี่ยนสถานะ', restore: 'กู้เซฟ' };
@@ -103,22 +118,25 @@ const done = m => { $('ask').close(); toast(m); return target ? run(player(targe
 async function send() {
   const o = pack(), note = $('note').value.trim(), title = $('title').value.trim(), kind = $('kind').value, days = Math.round(Number($('days').value)), fix = mailFix(o); if (!(days >= 0 && days <= 365)) throw new Error('จำนวนวันต้องอยู่ระหว่าง 0 ถึง 365');
   const key = crypto.randomUUID(), t = target, n = t ? 0 : num((await api('me')).members);
-  ask(t ? 'ส่งให้ผู้เล่นนี้?' : `ส่งทุกคน (ประมาณ ${n} บัญชี)?`, `<p>${fix ? '<span class="tag">แก้ค่า</span> มีผลทันที' : `<span class="tag">${MAILS[kind]}</span> <b>${esc(title || MAILS[kind] + 'จากทีมงาน')}</b> · ${days ? `รับได้ ${days} วัน` : 'ไม่หมดเวลา'}`}</p><p>${opText(o) || 'ข้อความอย่างเดียว ไม่มีของ'}</p>${note ? `<p class="dim pre">${esc(note)}</p>` : ''}<p class="dim">${t ? esc(t.email) : 'ผู้เล่นรับไปแล้วจะเรียกคืนพร้อมกันไม่ได้'}</p>`, 'ส่งเลย', !t, async () => { const r = await api('send', { email: t && t.email, ops: o, note, key, title, kind, days }); return done(r.again ? 'รายการนี้ส่งไปแล้ว' : `ส่งแล้ว ${r.count} บัญชี`); });
+  ask(t ? 'ส่งให้ผู้เล่นนี้?' : `ส่งทุกคน (ประมาณ ${n} บัญชี)?`, `<p>${fix ? '<span class="tag">แก้ค่า</span> มีผลทันที' : `<span class="tag">${MAILS[kind]}</span> <b>${esc(title || MAILS[kind] + 'จากทีมงาน')}</b> · ${days ? `รับได้ ${days} วัน` : 'ไม่หมดเวลา'}`}</p><p>${opText(o) || 'ข้อความอย่างเดียว ไม่มีของ'}</p>${note ? `<p class="dim pre">${esc(note)}</p>` : ''}<p class="dim">${t ? esc(t.email) : 'ผู้เล่นรับไปแล้วจะเรียกคืนพร้อมกันไม่ได้'}</p>`, 'ส่งเลย', !t, async () => { const r = await api('send', { email: t && t.email, ops: o, note, key, title, kind, days }); if (t) pane = 'mail'; return done(r.again ? 'รายการนี้ส่งไปแล้ว' : `ส่งแล้ว ${r.count} บัญชี`); });
 }
 
 document.addEventListener('submit', async e => {
   e.preventDefault(); const id = e.target.id;
   if (id === 'login') { const b = e.target.querySelector('button'); b.disabled = true; try { session(await post('/auth/v1/token?grant_type=password', { email: $('em').value.trim(), password: $('pw').value })); await enter(); } catch (x) { login(x.status === 400 ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : x.message); } }
-  else if (id === 'find') { st = { q: $('q').value.trim(), sort: $('sort').value, page: 0 }; tab('players'); }
+  else if (id === 'find') { st = { ...st, q: $('q').value.trim(), sort: $('sort').value, page: 0 }; tab('players'); }
   else if (id === 'addOp') { const k = $('opK').value, h = $('opH').value, v = Number($('opV').value); if (!Number.isFinite(v) || (h === 'add' && !v)) return; ops = ops.filter(o => o[0] !== k).concat([[k, h, v]]); $('opV').value = ''; showOps(); }
   else if (id === 'askF') { const b = $('yes'); b.disabled = true; $('askE').textContent = ''; try { await act(); } catch (x) { if ($('askE')) { $('askE').textContent = x.message; b.disabled = false; } } }
 });
-document.addEventListener('input', e => { if (e.target.id === 'note') showOps(); });
+document.addEventListener('input', e => { if (['note', 'title', 'kind', 'days'].includes(e.target.id)) showOps(); });
+document.addEventListener('change', e => { if (e.target.id === 'sort') $('find').requestSubmit(); });
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, t = target;
   if (d.tab) { target = null; tab(d.tab); }
   else if (b.id === 'out') { const a = me && me.at; keep(null); login(); if (a) post('/auth/v1/logout', {}, a).catch(() => {}); }
-  else if (d.open) run(player(d.open));
+  else if (d.pane) showPane(d.pane);
+  else if (d.open) { pane = 'info'; scrollTo(0, 0); run(player(d.open)); }
+  else if ('google' in d) { st = { ...st, google: d.google === '' ? null : d.google === '1', page: 0 }; tab('players'); }
   else if (d.page) { st.page = +d.page; tab('players'); }
   else if (d.log) { logPage = +d.log; tab('log'); }
   else if ('retry' in d) again();

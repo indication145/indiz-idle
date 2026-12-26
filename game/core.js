@@ -158,7 +158,7 @@ const DATA = {
   // กาชาออกฮีโร่ทุกครั้ง  pity = ถ้ายังไม่ครบทุกตัว ได้ตัวใหม่แน่นอนภายในกี่ครั้ง (ครั้งแรกสุดได้ตัวใหม่เสมอ)
   // rates = โอกาสออกของแต่ละระดับ (%) รวมกันต้องได้ 100 ในระดับเดียวกันทุกตัวออกเท่ากัน  ssr = ได้ SSR แน่นอนภายในกี่ครั้ง
   resetHour: 23, // ขึ้นวันใหม่กี่โมง (เวลาไทย): รอบดันเจี้ยนและอารีน่ากลับมาเต็ม ภารกิจ เช็คอิน และสุ่มฟรีเริ่มใหม่
-  news: 10, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
+  news: 11, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
   // ตู้กาชา: ทุกตู้ออกได้ทุกตัวและ SSR รวม 10% เท่ากัน ตัวในระดับเดียวกันแบ่งเท่ากัน ยกเว้นตู้ที่มี up
   // up = SSR ที่ได้เรท mul เท่าของตู้รวม (ที่เหลือแบ่งกันใน 10% เดิม) id ตู้ห้ามใช้ชื่อฮีโร่ล้วน (เซฟเก่ามีค่านั้นค้างอยู่)
   // ชดเชยฮีโร่ที่ลดเป็น SR: คนที่มี had อยู่ก่อนอัปเดตรับ get 1 ตัว ครั้งเดียว  key = ช่องในเซฟ (ต้องมีใน newSave ด้วย), was = ชื่อเดิมถ้าเปลี่ยนชื่อ
@@ -173,7 +173,7 @@ const DATA = {
   },
   // เพชรในเช็คอินและหอคอยตั้งใจให้น้อย (SSR ดาวแดงต้องช้า) เพิ่มแล้วต้องรัน tests/gems.js และ tests/red.js
   // เช็คอินรายวัน: รับวันละช่อง ขาดวันไม่เริ่มใหม่ ครบแล้ววนช่องแรก  รูปแบบของรางวัลดูที่ gain()
-  checkin: [{ gold: 300 }, { stone: 100 }, { gems: 50 }, { gold: 600 }, { stone: 150 }, { rune: 5 }, { gems: 100, rune: 6 }],
+  checkin: [{ gold: 300 }, { stone: 100 }, { gold: 450 }, { gold: 600 }, { stone: 150 }, { rune: 5 }, { ticket: 1, rune: 6 }],
   // หอคอย: ผ่านทีละชั้น รางวัลชั้นละครั้ง ไม่ใช้กุญแจ แพ้ลองใหม่ได้เรื่อยๆ  แต่ละชั้นคำนวณที่ towerFloor()
   // lv = ความยากเทียบเท่าด่าน, ease = ชั้นที่มีกติกาทีมยากเป็นกี่เท่าของปกติ (เพราะใช้ทีมหลักไม่ได้เต็มที่)
   // rule / prize เรียงตามเลขท้ายของชั้น 1-9 แล้ว 0  el, cls = ต้องมีธาตุหรือสายนั้นอย่างน้อย 2 คน (สลับไปทุก 10 ชั้น)  ssr = SSR ได้ไม่เกินกี่คน
@@ -184,7 +184,7 @@ const DATA = {
     // hp atk = เทียบกับบอสด่านเดียวกันต่อคน, gap = เว้นระหว่างอัลติของทีมนี้ (วินาที), time = เวลาสู้
     duel: { on: [5, 8], hp: .5, atk: .55, gap: 2.6, time: 45, hpBy: { defense: 1.5, support: .9, attack: .8, hybrid: .8 }, atkBy: { defense: .7, support: .6, attack: 1.25, hybrid: 1.1 },
       rare: [{ from: 1, l: ['N', 'R'], star: 2 }, { from: 21, l: ['N', 'R', 'SR'], star: 5 }, { from: 41, l: ['R', 'SR', 'SSR'], star: 8 }, { from: 61, l: ['SR', 'SSR'], star: 11 }, { from: 81, l: ['SSR'], star: 15 }] },
-    prize: f => [{ gold: 200 }, { stone: 30 + f }, { seal: 20 }, { gold: 200 }, { gems: 20 }, { rune: f < 30 ? 4 : f < 60 ? 5 : 6 }, { gold: 200 }, { stone: 30 + f }, { seal: 20 }, { gems: 60, soul: 30 }][(f - 1) % 10],
+    prize: f => [{ gold: 200 }, { stone: 30 + f }, { seal: 20 }, { gold: 200 }, { gems: 20 }, { rune: f < 30 ? 4 : f < 60 ? 5 : 6 }, { gold: 200 }, { stone: 30 + f }, { seal: 20 }, f % 20 ? { gems: 60, soul: 30 } : { ticket: 1, soul: 30 }][(f - 1) % 10],
   },
   // ภารกิจเริ่มต้น: ทำทีละข้อตามลำดับ รับเพชรครั้งเดียวต่อเซฟ  ความคืบหน้าอ่านจากเซฟที่ guideNow  tab = หน้าที่พาไป  ห้ามสลับหรือแทรกกลางหลังเปิดจริง (เซฟเก็บแค่ว่ารับไปกี่ข้อ)
   guide: [
@@ -385,6 +385,7 @@ const newSave = () => ({
   matKeys: { keys: DATA.dungeon.keyCap, keyT: 0 }, // กุญแจดันเจี้ยนวัตถุดิบ (ของดันเจี้ยนรูนอยู่ใน runes)
   checkin: { day: '', n: 0 }, // เช็คอิน: วันที่รับล่าสุด และรับมาแล้วทั้งหมดกี่ครั้ง
   tower: 0, // ชั้นสูงสุดของหอคอยที่ผ่านแล้ว
+  ticket: 0, // ตั๋วสุ่ม 1 ใบ = อัญเชิญ 1 ครั้ง ใช้ได้ทุกตู้ เรทและการันตีเหมือนใช้เพชร
   goldRun: { day: '', n: 0 }, // ดันเจี้ยนทอง: วันนี้ใช้สิทธิ์ไปแล้วกี่ครั้ง
   cards: {}, // การ์ดธาตุจากการรีเซ็ตดาว (ชื่อใน DATA.cards)
   mats: {}, // วัตถุดิบอัพดาว (ชื่อใน DATA.mats)  ตัวซ้ำที่ยังไม่ใช้อยู่ใน heroes.<id>.dup
@@ -418,7 +419,7 @@ function cleanSave(j) {
   const heroes = pick(j.heroes, DATA.heroes, h => ({ lv: int(obj(h).lv, 1, 1, 1e5), star: int(obj(h).star, 1, 1, DATA.maxStar), dup: int(obj(h).dup, 0, 0, 1e5) })); if (!Object.keys(heroes).length && (!j.heroes || Object.keys(j.heroes).length || int(j.pulls) || int(j.best) > 1)) return null; // ไม่มีฮีโร่ได้เฉพาะเซฟที่ยังไม่เคยอัญเชิญ
   s.heroes = heroes; s.team = arr(j.team).filter(k => has(heroes, k)); s.teams = s.teams.map((_, i) => arr(arr(j.teams)[i]).filter(k => has(heroes, k))); s.teamNo = int(j.teamNo, 0, 0, s.teams.length - 1); s.relics = pick(j.relics, DATA.relics, v => int(v, 0, 0, 1e5)); s.mats = pick(j.mats, DATA.mats, v => int(v, 0, 0, 1e9)); s.cards = pick(j.cards, DATA.cards, v => int(v, 0, 0, 1e6));
   for (const k of ['gold', 'rate', 'last']) s[k] = num(j[k], s[k]);
-  for (const k of ['gems', 'pity', 'pulls', 'ssr', 'kills']) s[k] = int(j[k], s[k], 0, 1e12);
+  for (const k of ['gems', 'ticket', 'pity', 'pulls', 'ssr', 'kills']) s[k] = int(j[k], s[k], 0, 1e12);
   for (const k of ['stage', 'best', 'lvGem']) s[k] = int(j[k], 1, 1, 1e6); s.stage = Math.min(s.stage, s.best);
   for (const k of ['push', 'auto', 'sound']) if (typeof j[k] === 'boolean') s[k] = j[k];
   s.mail = [...new Set(arr(j.mail).filter(n => Number.isSafeInteger(n) && n > 0))].slice(-200);
@@ -443,7 +444,7 @@ function cleanSave(j) {
 // จดหมายจากทีมงาน: kind = ประเภท  รายการที่มี set หรือลดค่า = แก้ค่า (mailFix) มีผลทันที ไม่เข้ากล่องจดหมาย
 const MAILS = { gift: 'ของขวัญ', thanks: 'สมนาคุณ', sorry: 'ชดเชย', info: 'แจ้งข่าว' };
 const mailFix = ops => !!ops && (Object.keys(ops.set || {}).length > 0 || Object.values(ops.add || {}).some(v => typeof v === 'number' && v < 0));
-const OPS = { gold: ['ทอง', s => [s, 'gold']], gems: ['เพชร', s => [s, 'gems']], best: ['ด่านสูงสุด (2-1 = 11)', s => [s, 'best']], kills: ['EXP ผู้เล่น', s => [s, 'kills']],
+const OPS = { gold: ['ทอง', s => [s, 'gold']], gems: ['เพชร', s => [s, 'gems']], ticket: ['ตั๋วสุ่ม', s => [s, 'ticket']], best: ['ด่านสูงสุด (2-1 = 11)', s => [s, 'best']], kills: ['EXP ผู้เล่น', s => [s, 'kills']],
   stone: ['หินเสริมรูน', s => [s.runes, 'stone']], 'key.rune': ['กุญแจดันรูน', s => [s.runes, 'keys']], 'key.mat': ['กุญแจวัตถุดิบ', s => [s.matKeys, 'keys']], premium: ['วันพรีเมียม', null], 'arena.coin': ['เหรียญอารีน่า', s => [s.arena, 'coin']] };
 for (const k in DATA.cards) OPS['card.' + k] = [DATA.cards[k], s => [s.cards, k]];
 for (const k in DATA.mats) OPS['mat.' + k] = [DATA.mats[k], s => [s.mats, k]];
@@ -641,10 +642,10 @@ class Game {
   checkAt() { return this.s.checkin.n % DATA.checkin.length; } // ช่องถัดไปที่จะรับ (นับจาก 0)
   canCheck(today) { return !this.noHero() && this.s.checkin.day !== today; }
   claimCheck(today) { if (!this.canCheck(today)) return null; const p = DATA.checkin[this.checkAt()]; this.s.checkin = { day: today, n: this.s.checkin.n + 1 }; return this.gain(p); }
-  // ให้รางวัล  { gems, gold: เท่ามอนสเตอร์กี่ตัวของด่านสูงสุด, stone, mat: { ชื่อ: จำนวน }, rune: ดาว (สุ่มชุด) }  คืนของที่ได้จริง
+  // ให้รางวัล  { gems, ticket: ตั๋วสุ่ม, gold: เท่ามอนสเตอร์กี่ตัวของด่านสูงสุด, stone, mat: { ชื่อ: จำนวน }, rune: ดาว (สุ่มชุด) }  คืนของที่ได้จริง
   prize(p) { return p.gold ? Object.assign({}, p, { gold: Math.ceil(this.killGold(this.s.best) * p.gold) }) : p; }
   gain(p) {
-    const s = this.s, o = Object.assign({}, this.prize(p)); s.gems += o.gems || 0; s.gold += o.gold || 0; for (const k in o.mat) s.mats[k] = this.mat(k) + o.mat[k];
+    const s = this.s, o = Object.assign({}, this.prize(p)); s.gems += o.gems || 0; s.ticket += o.ticket || 0; s.gold += o.gold || 0; for (const k in o.mat) s.mats[k] = this.mat(k) + o.mat[k];
     if (o.rune) { const l = Object.keys(DATA.runes.sets), r = o.rune = this.newRune(o.rune, l[Math.floor(this.rnd() * l.length)]); if (s.runes.list.length < DATA.runes.bag) s.runes.list.push(r); else { r.melted = true; o.stone = (o.stone || 0) + this.runeStones(r); } }
     s.runes.stone += o.stone || 0; return o;
   }
@@ -1091,10 +1092,11 @@ class Game {
   }
 
   // ---------- กาชา
-  canPull(n, today) { return n === 1 && today && this.s.freeDay !== today ? 'free' : this.s.gems >= (n === 10 ? DATA.pull.cost10 : DATA.pull.cost1) ? 'gems' : ''; }
+  // จ่ายด้วยอะไร: ฟรีรายวัน > ตั๋ว (ต้องพอทั้งชุด) > เพชร  ไม่พอได้ ''
+  canPull(n, today) { return n === 1 && today && this.s.freeDay !== today ? 'free' : this.s.ticket >= n ? 'ticket' : this.s.gems >= (n === 10 ? DATA.pull.cost10 : DATA.pull.cost1) ? 'gems' : ''; }
   pull(n, today) {
     const how = this.canPull(n, today); if (!how) return null;
-    if (how === 'free') this.s.freeDay = today; else this.s.gems -= n === 10 ? DATA.pull.cost10 : DATA.pull.cost1;
+    if (how === 'free') this.s.freeDay = today; else if (how === 'ticket') this.s.ticket -= n; else this.s.gems -= n === 10 ? DATA.pull.cost10 : DATA.pull.cost1;
     const out = []; for (let i = 0; i < n; i++) out.push(this.grantHero());
     this.syncUnits(); this.runeChanged(); // คนใหม่เข้าทีมแล้วโบนัสทีมอาจเปลี่ยน
     return out;

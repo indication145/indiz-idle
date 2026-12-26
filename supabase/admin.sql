@@ -36,24 +36,32 @@ begin
   if n < 1 or n > 60 then perform indiz.bad(400, 'ต้องมี 1 ถึง 60 รายการ'); end if;
 end $$;
 
+-- อีเมลของสมาชิกที่ยืนยันด้วย Google แล้ว  จับคู่แบบเดียวกับ indiz_login: อีเมลตรงกันก่อน ไม่มีจึงใช้กล่อง Gmail เดียวกันที่ด่านไกลสุด (แก้ที่หนึ่งต้องแก้อีกที่)
+create or replace function indiz.googled() returns text[] language sql stable set search_path = '' as $$
+  select coalesce(array_agg(distinct y.e) filter (where y.e is not null), '{}') from (
+    select coalesce((select m.email from indiz.members m where m.email = i.e), (select m.email from indiz.members m where indiz.mailbox(m.email) = indiz.mailbox(i.e) order by m.best desc, m.created limit 1)) as e
+    from (select distinct lower(btrim(x.identity_data->>'email')) as e from auth.identities x where x.provider = 'google' and x.identity_data->>'email_verified' = 'true') i) y $$;
+
 -- ---------- ฟังก์ชันที่หน้าแอดมินเรียก
 create or replace function public.indiz_admin_me() returns jsonb language plpgsql security definer set search_path = '' as $$
 declare a text := indiz.admin();
 begin
-  return (select jsonb_build_object('email', a, 'members', count(*), 'today', count(*) filter (where m.seen > now() - interval '1 day'), 'banned', count(*) filter (where m.banned is not null),
+  return (select jsonb_build_object('email', a, 'members', count(*), 'today', count(*) filter (where m.seen > now() - interval '1 day'), 'banned', count(*) filter (where m.banned is not null), 'google', count(*) filter (where m.email = any(indiz.googled())),
     'pending', (select count(*) from indiz.mail x where x.done is null and (x.until is null or x.until > now()))) from indiz.members m);
 end $$;
 
-create or replace function public.indiz_admin_list(q text, sort text, page int) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare a text := indiz.admin(); f text := lower(btrim(coalesce($1, ''))); r jsonb; n bigint;
+-- google = true เฉพาะคนที่ผูก Google แล้ว, false เฉพาะคนที่ยังไม่ผูก, null ทุกคน
+drop function if exists public.indiz_admin_list(text, text, int);
+create or replace function public.indiz_admin_list(q text, sort text, page int, google boolean default null) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz.admin(); f text := lower(btrim(coalesce($1, ''))); r jsonb; n bigint; g text[] := indiz.googled();
 begin
-  select count(*) into n from indiz.members m where f = '' or strpos(m.email, f) > 0 or strpos(lower(coalesce(m.save->>'name', '')), f) > 0;
+  select count(*) into n from indiz.members m where (f = '' or strpos(m.email, f) > 0 or strpos(lower(coalesce(m.save->>'name', '')), f) > 0) and ($4 is null or (m.email = any(g)) = $4);
   select coalesce(jsonb_agg(to_jsonb(t) - 'o' order by t.o), '[]'::jsonb) into r from (
-    select m.email, m.best, m.seen, m.created, m.banned, m.hidden, m.save->>'name' as name, m.save->'gems' as gems, m.save->'gold' as gold, m.save->'kills' as kills,
+    select m.email, m.best, m.seen, m.created, m.banned, m.hidden, m.email = any(g) as google, m.save->>'name' as name, m.save->'gems' as gems, m.save->'gold' as gold, m.save->'kills' as kills,
       (select count(*) from jsonb_object_keys(case when jsonb_typeof(m.save->'heroes') = 'object' then m.save->'heroes' else '{}'::jsonb end)) as heroes,
       (select count(*) from indiz.mail x where x.email = m.email and x.done is null and (x.until is null or x.until > now())) as pending,
       row_number() over (order by case $2 when 'best' then m.best when 'gems' then indiz.num(m.save->'gems') when 'created' then extract(epoch from m.created) else extract(epoch from m.seen) end desc, m.email) as o
-    from indiz.members m where f = '' or strpos(m.email, f) > 0 or strpos(lower(coalesce(m.save->>'name', '')), f) > 0
+    from indiz.members m where (f = '' or strpos(m.email, f) > 0 or strpos(lower(coalesce(m.save->>'name', '')), f) > 0) and ($4 is null or (m.email = any(g)) = $4)
     order by o limit 50 offset greatest(coalesce($3, 0), 0) * 50) t;
   return jsonb_build_object('total', n, 'list', r);
 end $$;
@@ -62,7 +70,7 @@ create or replace function public.indiz_admin_get(email text) returns jsonb lang
 declare a text := indiz.admin(); m indiz.members;
 begin
   select * into m from indiz.members x where x.email = $1; if m.email is null then perform indiz.bad(404, 'ไม่พบผู้เล่นนี้'); end if;
-  return jsonb_build_object('email', m.email, 'best', m.best, 'seen', m.seen, 'created', m.created, 'banned', m.banned, 'hidden', m.hidden, 'save', m.save,
+  return jsonb_build_object('email', m.email, 'best', m.best, 'seen', m.seen, 'created', m.created, 'banned', m.banned, 'hidden', m.hidden, 'google', m.email = any(indiz.googled()), 'save', m.save,
     'backups', (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'at', b.at, 'day', b.day, 'best', b.save->'best', 'gems', b.save->'gems', 'gold', b.save->'gold') order by b.id desc), '[]'::jsonb) from indiz.backups b where b.email = m.email),
     'mail', (select coalesce(jsonb_agg(to_jsonb(t) - 'email' order by t.id desc), '[]'::jsonb) from (select * from indiz.mail x where x.email = m.email order by x.id desc limit 30) t),
     'audit', (select coalesce(jsonb_agg(to_jsonb(t) - 'key' order by t.id desc), '[]'::jsonb) from (select * from indiz.audit x where x.email = m.email order by x.id desc limit 30) t));

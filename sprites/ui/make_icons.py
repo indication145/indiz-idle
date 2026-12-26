@@ -107,7 +107,19 @@ for y, r in enumerate(CREW):
     for x, c in enumerate(r):
         if c != '.': dot(6 + x, 7 + y, c)
 grid([''.join(r) for r in rows], dict(g='#ffd84a', G='#d8941c', b='#4a9cff', B='#2468d8', c='#fff6dc', d='#ffe39a'), 'team')
-names = [*PICK, 'def', 'arena', 'mail', 'tower', 'check', 'team', *sorted(p.stem[3:] for p in (GAME / 'assets').glob('ic_s-*.png'))]
+# ตั๋วสุ่ม วาดเอง 28x28: ตั๋วม่วงเอียงขอบทอง รอยฉีกสองข้าง ดาวทองกลาง
+rows = [['.'] * 28 for _ in range(28)]
+STAR = ('...cc...', '...cc...', 'cccccccc', '.cccccc.', '..cccc..', '.cccccc.', '.cc..cc.')
+for x in range(2, 26):
+    up = (25 - x) // 6 # เอียงขึ้นทางขวา
+    for y in range(15):
+        if x in (2, 3, 24, 25) and 5 <= y <= 9 and (x in (2, 25) or 6 <= y <= 8): continue
+        rim = y in (0, 14) or x in (2, 25) or x in (3, 24) and 5 <= y <= 9 or x in (4, 23) and 6 <= y <= 8
+        c = ('g' if x < 14 else 'G') if rim else 'o' if x in (7, 20) and y % 2 == 0 else 'p' if x < 14 else 'P'
+        if 10 <= x < 18 and 4 <= y < 11 and STAR[y - 4][x - 10] == 'c': c = 'c' if x < 14 else 'g'
+        rows[4 + up + y][x] = c
+grid([''.join(r) for r in rows], dict(g='#ffd84a', G='#e09a1c', o='#ffe9a8', p='#a35cf5', P='#7436cf', c='#fff6dc'), 'ticket')
+names = [*PICK, 'def', 'arena', 'mail', 'tower', 'check', 'team', 'ticket', *sorted(p.stem[3:] for p in (GAME / 'assets').glob('ic_s-*.png'))]
 out = ('<!-- ไอคอนทั้งเกม (ภาพ assets/ic_<ชื่อ>.png) เรียกใช้ด้วย <use href="#i-ชื่อ">  สร้างจาก sprites/ui/make_icons.py -->\n<svg width="0" height="0" style="position:absolute" aria-hidden="true">\n'
        + ''.join(f'  <symbol id="i-{n}" viewBox="0 0 64 64"><image href="assets/ic_{n}.png" width="64" height="64"/></symbol>\n' for n in names) + '</svg>\n')
 p = GAME / 'index.html'; b = p.read_bytes().decode(); crlf = '\r\n' in b; b = b.replace('\r\n', '\n')
