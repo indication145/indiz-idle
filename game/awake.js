@@ -14,7 +14,7 @@ Object.assign(DRAW, {
   // ร่วงจากฟ้าใน .3 วินาทีแรก ปักพื้น แล้วสลายเป็นแสง
   weapon(v, p, f, k, c) {
     const t = p.t, fall = Math.max(0, 1 - t / .3), y = p.y - fall * 270, a = Math.min(1, t * 10, (p.life - t) * 3.2), s = p.s || 1;
-    k.save(); k.globalCompositeOperation = 'lighter'; for (const [w, q, o] of [[30, c[1], .3], [15, c[0], .4], [5, c[2], .7]]) { k.globalAlpha = o * (t < .3 ? 1 : Math.max(0, 1 - (t - .3) * 3)); k.fillStyle = q; k.fillRect((p.x - w) | 0, -v.top, w * 2, Math.max(0, y - 60 + v.top)); } k.restore();
+    k.save(); k.globalCompositeOperation = 'lighter'; for (const [w, q, o] of p.thin ? [[13, c[1], .25], [6, c[0], .35], [2, c[2], .6]] : [[30, c[1], .3], [15, c[0], .4], [5, c[2], .7]]) { k.globalAlpha = o * (t < .3 ? 1 : Math.max(0, 1 - (t - .3) * 3)); k.fillStyle = q; k.fillRect((p.x - w) | 0, -v.top, w * 2, Math.max(0, y - 60 + v.top)); } k.restore();
     glow(k, c[1], p.x, y - 70 * s, 70 * s, a * .8, 130 * s); glow(k, c[0], p.x, y - 10, 60, a);
     View.pic(k, p.w, p.x, y + 12, 0, a, p.a || 0, .5, 1, s);
     if (t > .3 && t < .42) for (let i = 0; i < 4; i++) v.add({ k: 'dot', x: p.x, y: p.y, vx: rnd(-190, 190), vy: rnd(-230, -60), g: 420, life: .6, c: c[i % 3], r: 2 + i % 3 });

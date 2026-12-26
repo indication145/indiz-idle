@@ -7,4 +7,7 @@ test('ทุกฮีโร่มีภาพคู่กาย', () => { for (c
 test('ทุกภาพที่เรียกใช้มีไฟล์', () => {
   for (const n of FX) assert.ok(fs.existsSync(path.join(G, `assets/fx_${n}.webp`)), n);
   for (const [, n] of all.matchAll(/(?:View\.pic\(k, |\bw: )'(\w+)'/g)) assert.ok(FX.includes(n), n);
+  const ult = read('ult.js'), mini = ult.match(/const MINI = \{(.+)\};/)[1];
+  for (const [, id, n] of mini.matchAll(/(\w+): \['(\w+)'/g)) { assert.ok(DATA.heroes[id], id); assert.ok(FX.includes(n), n); }
+  for (const [, n] of ult.matchAll(/(?:mini\(v, |\bn: )'(\w+)'/g)) assert.ok(FX.includes(n), n);
 });
