@@ -116,6 +116,12 @@ def sprites(i, form):
             cell.alpha_composite(body.crop(box)); out.paste(cell, box[:2])
     out.save(A / f'h_{i}_{form}.png', optimize=True)
 
+def rays(W, H, cx, cy, unit, form):  # พื้นรัศมีของร่าง ใช้ทั้งในภาพ art_ และฉากกว้าง form_<สี>.webp (make_bg.py) ให้ต่อกันสนิท
+    y, x = np.mgrid[0:H, 0:W]; ang = np.arctan2(y - cy, x - cx); dist = np.hypot(x - cx, y - cy) / unit
+    ray = (np.sin(ang * 14) > 0) * .13 * np.clip(dist * 3, 0, 1); t = np.clip(1.05 - dist * 1.25, 0, 1) + ray
+    c0, c1 = [np.array(q, float) for q in (((44, 16, 84), (196, 140, 255)) if form == 'purple' else ((70, 6, 20), (255, 122, 84)))]
+    return c0 + (c1 - c0) * np.clip(t, 0, 1)[..., None]
+
 def backdrop(im, a, form, holes=(), glow=False):  # im = ภาพพื้นขาว, a = พิกเซลที่จะใช้จริง, glow = พื้นมีแสงฟุ้ง/สะเก็ดไฟ
     W, H = im.size
     # พื้นขาวนอกตัวละคร: ไล่จากขอบภาพ
@@ -133,10 +139,7 @@ def backdrop(im, a, form, holes=(), glow=False):  # im = ภาพพื้น�
                 if pad.getpixel((q[0] + dx + 1, q[1] + dy + 1)) == 255: ImageDraw.floodfill(pad, (q[0] + dx + 1, q[1] + dy + 1), 128)
     bg = pad.crop((1, 1, W + 1, H + 1)).point(lambda v: 255 if v == 128 else 0)
     m = np.array(bg.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(.8))).astype(float)[..., None] / 255
-    y, x = np.mgrid[0:H, 0:W]; cx, cy = W / 2, H * .36; ang = np.arctan2(y - cy, x - cx); dist = np.hypot(x - cx, y - cy) / H
-    ray = (np.sin(ang * 14) > 0) * .13 * np.clip(dist * 3, 0, 1); t = np.clip(1.05 - dist * 1.25, 0, 1) + ray
-    c0, c1 = [np.array(q, float) for q in (((44, 16, 84), (196, 140, 255)) if form == 'purple' else ((70, 6, 20), (255, 122, 84)))]
-    B = c0 + (c1 - c0) * np.clip(t, 0, 1)[..., None]
+    B = rays(W, H, W / 2, H * .36, H, form)
     if glow:  # ถอดสีขาวออกเป็นความใส เหลือเฉพาะเนื้อแสง วางบนพื้นใหม่
         k = a.min(-1, keepdims=True) / 255; return Image.fromarray(np.clip(a * (1 - m) + (a - 255 * k + B * k) * m, 0, 255).astype(np.uint8))
     # คูณสีพื้นเข้ากับขอบภาพ จะได้ไม่มีเส้นขาวรอบตัว

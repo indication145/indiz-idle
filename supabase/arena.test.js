@@ -1,10 +1,10 @@
 // ทดสอบ arena.sql กับ PostgreSQL จริง (รัน setup.sql และ arena.sql ก่อน):  PG_URL=postgres://... node --test supabase/arena.test.js   ห้ามชี้ไปโปรเจกต์จริง
-const test = require('node:test'), A = require('node:assert'), { execFileSync } = require('child_process'), Core = require('../game/core.js'), { cleanSnap } = require('../game/arena.js');
+const test = require('node:test'), A = require('node:assert'), { execFileSync } = require('child_process'), Core = require('../game/core.js'), { cleanSnap } = require('../game/arena.js'), login = require('./login.js');
 const { PG_URL } = process.env, o = { skip: PG_URL ? false : 'ไม่ได้ตั้ง PG_URL' };
 const sql = q => execFileSync('psql', [PG_URL, '-qAtc', q], { encoding: 'utf8', stdio: 'pipe' }).trim(), lit = v => v === null ? 'null' : typeof v === 'object' ? `'${JSON.stringify(v).replace(/'/g, "''")}'::jsonb` : typeof v === 'string' ? `'${v}'` : String(v);
 const call = (n, ...a) => JSON.parse(sql(`set role anon; select public.indiz_${n}(${a.map(lit).join(', ')})`)), bad = (re, n, ...a) => A.throws(() => call(n, ...a), e => re.test(e.stderr), n);
 const tag = 'ar' + process.pid, u = {}, HERO = { lv: 200, star: 3, dup: 1 };
-const join = (k, best = 30, more = {}) => { const j = call('join', `${tag}${k}@example.com`); u[k] = j.token; call('save', j.token, { ...Core.newSave(), heroes: { suriyan: HERO, pan: HERO, chloris: HERO }, team: ['pan', 'suriyan'], name: 'ชื่อ' + k, best, stage: best, ...more }); };
+const join = (k, best = 30, more = {}) => { const j = JSON.parse(sql(login(`${tag}${k}@example.com`))); u[k] = j.token; call('save', j.token, { ...Core.newSave(), heroes: { suriyan: HERO, pan: HERO, chloris: HERO }, team: ['pan', 'suriyan'], name: 'ชื่อ' + k, best, stage: best, ...more }); };
 test('แผนที่: ทีมลงด่านของผู้เล่น', o, () => { // อยู่ไฟล์นี้เพราะไม่ต้องใช้ PostgREST
   join('m', 60, { teams: [['chloris'], ['pan', 'suriyan', 'zzz', 'pan'], []], teamNo: 1, team: ['chloris'] }); const one = () => call('map', u.m, null).list.find(p => p.me), h = id => ({ id, star: 3, lv: 200 });
   A.deepEqual(one().team, [h('pan'), h('suriyan')]); A.ok(!JSON.stringify(call('map', u.m, null)).includes('example.com')); A.throws(() => sql("set role anon; select indiz.stage_team('{}')"), /permission denied/);

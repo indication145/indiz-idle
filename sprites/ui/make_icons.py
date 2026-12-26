@@ -93,7 +93,21 @@ for y in range(23):
             r += 't' if tick else 'p' if x < 14 else 'P'
     rows.append(r)
 grid(rows, dict(k='#ffe9a8', r='#a878f0', R='#7a4fe0', p='#fffaf0', P='#ebe0f5', t='#e0902a'), 'check')
-names = [*PICK, 'def', 'arena', 'mail', 'tower', 'check', *sorted(p.stem[3:] for p in (GAME / 'assets').glob('ic_s-*.png'))]
+# จัดทีม วาดเอง 28x28: ธงประจำทีม คานทอง ผืนน้ำเงินชายแฉก ตรากลุ่มคน 3 คนสีครีม
+rows = [['.'] * 28 for _ in range(28)]
+def dot(x, y, c): rows[y][x] = c
+for x in range(2, 26):
+    for y in (3, 4): dot(x, y, 'g' if x < 14 and y == 3 else 'G')
+for x, y in ((1, 2), (1, 3), (1, 4), (1, 5), (2, 2), (2, 5), (26, 2), (26, 3), (26, 4), (26, 5), (25, 2), (25, 5), (13, 1), (14, 1), (13, 2), (14, 2)): dot(x, y, 'g' if x < 14 else 'G')
+for x in range(4, 24):
+    end = 19 + round(abs(x - 13.5) * .7) # ชายธงแฉกตรงกลาง
+    for y in range(5, end + 1): dot(x, y, 'g' if x == 4 or y >= end - 1 and x < 14 else 'G' if x == 23 or y >= end - 1 else 'b' if x < 14 else 'B')
+CREW = ('......cccc......', '.dd..cccccc..dd.', 'dddd.cccccc.dddd', 'dddd.cccccc.dddd', '.dd...cccc...dd.', '................', '.dd..cccccc..dd.', 'ddd.cccccccc.ddd', 'ddd.cccccccc.ddd')
+for y, r in enumerate(CREW):
+    for x, c in enumerate(r):
+        if c != '.': dot(6 + x, 7 + y, c)
+grid([''.join(r) for r in rows], dict(g='#ffd84a', G='#d8941c', b='#4a9cff', B='#2468d8', c='#fff6dc', d='#ffe39a'), 'team')
+names = [*PICK, 'def', 'arena', 'mail', 'tower', 'check', 'team', *sorted(p.stem[3:] for p in (GAME / 'assets').glob('ic_s-*.png'))]
 out = ('<!-- ไอคอนทั้งเกม (ภาพ assets/ic_<ชื่อ>.png) เรียกใช้ด้วย <use href="#i-ชื่อ">  สร้างจาก sprites/ui/make_icons.py -->\n<svg width="0" height="0" style="position:absolute" aria-hidden="true">\n'
        + ''.join(f'  <symbol id="i-{n}" viewBox="0 0 64 64"><image href="assets/ic_{n}.png" width="64" height="64"/></symbol>\n' for n in names) + '</svg>\n')
 p = GAME / 'index.html'; b = p.read_bytes().decode(); crlf = '\r\n' in b; b = b.replace('\r\n', '\n')

@@ -24,22 +24,27 @@ function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.str
     id TEXT PRIMARY KEY, player TEXT NOT NULL, item TEXT NOT NULL, satang INTEGER NOT NULL,
     session TEXT, state TEXT NOT NULL, created INTEGER NOT NULL, paid INTEGER, checked INTEGER NOT NULL DEFAULT 0);
     CREATE INDEX IF NOT EXISTS orders_player ON orders (player, state);`);
-  // สมาชิก: token เก็บเป็นแฮช มีได้ทีละเครื่อง   backups = เซฟเก่าไม่เกิน 5 ชุดต่อคน ใช้กู้เมื่อโดนคนอื่นเข้า
+  // สมาชิก: token เก็บเป็นแฮช มีได้ทีละเครื่อง   backups = เซฟเก่าไม่เกิน 5 ชุดต่อคน + รายวัน (day) 7 วัน ใช้กู้เมื่อโดนคนอื่นเข้า
   db.exec(`CREATE TABLE IF NOT EXISTS members (email TEXT PRIMARY KEY, token TEXT UNIQUE, save TEXT, best INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, seen INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS backups (id INTEGER PRIMARY KEY, email TEXT NOT NULL, save TEXT NOT NULL, at INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS backups_email ON backups (email); CREATE INDEX IF NOT EXISTS members_best ON members (best, seen);`);
+  if (!db.prepare('PRAGMA table_info(backups)').all().some(c => c.name === 'day')) db.exec('ALTER TABLE backups ADD COLUMN day TEXT'); db.exec('CREATE UNIQUE INDEX IF NOT EXISTS backups_day ON backups (email, day)');
   const m = {
     get: db.prepare('SELECT * FROM members WHERE email = ?'), by: db.prepare('SELECT * FROM members WHERE token = ?'),
     add: db.prepare('INSERT INTO members (email, token, created, seen) VALUES (?, ?, ?, ?)'),
     token: db.prepare('UPDATE members SET token = ?, seen = ? WHERE email = ?'),
     save: db.prepare('UPDATE members SET save = ?, best = ?, seen = ? WHERE email = ?'),
     keep: db.prepare('INSERT INTO backups (email, save, at) VALUES (?, ?, ?)'),
-    trim: db.prepare('DELETE FROM backups WHERE email = ? AND id NOT IN (SELECT id FROM backups WHERE email = ? ORDER BY id DESC LIMIT 5)'),
+    trim: db.prepare('DELETE FROM backups WHERE email = ? AND day IS NULL AND id NOT IN (SELECT id FROM backups WHERE email = ? AND day IS NULL ORDER BY id DESC LIMIT 5)'),
+    keepDay: db.prepare('INSERT OR IGNORE INTO backups (email, save, at, day) VALUES (?, ?, ?, ?)'),
+    trimDay: db.prepare('DELETE FROM backups WHERE email = ? AND day IS NOT NULL AND id NOT IN (SELECT id FROM backups WHERE email = ? AND day IS NOT NULL ORDER BY day DESC LIMIT 7)'),
     // ผู้เล่นบนแผนที่: k = ลำดับในด่าน (เล่นล่าสุดก่อน) n = จำนวนคนที่ถึงด่านนั้น
     map: db.prepare('SELECT * FROM (SELECT email, save, best, seen, count(*) OVER (PARTITION BY best) n, row_number() OVER (PARTITION BY best ORDER BY seen DESC) k FROM members WHERE save IS NOT NULL AND best BETWEEN ? AND ?) WHERE k <= ? ORDER BY best DESC, seen DESC LIMIT ?'),
     last: db.prepare('SELECT save FROM backups WHERE email = ? ORDER BY id DESC LIMIT 1'),
   };
   const backup = u => { const l = m.last.get(u.email); if (!u.save || l && l.save === u.save) return; m.keep.run(u.email, u.save, Date.now()); m.trim.run(u.email, u.email); };
+  // ก่อนเซฟแรกของวัน (เวลาไทย) เก็บของเดิมไว้ 1 ชุด ดันทิ้งในวันเดียวไม่ได้ (เหมือน indiz.daily ใน supabase/setup.sql)
+  const daily = u => { if (u.save && m.keepDay.run(u.email, u.save, Date.now(), new Date(Date.now() + 252e5).toISOString().slice(0, 10)).changes) m.trimDay.run(u.email, u.email); };
   const auth = body => { const u = /^[0-9a-f]{64}$/.test(body.token || '') && m.by.get(sha(body.token)); if (!u) throw new Bad(401, 'บัญชีนี้ถูกเปิดที่เครื่องอื่น'); return u; };
   const MEMBER = {
     async join(body, ip) {
@@ -53,8 +58,8 @@ function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.str
     async save(body) {
       const u = auth(body); limit('save:' + u.email, 200);
       const s = cleanSave(body.save); if (!s || !Object.keys(s.heroes).length) throw new Bad(400, 'เซฟไม่ถูกต้อง'); s.shop.player = '';
-      if (s.best < u.best) backup(u); // เริ่มใหม่หรือใช้เซฟที่ด้อยกว่า: เก็บของเดิมไว้ก่อน
-      m.save.run(JSON.stringify(s), s.best, Date.now(), u.email); return { ok: true };
+      daily(u); if (s.best < u.best) backup(u); // เริ่มใหม่หรือใช้เซฟที่ด้อยกว่า: เก็บของเดิมไว้ก่อน
+      m.save.run(JSON.stringify(s), s.best, Date.now(), u.email); return { ok: true, now: Date.now() };
     },
     // page = บท (นับจาก 0) ได้ไม่เกิน 10 คนต่อด่าน  page = null ได้ 50 อันดับที่ไปไกลสุด  ส่งเฉพาะช่องด้านล่าง ห้ามส่งอีเมล
     async map(body) {
@@ -135,7 +140,7 @@ function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.str
     req.on('end', () => { try { const j = JSON.parse(s || '{}'); ok(j && typeof j === 'object' ? j : {}); } catch (e) { no(new Bad(400, 'ข้อมูลไม่ถูกต้อง')); } });
   });
   async function handleMember(name, req) {
-    if (name === 'config') return { open: true };
+    if (name === 'config') return { open: true, now: Date.now() };
     if (!Object.hasOwn(MEMBER, name)) throw new Bad(404, 'ไม่พบ');
     if (req.method !== 'POST' || !/^application\/json/.test(req.headers['content-type'] || '')) throw new Bad(405, 'เรียกไม่ถูกวิธี');
     const fwd = trustProxy && String(ipHeader && req.headers[ipHeader] || req.headers['x-forwarded-for'] || '').split(',').pop().trim();

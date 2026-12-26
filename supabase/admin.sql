@@ -63,7 +63,7 @@ declare a text := indiz.admin(); m indiz.members;
 begin
   select * into m from indiz.members x where x.email = $1; if m.email is null then perform indiz.bad(404, 'ไม่พบผู้เล่นนี้'); end if;
   return jsonb_build_object('email', m.email, 'best', m.best, 'seen', m.seen, 'created', m.created, 'banned', m.banned, 'hidden', m.hidden, 'save', m.save,
-    'backups', (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'at', b.at, 'best', b.save->'best', 'gems', b.save->'gems', 'gold', b.save->'gold') order by b.id desc), '[]'::jsonb) from indiz.backups b where b.email = m.email),
+    'backups', (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'at', b.at, 'day', b.day, 'best', b.save->'best', 'gems', b.save->'gems', 'gold', b.save->'gold') order by b.id desc), '[]'::jsonb) from indiz.backups b where b.email = m.email),
     'mail', (select coalesce(jsonb_agg(to_jsonb(t) - 'email' order by t.id desc), '[]'::jsonb) from (select * from indiz.mail x where x.email = m.email order by x.id desc limit 30) t),
     'audit', (select coalesce(jsonb_agg(to_jsonb(t) - 'key' order by t.id desc), '[]'::jsonb) from (select * from indiz.audit x where x.email = m.email order by x.id desc limit 30) t));
 end $$;

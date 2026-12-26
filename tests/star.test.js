@@ -34,8 +34,12 @@ test('เลือกให้ (safe): ไม่ใส่ตัวซ้ำ SSR 
     const c = g.starCost('lycaon'), p = g.feedPlan('lycaon', true); assert.equal(p.filter(k => k === 'lycaon').length, c.own); assert.equal(p.length, n ? c.slot : c.own); if (n) assert.ok(p.every(k => k === 'lycaon' || k === 'card_moon'));
   }
 });
-test('ตัวซ้ำเกินที่ต้องใช้: SSR ได้เพชรคืน ส่วน N R SR เก็บต่อไว้ช่วยตัวอื่น', () => {
-  const g = make(14), n = U.red.slot[5]; g.pullPool = () => ['suriyan']; for (let i = 1; i <= n; i++) assert.equal(g.grantHero().dup, i); assert.equal(g.grantHero().gems, DATA.pull.overflowGems);
+test('อัญเชิญได้ตัวซ้ำ: ได้เป็นตัวซ้ำเสมอทุกตัว ไม่มีเพดาน ไม่แจกเพชร', () => {
+  const g = make(14), n = U.red.slot[5]; g.pullPool = () => ['suriyan']; for (let i = 1; i <= n; i++) assert.equal(g.grantHero().dup, i);
+  for (const id of Object.keys(DATA.heroes)) for (const star of [1, 15]) {
+    const x = make(1); x.s.heroes[id] = { lv: 1, star, dup: 990 }; x.pullPool = () => [id]; const gems = x.s.gems;
+    for (let i = 991; i <= 1010; i++) { const r = x.grantHero(); assert.equal(r.dup, i); assert.ok(!r.gems); } assert.equal(x.s.gems, gems); assert.equal(cleanSave(JSON.parse(JSON.stringify(x.s))).heroes[id].dup, 1010);
+  }
   g.s.mats = { ...ALL }; g.starUp('suriyan'); assert.equal(g.s.heroes.suriyan.star, 15); assert.equal(g.starCost('suriyan'), null); assert.deepEqual([g.starReady('suriyan'), g.feedPlan('suriyan'), g.starUp('suriyan')], [false, [], null]);
   g.s.heroes.hestia = { lv: 1, star: 15, dup: 0 }; g.pullPool = () => ['hestia']; assert.equal(g.grantHero().dup, 1);
 });

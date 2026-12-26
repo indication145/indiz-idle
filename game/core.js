@@ -153,12 +153,12 @@ const DATA = {
   // กาชาออกฮีโร่ทุกครั้ง  pity = ถ้ายังไม่ครบทุกตัว ได้ตัวใหม่แน่นอนภายในกี่ครั้ง (ครั้งแรกสุดได้ตัวใหม่เสมอ)
   // rates = โอกาสออกของแต่ละระดับ (%) รวมกันต้องได้ 100 ในระดับเดียวกันทุกตัวออกเท่ากัน  ssr = ได้ SSR แน่นอนภายในกี่ครั้ง
   resetHour: 23, // ขึ้นวันใหม่กี่โมง (เวลาไทย): รอบดันเจี้ยนและอารีน่ากลับมาเต็ม ภารกิจ เช็คอิน และสุ่มฟรีเริ่มใหม่
-  news: 6, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
+  news: 9, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
   // ตู้กาชา: ทุกตู้ออกได้ทุกตัวและ SSR รวม 10% เท่ากัน ตัวในระดับเดียวกันแบ่งเท่ากัน ยกเว้นตู้ที่มี up
   // up = SSR ที่ได้เรท mul เท่าของตู้รวม (ที่เหลือแบ่งกันใน 10% เดิม) id ตู้ห้ามใช้ชื่อฮีโร่ล้วน (เซฟเก่ามีค่านั้นค้างอยู่)
   swap: { had: 'chandra', get: 'circe' }, // ชดเชยเฮคาตีลดเป็น SR (26 ธ.ค. 2026): คนที่มีอยู่ก่อนอัปเดตรับ get 1 ตัว ครั้งเดียว (s.swap)
   banners: { all: { name: 'ประตูแห่งโอลิมปัส' }, up_circe: { name: 'แม่มดแห่งดวงตะวัน', up: 'circe', mul: 2 }, up_tharawadi: { name: 'ราชินีเจ็ดสมุทร', up: 'tharawadi', mul: 2 } },
-  pull: { cost1: 300, cost10: 2700, pity: 5, ssr: 20, rates: { SSR: 10, SR: 36, R: 27, N: 27 }, overflowGems: 100 },
+  pull: { cost1: 300, cost10: 2700, pity: 5, ssr: 20, rates: { SSR: 10, SR: 36, R: 27, N: 27 } },
   // ภารกิจรายวัน: ทำครบ n แล้วกดรับเพชร เริ่มนับใหม่ทุกวัน
   quests: {
     kill: { text: 'กำจัดมอนสเตอร์', n: 300, gems: 50 },
@@ -202,7 +202,8 @@ const DATA = {
     { id: 'gem3', name: 'เพชรหีบสมบัติ', baht: 349, gems: 4200 },
   ],
   // ของขวัญสมัครสมาชิกช่วง CBT: ให้ครั้งเดียวต่อเซฟ (gems เพชร, pack แพ็กในร้านที่แถม) จบ CBT แล้วตั้งเป็น null
-  cbt: { gems: 88888, pack: 'premium' },
+  // wipe = จบ CBT แล้วล้างเซฟทุกคน ประกาศล่วงหน้าอย่างน้อยกี่วัน (ข้อความอยู่ใน wipeNote ของ ui.js)
+  cbt: { gems: 88888, pack: 'premium', wipe: 14 },
   // สิทธิ์ระหว่างเป็นพรีเมียม: เพชรรายวัน ทองเพิ่ม และเวลาเก็บทองออฟไลน์
   premium: { daily: 100, gold: .2, offlineCap: 12 * 3600 },
   // รูน: ฮีโร่ตัวละ 6 ช่อง สีละ 2 (แดง=โจมตี น้ำเงิน=ป้องกัน เขียว=ชีวิต) แต่ละเม็ดมีออปชันรอง 3 อย่าง
@@ -233,6 +234,12 @@ const DATA = {
     main: .02, mainLv: .2, subEvery: 3, maxStar: 6, bag: 200,
     // โอกาสตีบวกสำเร็จ +1 ถึง +15 พลาดแล้วเสียหินกับทอง แต่เลเวลไม่ลด
     rate: [1, 1, 1, .9, .85, .8, .7, .65, .6, .45, .4, .35, .15, .1, .05],
+    // ทองที่ใช้ตีบวก = gold ตามดาว (1 ถึง 6) x goldUp ตามเลขบวกที่จะตี (+1 ถึง +15) เท่ากันทุกคน ไม่ขึ้นกับด่านหรือโบนัสทอง
+    // ตั้งให้รูน 6 ดาวตีถึง +15 ได้สบายเมื่อถึงด่าน 100 ขึ้นไป
+    gold: [10, 50, 500, 5e3, 1e5, 1e6],
+    goldUp: [1, 2, 3, 4, 6, 8, 12, 16, 20, 30, 45, 60, 100, 150, 200],
+    // สุ่มออปชันรองใหม่ 1 ช่อง: ทอง = ค่าตีบวกครั้งแรกของดาวนั้น x gold, หิน = ดาว x stone  เท่ากันทุกคน (สบายเมื่อถึงด่าน 100 ขึ้นไป เท่าค่าตี +13)
+    reroll: { gold: 100, stone: 5 },
     // แปลงรูน: ดาวเท่ากัน fuse เม็ด -> ดาวสูงขึ้น 1 (ได้ไม่เกิน fuseMax ดาว 6 ต้องหาจากดันเจี้ยน)
     fuse: 3, fuseMax: 5,
   },
@@ -402,7 +409,7 @@ function cleanSave(j) {
   const day = v => typeof v === 'string' && /^[\d-]{1,10}$/.test(v) ? v : '', pick = (v, D, f) => Object.fromEntries(Object.keys(obj(v)).filter(k => has(D, k)).map(k => [k, f(v[k])]));
   if (obj(j).v !== SAVE_VERSION) return null;
   const s = newSave(), hero = k => has(DATA.heroes, k), R = DATA.runes;
-  const heroes = pick(j.heroes, DATA.heroes, h => ({ lv: int(obj(h).lv, 1, 1, 1e5), star: int(obj(h).star, 1, 1, DATA.maxStar), dup: int(obj(h).dup, 0, 0, 999) })); if (!Object.keys(heroes).length && (!j.heroes || Object.keys(j.heroes).length || int(j.pulls) || int(j.best) > 1)) return null; // ไม่มีฮีโร่ได้เฉพาะเซฟที่ยังไม่เคยอัญเชิญ
+  const heroes = pick(j.heroes, DATA.heroes, h => ({ lv: int(obj(h).lv, 1, 1, 1e5), star: int(obj(h).star, 1, 1, DATA.maxStar), dup: int(obj(h).dup, 0, 0, 1e5) })); if (!Object.keys(heroes).length && (!j.heroes || Object.keys(j.heroes).length || int(j.pulls) || int(j.best) > 1)) return null; // ไม่มีฮีโร่ได้เฉพาะเซฟที่ยังไม่เคยอัญเชิญ
   s.heroes = heroes; s.team = arr(j.team).filter(k => has(heroes, k)); s.teams = s.teams.map((_, i) => arr(arr(j.teams)[i]).filter(k => has(heroes, k))); s.teamNo = int(j.teamNo, 0, 0, s.teams.length - 1); s.relics = pick(j.relics, DATA.relics, v => int(v, 0, 0, 1e5)); s.mats = pick(j.mats, DATA.mats, v => int(v, 0, 0, 1e9)); s.cards = pick(j.cards, DATA.cards, v => int(v, 0, 0, 1e6));
   for (const k of ['gold', 'rate', 'last']) s[k] = num(j[k], s[k]);
   for (const k of ['gems', 'pity', 'pulls', 'ssr', 'kills']) s[k] = int(j[k], s[k], 0, 1e12);
@@ -415,7 +422,7 @@ function cleanSave(j) {
   s.quest = { day: day(q.day), kill: int(q.kill), ult: int(q.ult), boss: int(q.boss), got: arr(q.got).filter(k => has(DATA.quests, k)) };
   s.shop = { starter: w.starter === true, until: num(w.until), day: day(w.day), receipts: arr(w.receipts).filter(k => typeof k === 'string' && /^[\w-]{1,80}$/.test(k)), player: typeof w.player === 'string' && /^[0-9a-f]{32}$/.test(w.player) ? w.player : '' };
   const list = arr(r.list).slice(0, R.bag + 50).map(obj).filter(x => has(R.sets, x.set) && has(R.colors, x.c) && Number.isInteger(x.id) && x.id > 0 && !ids.has(x.id) && ids.add(x.id)).map(x => {
-    const o = { id: x.id, set: x.set, c: x.c, star: int(x.star, 1, 1, R.maxStar), lv: int(x.lv, 0, 0, R.rate.length), sub: arr(x.sub).filter(p => Array.isArray(p) && has(R.stats, p[0])).slice(0, 3).map(p => [p[0], num(p[1], 0, 0, 1)]), by: '', at: 0, lock: x.lock === true }, slot = x.by + ':' + x.at;
+    const o = { id: x.id, set: x.set, c: x.c, star: int(x.star, 1, 1, R.maxStar), lv: int(x.lv, 0, 0, R.rate.length), sub: arr(x.sub).filter(p => Array.isArray(p) && has(R.stats, p[0])).slice(0, 3).map(p => [p[0], num(p[1], 0, 0, 1), ...(int(p[2]) ? [int(p[2], 1, 1, 1 + R.rate.length / R.subEvery)] : [])]), by: '', at: 0, lock: x.lock === true }, slot = x.by + ':' + x.at;
     if (has(heroes, x.by) && R.slots[x.at] === x.c && !at.has(slot)) { at.add(slot); o.by = x.by; o.at = x.at; } return o; });
   s.runes = { list, next: Math.max(int(r.next, 1, 1, 1e12), ...list.map(x => x.id + 1)), stone: int(r.stone), keys: int(r.keys, 0, 0, DATA.dungeon.keyCap), keyT: num(r.keyT), floor: pick(oldFloors(r), DATA.dungeons, v => int(v, 0, 0, DATA.dungeon.floors.length)), tiers: DATA.dungeon.floors.length };
   const mk = obj(j.matKeys); s.matKeys = { keys: int(mk.keys, DATA.dungeon.keyCap, 0, DATA.dungeon.keyHold), keyT: num(mk.keyT) }; // เกิน keyCap ได้ (เซฟเดิมและของแจก) แต่ไม่เติมเพิ่มจนกว่าจะใช้ไป
@@ -437,7 +444,7 @@ for (const k in DATA.mats) OPS['mat.' + k] = [DATA.mats[k], s => [s.mats, k]];
 for (const k in DATA.relics) OPS['relic.' + k] = ['สมบัติ ' + DATA.relics[k].name + ' (เลเวล)', s => [s.relics, k]];
 for (const k in DATA.heroes) for (const [f, t] of [['lv', 'เลเวล'], ['star', 'ดาว 1-15 (1 = เหลือง 4, 4 = ม่วง 1, 10 = แดง 1)'], ['dup', 'ตัวซ้ำ']]) OPS[`hero.${k}.${f}`] = [`${DATA.heroes[k].name} ${t}`, s => [s.heroes[k] = s.heroes[k] || { lv: 1, star: 1, dup: 0 }, f]];
 // คืน { save: เซฟใหม่ที่ล้างค่าแล้ว, list: [[ช่อง, ก่อน, หลัง]] } ไม่แตะเซฟเดิม  ช่องที่ไม่รู้จักหรือค่าที่ไม่ใช่ตัวเลขถูกข้าม
-function applyOps(save, ops, now = Date.now()) {
+function applyOps(save, ops, now = api.clock()) {
   const old = cleanSave(save), s = cleanSave(save), used = []; if (!s) return null;
   const days = x => Math.max(0, x.shop.until - now) / 864e5, read = (x, k) => { if (k === 'premium') return Math.ceil(days(x)); const h = k.startsWith('hero.') && k.split('.'); if (h && !x.heroes[h[1]]) return 0; const [o, f] = OPS[k][1](x); return o[f] || 0; };
   for (const how of ['set', 'add']) for (const [k, v] of Object.entries((ops && ops[how]) || {})) {
@@ -941,21 +948,21 @@ class Game {
   dgType(id) { if (id === 'tower') return 'tower'; const d = DATA.dungeons[id]; return d.gold ? 'gold' : d.mat ? 'mat' : 'rune'; }
   goldDrop(f) { return Math.ceil(this.killGold(this.s.best) * DATA.dungeon.goldKills(f)); }
   // สิทธิ์ดันเจี้ยนทองที่เหลือวันนี้ เริ่มใหม่ตอน resetHour
-  goldBox(now = Date.now()) { const { day } = arenaDay(now); if (this.s.goldRun.day !== day) this.s.goldRun = { day, n: 0 }; return this.s.goldRun; }
+  goldBox(now = api.clock()) { const { day } = arenaDay(now); if (this.s.goldRun.day !== day) this.s.goldRun = { day, n: 0 }; return this.s.goldRun; }
   matDrop(id, f) { const D = DATA.dungeon; return DATA.dungeons[id].mat === 'soul' ? D.soul(f) : D.seal(f); }
   dungeonOpen() { return this.s.best > DATA.dungeon.need; }
   floorTop(id) { return Math.min(DATA.dungeon.floors.length, (this.s.runes.floor[id] || 0) + 1); }
   // กุญแจตอนนี้ (เติมเต็มทุกวันตอน resetHour รวมตอนปิดเกม) keyT = เวลาที่เช็คล่าสุด  type = 'rune' | 'mat' | 'gold' (gold = จำนวนครั้งที่เหลือวันนี้)
   keyBox(type) { return type === 'mat' ? this.s.matKeys : this.s.runes; }
   keyMax(type) { const D = DATA.dungeon; return type === 'gold' ? D.goldDaily : D.keyCap; }
-  keys(type, now = Date.now()) {
+  keys(type, now = api.clock()) {
     if (type === 'gold') return Math.max(0, DATA.dungeon.goldDaily - this.goldBox(now).n);
     const s = this.keyBox(type), cap = DATA.dungeon.keyCap; if (type === 'rune') s.keys = Math.min(cap, s.keys); // เซฟเดิมมีได้ถึง 20 ดอก
     if (s.keyT && now > s.keyT && arenaDay(now).day !== arenaDay(s.keyT).day) s.keys = Math.max(cap, s.keys);
     s.keyT = now;
     return s.keys;
   }
-  keyWait(type, now = Date.now()) { return this.keys(type, now) >= this.keyMax(type) ? 0 : resetWait(now); }
+  keyWait(type, now = api.clock()) { return this.keys(type, now) >= this.keyMax(type) ? 0 : resetWait(now); }
   // no = ทีมสำเร็จรูปที่ส่งไป ไม่ระบุ = ทีมที่ใช้ลงด่าน จบแล้วกลับเป็นทีมลงด่านเอง
   canEnter(id, f) { if (id === 'tower') return this.dungeonOpen() && !this.dg && f > 0 && f === this.towerNext(); return !!DATA.dungeons[id] && this.dungeonOpen() && !this.dg && f >= 1 && f <= this.floorTop(id) && this.keys(this.dgType(id)) > 0; }
   enterDungeon(id, f, no = this.s.teamNo) { if (!this.canEnter(id, f) || !(this.s.teams[no] || []).length || id === 'tower' && !this.towerOk(f, this.s.teams[no])) return false; this.startStage(this.s.stage, true, { id, f, team: no }); return true; }
@@ -982,10 +989,10 @@ class Game {
     s.stone += stone; return { id, f, first, runes: out, stone, lucky: n > 1 && !first };
   }
 
-  // ---------- รูน  { id, set, c: สี, star, lv, sub: [[ออปชัน, ค่า]], by: ฮีโร่ที่ใส่, at: ช่อง, lock }
+  // ---------- รูน  { id, set, c: สี, star, lv, sub: [[ออปชัน, ค่า, ทอยมากี่ครั้ง (เม็ดเก่าไม่มี อ่านผ่าน subN)]], by: ฮีโร่ที่ใส่, at: ช่อง, lock }
   newRune(star, set) {
     const S = DATA.runes, cs = Object.keys(S.colors), c = cs[Math.floor(this.rnd() * cs.length)], pool = S.colors[c].subs.slice(), sub = [];
-    while (sub.length < 3) { const k = pool.splice(Math.floor(this.rnd() * pool.length), 1)[0]; sub.push([k, this.subRoll(k, star)]); }
+    while (sub.length < 3) { const k = pool.splice(Math.floor(this.rnd() * pool.length), 1)[0]; sub.push([k, this.subRoll(k, star), 1]); }
     return { id: this.s.runes.next++, set, c, star, lv: 0, sub, by: '', at: 0, lock: false };
   }
   subRoll(k, star) { return DATA.runes.stats[k].per * star * (.7 + this.rnd() * .3); }
@@ -1036,18 +1043,32 @@ class Game {
     return n;
   }
   unequip(id) { const r = this.rune(id); if (!r || !r.by) return false; r.by = ''; this.runeChanged(); return true; }
-  // ค่าตีบวก: หินตามดาวและเลเวล ทองเทียบกับมอนสเตอร์ด่านสูงสุดที่ไปถึง
-  runeCost(r) { return { stone: r.star * (1 + Math.floor(r.lv / 3)), gold: Math.ceil(this.killGold(this.s.best) * (r.lv + 1) * r.star / 2) }; }
+  // ค่าตีบวก: ขึ้นกับดาวและเลขบวกของรูนเท่านั้น ทุกคนจ่ายเท่ากัน
+  runeCost(r) { return { stone: r.star * (1 + Math.floor(r.lv / 3)), gold: DATA.runes.gold[r.star - 1] * (DATA.runes.goldUp[r.lv] || 0) }; }
   enhance(id) {
-    const r = this.rune(id), S = DATA.runes; if (!r || r.lv >= S.rate.length) return null;
+    const r = this.rune(id), S = DATA.runes; if (!r || r.lv >= S.rate.length) return null; this.re = null;
     const c = this.runeCost(r); if (c.stone > this.s.runes.stone || c.gold > this.s.gold) return null;
     this.s.runes.stone -= c.stone; this.s.gold -= c.gold;
     if (this.rnd() >= S.rate[r.lv]) return { ok: false };
     r.lv++; let up = '';
-    if (r.lv % S.subEvery === 0) { const q = r.sub[Math.floor(this.rnd() * r.sub.length)]; q[1] += this.subRoll(q[0], r.star); up = q[0]; }
+    if (r.lv % S.subEvery === 0) { const q = r.sub[Math.floor(this.rnd() * r.sub.length)]; q[2] = this.subN(r, q) + 1; q[1] += this.subRoll(q[0], r.star); up = q[0]; }
     if (r.by) this.runeChanged();
     return { ok: true, up };
   }
+  // ---------- สุ่มออปชันรองใหม่ทีละช่อง ผลที่ได้รอใน this.re จนกดใช้ (rerollTake) ไม่กด = ของเดิมอยู่ครบ
+  subMax(k, star, n = 1) { return DATA.runes.stats[k].per * star * n; }
+  // ออปชันนี้ทอยมากี่ครั้ง (1 + ครั้งที่อัปตอนตีบวก)  เม็ดเก่าที่ไม่ได้จดไว้ประเมินจากค่า
+  subN(r, q) { return q[2] || Math.max(1, Math.min(1 + Math.floor(r.lv / DATA.runes.subEvery), Math.ceil(q[1] / this.subMax(q[0], r.star) - 1e-9))); }
+  rerollCost(r) { const q = DATA.runes.reroll; return { stone: r.star * q.stone, gold: DATA.runes.gold[r.star - 1] * q.gold }; }
+  // ออปชันที่ออกได้ของช่อง i: แบบเดิม หรือแบบที่รูนเม็ดนี้ยังไม่มี โอกาสเท่ากัน
+  rerollPool(r, i) { return DATA.runes.colors[r.c].subs.filter(k => !r.sub.some((q, j) => j !== i && q[0] === k)); }
+  canReroll(r) { const c = this.rerollCost(r); return c.stone <= this.s.runes.stone && c.gold <= this.s.gold; }
+  reroll(id, i) {
+    const r = this.rune(id), q = r && r.sub[i]; if (!q || !this.canReroll(r)) return null;
+    const c = this.rerollCost(r), pool = this.rerollPool(r, i), k = pool[Math.floor(this.rnd() * pool.length)], n = this.subN(r, q); let v = 0; for (let t = 0; t < n; t++) v += this.subRoll(k, r.star);
+    this.s.runes.stone -= c.stone; this.s.gold -= c.gold; return this.re = { id, i, sub: [k, v, n] };
+  }
+  rerollTake() { const e = this.re, r = e && this.rune(e.id); this.re = null; if (!r) return false; r.sub[e.i] = e.sub; if (r.by) this.runeChanged(); return true; }
   runeStones(r) { return r.star * r.star + r.lv * r.star; }
   // แยกเป็นหิน (ข้ามเม็ดที่ใส่อยู่หรือล็อกไว้) คืนจำนวนหินที่ได้
   salvage(ids) {
@@ -1111,17 +1132,15 @@ class Game {
     if (!h) {
       this.s.pity = 0; this.addHero(id); return { t: 'hero', id, isNew: true, star: 1 };
     }
-    if ((h.dup || 0) < slotLeft(DATA.heroes[id].rare === 'SSR' ? h.star : 1)) { // N R SR เก็บต่อได้แม้ดาวเต็ม เพราะใช้ช่วยตัวอื่นได้
-      h.dup = (h.dup || 0) + 1; return { t: 'hero', id, star: h.star, dup: h.dup }; } // เก็บตัวซ้ำไว้กดอัพดาวเอง
-    this.s.gems += DATA.pull.overflowGems; return { t: 'hero', id, star: h.star, gems: DATA.pull.overflowGems };
+    h.dup = (h.dup || 0) + 1; return { t: 'hero', id, star: h.star, dup: h.dup }; // ได้เป็นตัวซ้ำเสมอ ไม่มีเพดาน ไม่แจกเพชร (เหลือใช้เอาไปย่อยได้)
   }
 
   // ---------- ร้านค้า (การเก็บเงินอยู่ใน pay.js ตรงนี้แค่ให้ของ)
-  premium(now = Date.now()) { return this.s.shop.until > now; }
+  premium(now = api.clock()) { return this.s.shop.until > now; }
   canBuy(id) { const p = DATA.shop.find(p => p.id === id); return !!p && !(p.once && this.s.shop[id]); }
   // ให้ของตามใบเสร็จ ใบเดิมใช้ซ้ำไม่ได้  พรีเมียมซื้อซ้ำ = ต่อวันเพิ่ม
   // ไม่เช็ก once ตรงนี้: ถ้าจ่ายเงินมาแล้วต้องได้ของเสมอ (การกันซื้อซ้ำทำก่อนจ่าย)
-  deliver(id, receipt, now = Date.now()) {
+  deliver(id, receipt, now = api.clock()) {
     const p = DATA.shop.find(p => p.id === id), w = this.s.shop;
     if (!receipt || !p || w.receipts.includes(receipt)) return null;
     const gold = p.goldMin ? Math.round(Math.max(200, (this.s.rate || this.killGold() / 3) * 60 * p.goldMin)) : 0;
@@ -1150,7 +1169,7 @@ class Game {
     this.box = l.filter(m => !mailFix(m.ops) && !this.s.mail.includes(m.id)).map(m => { const kind = Object.hasOwn(MAILS, m.kind) ? m.kind : 'gift'; return { id: m.id, kind, title: text(m.title, 60) || MAILS[kind] + 'จากทีมงาน', note: text(m.note, 500), at: time(m.at), until: time(m.until), ops: m.ops || {} }; }).sort((a, b) => b.id - a.id);
     return { fixed, fresh: this.box.filter(m => !was.has(m.id)).length };
   }
-  mails(now = Date.now()) { return (this.box || []).filter(m => !m.until || m.until > now); }
+  mails(now = api.clock()) { return (this.box || []).filter(m => !m.until || m.until > now); }
   mailItems(m) { return Object.entries((m.ops && m.ops.add) || {}).filter(([k, v]) => Object.hasOwn(OPS, k) && typeof v === 'number' && Number.isFinite(v) && v > 0); }
   // ของที่จะล้นถ้ารับตอนนี้ (เช่น กุญแจเต็ม) [[ช่อง, จำนวนที่จะได้จริง]]
   mailLoss(m) {
@@ -1170,7 +1189,7 @@ class Game {
   // ---------- อารีน่า (สิทธิ์ คะแนน เหรียญ ร้าน) วันและสัปดาห์นับตามเวลาไทยเหมือนเซิร์ฟเวอร์ สัปดาห์เริ่มวันจันทร์
   arenaOpen() { return this.s.best > DATA.arena.need; }
   // อัปเดตวันและสัปดาห์ ถ้าขึ้นสัปดาห์ใหม่ รับเหรียญของสัปดาห์ก่อนให้เอง -> { coin, tier } อยู่ใน this.arenaWon จนกว่าหน้าจอจะหยิบไปแสดง
-  arenaBox(now = Date.now()) {
+  arenaBox(now = api.clock()) {
     const a = this.s.arena, { day, week } = arenaDay(now); if (a.day !== day) { a.day = day; a.n = 0; }
     if (a.week !== week) {
       if (a.week && a.win + a.lose) { const t = arenaTier(a.pts); a.coin += t.coin; this.arenaWon = { coin: t.coin, tier: t.name }; }
@@ -1202,7 +1221,7 @@ class Game {
 
   // ---------- ออฟไลน์
   offline(sec) {
-    const cap = this.s.shop.until > Date.now() - sec * 1000 ? DATA.premium.offlineCap : DATA.offlineCap; // นับถ้าเป็นพรีเมียมตอนออกจากเกม
+    const cap = this.s.shop.until > api.clock() - sec * 1000 ? DATA.premium.offlineCap : DATA.offlineCap; // นับถ้าเป็นพรีเมียมตอนออกจากเกม
     const t = Math.min(sec, cap), g = this.s.rate * t * DATA.offlineRate;
     if (g > 0) this.s.gold += g;
     return { sec: t, gold: g, cap };
@@ -1225,6 +1244,7 @@ function fmt(n) {
   return (n < 9.995 ? n.toFixed(2) : n < 99.95 ? n.toFixed(1) : Math.floor(n)) + UNITS[i];
 }
 
-const api = { towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, arenaSoft, arenaDelta };
+// clock = เวลาที่ใช้คิดของรายวัน กุญแจ พรีเมียม  หน้าเกมเปลี่ยนเป็นเวลาเซิร์ฟเวอร์ (Member.clock) ห้ามเรียก Date.now() ตรงๆ ในระบบเกม
+const api = { clock: () => Date.now(), towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, arenaSoft, arenaDelta };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : globalThis);

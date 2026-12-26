@@ -33,7 +33,9 @@ main{grid-area:2/2}
 .waves{margin-top:2px}.waves i{width:10px;height:10px}.waves i.boss{width:13px;height:13px;margin-top:-1px}
 .rib{width:54px;padding:2px 0 12px;gap:0}.rib.l{left:6px;top:var(--top)}.rib.r{right:calc(6px + var(--sr));top:var(--top)}
 .rib button{min-height:clamp(41px,11.8vh,50px);font-size:11px;gap:0}.rib button>i{width:27px;height:27px}.rib .ico{width:22px;height:22px}
-.rib.l:not(.shut) [data-tab=runes]{display:grid}.rib.l:not(.shut){padding:0 0 10px}.rib.l:not(.shut) button{min-height:clamp(37px,calc((100vh - 142px) / 6),50px)}.rib.l:not(.shut) button>i{width:24px;height:24px}.rib.l:not(.shut) button .ico{width:20px;height:20px}.rib.l:not(.shut) #ribTog{min-height:24px}.rib.shut #ribTog{min-height:44px}
+.rib.l:not(.shut) [data-tab=runes]{display:grid}.rib.l:not(.shut){padding:0 0 10px}.rib.l:not(.shut) button{min-height:clamp(37px,calc((100vh - 142px) / var(--rows,6)),50px)}.rib.l:not(.shut) button>i{width:24px;height:24px}.rib.l:not(.shut) button .ico{width:20px;height:20px}.rib.l:not(.shut) #ribTog{min-height:24px}.rib.shut #ribTog{min-height:44px}
+/* มีปุ่มอันดับ = 7 แถว จอเตี้ยซ่อนคลังรูน ไม่ให้แถบชนปุ่มลุยด่าน */
+.rib.l:has(#ribRank:not([hidden])){--rows:7}@media (max-height:420px){.rib.l:has(#ribRank:not([hidden])){--rows:6}.rib.l:not(.shut):has(#ribRank:not([hidden])) [data-tab=runes]{display:none}}
 .norib .rib.r{padding-top:2px}.norib .rib.r button{min-height:46px}
 .tray{position:absolute;z-index:2;right:calc(8px + var(--sr));bottom:calc(5px + var(--sb));padding:0;background:none;border:0;box-shadow:none}
 .strip{position:fixed;left:calc(var(--rail) + 68px);top:calc(var(--top) + 4px);padding:1px 10px;gap:12px;border-radius:10px;background:#120a22a8;font-size:12.5px;line-height:1.5;display:grid;max-width:150px;gap:0}.strip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -145,6 +147,8 @@ dialog:has(.kc){width:min(800px,calc(100vw - 16px - var(--sl) - var(--sr)))}
 .bulk tbody{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}.bulk tr{display:flex;align-items:center;justify-content:space-between}.bulk td{border:0;padding:4px 0}
 /* รูน 1 เม็ด: ข้อมูลซ้าย ปุ่มขวา */
 .paper:has(>.rhead){display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto 1fr;gap:4px 18px}.paper:has(>.rhead)>*{grid-column:2;margin:0!important}.paper:has(>.rhead)>.rhead{grid-column:1;grid-row:1/3}.paper:has(>.rhead)>table{grid-column:1;grid-row:3/7;align-self:start}
+/* สุ่มออปชันรูน: ออปชันซ้าย ปุ่มขวา */
+.paper:has(>.rname){display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,auto) 1fr;gap:6px 18px}.paper:has(>.rname)>*{grid-column:2;margin:0!important}.paper:has(>.rname)>.rname{grid-column:1/-1}.paper:has(>.rname)>:is(.rolls,.cmp){grid-column:1;grid-row:2/7;align-self:start}
 /* อารีน่า: ก่อนสู้ = เราซ้าย คู่ต่อสู้ขวา */
 dialog:has(.aprep){width:min(800px,calc(100vw - 16px - var(--sl) - var(--sr)))}
 .aprep{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);column-gap:12px}.aprep>*{grid-column:1}.aprep>.avs{grid-column:2;grid-row:1/4;align-self:center}.aprep>.avs~.row{grid-column:3;grid-row:1;padding-right:26px}.aprep>.avs~.afaces{grid-column:3;grid-row:3}.aprep>.note{grid-column:1/-1;margin:0}

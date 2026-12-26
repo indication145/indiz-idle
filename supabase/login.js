@@ -1,0 +1,4 @@
+// ใช้ในเทสต์เท่านั้น: คำสั่ง SQL ที่จำลองว่าเพิ่งเข้าด้วย Google แล้วเรียก indiz_login  ฐานทดลองต้องมี auth.users, auth.uid() ที่อ่านจาก request.uid และ auth.identities (user_id, provider, identity_data, last_sign_in_at)
+const q = v => `'${String(v).replace(/'/g, "''")}'`;
+module.exports = (email, { provider = 'google', verified = true } = {}) => { const id = `md5(${q(email)})::uuid`;
+  return `insert into auth.users (id, email) values (${id}, ${q(email)}) on conflict do nothing; delete from auth.identities where user_id = ${id}; insert into auth.identities (user_id, provider, identity_data) values (${id}, ${q(provider)}, jsonb_build_object('email', ${q(email)}, 'email_verified', ${verified})); do $x$ begin perform set_config('request.uid', (${id})::text, false); end $x$; set role authenticated; select public.indiz_login()`; };
