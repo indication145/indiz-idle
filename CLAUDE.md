@@ -153,6 +153,7 @@
 - รหัสเซฟใช้ได้เฉพาะตอนไม่มีเซิร์ฟเวอร์ (`noCode`) เพราะย้อนกาชาได้ และทุกการอัญเชิญส่งเซฟขึ้นบัญชีทันที ห้ามเอาออก
 - เว็บจริงใช้ Supabase (แผนฟรี): `supabase/setup.sql` มีตารางและฟังก์ชัน `indiz_*` ทั้งหมด แก้แล้วต้องวางรันใหม่ใน SQL Editor ที่อยู่กับ Publishable key อยู่ใน meta `indiz-supabase` `indiz-supabase-key` ของ `game/index.html` (ห้ามใส่ Secret key) เปิดจากไฟล์หรือ localhost จะไม่ต่อ Supabase ทดสอบ: ดูหัวไฟล์ `supabase/test.js`
 - เว็บจริงเข้าด้วย Google (ผู้ใช้เลือก 2026-12-26): `goGoogle` > Supabase Auth (PKCE) > กลับมาที่ `fromGoogle` ใน `member.js` > `indiz_login` อ่านอีเมลจาก `auth.identities` เท่านั้น ห้ามมีฟังก์ชันที่รับอีเมลจากเกมแล้วให้ token อีก ผลรออยู่ใน `Member.back` หน้าเกมทำต่อใน `joined()` ถือว่าเข้าบัญชีเมื่อ `Member.use` (หลังเลือกเซฟ) Gmail ที่จุดต่างกันนับเป็นบัญชีเดียว (`indiz.mailbox`) ทดสอบ: `node --test tests/login.test.js` และ `supabase/login.test.js`
+- นโยบายความเป็นส่วนตัว `game/privacy.html` (Google บังคับให้มี) เก็บหรือแสดงข้อมูลผู้เล่นเพิ่มต้องแก้หน้านี้ด้วย
 - เซิร์ฟเวอร์ Node เท่านั้นที่ยังใช้แค่อีเมล: `game/member.js` คุยกับ `/api/member/` ใน `server/server.js` หน้าจอคือ `signup()` `join()` `sync()` ใน `ui.js` ไม่มีเซิร์ฟเวอร์ = เล่นแบบเดิม ไม่ขึ้นหน้าสมัคร
 - ของขวัญสมัคร CBT (เพชร 88,888 + แพ็กพรีเมียม) อยู่ที่ `DATA.cbt` ให้ผ่าน `game.claimGift()` ครั้งเดียวต่อเซฟ จบ CBT ให้ตั้งเป็น `null`
 - บัญชีใช้ได้ทีละเครื่อง (เครื่องล่าสุด) ส่งเซฟทุก 60 วินาทีและตอนปิดหน้า `shop.player` ต้องไม่ถูกส่งขึ้นเซิร์ฟเวอร์
