@@ -161,13 +161,13 @@ let bagC = '';
 // หน้าอัญเชิญ: เลือกตู้ที่แถบซ้าย (DATA.banners) ตู้เรทอัพ = ฉากหลังเต็มหน้ากับภาพองค์เดียว  ตู้รวม = ภาพรวมทุกองค์ (bg_gacha) แตะรูปเล็กดูสกิล
 const gachaBg = b => `assets/bg_gacha${b.up ? '_' + b.up : ''}.webp`; let bgReady = 0; // โหลดฉากของตู้อื่นรอไว้ครั้งเดียว
 const SSRS = Object.keys(H).filter(id => H[id].rare === 'SSR');
-// หน้าฮีโร่: การ์ดเล็กแถวละ 4 แยกหมวด ทีมลงสนาม > สำรอง (ดาวมากก่อน) > ยังไม่มี
+// หน้าฮีโร่: การ์ดเล็กแถวละ 4 แยกหมวด ทีมลงสนาม > สำรอง (หายากก่อน > ดาว > เลเวล) > ยังไม่มี
 const heroCard = id => { const d = H[id], h = game.s.heroes[id]; return h
   ? `<div><button class="hc ${ELEM[id]} ${game.form(id)}" data-info="${id}" aria-label="ดูข้อมูล ${d.name}">${card3(id)}${rim(id)}<span class="foot"><b>${d.name}</b><span class="cls">${ico(CLS[d.cls])}${stars(h.star)}</span></span>${elem(id)}${rar(id)}<b class="lv" id="lv-${id}"></b><span class="upstar" id="us-${id}" role="img" aria-label="อัพดาวได้" hidden>★</span></button><button class="btn gold" data-up="${id}" id="up-${id}"></button></div>`
   : `<button class="hc locked" data-go="gacha" aria-label="${d.name} ยังไม่มี ไปอัญเชิญ">${card3(id, '')}${rim(id)}<span class="foot"><b>${d.name}</b><span class="cls">${ico(CLS[d.cls])}${DATA.classes[d.cls].name}</span></span>${elem(id)}${rar(id)}</button>`; };
 const heroGrid = () => {
   const ids = Object.keys(H).filter(id => !line || H[id].cls === line), r = id => RARE.indexOf(H[id].rare);
-  const team = game.s.team.filter(id => ids.includes(id)), own = ids.filter(id => game.s.heroes[id] && !team.includes(id)).sort((a, b) => game.s.heroes[b].star - game.s.heroes[a].star || r(a) - r(b)), no = ids.filter(id => !game.s.heroes[id]).sort((a, b) => r(a) - r(b));
+  const team = game.s.team.filter(id => ids.includes(id)), own = ids.filter(id => game.s.heroes[id] && !team.includes(id)).sort((a, b) => r(a) - r(b) || game.s.heroes[b].star - game.s.heroes[a].star || game.s.heroes[b].lv - game.s.heroes[a].lv), no = ids.filter(id => !game.s.heroes[id]).sort((a, b) => r(a) - r(b));
   const part = (name, l, more = '') => l.length ? `<h3 class="ghead">${name} <b>${l.length}</b>${more}</h3><div class="grid">${l.map(heroCard).join('')}</div>` : '';
   return part('ทีมลงสนาม', team, `<small>มีแล้ว ${team.length + own.length}/${ids.length} ตัว</small>`) + part('สำรอง', own) + part('ยังไม่มี', no, '<small>แตะเพื่อไปอัญเชิญ</small>'); };
 const PANEL = {
