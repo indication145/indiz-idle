@@ -730,10 +730,17 @@ function newsShow() {
   const team = [...new Set([...game.s.team, ...Object.keys(game.s.heroes)])].slice(0, 4).map(id => { const u = H[id].skills.ult; return `<div class="nz"><img src="${skImg(id, 'ult', true)}" alt=""><div><small>${H[id].name}${game.awake(id) ? ' · อเวคแล้ว' : ''}</small><b>${u.awake.name}</b><span>เดิม ${u.name}</span></div></div>`; }).join('');
   const nid = DATA.swap.get, N = H[nid], O = H[DATA.swap.had];
   const D = DATA.dungeon, lvls = FL.map((F, i) => `<tr><td><b>${F.name}</b></td><td>${stg(F.lv)}</td><td>${Object.keys(F.stars).join('-')}</td><td>${D.seal(i + 1)}</td><td>${D.soul(i + 1)}</td></tr>`).join('');
+  const plus = [1, 5, 10, 13, 15], st4 = [3, 4, 5, 6], cost = (star, n) => fmt(game.runeCost({ star, lv: n - 1 }).gold), roll = star => game.rerollCost({ star });
   show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 26 ธ.ค. 2026</p>
-    ${DATA.cbt && DATA.cbt.wipe ? `<h3 class="shead">จบ CBT แล้วล้างเซฟทุกคน</h3><p>ตอนเปิดจริงทุกคนจะเริ่มใหม่พร้อมกัน เพื่อให้แข่งกันได้เท่าเทียม</p>
+    <h3 class="shead">ค่าตีบวกรูนเท่ากันทุกคน</h3><p>เดิมทองที่ใช้ขึ้นกับด่านสูงสุดและโบนัสทองของแต่ละคน ตอนนี้ขึ้นกับดาวและเลขบวกของรูนเท่านั้น หินและโอกาสสำเร็จเท่าเดิม</p>
+    <table class="nlv"><thead><tr><th>ทองต่อครั้ง</th>${st4.map(s => `<th>${s} ดาว</th>`).join('')}</tr></thead><tbody>${plus.map(n => `<tr><td><b>+${n}</b></td>${st4.map(s => `<td>${cost(s, n)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <p class="warnt"><b>รูนดาวสูงช่วงท้ายใช้ทองมาก</b> รูน 6 ดาวแนะนำให้ดันถึง +${RU.rate.length} เมื่อผ่านด่าน ${stg(100)} แล้ว รูนที่ตีบวกไว้แล้วไม่เปลี่ยน</p>
+    <h3 class="shead">ใหม่ สุ่มออปชันรูน</h3><p>แตะรูนแล้วกด <b>สุ่มออปชันใหม่</b> เลือกได้ทีละช่อง</p>
+    <ul><li>ได้ออปชันเดิมค่าใหม่ หรือออปชันที่รูนเม็ดนั้นยังไม่มี</li><li>เทียบก่อนแล้วเลือกเก็บของเดิมหรือใช้ของใหม่ ทองกับหินที่ใช้สุ่มไม่คืน</li><li>จำนวนครั้งที่ออปชันเคยเพิ่มจากการตีบวกไม่หาย</li><li>ราคาต่อครั้ง ${st4.slice(2).map(s => `${s} ดาว ทอง ${fmt(roll(s).gold)} หิน ${roll(s).stone}`).join(', ')}</li></ul>
+    ${DATA.cbt && DATA.cbt.wipe ? `<details ${game.s.news < 8 ? 'open' : ''}><summary>ประกาศก่อนหน้า: จบ CBT แล้วล้างเซฟทุกคน</summary>
+    <h3 class="shead">จบ CBT แล้วล้างเซฟทุกคน</h3><p>ตอนเปิดจริงทุกคนจะเริ่มใหม่พร้อมกัน เพื่อให้แข่งกันได้เท่าเทียม</p>
     <ul><li><b>ที่จะถูกล้าง:</b> ฮีโร่ ดาว รูน สมบัติ เพชร ทอง ด่าน หอคอย และอันดับ รวมถึงเพชรของขวัญ CBT</li><li><b>ที่ยังใช้ได้:</b> บัญชี Google เดิม ไม่ต้องสมัครใหม่</li><li><b>ของที่ระลึก:</b> ผู้เล่นที่ร่วม CBT จะได้รับตอนเปิดจริง รายละเอียดจะแจ้งอีกครั้ง</li></ul>
-    <p class="warnt"><b>ยังไม่กำหนดวันจบ CBT</b> จะแจ้งล่วงหน้าอย่างน้อย ${DATA.cbt.wipe} วัน ระหว่างนี้เล่นได้ตามปกติ</p>` : ''}
+    <p class="warnt"><b>ยังไม่กำหนดวันจบ CBT</b> จะแจ้งล่วงหน้าอย่างน้อย ${DATA.cbt.wipe} วัน ระหว่างนี้เล่นได้ตามปกติ</p></details>` : ''}
     <details ${game.s.news < 6 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ฮีโร่ใหม่ ${N.name}</summary>
     <h3 class="shead">ฮีโร่ใหม่ ${N.name}</h3><div class="swapd"><span class="hc ${ELEM[nid]}">${card3(nid, '')}${rim(nid)}${elem(nid)}<span class="foot"><b>${N.name}</b></span></span><div><p>${rar(nid)} ${N.role} ${N.element} สาย${DATA.classes[N.cls].name}</p><p>${['normal', 'passive', 'ult'].map(k => `<b>${N.skills[k].name}</b> ${N.skills[k].text}`).join('<br>')}</p></div></div>
     <ul><li>ตู้ <b>${B['up_' + nid].name}</b> เรทอัพ ${N.name} ${p4(game.odds(ids, 'up_' + nid)[nid])}</li><li>ตู้รวมก็ออกได้ SSR ${SSRS.length} องค์ องค์ละ ${p4(game.odds(ids, 'all')[nid])}</li></ul>
@@ -763,7 +770,7 @@ function newsShow() {
     <h3 class="shead">ตู้อัญเชิญใหม่</h3><p>ทุกตู้ออกได้ครบทุกตัว SSR รวม ${P.rates.SSR}% เท่าเดิม</p><ul>${ban}</ul><p>การันตีเหมือนเดิม SSR ภายใน ${P.ssr} ครั้ง ฮีโร่ใหม่ภายใน ${P.pity} ครั้งจนกว่าจะครบทุกตัว จำนวนที่นับไว้ไม่หาย และนับร่วมกันทุกตู้ SSR จากการันตีสุ่มตามสัดส่วนของตู้</p>
     <h3 class="shead">อัพดาวม่วงของ SSR</h3><p>บางดาวต้องใช้ตัวซ้ำของฮีโร่ตัวนั้น ใช้ตัวอื่นหรือการ์ดธาตุแทนไม่ได้</p><ul>${own.map((n, i) => n ? `<li><b>ม่วง ${i + 1}</b> ตัวซ้ำ ${n} ตัว${slot[i] > n ? ` + ตัวธาตุเดียวกัน ${slot[i] - n} ตัว` : ''}</li>` : '').join('')}</ul><p>หินธาตุเท่าเดิม ฮีโร่ N R SR และดาวแดงไม่เปลี่ยน ดาวที่อัพไปแล้วไม่หาย</p>
     <p class="warnt"><b>เก็บตัวซ้ำ SSR ไว้อัพดาว</b> ย่อยแล้วเอาคืนไม่ได้ ถ้ารีเซ็ตดาว ตัวซ้ำที่เคยใช้จะคืนเป็นการ์ดธาตุ</p></details></div>
-    <div class="go"><button class="btn gold" data-close>รับทราบ</button></div>`);
+    <div class="go two"><button class="btn blue" data-go="runes">ไปคลังรูน</button><button class="btn gold" data-close>รับทราบ</button></div>`);
   closed = () => { game.s.news = DATA.news; store(); };
 }
 // ---------- สมาชิก (CBT: อีเมลอย่างเดียว)
