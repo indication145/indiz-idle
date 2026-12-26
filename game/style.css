@@ -600,7 +600,7 @@ dialog.full #dlgBody{flex:1}
 /* ---------- บอสโลก (raid_ui.js) ฉากสู้ใช้โครง .arena ร่วมกัน */
 .rboss{position:relative;aspect-ratio:1.5;max-height:300px;width:100%;overflow:hidden;color:#fff;background:#120a22;border:2px solid var(--gold2);box-shadow:0 0 0 1px var(--dark);text-shadow:0 1px 3px #000}
 .rart{position:absolute;inset:0;background:url(assets/raid_nemesis.webp) 50% 14%/cover}.rboss::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(#120a2200,#120a22f2 75%)}
-.rwho{position:absolute;z-index:1;left:12px;bottom:58px}.rwho small{display:block;font-size:13px;color:#a9e6ff}.rwho b{font:700 30px/1.15 Chonburi,serif;color:#ffe9b0}
+.rwho{position:absolute;z-index:1;left:12px;bottom:58px}.rwho:last-child{bottom:12px}.rwho small{display:block;font-size:13px;color:#a9e6ff}.rwho b{font:700 30px/1.15 Chonburi,serif;color:#ffe9b0}
 .rhp{position:absolute;z-index:1;left:12px;right:12px;bottom:10px;font-size:14px}.rhp .row{padding:0;margin-bottom:4px}.rbar{position:relative;height:16px;overflow:hidden;background:#3a2140;border:2px solid #0c0616;box-shadow:0 0 0 1px var(--gold2)}.rbar i{display:block;height:100%;transform-origin:0 0;background:linear-gradient(#8fe9ff,#2a6fff 60%,#1a3fc0)}.rbar s{position:absolute;top:0;bottom:0;width:2px;background:#ffe07a}
 .rgo{margin:10px 0 6px;display:grid}.rgo .btn{flex-direction:column;gap:0;min-height:56px;font-size:19px}.rgo small{font-size:13px}
 .rfav{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;margin:6px 0;font-size:14px}.rfav .el{flex:none;width:26px;height:26px;margin:2px 9px 2px 5px}.rfav b{margin:0 2px}

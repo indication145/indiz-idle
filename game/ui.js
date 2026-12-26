@@ -739,10 +739,12 @@ function newsShow() {
   const trio = ['eos', 'proteus', 'atalanta'], oddR = game.odds(ids, 'all'), Rs = Object.keys(H).filter(i => H[i].rare === 'R');
   const tkF = Array.from({ length: T.max }, (_, i) => i + 1).filter(f => Core.towerFloor(f).prize.ticket), tkD = C.findIndex(p => p.ticket) + 1;
   show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 26 ธ.ค. 2026</p>
+    ${raidUI.news()}
+    <details ${game.s.news < 12 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ฮีโร่ใหม่ ${trio.length} องค์</summary>
     <h3 class="shead">ฮีโร่ใหม่ ${trio.length} องค์</h3>${trio.map(i => { const n = H[i]; return `<div class="swapd"><span class="hc ${ELEM[i]}">${card3(i, '')}${rim(i)}${elem(i)}<span class="foot"><b>${n.name}</b></span></span><div><p>${rar(i)} ${n.role} ${n.element} สาย${DATA.classes[n.cls].name}</p><p>${['passive', 'ult'].map(k => `<b>${n.skills[k].name}</b> ${n.skills[k].text}`).join('<br>')}</p></div></div>`; }).join('')}
     <ul><li>ออกได้ทุกตู้ ตู้รวมองค์ละ ${p4(oddR[trio[0]])}</li><li>ตัวซ้ำใช้ช่วยอัพดาวฮีโร่ธาตุเดียวกันได้ ธาตุไฟและน้ำมีตัวช่วยเพิ่มขึ้น</li></ul>
     <p class="warnt"><b>อัตราที่เปลี่ยน:</b> อัตรารวมของระดับ R เท่าเดิม แต่แบ่งกัน ${Rs.length} องค์ ${Rs.filter(i => !trio.includes(i)).map(i => H[i].name).join('และ')}จึงออกน้อยลงต่อองค์ ตัวช่วยอัพดาวธาตุไม้จะสะสมช้าลง ส่วน SSR ในตู้รวมยังองค์ละ ${p4(oddR[SSRS[0]])}</p>
-    <h3 class="shead">อัลติสวยขึ้นทุกองค์</h3><ul><li><b>ร่างปกติและร่างม่วง</b> อาวุธ คลื่น เปลวไฟ และเวทเป็นภาพวาดใหม่</li><li><b>ร่างอเวค</b> มีสัตว์หรือของวิเศษคู่กายตัวใหญ่ปรากฏหลังฮีโร่ พร้อมอาวุธยักษ์ปิดท้าย</li><li>โอไรออนและเซอร์ซีมีท่ายืนใหม่ หันหน้ามาทางผู้เล่น</li><li>พลังและดาเมจเท่าเดิม เปลี่ยนเฉพาะภาพ</li></ul>
+    <h3 class="shead">อัลติสวยขึ้นทุกองค์</h3><ul><li><b>ร่างปกติและร่างม่วง</b> อาวุธ คลื่น เปลวไฟ และเวทเป็นภาพวาดใหม่</li><li><b>ร่างอเวค</b> มีสัตว์หรือของวิเศษคู่กายตัวใหญ่ปรากฏหลังฮีโร่ พร้อมอาวุธยักษ์ปิดท้าย</li><li>โอไรออนและเซอร์ซีมีท่ายืนใหม่ หันหน้ามาทางผู้เล่น</li><li>พลังและดาเมจเท่าเดิม เปลี่ยนเฉพาะภาพ</li></ul></details>
     <details ${game.s.news < 11 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ตั๋วสุ่ม</summary>
     <h3 class="shead">ใหม่ ตั๋วสุ่ม</h3><div class="nz"><span class="tkpic">${ico('ticket')}</span><div><b>1 ใบ อัญเชิญได้ 1 ครั้ง</b><span>ใช้ได้ทุกตู้ แทนเพชร ${P.cost1}</span><small>อัตราและการันตีเหมือนใช้เพชร นับต่อกัน</small></div></div>
     <table class="nlv"><thead><tr><th>ได้จาก</th><th>จำนวน</th></tr></thead><tbody><tr><td><b>เช็คอินวันที่ ${tkD}</b></td><td>${C[tkD - 1].ticket} ใบ</td></tr><tr><td><b>หอคอยชั้น ${tkF.join(' ')}</b></td><td>ชั้นละ ${Core.towerFloor(tkF[0]).prize.ticket} ใบ</td></tr></tbody></table>

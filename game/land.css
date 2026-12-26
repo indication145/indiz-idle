@@ -174,7 +174,7 @@ dialog:has(.aprep){width:min(800px,calc(100vw - 16px - var(--sl) - var(--sr)))}
 .atime{z-index:1;align-self:start;justify-self:center;margin-top:12px;font-size:30px;text-shadow:0 2px 3px #000,0 0 6px #000}
 .abar{z-index:1;align-self:end;justify-self:end;display:flex;padding:0 calc(12px + var(--sr)) calc(8px + var(--sb)) 0}.abar .btn{min-height:44px;font-size:15px}
 .rhud{z-index:1;align-self:start;padding:8px calc(12px + var(--sr)) 14px calc(12px + var(--sl));background:linear-gradient(#120a22d0,#120a2200);text-shadow:0 1px 3px #000}.rhud .atime{margin-top:0}
-.rboss{aspect-ratio:auto;height:clamp(132px,43vh,200px)}.side .rbtns{margin:4px 0 0;gap:4px}.side .rbtns .plain{flex-direction:column;gap:0;min-width:0;font-size:12px}.ares>.ico{width:52px;height:52px}.rboss~.rgo .btn{min-height:50px}.aprep:not(:has(.avs))>.rfav{grid-column:3;grid-row:1/3;align-self:end}.aprep:not(:has(.avs))>.note{grid-column:3;grid-row:3}.rart{background-position:50% 25%}.rwho{bottom:50px}.rwho b{font-size:24px}
+.rboss{aspect-ratio:auto;height:clamp(132px,43vh,200px)}.side .rbtns{margin:4px 0 0;gap:4px}.side .rbtns .plain{flex-direction:column;gap:0;min-width:0;font-size:12px}.ares>.ico{width:52px;height:52px}.rboss~.rgo .btn{min-height:50px}.aprep:not(:has(.avs))>.rfav{grid-column:3;grid-row:1/3;align-self:end}.aprep:not(:has(.avs))>.note{grid-column:3;grid-row:3}.rart{background-position:50% 25%}.rwho:not(:last-child){bottom:50px}.rwho b{font-size:24px}
 
 /* มือถือทั่วไป (กว้างไม่ถึง 900): ซ่อนแถบ EXP ในสนามรบ ให้ป้ายด่านมีที่ */
 @media (max-width:900px){
