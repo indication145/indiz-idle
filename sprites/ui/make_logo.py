@@ -1,6 +1,7 @@
 """โลโก้เกม: วาดจากเส้นในไฟล์นี้ (พิกัดตามแบบที่ผู้ใช้ส่ง art/poster/logo_ref.png กว้าง 319)
 รัน: py sprites/ui/make_logo.py
 ได้  art/poster/logo.png (ใหญ่ พื้นใส)  game/assets/logo.webp (ในเกม)
+     game/assets/icon.png (แท็บเบราว์เซอร์)  game/assets/icon_app.png (ไอคอนบนจอมือถือ)
 ต้องมี numpy กับ Pillow"""
 import re, random
 from pathlib import Path
@@ -225,8 +226,31 @@ def build():
     return img
 
 
+def icon(n, app=False):
+    """ไอคอนเล็ก: คริสตัลบนดาบแบบเหลี่ยมใหญ่ ให้ดูออกแม้เหลือ 16 พิกเซล"""
+    k = 1024; im = Image.new('RGBA', (k, k)); q = ImageDraw.Draw(im); z = .72 if app else 1
+    at = lambda x, y, m=1: (k/2 + x*m*z*k/2, k/2 + (y*m + (m-1)*.18)*z*k/2)
+    if app:
+        g = np.linspace(0, 1, k)[:, None]
+        bg = np.array([92, 48, 140]) * (1-g) + np.array([26, 14, 56]) * g
+        im.paste(Image.fromarray(np.repeat(bg[:, None], k, 1).astype(np.uint8)))
+    kite = [(0, -1), (.74, -.18), (0, 1), (-.74, -.18)]
+    poly = lambda m: [at(x, y, m) for x, y in kite]
+    q.polygon(poly(.995), fill=(58, 30, 96))                             # ขอบเข้ม เห็นชัดบนแท็บสีอ่อน
+    A, B = poly(.93), poly(.66)
+    for i, c in enumerate([(206, 206, 226), (150, 148, 178), (222, 222, 238), (255, 255, 255)]):
+        j = (i+1) % 4; q.polygon([A[i], A[j], B[j], B[i]], fill=c)
+    t, r, b, l = B; c, w = at(-.04, -.2), at(.12, -.36)
+    for tri, col in (([t, r, c], (128, 66, 220)), ([r, b, c], (78, 34, 158)), ([b, l, c], (146, 84, 240)), ([l, t, c], (222, 178, 255))):
+        q.polygon(tri, fill=col)
+    q.polygon([t, w, c], fill=(255, 240, 255))
+    return im.resize((n, n), Image.LANCZOS)
+
+
 if __name__ == '__main__':
     im = build().resize((W*S//2, H*S//2), Image.LANCZOS)
     im.save(ROOT/'art/poster/logo.png')
     g = im.resize((1040, round(1040*H/W)), Image.LANCZOS); g.save(ROOT/'game/assets/logo.webp', quality=88, method=6)
     print(im.size, g.size, (ROOT/'game/assets/logo.webp').stat().st_size//1024, 'KB')
+    icon(96).save(ROOT/'game/assets/icon.png', optimize=True)
+    icon(180, True).convert('RGB').save(ROOT/'game/assets/icon_app.png', optimize=True)
