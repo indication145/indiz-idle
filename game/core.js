@@ -158,7 +158,7 @@ const DATA = {
   // up = SSR ที่ได้เรท mul เท่าของตู้รวม (ที่เหลือแบ่งกันใน 10% เดิม) id ตู้ห้ามใช้ชื่อฮีโร่ล้วน (เซฟเก่ามีค่านั้นค้างอยู่)
   swap: { had: 'chandra', get: 'circe' }, // ชดเชยเฮคาตีลดเป็น SR (26 ธ.ค. 2026): คนที่มีอยู่ก่อนอัปเดตรับ get 1 ตัว ครั้งเดียว (s.swap)
   banners: { all: { name: 'ประตูแห่งโอลิมปัส' }, up_circe: { name: 'แม่มดแห่งดวงตะวัน', up: 'circe', mul: 2 }, up_tharawadi: { name: 'ราชินีเจ็ดสมุทร', up: 'tharawadi', mul: 2 } },
-  pull: { cost1: 300, cost10: 2700, pity: 5, ssr: 20, rates: { SSR: 10, SR: 36, R: 27, N: 27 }, overflowGems: 100 },
+  pull: { cost1: 300, cost10: 2700, pity: 5, ssr: 20, rates: { SSR: 10, SR: 36, R: 27, N: 27 } },
   // ภารกิจรายวัน: ทำครบ n แล้วกดรับเพชร เริ่มนับใหม่ทุกวัน
   quests: {
     kill: { text: 'กำจัดมอนสเตอร์', n: 300, gems: 50 },
@@ -402,7 +402,7 @@ function cleanSave(j) {
   const day = v => typeof v === 'string' && /^[\d-]{1,10}$/.test(v) ? v : '', pick = (v, D, f) => Object.fromEntries(Object.keys(obj(v)).filter(k => has(D, k)).map(k => [k, f(v[k])]));
   if (obj(j).v !== SAVE_VERSION) return null;
   const s = newSave(), hero = k => has(DATA.heroes, k), R = DATA.runes;
-  const heroes = pick(j.heroes, DATA.heroes, h => ({ lv: int(obj(h).lv, 1, 1, 1e5), star: int(obj(h).star, 1, 1, DATA.maxStar), dup: int(obj(h).dup, 0, 0, 999) })); if (!Object.keys(heroes).length && (!j.heroes || Object.keys(j.heroes).length || int(j.pulls) || int(j.best) > 1)) return null; // ไม่มีฮีโร่ได้เฉพาะเซฟที่ยังไม่เคยอัญเชิญ
+  const heroes = pick(j.heroes, DATA.heroes, h => ({ lv: int(obj(h).lv, 1, 1, 1e5), star: int(obj(h).star, 1, 1, DATA.maxStar), dup: int(obj(h).dup, 0, 0, 1e5) })); if (!Object.keys(heroes).length && (!j.heroes || Object.keys(j.heroes).length || int(j.pulls) || int(j.best) > 1)) return null; // ไม่มีฮีโร่ได้เฉพาะเซฟที่ยังไม่เคยอัญเชิญ
   s.heroes = heroes; s.team = arr(j.team).filter(k => has(heroes, k)); s.teams = s.teams.map((_, i) => arr(arr(j.teams)[i]).filter(k => has(heroes, k))); s.teamNo = int(j.teamNo, 0, 0, s.teams.length - 1); s.relics = pick(j.relics, DATA.relics, v => int(v, 0, 0, 1e5)); s.mats = pick(j.mats, DATA.mats, v => int(v, 0, 0, 1e9)); s.cards = pick(j.cards, DATA.cards, v => int(v, 0, 0, 1e6));
   for (const k of ['gold', 'rate', 'last']) s[k] = num(j[k], s[k]);
   for (const k of ['gems', 'pity', 'pulls', 'ssr', 'kills']) s[k] = int(j[k], s[k], 0, 1e12);
@@ -1111,9 +1111,7 @@ class Game {
     if (!h) {
       this.s.pity = 0; this.addHero(id); return { t: 'hero', id, isNew: true, star: 1 };
     }
-    if ((h.dup || 0) < slotLeft(DATA.heroes[id].rare === 'SSR' ? h.star : 1)) { // N R SR เก็บต่อได้แม้ดาวเต็ม เพราะใช้ช่วยตัวอื่นได้
-      h.dup = (h.dup || 0) + 1; return { t: 'hero', id, star: h.star, dup: h.dup }; } // เก็บตัวซ้ำไว้กดอัพดาวเอง
-    this.s.gems += DATA.pull.overflowGems; return { t: 'hero', id, star: h.star, gems: DATA.pull.overflowGems };
+    h.dup = (h.dup || 0) + 1; return { t: 'hero', id, star: h.star, dup: h.dup }; // ได้เป็นตัวซ้ำเสมอ ไม่มีเพดาน ไม่แจกเพชร (เหลือใช้เอาไปย่อยได้)
   }
 
   // ---------- ร้านค้า (การเก็บเงินอยู่ใน pay.js ตรงนี้แค่ให้ของ)
