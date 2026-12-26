@@ -47,3 +47,7 @@ if __name__ == '__main__':
         w = a[np.clip(sy.round().astype(int), 0, H - 1), np.clip(sx.round().astype(int), 0, W2 - 1)]; w = np.dstack([np.array(Image.fromarray(w[..., j].astype(np.float32), 'F').resize((208, 256), Image.BOX)) for j in range(3)])
         v = w.max(-1); al = np.clip((v - 14) * 1.5, 0, 255); al = (al / 32).round() * 32; f = np.dstack([np.clip(w * 255 / np.maximum(v, 1)[..., None], 0, 255), np.clip(al, 0, 255)]).astype(np.uint8); au.paste(Image.fromarray(f, 'RGBA'), (t * 208, 0))
     au.save(R / 'sprites/monsters/boss/nemesis_aura.png', optimize=True)
+    # ไฟล์ที่เกมใช้: ชีต ออร่า ภาพหัวหน้าบอสโลก และไอคอนแท็บ (หน้าจิบิ)
+    G = R / 'game/assets'; sheet.save(G / 'b_nemesis.webp', lossless=True, quality=100, method=6); au.save(G / 'fx_nemesis_aura.webp', quality=78, method=6)
+    Image.open(R / 'art/novelai/nemesis.png').convert('RGB').crop((0, 0, 832, 832)).resize((720, 720), Image.LANCZOS).save(G / 'raid_nemesis.webp', quality=84, method=6)
+    f = sheet.crop((0, 0, C, C)); q = np.array(f); lb, _ = label(q[..., 3] > 0); q[lb != np.bincount(lb.ravel())[1:].argmax() + 1] = 0; f = Image.fromarray(q); f.paste((0, 0, 0, 0), (0, 0, C // 2 - 22, C)); x0 = C // 2 + 6 - 31; y0 = f.getbbox()[1] + 15; f.crop((x0, y0, x0 + 62, y0 + 62)).resize((64, 64), Image.NEAREST).save(G / 'ic_raid.png', optimize=True)

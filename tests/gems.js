@@ -1,11 +1,12 @@
 // จำลองรายได้เพชรและการสุ่ม เล่นวันละ N นาที: node tests/gems.js [นาทีต่อวัน] [จำนวนวัน] [รอบดันเจี้ยนวัตถุดิบต่อวัน]
 // ลงดันเจี้ยนทองครบทุกวัน (ปิด: GOLD=0) เช็คอินทุกวัน (ปิด: CHECK=0) ขึ้นหอคอยเมื่อด่านตันจนแพ้ (ปิด: TOWER=0) แต่ละรอบจำลองรันขนานกัน
-const { Game, DATA, towerFloor } = require('../game/core.js'), MIN = +process.argv[2] || 60, DAYS = +process.argv[3] || 30, DG = +process.argv[4] || 0, RUNS = 4, N = Object.keys(DATA.heroes).length, log = {}, done = [];
+const { Game, DATA, towerFloor, raidPrize } = require('../game/core.js'), MIN = +process.argv[2] || 60, DAYS = +process.argv[3] || 30, DG = +process.argv[4] || 0, RUNS = 4, N = Object.keys(DATA.heroes).length, log = {}, done = [];
 function run(k) {
   let x = k * 97 + 5, full = 0; const g = new Game(null, () => (x = x * 16807 % 2147483647) / 2147483647);
   g.pull(1, 'd1'); // ฮีโร่คนแรก SSR
   for (let d = 1; d <= DAYS; d++) {
-    const t = 'd' + d; let climb = 0; g.quest(t); g.offline(8 * 3600); if (process.env.CHECK !== '0') g.claimCheck(t);
+    const t = 'd' + d; let climb = 0; g.quest(t); g.offline(8 * 3600); if (process.env.CHECK !== '0') g.claimCheck(t); if (process.env.RAID !== '0' && d % 7 === 0 && g.raidOpen()) for (const q of DATA.raid.team) g.gain(raidPrize(q, '')); // บอสโลกล้มทุกสัปดาห์ (ปิด: RAID=0)
+    
     // ฟาร์มดันเจี้ยนชั้นที่ไหวให้ฮีโร่ดาวสูงสุด แล้วอัพดาว
     const top = () => g.owned().sort((a, b) => g.s.heroes[b].star % DATA.maxStar - g.s.heroes[a].star % DATA.maxStar)[0], fl = DATA.dungeon.floors.filter(f => f.lv <= g.s.best * .8).length;
     for (let i = 0; i < DG && fl; i++) { const h = top(), w = g.s.heroes[h].star >= 9 || g.mat(DATA.heroes[h].kind) >= 700 ? 'soul' : DATA.heroes[h].kind, id = 'm_' + w; g.s.runes.floor[id] = fl; g.s.matKeys.keys = 5; g.sweep(id, fl); }

@@ -69,7 +69,9 @@ const Member = window.Member = {
   // บอกเซิร์ฟเวอร์ว่าได้ SSR หลายตัวในครั้งเดียว ต้องส่งเซฟหลังสุ่มก่อน (Supabase เท่านั้น ส่งไม่ได้ก็ไม่เป็นไร)
   async shout(heroes) { if (me && me.token && SB) await call('shout', { token: me.token, heroes }).catch(() => {}); },
   // อารีน่า (supabase/arena.sql): ดึงไม่ได้หรือเซิร์ฟเวอร์ไม่มีระบบนี้ = null  ข้อความจากเซิร์ฟเวอร์ (เช่น สิทธิ์หมด) = { error }
-  async arena(name, body) { if (!me || !me.token) return null; try { return await call('arena' + (name ? '_' + name : ''), { token: me.token, ...body }); } catch (e) { return e.code && e.code !== 401 && e.code !== 403 && SB ? { error: e.message } : null; } },
+  async arena(name, body, sys = 'arena') { if (!me || !me.token) return null; try { return await call(sys + (name ? '_' + name : ''), { token: me.token, ...body }); } catch (e) { return e.code && e.code !== 401 && e.code !== 403 && SB ? { error: e.message } : null; } },
+  // บอสโลก (supabase/raid.sql): กติกาคำตอบเหมือน arena
+  async raid(name, body) { return Member.arena(name, body, 'raid'); },
   async leave(token) { const t = token || me && me.token; keep(null); Member.hold = false; if (t) await call('leave', { token: t }).catch(() => {}); },
 };
 })();

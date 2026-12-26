@@ -125,7 +125,7 @@
 - ดันเจี้ยนทอง (`g_gold` แท็บ `golds`): ชนะได้วันละ `goldDaily` ครั้ง นับใน `s.goldRun` อ่านผ่าน `game.keys('gold')` ทองคิดจากด่านสูงสุดที่ `goldDrop(f)` แบนเนอร์บอสมิมิกประกอบจากสไปรต์ด้วย `py sprites/dungeon/make_gold_banner.py` ทดสอบ: `node --test tests/gold.test.js`
 - ระหว่างสู้ดันเจี้ยน `game.dg = { id, f }` ความยากอ่านจาก `game.level()` ไม่ใช่ `s.stage`
 - หน้าตาดันเจี้ยนแนว Knights Chronicle: แบนเนอร์ `dgBan` > หน้าเลือกระดับ `dgInfo` > หน้าเตรียมสู้ `floorInfo` กรอบทอง `ui_gold.svg` ภาพแบนเนอร์ `game/assets/dg_<บอส>.webp` 960x384 (บอสอยู่ซ้าย ขวาเว้นให้ชื่อ) ต้นฉบับ NovelAI 1280x512 อยู่ที่ `art/novelai/banner_<บอส>.png` แปลงด้วย `py sprites/dungeon/make_banners.py [บอส]`
-- แท็บบนของหน้าแผนที่ (ด่าน ดันเจี้ยน หอคอย อารีน่า) คือ `mapSeg()` คลาส `.mtab` กรอบ `ui_tab_<on|off>.svg` จาก `py sprites/ui/make_tabs.py`
+- แท็บบนของหน้าแผนที่ (ด่าน ดันเจี้ยน หอคอย บอสโลก อารีน่า) คือ `mapSeg()` คลาส `.mtab` กรอบ `ui_tab_<on|off>.svg` จาก `py sprites/ui/make_tabs.py`
 - หน้าจอ: 3 แบบรวมในแท็บ "ดันเจี้ยน" เดียว (`dgall` = ทั้งหมด วาดด้วย `dgAll`) ปุ่มกรองคือ `dgFil()` มีรอบที่เหลือบนปุ่ม แต่ละแบบยังเป็นแท็บเดิม `PANEL.dungeon`, `PANEL.mats`, `PANEL.golds` (วาดด้วย `dgPanel`), `PANEL.runes`, `SUB.rune` ตราชุดคือไอคอน `i-s-<ชุด>` ตัดจากรูปรูนใน `make_runes.py` แล้วรัน `make_icons.py` ต่อ
 - รูปรูน `game/assets/rune_<ชุด>_<สี>.png` 60x60 ต้นฉบับ PixelLab (แดง) อยู่ใน `sprites/runes/` ตัดและย้อมสีด้วย `py sprites/runes/make_runes.py`
 - ค่าตีบวก (`game.runeCost`) เท่ากันทุกคน: ทอง = `DATA.runes.gold` ตามดาว x `goldUp` ตามเลขบวกที่จะตี (ช่วงท้ายแพง ให้ 6 ดาวตีถึง +15 สบายเมื่อถึงด่าน 100+) ห้ามผูกกับด่านหรือโบนัสทอง (ผู้ใช้กำหนด 2026-12-26) ทดสอบ: `node --test tests/rune.test.js`
@@ -149,6 +149,13 @@
 - แตะชื่อในอันดับอารีน่าดูทีมตั้งรับ: ใช้ `peerShow` ใน `ui.js` ตัวเดียวกับอันดับผู้เล่น (`p.arena`) เซิร์ฟเวอร์ส่งเฉพาะ id กับดาว ห้ามส่งรูน
 - สมดุลรายตัวอยู่ที่ `DATA.arena.tune` (คูณพลังโจมตีและชีวิต [ก่อนอเวค, หลังอเวค] เฉพาะอารีน่า) เพิ่มฮีโร่หรือแก้สกิลต้องรัน `node tests/arena-tune.js` แล้ววางค่าใหม่
 - ทดสอบ: `node --test tests/arena.test.js` สมดุล: `node tests/arena-balance.js` SQL: `PG_URL=... node --test supabase/arena.test.js`
+
+## บอสโลก
+- เนเมซิส: ทุกคนช่วยกันลดเลือดก้อนเดียว รอบละ 1 สัปดาห์ (เริ่มใหม่คืนวันอาทิตย์ 23:00) ตีวันละ 3 ครั้ง คะแนน = ดาเมจรวม ตัวเลขทั้งหมดอยู่ใน `DATA.raid` ระบบสู้ `game/raid.js` (`RaidSide` ต่อจาก `Side` ของอารีน่า ทุกคนเลเวลเท่ากัน ไม่นับสมบัติ ห้ามใช้ `Math.random`) หน้าจอ `game/raid_ui.js` สิทธิ์และรางวัลใน `core.js` (`raidBox` `raidDone` `raidTake`) เซฟ `s.raid`
+- บอสร่ายสกิลใส่ผู้เล่น 5 ท่า (ผู้ใช้กำหนด 2026-12-26) ผลอยู่ใน `SKILL` ของ `raid.js` ภาพอยู่ใน `skills()` คำอธิบายอยู่ใน `INFO` ของ `raid_ui.js` ลำดับออกท่าคือ `order` `orderRage` ท่าใหม่ต้องใส่ครบทั้งสามที่ ดาเมจบอส = `atk` x `mul` + ชีวิตสูงสุดของเป้า x `part` ผ่าน `blow()`
+- ภาพบอส: `py sprites/monsters/make_nemesis.py` สร้าง `b_nemesis.webp` (ช่อง 256 เท้า y=244 แถว idle attack cast) `fx_nemesis_aura.webp` `raid_nemesis.webp` และ `ic_raid.png` โหลดเมื่อเปิดหน้าบอสโลกเท่านั้น ไม่อยู่ใน `MON`
+- เซิร์ฟเวอร์: `supabase/raid.sql` (รันหลัง `setup.sql` `arena.sql`) `need` `daily` `base` `cap` ต้องตรงกับ `DATA.raid` ดาเมจคิดที่เครื่องผู้เล่นจึงปลอมได้ถึง `cap` ห้ามผูกรางวัลใหญ่กับอันดับ ไม่ได้เข้าบัญชี = โหมดซ้อมตีคนเดียว รางวัลรวมที่บอสโดนลดหลังเข้าดูครั้งสุดท้าย ได้ตามในสัปดาห์ถัดไป (`raid.old` `raidPrev`)
+- แก้รางวัลต้องรัน `node tests/red.js` และ `node tests/gems.js` (ปิดเทียบด้วย `RAID=0`) ทดสอบ: `node --test tests/raid.test.js` และ `PG_URL=... node --test supabase/raid.test.js`
 
 ## ร้านค้า
 - แพ็กและสิทธิ์พรีเมียมอยู่ใน `DATA.shop`, `DATA.premium` ให้ของผ่าน `game.deliver(id, เลขใบเสร็จ)` หน้าจอคือ `PANEL.shop`
