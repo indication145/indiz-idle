@@ -59,7 +59,7 @@ function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.str
       const u = auth(body); limit('save:' + u.email, 200);
       const s = cleanSave(body.save); if (!s || !Object.keys(s.heroes).length) throw new Bad(400, 'เซฟไม่ถูกต้อง'); s.shop.player = '';
       daily(u); if (s.best < u.best) backup(u); // เริ่มใหม่หรือใช้เซฟที่ด้อยกว่า: เก็บของเดิมไว้ก่อน
-      m.save.run(JSON.stringify(s), s.best, Date.now(), u.email); return { ok: true };
+      m.save.run(JSON.stringify(s), s.best, Date.now(), u.email); return { ok: true, now: Date.now() };
     },
     // page = บท (นับจาก 0) ได้ไม่เกิน 10 คนต่อด่าน  page = null ได้ 50 อันดับที่ไปไกลสุด  ส่งเฉพาะช่องด้านล่าง ห้ามส่งอีเมล
     async map(body) {
@@ -140,7 +140,7 @@ function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.str
     req.on('end', () => { try { const j = JSON.parse(s || '{}'); ok(j && typeof j === 'object' ? j : {}); } catch (e) { no(new Bad(400, 'ข้อมูลไม่ถูกต้อง')); } });
   });
   async function handleMember(name, req) {
-    if (name === 'config') return { open: true };
+    if (name === 'config') return { open: true, now: Date.now() };
     if (!Object.hasOwn(MEMBER, name)) throw new Bad(404, 'ไม่พบ');
     if (req.method !== 'POST' || !/^application\/json/.test(req.headers['content-type'] || '')) throw new Bad(405, 'เรียกไม่ถูกวิธี');
     const fwd = trustProxy && String(ipHeader && req.headers[ipHeader] || req.headers['x-forwarded-for'] || '').split(',').pop().trim();

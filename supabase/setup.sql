@@ -72,7 +72,8 @@ begin
 end $$;
 
 -- ---------- ฟังก์ชันที่เว็บเรียกได้
-create or replace function public.indiz_config() returns jsonb language sql stable set search_path = '' as $$ select '{"open": true}'::jsonb $$;
+-- now = เวลาเซิร์ฟเวอร์ (มิลลิวินาที) เกมใช้แทนนาฬิกาเครื่อง
+create or replace function public.indiz_config() returns jsonb language sql stable set search_path = '' as $$ select jsonb_build_object('open', true, 'now', floor(extract(epoch from now()) * 1000)) $$;
 
 create or replace function public.indiz_join(email text) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare who text := lower(btrim($1)); t text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''); h jsonb; ip text; u indiz.members; fresh boolean;
@@ -103,7 +104,7 @@ begin
   if b < u.best then perform indiz.backup(u.email); end if; -- เริ่มใหม่หรือใช้เซฟที่ด้อยกว่า: เก็บของเดิมไว้ก่อน
   update indiz.members m set save = s, best = b, seen = now() where m.email = u.email;
   if jsonb_typeof(s->'mail') = 'array' then update indiz.mail x set done = now() where x.email = u.email and x.done is null and s->'mail' @> to_jsonb(x.id); end if;
-  return jsonb_build_object('ok', true, 'mail', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'ops', q.ops, 'note', q.note, 'title', q.title, 'kind', q.kind, 'at', q.at, 'until', q.until) order by q.id), '[]'::jsonb)
+  return jsonb_build_object('ok', true, 'now', floor(extract(epoch from now()) * 1000), 'mail', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'ops', q.ops, 'note', q.note, 'title', q.title, 'kind', q.kind, 'at', q.at, 'until', q.until) order by q.id), '[]'::jsonb)
     from (select * from indiz.mail x where x.email = u.email and x.done is null and (x.until is null or x.until > now()) order by (x.kind = 'fix' or x.ops ? 'set') desc, x.id limit 50) q));
 end $$;
 

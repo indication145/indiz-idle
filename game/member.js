@@ -12,7 +12,11 @@ async function supabase(name, body, keepalive) {
   // PT4xx = ข้อความจากฟังก์ชันของเรา อย่างอื่น (เช่นคีย์ผิด) ไม่ใส่ code เพื่อไม่ให้ผู้เล่นหลุดจากบัญชี
   const ours = /^PT4\d\d$/.test(j.code); throw Object.assign(new Error(ours ? j.message : 'ติดต่อเซิร์ฟเวอร์ไม่ได้'), ours ? { code: +j.code.slice(2) } : {});
 }
-async function call(name, body, keepalive) {
+// เวลาของเซิร์ฟเวอร์: มากับทุกคำตอบที่มี now แล้วเดินต่อด้วย performance.now() ปรับนาฬิกาเครื่องจึงไม่มีผล
+const strict = !!SB || !!BASE; let t0 = 0, p0 = 0, loose = !strict;
+function setTime(v) { if (!(v > 1.7e12 && v < 1e14)) return; const first = !t0; t0 = v; p0 = performance.now(); if (first && Member.onClock) Member.onClock(); }
+async function call(...a) { const j = await send(...a); if (j) setTime(j.now); return j; }
+async function send(name, body, keepalive) {
   if (SB) return supabase(name, body, keepalive);
   const r = await fetch(BASE + '/api/member/' + name, body && { method: 'POST', keepalive, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'ติดต่อเซิร์ฟเวอร์ไม่ได้'), { code: r.status }); return j;
@@ -22,9 +26,13 @@ const keep = v => { me = v; try { v ? localStorage.setItem(KEY, JSON.stringify(v
 // ไม่ส่งรหัสรับของจากร้านค้าขึ้นไป เพราะใครรู้อีเมลก็โหลดเซฟได้
 const pack = s => Object.assign({}, s, { shop: Object.assign({}, s.shop, { player: '' }) });
 const Member = window.Member = {
+  strict, floor: 0, onClock: null, // strict = เว็บจริงที่มีเซิร์ฟเวอร์, floor = เวลาที่ใช้ระหว่างยังไม่รู้เวลาเซิร์ฟเวอร์ (เวลาในเซฟ) ของรายวันจึงยังไม่ขึ้นวันใหม่
+  get timed() { return !!t0 || loose; },
+  clock() { return t0 ? t0 + performance.now() - p0 : loose ? Date.now() : Member.floor || Date.now(); },
+  async time() { try { await call('config'); } catch (e) { /* ลองใหม่รอบหน้า */ } },
   open: false, hold: false, savedAt: 0, onMail: null, banned: '', // hold = กำลังเลือกเซฟ ห้ามบันทึกทับ
   get email() { return me && me.token ? me.email : ''; },
-  ready: !web ? Promise.resolve() : call('config').then(c => { Member.open = !!c.open; }, () => { /* ไม่มีเซิร์ฟเวอร์ */ }),
+  ready: !web ? Promise.resolve() : call('config').then(c => { Member.open = !!c.open; if (!t0) loose = true; }, () => { /* ไม่มีเซิร์ฟเวอร์ */ }),
   async join(email) { const r = await call('join', { email }); keep({ email: r.email, token: r.token }); return r; }, // -> { email, isNew, save }
   // คืน false = บัญชีถูกใช้ที่เครื่องอื่นแล้ว หรือถูกระงับ (เหตุผลอยู่ใน Member.banned)
   async save(s, leaving) {

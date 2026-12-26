@@ -443,7 +443,7 @@ for (const k in DATA.mats) OPS['mat.' + k] = [DATA.mats[k], s => [s.mats, k]];
 for (const k in DATA.relics) OPS['relic.' + k] = ['สมบัติ ' + DATA.relics[k].name + ' (เลเวล)', s => [s.relics, k]];
 for (const k in DATA.heroes) for (const [f, t] of [['lv', 'เลเวล'], ['star', 'ดาว 1-15 (1 = เหลือง 4, 4 = ม่วง 1, 10 = แดง 1)'], ['dup', 'ตัวซ้ำ']]) OPS[`hero.${k}.${f}`] = [`${DATA.heroes[k].name} ${t}`, s => [s.heroes[k] = s.heroes[k] || { lv: 1, star: 1, dup: 0 }, f]];
 // คืน { save: เซฟใหม่ที่ล้างค่าแล้ว, list: [[ช่อง, ก่อน, หลัง]] } ไม่แตะเซฟเดิม  ช่องที่ไม่รู้จักหรือค่าที่ไม่ใช่ตัวเลขถูกข้าม
-function applyOps(save, ops, now = Date.now()) {
+function applyOps(save, ops, now = api.clock()) {
   const old = cleanSave(save), s = cleanSave(save), used = []; if (!s) return null;
   const days = x => Math.max(0, x.shop.until - now) / 864e5, read = (x, k) => { if (k === 'premium') return Math.ceil(days(x)); const h = k.startsWith('hero.') && k.split('.'); if (h && !x.heroes[h[1]]) return 0; const [o, f] = OPS[k][1](x); return o[f] || 0; };
   for (const how of ['set', 'add']) for (const [k, v] of Object.entries((ops && ops[how]) || {})) {
@@ -947,21 +947,21 @@ class Game {
   dgType(id) { if (id === 'tower') return 'tower'; const d = DATA.dungeons[id]; return d.gold ? 'gold' : d.mat ? 'mat' : 'rune'; }
   goldDrop(f) { return Math.ceil(this.killGold(this.s.best) * DATA.dungeon.goldKills(f)); }
   // สิทธิ์ดันเจี้ยนทองที่เหลือวันนี้ เริ่มใหม่ตอน resetHour
-  goldBox(now = Date.now()) { const { day } = arenaDay(now); if (this.s.goldRun.day !== day) this.s.goldRun = { day, n: 0 }; return this.s.goldRun; }
+  goldBox(now = api.clock()) { const { day } = arenaDay(now); if (this.s.goldRun.day !== day) this.s.goldRun = { day, n: 0 }; return this.s.goldRun; }
   matDrop(id, f) { const D = DATA.dungeon; return DATA.dungeons[id].mat === 'soul' ? D.soul(f) : D.seal(f); }
   dungeonOpen() { return this.s.best > DATA.dungeon.need; }
   floorTop(id) { return Math.min(DATA.dungeon.floors.length, (this.s.runes.floor[id] || 0) + 1); }
   // กุญแจตอนนี้ (เติมเต็มทุกวันตอน resetHour รวมตอนปิดเกม) keyT = เวลาที่เช็คล่าสุด  type = 'rune' | 'mat' | 'gold' (gold = จำนวนครั้งที่เหลือวันนี้)
   keyBox(type) { return type === 'mat' ? this.s.matKeys : this.s.runes; }
   keyMax(type) { const D = DATA.dungeon; return type === 'gold' ? D.goldDaily : D.keyCap; }
-  keys(type, now = Date.now()) {
+  keys(type, now = api.clock()) {
     if (type === 'gold') return Math.max(0, DATA.dungeon.goldDaily - this.goldBox(now).n);
     const s = this.keyBox(type), cap = DATA.dungeon.keyCap; if (type === 'rune') s.keys = Math.min(cap, s.keys); // เซฟเดิมมีได้ถึง 20 ดอก
     if (s.keyT && now > s.keyT && arenaDay(now).day !== arenaDay(s.keyT).day) s.keys = Math.max(cap, s.keys);
     s.keyT = now;
     return s.keys;
   }
-  keyWait(type, now = Date.now()) { return this.keys(type, now) >= this.keyMax(type) ? 0 : resetWait(now); }
+  keyWait(type, now = api.clock()) { return this.keys(type, now) >= this.keyMax(type) ? 0 : resetWait(now); }
   // no = ทีมสำเร็จรูปที่ส่งไป ไม่ระบุ = ทีมที่ใช้ลงด่าน จบแล้วกลับเป็นทีมลงด่านเอง
   canEnter(id, f) { if (id === 'tower') return this.dungeonOpen() && !this.dg && f > 0 && f === this.towerNext(); return !!DATA.dungeons[id] && this.dungeonOpen() && !this.dg && f >= 1 && f <= this.floorTop(id) && this.keys(this.dgType(id)) > 0; }
   enterDungeon(id, f, no = this.s.teamNo) { if (!this.canEnter(id, f) || !(this.s.teams[no] || []).length || id === 'tower' && !this.towerOk(f, this.s.teams[no])) return false; this.startStage(this.s.stage, true, { id, f, team: no }); return true; }
@@ -1135,11 +1135,11 @@ class Game {
   }
 
   // ---------- ร้านค้า (การเก็บเงินอยู่ใน pay.js ตรงนี้แค่ให้ของ)
-  premium(now = Date.now()) { return this.s.shop.until > now; }
+  premium(now = api.clock()) { return this.s.shop.until > now; }
   canBuy(id) { const p = DATA.shop.find(p => p.id === id); return !!p && !(p.once && this.s.shop[id]); }
   // ให้ของตามใบเสร็จ ใบเดิมใช้ซ้ำไม่ได้  พรีเมียมซื้อซ้ำ = ต่อวันเพิ่ม
   // ไม่เช็ก once ตรงนี้: ถ้าจ่ายเงินมาแล้วต้องได้ของเสมอ (การกันซื้อซ้ำทำก่อนจ่าย)
-  deliver(id, receipt, now = Date.now()) {
+  deliver(id, receipt, now = api.clock()) {
     const p = DATA.shop.find(p => p.id === id), w = this.s.shop;
     if (!receipt || !p || w.receipts.includes(receipt)) return null;
     const gold = p.goldMin ? Math.round(Math.max(200, (this.s.rate || this.killGold() / 3) * 60 * p.goldMin)) : 0;
@@ -1168,7 +1168,7 @@ class Game {
     this.box = l.filter(m => !mailFix(m.ops) && !this.s.mail.includes(m.id)).map(m => { const kind = Object.hasOwn(MAILS, m.kind) ? m.kind : 'gift'; return { id: m.id, kind, title: text(m.title, 60) || MAILS[kind] + 'จากทีมงาน', note: text(m.note, 500), at: time(m.at), until: time(m.until), ops: m.ops || {} }; }).sort((a, b) => b.id - a.id);
     return { fixed, fresh: this.box.filter(m => !was.has(m.id)).length };
   }
-  mails(now = Date.now()) { return (this.box || []).filter(m => !m.until || m.until > now); }
+  mails(now = api.clock()) { return (this.box || []).filter(m => !m.until || m.until > now); }
   mailItems(m) { return Object.entries((m.ops && m.ops.add) || {}).filter(([k, v]) => Object.hasOwn(OPS, k) && typeof v === 'number' && Number.isFinite(v) && v > 0); }
   // ของที่จะล้นถ้ารับตอนนี้ (เช่น กุญแจเต็ม) [[ช่อง, จำนวนที่จะได้จริง]]
   mailLoss(m) {
@@ -1188,7 +1188,7 @@ class Game {
   // ---------- อารีน่า (สิทธิ์ คะแนน เหรียญ ร้าน) วันและสัปดาห์นับตามเวลาไทยเหมือนเซิร์ฟเวอร์ สัปดาห์เริ่มวันจันทร์
   arenaOpen() { return this.s.best > DATA.arena.need; }
   // อัปเดตวันและสัปดาห์ ถ้าขึ้นสัปดาห์ใหม่ รับเหรียญของสัปดาห์ก่อนให้เอง -> { coin, tier } อยู่ใน this.arenaWon จนกว่าหน้าจอจะหยิบไปแสดง
-  arenaBox(now = Date.now()) {
+  arenaBox(now = api.clock()) {
     const a = this.s.arena, { day, week } = arenaDay(now); if (a.day !== day) { a.day = day; a.n = 0; }
     if (a.week !== week) {
       if (a.week && a.win + a.lose) { const t = arenaTier(a.pts); a.coin += t.coin; this.arenaWon = { coin: t.coin, tier: t.name }; }
@@ -1220,7 +1220,7 @@ class Game {
 
   // ---------- ออฟไลน์
   offline(sec) {
-    const cap = this.s.shop.until > Date.now() - sec * 1000 ? DATA.premium.offlineCap : DATA.offlineCap; // นับถ้าเป็นพรีเมียมตอนออกจากเกม
+    const cap = this.s.shop.until > api.clock() - sec * 1000 ? DATA.premium.offlineCap : DATA.offlineCap; // นับถ้าเป็นพรีเมียมตอนออกจากเกม
     const t = Math.min(sec, cap), g = this.s.rate * t * DATA.offlineRate;
     if (g > 0) this.s.gold += g;
     return { sec: t, gold: g, cap };
@@ -1243,6 +1243,7 @@ function fmt(n) {
   return (n < 9.995 ? n.toFixed(2) : n < 99.95 ? n.toFixed(1) : Math.floor(n)) + UNITS[i];
 }
 
-const api = { towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, arenaSoft, arenaDelta };
+// clock = เวลาที่ใช้คิดของรายวัน กุญแจ พรีเมียม  หน้าเกมเปลี่ยนเป็นเวลาเซิร์ฟเวอร์ (Member.clock) ห้ามเรียก Date.now() ตรงๆ ในระบบเกม
+const api = { clock: () => Date.now(), towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, arenaSoft, arenaDelta };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : globalThis);
