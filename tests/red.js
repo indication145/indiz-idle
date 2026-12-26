@@ -11,13 +11,14 @@ const at = (t, d) => { const i = Math.max(1, t.findIndex(r => r[0] >= d)), [a, b
 const TOP = DATA.dungeon.floors.length; // ระดับสูงสุดของดันเจี้ยน
 const P = DATA.starUp.purple, R = DATA.starUp.red, D = DATA.dungeon, H = DATA.heroes, avg = 1 + D.bonus, S = DATA.arena.shop.soul;
 const steps = [...P.slot.map((p, i) => [p, P.n[i] / D.seal(TOP)]), ...R.slot.map((p, i) => [p, R.n[i] / D.soul(TOP)])], goals = { 'ม่วง 1': 1, 'ม่วง 3': 3, 'ม่วง 6': 6, 'แดง 1': 7, 'แดง 6': 12 };
-const forced = (h, n) => (P.own[H[h].rare] || []).slice(0, n).reduce((a, x) => a + x, 0); // ตัวซ้ำของตัวเองที่บังคับใช้ถึงดาวนั้น
+const forced = (h, n) => [...(P.own?.[H[h].rare] || Array(6).fill(0)), ...(R.own?.[H[h].rare] || [])].slice(0, n).reduce((a, x) => a + x, 0); // ตัวซ้ำของตัวเองที่บังคับใช้ถึงดาวนั้น
 const sum = (n, j) => steps.slice(0, n).reduce((a, q) => a + q[j], 0);
 function run(seed, perDay, k) {
   let x = seed; const g = new Game(null, () => (x = x * 16807 % 2147483647) / 2147483647), out = {}, dup = {}; g.s.gems = 1e9;
   let power = 0, bank = perDay ? D.keyCap : 0; if (process.env.BANNER) g.setBanner(process.env.BANNER); // รอบฟาร์มสะสม หน่วย = รอบของระดับสูงสุด, bank = กุญแจเต็มถังที่ได้ตั้งแต่เปิดดันเจี้ยน
+  const more = process.env.PLUS ? DATA.plus.ticket + DATA.premium.daily / DATA.pull.cost1 : 0; if (more && perDay) perDay += DATA.plus.keys; // PLUS=1 คนที่มีพรีเมียม+ ตลอด
   for (let d = 1; d <= DAYS; d++) {
-    while (g.s.pulls < Math.floor(at(PULLS, d) * k)) for (const r of g.pull(1, 'x')) if (!r.isNew) dup[r.id] = (dup[r.id] || 0) + 1;
+    while (g.s.pulls < Math.floor(at(PULLS, d) * k + more * d)) for (const r of g.pull(1, 'x')) if (!r.isNew) dup[r.id] = (dup[r.id] || 0) + 1;
     const fl = D.floors.filter(f => f.lv <= at(BEST, d) * .8).length; power += fl ? (perDay + bank) * avg * D.seal(fl) / D.seal(TOP) : 0; if (fl) bank = 0;
     if (perDay && fl) power += S.max * 10 / D.soul(TOP) / 7; // หินอเวคจากร้านอารีน่า ซื้อครบทุกสัปดาห์
     if (perDay && fl && process.env.RAID !== '0') { const l = [...DATA.raid.mine.slice(0, d < 30 ? 4 : 5), ...DATA.raid.team], q = k => l.reduce((a, p) => a + (p[k] || 0), 0); power += (q('soul') / D.soul(TOP) + q('seal') / 4 / D.seal(TOP)) / 7; } // บอสโลก รับครบทุกสัปดาห์ หินธาตุตรงธาตุ 1 ใน 4 สัปดาห์ (ปิด: RAID=0)

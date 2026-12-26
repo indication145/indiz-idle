@@ -73,7 +73,7 @@ class RaidView {
     this.blink -= dt; if (v.shake > 0 && !calm) k.translate((Math.random() * v.shake - v.shake / 2) | 0, (Math.random() * v.shake - v.shake / 2) | 0);
     k.translate(v.ox, 0); v.ultBack(k, dt); this.boss(dt); for (const u of v.g.units.slice().sort((p, q) => p.y - q.y)) v.hero(u); v.shots(); this.skills(dt); v.effects(dt);
     k.translate(-v.ox, 0); v.scene.front(k, 0); if (this.red > 0 && !calm) { k.fillStyle = `rgba(190,230,255,${this.red * .7})`; k.fillRect(0, -v.top, v.w, v.top + 270); }
-    k.translate(v.ox, 0); v.popups(dt); k.setTransform(1, 0, 0, 1, 0, v.top);
+    k.translate(v.ox, 0); v.lens(k, dt); v.popups(dt); k.setTransform(1, 0, 0, 1, 0, v.top);
     const q = this.say; if (q && (q.t += dt) < q.life) { const y = v.land ? 82 - v.top : 34 - Math.min(150, Math.max(0, v.top - 20)); k.globalAlpha = Math.min(1, q.t * 6, (q.life - q.t) * 4); const cx = v.w / 2; k.fillStyle = 'rgba(16,10,40,.86)'; k.fillRect(cx - 130, y - 24, 260, 46); k.fillStyle = q.big ? '#ff5f4c' : '#ffd24a'; k.fillRect(cx - 130, y - 24, 260, 2); k.fillRect(cx - 130, y + 20, 260, 2); v.text(q.text, cx, y - 1, 20, q.big ? '#ff8d7a' : '#ffe07a', 4); v.text(q.sub, cx, y + 14, 11, '#fff', 3); k.globalAlpha = 1; }
   }
 }
@@ -129,15 +129,15 @@ window.RaidUI = function (ui) {
     } finally { busy = false; }
   }
   function stage(mine, el, seed, out) {
-    open(`<div class="arena raid"><div class="rhud"><span class="aicons">${mine.team.map(id => `<span class="ppic">${portrait(id, ui.formOf(mine.heroes[id].star))}<i></i></span>`).join('')}</span><span class="atime" id="rTime"></span><span class="rdmg"><small>ดาเมจ</small><b id="rDmg">0</b></span></div><div class="afield"><canvas width="480" height="330" role="img" aria-label="ทีมของคุณสู้กับบอสโลกเนเมซิส"></canvas></div><div class="abar"><button class="btn quiet" data-act="raidFast">เร็ว x${me().s.speed}</button><button class="btn gold" data-act="raidSkip">ข้ามไปดูผล</button></div></div>`, true);
+    open(`<div class="arena raid"><div class="rhud"><span class="aicons">${mine.team.map(id => `<span class="ppic">${portrait(id, ui.formOf(mine.heroes[id].star))}<i></i></span>`).join('')}</span><span class="atime" id="rTime"></span><span class="rdmg"><small>ดาเมจ</small><b id="rDmg">0</b></span></div><div class="afield"><canvas width="480" height="330" role="img" aria-label="ทีมของคุณสู้กับบอสโลกเนเมซิส"></canvas></div><div class="abar"><button class="btn quiet" data-act="raidFast">เร็ว x${me().pace()}</button><button class="btn gold" data-act="raidSkip">ข้ามไปดูผล</button></div></div>`, true);
     const fight = new Raid(mine, el, seed), cv = dlg.querySelector('canvas'); live = { fight, cv, view: new RaidView(cv, fight), out, end: 0, faces: [...dlg.querySelectorAll('.aicons .ppic')] }; fit();
   }
   function fit() { if (!live) return; const b = live.cv.parentNode, w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; live.view.v.land = ui.land.matches; if (ui.land.matches) { const [top, W, z] = ui.wide(w, h); live.view.resize(top, W); live.cv.style.width = W * z + 'px'; return; }
     const cw = Math.min(w, h * 480 / 330); live.view.resize(Math.max(60, Math.min(900, Math.ceil(h / cw * 480) - 270))); live.cv.style.width = cw + 'px'; }
   addEventListener('resize', fit);
   function frame(real) {
-    if (!live) return; if (!live.cv.isConnected || !dlg.open) return result(); const { fight, view } = live, dt = Math.min(real, .1) * me().s.speed;
-    fight.tick(dt); for (const e of fight.me.ev) if (SND[e.type]) SND[e.type](); else if (e.type === 'raidhit') SND.burst(); else if (e.type === 'raidcast') SND.rise(0); view.events(); view.draw(dt);
+    if (!live) return; if (!live.cv.isConnected || !dlg.open) return result(); const { fight, view } = live, dt = Math.min(real, .1) * me().pace();
+    fight.tick(dt); for (const e of fight.me.ev) if (SND[e.type]) SND[e.type](e, me().pace()); else if (e.type === 'raidhit') SND.burst(); else if (e.type === 'raidcast') SND.rise(0); view.events(); view.draw(dt);
     fight.me.units.forEach((u, j) => { const f = live.faces[j]; f.classList.toggle('down', u.dead); f.lastChild.style.transform = `scaleX(${Math.max(0, u.hp / u.max)})`; });
     const set = (id, s) => { if ($(id).textContent !== s) $(id).textContent = s; }; set('rTime', String(Math.max(0, Math.ceil(R.time - fight.t)))); set('rDmg', fmt(fight.total)); $('rTime').classList.toggle('rage', fight.raged);
     if (fight.result && (live.end += real) > 1.1) result();
@@ -168,7 +168,7 @@ window.RaidUI = function (ui) {
       <h3 class="shead">ระวังสกิลของบอส</h3>${foes()}
       <h3 class="shead">รางวัลทุกสัปดาห์</h3><ul><li><b>ส่วนตัว ${R.mine.length} ขั้น</b> ตามดาเมจรวมของคุณ</li><li><b>รางวัลรวม ${R.team.length} ขั้น</b> เมื่อเลือดบอสลดถึง ${R.team.map(q => pc(q.at)).join(' ')} ทุกคนที่ร่วมตีได้เหมือนกัน</li><li>ได้ทอง หินเสริมรูน หินธาตุ หินอเวค และตั๋วสุ่ม อันดับไว้โชว์ฝีมือ ไม่มีรางวัลเพิ่ม</li></ul>
       <p class="note">ปุ่มคลังรูนในหน้าผจญภัยถูกซ่อนบนบางขนาดจอ เข้าได้จากหน้าดันเจี้ยนรูน</p>`,
-    act: { raidPrep: prep, raidGo: go, raidRank: rankShow, raidHelp: help, raidPrize: () => prize(), raidClaim() { const o = me().raidClaim(); if (!o) return; ui.after(); SND.first(); prize(o); ui.redraw(); }, raidSkip: () => result(), raidFast(b) { const s = me().s; s.speed = s.speed === 1 ? 2 : 1; b.textContent = 'เร็ว x' + s.speed; } },
+    act: { raidPrep: prep, raidGo: go, raidRank: rankShow, raidHelp: help, raidPrize: () => prize(), raidClaim() { const o = me().raidClaim(); if (!o) return; ui.after(); SND.first(); prize(o); ui.redraw(); }, raidSkip: () => result(), raidFast(b) { b.textContent = 'เร็ว x' + me().nextSpeed(); } },
     click(d) { if (!d.rteam) return false; team = +d.rteam; prep(); return true; },
   };
 };

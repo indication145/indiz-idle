@@ -39,7 +39,9 @@ main{grid-area:2/2}
 .norib .rib.r{padding-top:2px}.norib .rib.r button{min-height:46px}
 .tray{position:absolute;z-index:2;right:calc(8px + var(--sr));bottom:calc(5px + var(--sb));padding:0;background:none;border:0;box-shadow:none}
 .strip{position:fixed;left:calc(var(--rail) + 68px);top:calc(var(--top) + 4px);padding:1px 10px;gap:12px;border-radius:10px;background:#120a22a8;font-size:12.5px;line-height:1.5;display:grid;max-width:150px;gap:0}.strip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#app:has(#guide:not([hidden])) .strip{display:none}
+#app:has(#guide:not([hidden])) .strip{padding:0;background:none;top:calc(var(--top) + 46px)}#app:has(#guide:not([hidden])) .strip>span{display:none}
+#dps{justify-self:start;min-height:28px;margin:2px 0;padding:0 8px;font-size:12.5px}
+.dps{grid-template-columns:minmax(0,.85fr) minmax(0,1fr);gap:16px;align-items:start}.dpst{margin:5px 0}.dpss b{font-size:20px}.dpsr>div{padding:4px 0}.dpsr>div:first-child{padding-top:0}.dpsr .tile{width:46px;height:46px}
 #app:has(#battle:not([hidden])) #guide{grid-area:2/2;align-self:start;margin:4px 0 0 66px;width:min(320px,42%);padding-right:8px;border:1px solid var(--gold2);border-radius:19px}
 .lineup{grid-template-columns:repeat(4,64px);gap:9px;padding:0}
 .lineup .hc,.lineup .hc:has(>.fr){width:64px;height:80px}
@@ -47,6 +49,8 @@ main{grid-area:2/2}
 .lineup .hc:not(.empty) .foot{font-size:0;padding:0 3px 8px!important}.lineup .hpb{height:6px;margin-inline:4px!important}
 .lineup .foot .stars{left:50%;top:-12px;translate:-50% 0;font-size:9px}.lineup .hc .ultic{right:-5px!important;top:-36px;width:24px;height:24px}
 .lineup .hc .lv{font-size:12px}.hc.empty{font-size:11px;gap:0}.hc.empty .ico{width:26px;height:26px}
+/* การ์ดเล็ก: ซ้าย = ข้อมูลตัวละคร ขวา (ฝั่งไอคอนท่า) = อัลติ */
+.lineup .hi{inset:-4px 50% -4px -4px}.lineup .hu{inset:-4px -4px -4px 50%}
 .actions,.stack .actions,.tight .actions{position:absolute;z-index:2;right:calc(8px + var(--sr) + 4*64px + 3*9px + 12px);bottom:calc(6px + var(--sb));height:auto;margin:0;translate:none;grid-template-columns:46px 46px;gap:8px}
 .actions .orb.big{width:44px;height:44px;margin:0 0 15px}.actions .orb.big small{top:44px;font-size:11px}
 #push,.norib #push,.tight #push{left:8px;top:auto;bottom:calc(5px + var(--sb));translate:none;width:190px;height:52px;font-size:17px}
@@ -89,17 +93,17 @@ main{grid-area:2/2}
 .scroll>.ahead{grid-column:span 3!important}.scroll>.abtns{grid-column:span 3!important;gap:5px}.scroll>.afoe{grid-column:span 2!important;padding:7px 8px}
 .afoe .afaces{gap:9px;margin-block:7px 6px}.afoe .row{flex-wrap:wrap;gap:2px 6px;font-size:13px}.afoe .af .stars{font-size:7px}.afoe .btn{width:100%;min-width:0;min-height:44px}
 /* ร้านค้า */
-.scroll:has(>.pack){display:grid;grid-template-columns:1.25fr 1fr;gap:10px;align-content:start}.scroll:has(>.pack)>:is(.shopnote,.gems){grid-column:1/-1;margin:0}.scroll>.pack{margin:0;display:flex;flex-direction:column}.scroll>.pack ul{margin-bottom:auto}.scroll>.pack>.btn{margin-top:8px}
+.scroll:has(>.pack){display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}.scroll:has(>.pack)>:is(.shopnote,.gems,.start){grid-column:1/-1;margin:0}.scroll>.pack{margin:0;display:flex;flex-direction:column}.scroll>.pack ul{margin-bottom:auto}.scroll>.pack>.btn{margin-top:8px}
 .gems{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
 
 /* ---------- ข้อมูลฮีโร่ ---------- */
 .hpage{flex-direction:row}.hpage .stand{flex:0 0 42%}
 .sheetd{flex:1;display:flex;flex-direction:column;padding:8px calc(12px + var(--sr)) calc(8px + var(--sb)) 14px;border-top:0;border-left:3px solid var(--line);box-shadow:-3px 0 0 var(--dark)}
-.sub{flex:1;min-height:0;max-height:none}.sheetd>.btn{flex:none;margin-top:6px;min-height:48px}
+.sub,.sub:has(>.kv){flex:1;min-height:0;max-height:none}.sheetd>.btn{flex:none;margin-top:6px;min-height:48px}
 .stand .head{bottom:6px}.stand .head>span{white-space:nowrap}.stand .head .plaque strong,.stand .head h2{font-size:18px}
 .rslots{max-width:430px;margin:auto}
 
-.sub .skrow{gap:12px;padding:9px 0;border-color:#ffffff1f}.sub .skrow b{color:var(--gold)}.sub .skrow .aw{color:var(--dim)}.sub .skrow .aw.on{color:#ffb3a4}
+.sub .skrow{gap:12px;padding:9px 0}
 
 /* ---------- อัญเชิญ: ภาพซ้าย ปุ่มขวา ---------- */
 .summon{flex-direction:row}.summon .head{inset:6px calc(300px + var(--sr)) auto 0}
@@ -192,7 +196,7 @@ dialog:has(.aprep){width:min(800px,calc(100vw - 16px - var(--sl) - var(--sr)))}
   #push,.norib #push,.tight #push{width:166px;height:48px;font-size:15px}
   .sheet>.paper:has(>.side){grid-template-columns:138px minmax(0,1fr);column-gap:12px}.sheet>.plaque{width:156px}
   .scroll>.ahead,.scroll>.abtns{grid-column:1/-1!important}.scroll>.afoe{grid-column:span 3!important}
-  .altar,.summon .head{--aw:250px}.altar{width:calc(250px + var(--sr))}.summon .head{right:calc(250px + var(--sr))}.altar .odds{font-size:12px}.pulls{grid-template-columns:1fr}.pulls .btn{min-height:46px;flex-direction:row;gap:8px}
+  .altar,.summon .head{--aw:250px}.altar{width:calc(250px + var(--sr))}.summon .head{right:calc(250px + var(--sr))}.altar .odds{font-size:12px}.pulls{grid-template-columns:1fr}.pulls .btn{min-height:46px;gap:0;line-height:1.25}.pulls small .ico{width:18px;height:18px}
   .stand .head .stars{font-size:15px}.stand .head>span{gap:5px;padding-inline:8px;font-size:13px}
   .dgb.head{width:27%}.dgb.head .drops{display:none}.dgb.head .dgbar{font-size:10.5px;white-space:nowrap}.dgb.head .dgbar>b{padding-left:5px}.dgb.head .tag{font-size:12px;max-width:100%;padding-right:18px}.prep .squad .picks small{display:none}.prep .squad .row{white-space:nowrap;font-size:13px}
 }

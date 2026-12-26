@@ -20,7 +20,7 @@ class ArenaView {
     k.imageSmoothingEnabled = false; k.setTransform(1, 0, 0, 1, 0, a.top); a.scene.back(k, dt, STAGE, 0);
     if (a.shake > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) k.translate((Math.random() * a.shake - a.shake / 2) | 0, (Math.random() * a.shake - a.shake / 2) | 0);
     k.translate(a.ox, 0); both(v => v.ultBack(k, dt)); both(v => { for (const u of v.g.units.slice().sort((p, q) => p.y - q.y)) v.hero(u); }); both(v => { v.shots(); v.effects(dt); });
-    k.translate(-a.ox, 0); a.scene.front(k, 0); k.translate(a.ox, 0); a.popups(dt); k.setTransform(1, 0, 0, 1, 0, a.top);
+    k.translate(-a.ox, 0); a.scene.front(k, 0); k.translate(a.ox, 0); a.lens(k, dt, b); a.popups(dt); k.setTransform(1, 0, 0, 1, 0, a.top);
   }
 }
 
@@ -81,7 +81,7 @@ window.ArenaUI = function (ui) {
   }
   const side = (s, c) => `<div class="aside ${c}"><b>${esc(s.name || ui.NONAME)}</b><span class="ahp"><i></i></span><span class="aicons">${s.team.map(id => `<span class="ppic">${portrait(id, ui.formOf(s.heroes[id].star))}</span>`).join('')}</span></div>`;
   function stage(mine, f, seed, out) {
-    open(`<div class="arena">${side(mine, 'l')}<span class="atime" id="aTime"></span>${side(f, 'r')}<div class="afield"><canvas width="480" height="330" role="img" aria-label="ทีมของคุณสู้กับทีม ${esc(f.name)}"></canvas></div><div class="abar"><button class="btn quiet" data-act="arenaFast">เร็ว x${me().s.speed}</button><button class="btn gold" data-act="arenaSkip">ข้ามไปดูผล</button></div></div>`, true);
+    open(`<div class="arena">${side(mine, 'l')}<span class="atime" id="aTime"></span>${side(f, 'r')}<div class="afield"><canvas width="480" height="330" role="img" aria-label="ทีมของคุณสู้กับทีม ${esc(f.name)}"></canvas></div><div class="abar"><button class="btn quiet" data-act="arenaFast">เร็ว x${me().pace()}</button><button class="btn gold" data-act="arenaSkip">ข้ามไปดูผล</button></div></div>`, true);
     const fight = new Arena(mine, f, seed), cv = dlg.querySelector('canvas'); live = { fight, cv, view: new ArenaView(cv, fight), f, out, end: 0, hp: [...dlg.querySelectorAll('.ahp i')], faces: [...dlg.querySelectorAll('.aicons')].map(e => [...e.children]) }; fit();
   }
   function fit() { if (!live) return; const b = live.cv.parentNode, w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; if (ui.land.matches) { const [top, W, z] = ui.wide(w, h); live.view.resize(top, W); live.cv.style.width = W * z + 'px'; return; }
@@ -89,8 +89,8 @@ window.ArenaUI = function (ui) {
   addEventListener('resize', fit);
   // เรียกทุกเฟรมจาก step() ใน ui.js เมื่อเห็นจออยู่
   function frame(real) {
-    if (!live) return; if (!live.cv.isConnected || !dlg.open) return result(); const { fight, view, hp } = live, dt = Math.min(real, .1) * me().s.speed;
-    fight.tick(dt); for (const s of [fight.me, fight.foe]) for (const e of s.ev) if (SND[e.type]) SND[e.type](); view.events(); view.draw(dt);
+    if (!live) return; if (!live.cv.isConnected || !dlg.open) return result(); const { fight, view, hp } = live, dt = Math.min(real, .1) * me().pace();
+    fight.tick(dt); for (const s of [fight.me, fight.foe]) for (const e of s.ev) if (SND[e.type]) SND[e.type](e, me().pace()); view.events(); view.draw(dt);
     [fight.me, fight.foe].forEach((s, i) => { hp[i].style.transform = `scaleX(${s.hpPart()})`; s.units.forEach((u, j) => live.faces[i][j].classList.toggle('down', u.dead)); });
     const t = String(Math.max(0, Math.ceil(A.limit - fight.t))); if ($('aTime').textContent !== t) $('aTime').textContent = t; $('aTime').classList.toggle('rage', fight.t > A.rage);
     if (fight.result && (live.end += real) > 1.1) result();
@@ -121,7 +121,7 @@ window.ArenaUI = function (ui) {
     panel, load, frame, get on() { return !!live; },
     // รางวัลจบสัปดาห์: เรียกจาก refresh()
     weekly() { const g = me(); if (!g.arenaOpen()) return; g.arenaBox(); const w = g.arenaWon; if (!w || dlg.open) return; g.arenaWon = null; ui.store(); SND.first(); at = 0; show('จบสัปดาห์อารีน่า', `<div class="ares w">${ico('arena')}<b>ขั้น${w.tier}</b><p>${coin} เหรียญอารีน่า +${w.coin}</p></div>${ui.OK('รับรางวัล')}`); },
-    act: { arenaGo: go, arenaRank: rankShow, arenaShop: () => shop(), arenaDef: defend, arenaHelp: help, arenaNew: () => { foes = []; load(true); ui.redraw(); }, arenaSkip: () => result(), arenaFast(b) { const s = me().s; s.speed = s.speed === 1 ? 2 : 1; b.textContent = 'เร็ว x' + s.speed; } },
+    act: { arenaGo: go, arenaRank: rankShow, arenaShop: () => shop(), arenaDef: defend, arenaHelp: help, arenaNew: () => { foes = []; load(true); ui.redraw(); }, arenaSkip: () => result(), arenaFast(b) { b.textContent = 'เร็ว x' + me().nextSpeed(); } },
     click(d) { if (d.foe) prep(+d.foe); else if (d.ateam) { team = +d.ateam; prep(pick); } else if (d.abuy) buy(d.abuy); else if (d.adef) { if (me().setArenaTeam(me().s.teams[+d.adef])) { ui.store(); ui.sync(); SND.first(); defend(); } } else return false; return true; },
   };
 };

@@ -219,6 +219,9 @@ P.ultStart = function (e) {
   for (let i = 0; i < (big ? 26 : 18); i++) this.add({ k: 'suck', x: e.x, y: y - 48, a: rnd(0, 6.28), d: rnd(50, 95), delay: rnd(0, .14), life: rnd(.2, .32), c: c[i % 3] });
   this.add({ k: 'glow', x: e.x, y: y - 48, r: 78, c: c[0], delay: .32, life: .38 }); this.add({ k: 'shock', x: e.x, y, r: 74, kind, delay: .34, life: .45 }); if (big) this.add({ k: 'pillar', x: e.x, y, w: 26, delay: .06, life: .55, kind });
   if (ULT[e.look]) ULT[e.look](this, e, kind, big);
+  // กล้องซูมเข้าหาตัวตอนรวมพลัง แล้วกระแทกไปที่ศัตรูตรงจังหวะดาเมจ (ท่าช่วยทีมซูมนุ่มๆ อยู่ที่ตัว)
+  const care = ['bloom', 'song', 'moonbeam', 'vines', 'dawn'].includes(e.look), at = View.hitAt(e); this.cam = { t: 0, at, x: e.x, tx: care ? e.x : q.tx, z: big ? .13 : .07, care };
+  if (!big && !care) this.add({ k: 'lines', x: q.tx, y: GY - 50, kind, delay: at, life: .24 });
   if (big) { this.quakes = (this.quakes || []).concat(View.awakeStart(this, e, q, kind)); return; } // ฉากอเวคอยู่ใน awake.js
   this.quakes = (this.quakes || []).concat({ t: .5, v: e.look === 'quake' ? 6 : ['bloom', 'song', 'moonbeam', 'vines', 'dawn'].includes(e.look) ? 0 : 4 });
 };
@@ -239,6 +242,16 @@ P.ultBack = function (k, dt) {
   // วงเวทใต้เท้า
   const R = (q.big ? 58 : 48) * Math.min(1, f * 6); glow(k, c[0], q.x, q.y + 2, R * 1.35, a * .8, R * .45);
   k.save(); k.translate(q.x, q.y + 2); k.scale(1, .3); k.rotate(spin * 2.2); k.globalAlpha = a; k.strokeStyle = c[2]; k.lineWidth = 3; for (const r of [1, .82]) { k.beginPath(); k.arc(0, 0, R * r, 0, 7); k.stroke(); } k.strokeStyle = c[0]; for (let s = 0; s < 2; s++) { k.beginPath(); for (let i = 0; i < 3; i++) { const g = i * PI * 2 / 3 + s * PI; k[i ? 'lineTo' : 'moveTo'](cos(g) * R * .82, sin(g) * R * .82); } k.closePath(); k.stroke(); } k.restore();
+};
+// ซูมทั้งฉากด้วยการวาดภาพที่เสร็จแล้วซ้ำลงไป เรียกก่อนวาดตัวเลขและแถบบอส  b = View ของฝั่งศัตรู (กลับซ้ายขวา)
+P.lens = function (k, dt, b) {
+  let best = 0, x = 0; for (const v of b ? [this, b] : [this]) {
+    const m = v.cam; if (!m) continue; m.t += dt; const u = m.t - m.at; if (u > .45) { v.cam = null; continue; }
+    const z = m.z * (u < 0 ? (1 - (1 - m.t / m.at) ** 2) * .8 : (1 - u / .45) ** 2 * (m.care ? .8 : 1.2)), go = Math.max(0, Math.min(1, (u + .12) / .14)), px = m.x + (m.tx - m.x) * go;
+    if (z > best) { best = z; x = v === this ? px : 480 - px; }
+  }
+  if (best < .004 || calm.matches) return; const w = this.w, h = 270 + this.top, z = 1 + best, X = Math.max(0, Math.min(w, x + this.ox)), Y = GY - 50 + this.top;
+  k.save(); k.setTransform(1, 0, 0, 1, 0, 0); k.globalAlpha = 1; k.imageSmoothingEnabled = false; k.drawImage(this.cv, X - X / z, Y - Y / z, w / z, h / z, 0, 0, w, h); k.restore();
 };
 P.orb = function (k, type, x, y, r, a, c) {
   if (type === 'sun') { glow(k, '#ff7a2a', x, y, r * 3, a * .8); glow(k, '#ffd24a', x, y, r * 1.9, a); k.globalAlpha = a; k.fillStyle = '#ffd24a'; k.beginPath(); k.arc(x, y, r, 0, 7); k.fill(); k.fillStyle = '#fff6c8'; k.beginPath(); k.arc(x, y, r * .78, 0, 7); k.fill(); }

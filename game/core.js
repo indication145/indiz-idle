@@ -8,6 +8,28 @@ const DATA = {
   // rare = ความหายาก (N R SR SSR) มีผลกับอัตราออกของกาชาเท่านั้น
   // awake = ค่าที่เปลี่ยนเมื่อฮีโร่ถึงดาวแดง (สกิลอเวค) ทับค่าเดิมของสกิลนั้น รวมทั้งชื่อท่า (ไอคอนคือ sk_<id>_<ท่า>_red.png)
   // skills: normal = โจมตีปกติ, passive = ทำงานเอง, ult = อัลติ (รอ cd วินาที) ไอคอนคือ assets/sk_<id>_<ชนิด>.png
+  // สกิลแรงขึ้นตามดาว: ดาวม่วงและดาวแดงดวงที่ at[สกิล] (ผู้ใช้กำหนด 2026-12-26)  up = ค่าใน keys แรงขึ้นกี่ส่วน (คูณทับค่าอเวคด้วย)
+  // ดาวแดงให้คุณสมบัติพิเศษตามสาย: ค่าใน normal บวกเข้าโจมตีปกติ (multi = โอกาสตีซ้ำ, crit = โอกาสคริ, weak = ทำให้เป้าตีเบาลง)  ค่าใน ult เป็นผลเสริมหลังอัลติ (do ใช้ชื่อใน EFFECT, refund = ลดเวลารอรอบถัดไป)
+  skillUp: {
+    at: { normal: 2, passive: 4, ult: 6 },
+    keys: { normal: ['mul'], passive: ['mul', 'critMul', 'execMul', 'counterMul', 'haste', 'guard', 'lowGuard', 'vuln', 'weak', 'healLow', 'allyUlt', 'waveShield'], ult: ['mul', 'heal', 'regen', 'shield', 'revive', 'buff', 'vuln', 'weak'] },
+    purple: { normal: { up: .1 }, passive: { up: .1 }, ult: { up: .1 } },
+    red: {
+      passive: { up: .2 },
+      normal: {
+        attack:  { text: 'มีโอกาส 15% ตีซ้ำทันที', multi: .15 },
+        defense: { text: 'ศัตรูที่โดนตีโจมตีเบาลง 10% นาน 3 วินาที', weak: .1, weakT: 3 },
+        hybrid:  { text: 'โอกาสคริติคอลเพิ่ม 10%', crit: .1 },
+        support: { text: 'ตีโดนแล้วรักษาคนที่เจ็บหนักสุดเพิ่มอีก 2%', healLow: .02 },
+      },
+      ult: {
+        attack:  { text: 'ศัตรูทุกตัวเจ็บเพิ่ม 15% นาน 5 วินาที', do: ['debuff'], vuln: .15, vulnT: 5 },
+        defense: { text: 'ทั้งทีมได้โล่ 12% ของชีวิต นาน 5 วินาที', do: ['shield'], shield: .12, shieldT: 5 },
+        hybrid:  { text: 'รออัลติครั้งถัดไปน้อยลง 20%', refund: .2 },
+        support: { text: 'ทั้งทีมโจมตีแรงขึ้นอีก 15% นาน 6 วินาที', do: ['buff'], buff: .15, buffT: 6 },
+      },
+    },
+  },
   // ทีมลงสนาม: จุดยืนเรียงจากหน้าสุดไปหลังสุด จำนวนจุด = จำนวนคนในทีม
   slots: [{ x: 172, y: 10 }, { x: 128, y: 0 }, { x: 88, y: -8 }, { x: 46, y: 6 }],
   // สายฮีโร่: สายป้องกันยืนหน้าสุดและโดนตีก่อน (แผนฮีโร่ 13 ตัวอยู่ใน ROADMAP.md)
@@ -54,12 +76,12 @@ const DATA = {
       ult:     { name: 'ป่าโอบล้อม', text: 'ยั่วยุ 5 วินาที และได้โล่ 30% ของชีวิตตัวเอง', do: ['taunt', 'shieldSelf'], look: 'vines', taunt: 5, shield: .3, shieldT: 5, awake: { name: 'พฤกษาโลกคุ้มภัย', text: 'ยั่วยุ 7 วินาที โล่ 50%', taunt: 7, shield: .5, shieldT: 7 } },
     } },
     chloris:   { name: 'คลอริส', rare: 'R', cls: 'support', role: 'หมอดอกไม้', element: 'ธาตุไม้', kind: 'leaf', shot: .3, atk: 8, hp: 105, every: 1.4, melee: false, cd: 12, skills: {
-      normal:  { name: 'กลีบหอม', text: 'ส่งกลีบดอกไม้ใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', look: 'petal', mul: 1, awake: { name: 'กลีบกุหลาบเพลิง', text: 'แรงเป็น 1.3 เท่า', mul: 1, part: .12 } },
+      normal:  { name: 'กลีบหอม', text: 'ส่งกลีบดอกไม้ใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', look: 'petal', mul: 1, awake: { name: 'กลีบกุหลาบเพลิง', text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
       passive: { name: 'ละอองเกสร', text: 'ตีโดนทุกครั้งที่ 3 รักษาคนที่เจ็บหนักสุด 5%', healEvery: 3, healLow: .05, awake: { name: 'เกสรทิพย์', text: 'รักษา 9%', healLow: .09 } },
       ult:     { name: 'สวนคลอริส', text: 'รักษาทั้งทีม 22%', do: ['heal'], look: 'bloom', need: .75, heal: .22, awake: { name: 'มหาอุทยานบุปผา', text: 'รักษา 35% และรักษาต่ออีกวินาทีละ 2% นาน 5 วินาที', do: ['heal', 'regen'], heal: .35, regen: .02, regenT: 5 } },
     } },
     triton:    { name: 'ไทรทัน', rare: 'N', cls: 'attack', role: 'นักดาบคู่', element: 'ธาตุน้ำ', kind: 'water', atk: 8, hp: 125, every: .95, melee: true, reach: 54, cd: 8, skills: {
-      normal:  { name: 'ดาบสายธาร', text: 'ฟันศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'ดาบกระแสคลั่ง', text: 'แรงเป็น 1.3 เท่า', mul: 1, part: .12 } },
+      normal:  { name: 'ดาบสายธาร', text: 'ฟันศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'ดาบกระแสคลั่ง', text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
       passive: { name: 'กระแสสังหาร', text: 'ศัตรูที่ชีวิตต่ำกว่า 30% โดนแรงขึ้น 1.5 เท่า', execAt: .3, execMul: 1.5, awake: { name: 'คลื่นประหาร', text: 'ชีวิตต่ำกว่า 40% โดนแรงขึ้น 2 เท่า', execAt: .4, execMul: 2 } },
       ult:     { name: 'ระบำคู่วารี', text: 'ฟันศัตรูตัวหน้าสุด 6 ครั้ง ครั้งละ 1 เท่า', do: ['hitFront'], look: 'dance', n: 6, mul: 1, awake: { name: 'ระบำวังวนพิฆาต', text: 'ฟัน 9 ครั้ง', n: 9 } },
     } },
@@ -74,7 +96,7 @@ const DATA = {
       ult:     { name: 'เพลงสมุทร', text: 'ทั้งทีมได้โล่ 22% ของชีวิต นาน 6 วินาที', do: ['shield'], look: 'song', shield: .22, shieldT: 6, awake: { name: 'มหาบรรเลงสมุทร', text: 'โล่ 35%', shield: .35 } },
     } },
     nyx:       { name: 'นิกซ์', rare: 'SR', cls: 'hybrid', role: 'นักเคียว', element: 'ธาตุจันทร์', kind: 'moon', atk: 9, hp: 125, every: 1.1, melee: true, reach: 66, cd: 11, skills: {
-      normal:  { name: 'เคียวเงา', text: 'เกี่ยวศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'เคียวรัตติกาล', text: 'แรงเป็น 1.3 เท่า', mul: 1, part: .12 } },
+      normal:  { name: 'เคียวเงา', text: 'เกี่ยวศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'เคียวรัตติกาล', text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
       passive: { name: 'ตรานิกซ์', text: 'โอกาส 20% ติดคริติคอล แรง 2.4 เท่า คริแล้วเป้าเจ็บเพิ่ม 12% นาน 4 วินาที', crit: .2, critMul: 2.4, on: 'crit', vuln: .12, vulnT: 4, awake: { name: 'ตราอเวจี', text: 'โอกาส 35% เจ็บเพิ่ม 20%', crit: .35, vuln: .2 } },
       ult:     { name: 'คืนเดือนดับ', text: 'ฟันศัตรูตัวหน้าสุด แรง 4 เท่า และทั้งทีมโจมตี +20% นาน 6 วินาที', do: ['hitFront', 'buff'], look: 'eclipse', mul: 4, buff: .2, buffT: 6, awake: { name: 'ราตรีกลืนตะวัน', text: 'แรงเป็น 6 เท่า โจมตี +35%', mul: 6, buff: .35 } },
     } },
@@ -94,24 +116,24 @@ const DATA = {
       ult:     { name: 'คลั่งใต้จันทร์เพ็ญ', text: 'ข่วนศัตรูตัวหน้าสุด 7 ครั้ง ครั้งละ 1 เท่า และศัตรูทุกตัวเจ็บเพิ่ม 10% นาน 5 วินาที', do: ['hitFront', 'debuff'], look: 'claw', n: 7, mul: 1, chance: .25, critMul: 2.4, vuln: .1, vulnT: 5, awake: { name: 'ราชันหมาป่าจันทร์เลือด', text: 'ข่วน 10 ครั้ง เจ็บเพิ่ม 18%', n: 10, vuln: .18 } },
     } },
     hypnos:    { name: 'ฮิปนอส', rare: 'N', cls: 'defense', role: 'ผู้พิทักษ์ฝัน', element: 'ธาตุจันทร์', kind: 'moon', atk: 8, hp: 215, every: 1.55, melee: true, reach: 58, cd: 12, skills: {
-      normal:  { name: 'กระแทกโล่จันทร์', text: 'กระแทกศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'โล่จันทราสะกด', text: 'แรง 1.3 เท่า', mul: 1, part: .12 } },
+      normal:  { name: 'กระแทกโล่จันทร์', text: 'กระแทกศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'โล่จันทราสะกด', text: 'แรง 1.3 เท่า', mul: 1.3 } },
       passive: { name: 'ชวนง่วง', text: 'ตีโดนมีโอกาส 25% ทำให้เป้าโจมตีเบาลง 10% นาน 4 วินาที', odds: .25, weak: .1, weakT: 4, awake: { name: 'มนตร์นิทรา', text: 'โอกาส 40% เบาลง 18%', odds: .4, weak: .18 } },
       ult:     { name: 'นิทราใต้แสงจันทร์', text: 'ยั่วยุ 4 วินาที และศัตรูทุกตัวโจมตีเบาลง 20% นาน 5 วินาที', do: ['taunt', 'debuff'], look: 'moonbeam', taunt: 4, weak: .2, weakT: 5, awake: { name: 'นิทรานิรันดร์', text: 'ยั่วยุ 6 วินาที เบาลง 32%', taunt: 6, weak: .32 } },
     } },
     eos:       { name: 'อีออส', rare: 'R', cls: 'support', role: 'เทพีรุ่งอรุณ', element: 'ธาตุไฟ', kind: 'fire', shot: .38, atk: 9, hp: 110, every: 1.45, melee: false, cd: 13, skills: {
-      normal:  { name: 'แสงแรกอรุณ', text: 'ส่งแสงอรุณใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'สุริยะแรกแย้ม', text: 'แรงเป็น 1.3 เท่า', mul: 1, part: .12 } },
+      normal:  { name: 'แสงแรกอรุณ', text: 'ส่งแสงอรุณใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'สุริยะแรกแย้ม', text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
       passive: { name: 'โคมปลุกอรุณ', text: 'โจมตีปกติโดนเป้า ลดเวลารออัลติของตัวเอง 0.4 วินาที', haste: .4, awake: { name: 'โคมสุริยะนิรันดร์', text: 'ลดเวลารอ 0.7 วินาที', haste: .7 } },
       ult:     { name: 'พรรุ่งอรุณ', text: 'ทั้งทีมฟื้นชีวิตวินาทีละ 3% นาน 5 วินาที และโจมตีแรงขึ้น 18% นาน 6 วินาที', do: ['regen', 'buff'], look: 'dawn', regen: .03, regenT: 5, buff: .18, buffT: 6, awake: { name: 'มหาอรุโณทัย', text: 'ฟื้นวินาทีละ 5% โจมตีแรงขึ้น 30%', regen: .05, buff: .3 } },
     } },
     proteus:   { name: 'โพรทูส', rare: 'R', cls: 'hybrid', role: 'เทพแปลงกาย', element: 'ธาตุน้ำ', kind: 'water', atk: 8.5, hp: 135, every: 1.05, melee: true, reach: 58, cd: 11, skills: {
-      normal:  { name: 'ดาบปะการัง', text: 'ฟันศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'ดาบมังกรสมุทร', text: 'แรงเป็น 1.3 เท่า', mul: 1, part: .12 } },
+      normal:  { name: 'ดาบปะการัง', text: 'ฟันศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'ดาบมังกรสมุทร', text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
       passive: { name: 'ร่างแปรเปลี่ยน', text: 'โอกาส 18% ติดคริติคอล แรง 2.3 เท่า คริแล้วเป้าโจมตีเบาลง 12% นาน 4 วินาที', crit: .18, critMul: 2.3, on: 'crit', weak: .12, weakT: 4, awake: { name: 'ร่างมังกรบรรพกาล', text: 'โอกาส 32% เบาลง 20%', crit: .32, weak: .2 } },
       ult:     { name: 'อสรพิษวารี', text: 'งูน้ำกวาดศัตรูทุกตัว แรง 2.6 เท่า และทุกตัวโจมตีเบาลง 15% นาน 5 วินาที', do: ['hitAll', 'debuff'], look: 'serpent', chance: .18, mul: 2.6, weak: .15, weakT: 5, awake: { name: 'มังกรกลืนชล', text: 'แรงเป็น 4 เท่า โจมตีเบาลง 25%', mul: 4, weak: .25 } },
     } },
     atalanta:  { name: 'อตาลันตา', rare: 'R', cls: 'attack', role: 'นักล่าขวานคู่', element: 'ธาตุไม้', kind: 'leaf', atk: 9.5, hp: 130, every: 1, melee: true, reach: 54, cd: 10, skills: {
       normal:  { name: 'ขวานคู่ล่าไพร', text: 'จามศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { name: 'ขวานทองผ่าไพร', text: 'แรงเหวี่ยงโดนตัวอื่น 35%', splash: .35 } },
       passive: { name: 'แอปเปิลทองคำ', text: 'โจมตีปกติทุกครั้งที่ 3 แรงเป็น 1.7 เท่า', every: 3, mul: 1.7, look: 'slash', awake: { name: 'พรแอปเปิลสวรรค์', text: 'ทุกครั้งที่ 3 แรงเป็น 2.3 เท่า', mul: 2.3 } },
-      ult:     { name: 'พายุขวานคู่', text: 'ขว้างขวานหมุนผ่านศัตรูทุกตัว 3 รอบ รอบละ 1.1 เท่า', do: ['hitAll'], look: 'axes', at: .45, gap: .14, n: 3, mul: 1.1, awake: { name: 'พิโรธหมีทอง', text: '4 รอบ รอบละ 1.3 เท่า', n: 4, mul: 1, part: .12 } },
+      ult:     { name: 'พายุขวานคู่', text: 'ขว้างขวานหมุนผ่านศัตรูทุกตัว 3 รอบ รอบละ 1.1 เท่า', do: ['hitAll'], look: 'axes', at: .45, gap: .14, n: 3, mul: 1.1, awake: { name: 'พิโรธหมีทอง', text: '4 รอบ รอบละ 1.3 เท่า', n: 4, mul: 1.3 } },
     } },
   },
   // สมบัติ: พาสซีฟทั้งทีม อัปด้วยทองอย่างเดียว  per = ผลต่อเลเวล, cost = ราคาเลเวลแรก, grow = ราคาคูณต่อเลเวล
@@ -157,12 +179,14 @@ const DATA = {
   helper: ['N', 'R', 'SR'],
   // ราคาต่อดาวที่ 1-6 ของสีนั้น ใช้ทั้งสองอย่าง: slot = จำนวนตัวละคร (1 ตัว = 1 ช่อง ตัวเดียวกันหรือตัวช่วยก็ได้), n = หิน  seal = หินธาตุเดียวกับฮีโร่, soul = หินอเวค
   // ดาวเหลืองใช้ตัวเดียวกัน 1 ตัว ไม่ใช้หิน  แดงดวงแรกแพงเป็นพิเศษ เพราะปลดร่างแดงและสกิลอเวค
-  // own = ในช่องทั้งหมด ต้องเป็นตัวซ้ำของตัวเองอย่างน้อยกี่ตัว แยกตามระดับ (ระดับที่ไม่เขียน = ไม่บังคับ)
-  starUp: { purple: { mat: 'seal', slot: [1, 1, 2, 3, 3, 4], own: { SSR: [0, 1, 0, 1, 0, 2] }, n: [80, 120, 180, 250, 350, 450] }, red: { mat: 'soul', slot: [9, 4, 4, 5, 5, 6], n: [1400, 700, 750, 800, 850, 900] } },
+  // own = ในช่องทั้งหมด ต้องเป็นตัวซ้ำของตัวเองอย่างน้อยกี่ตัว แยกตามระดับ (ระดับที่ไม่เขียน = ไม่บังคับ)  ม่วงบังคับเฉพาะ SSR แดงบังคับทุกระดับ
+  starUp: { purple: { mat: 'seal', slot: [1, 1, 2, 3, 3, 4], own: { SSR: [0, 1, 0, 1, 0, 2] }, n: [80, 120, 180, 250, 350, 450] }, red: { mat: 'soul', slot: [9, 6, 4, 7, 5, 10], own: { N: [0, 2, 0, 2, 0, 4], R: [0, 2, 0, 2, 0, 4], SR: [0, 2, 0, 2, 0, 4], SSR: [0, 2, 0, 2, 0, 4] }, n: [700, 350, 375, 400, 425, 450] } },
   // ย่อยตัวซ้ำ 1 ตัวได้หินกี่ก้อน: N R SR ได้หินธาตุของฮีโร่ตัวนั้น SSR ได้หินอเวค
   melt: { N: 10, R: 15, SR: 25, SSR: 50 },
-  // รีเซ็ตดาว: ม่วงและแดงกลับไปเหลืองเต็ม ตัวละครที่เคยใช้คืนเป็นการ์ดธาตุ (1 ตัว = 1 ใบ) mat = สัดส่วนหินที่คืน (1 = คืนครบ 0 = ไม่คืน)
-  reset: { mat: 1 },
+  // รีเซ็ตดาว (ตั้งแต่ม่วงขึ้นไป): คืนตามที่ใช้จริง (h.used)  mat = สัดส่วนหินที่คืน (1 = คืนครบ 0 = ไม่คืน)
+  // full = ระดับที่กลับไปดาวแรกและได้ตัวซ้ำของตัวเองคืนเป็นตัวซ้ำครบ ที่เหลือเป็นการ์ดธาตุ  ระดับอื่นกลับไปเหลืองเต็ม ทุกตัวคืนเป็นการ์ดธาตุ
+  // old = ราคาดาวแดงก่อน 26 ธ.ค. 2026 ใช้ประเมินฮีโร่ที่อัพไว้ก่อนเริ่มจด
+  reset: { mat: 1, full: ['SSR'], old: { slot: [9, 4, 4, 5, 5, 6], n: [1400, 700, 750, 800, 850, 900] } },
   // การ์ดธาตุ: ใส่ช่องอัพดาวม่วงและแดงของธาตุเดียวกันได้อย่างเดียว ลงสนามหรือย่อยไม่ได้
   cards: { fire: 'การ์ดธาตุไฟ', water: 'การ์ดธาตุน้ำ', leaf: 'การ์ดธาตุไม้', moon: 'การ์ดธาตุจันทร์' },
   mats: { fire: 'หินธาตุไฟ', water: 'หินธาตุน้ำ', leaf: 'หินธาตุไม้', moon: 'หินธาตุจันทร์', soul: 'หินอเวค' },
@@ -173,7 +197,7 @@ const DATA = {
   // กาชาออกฮีโร่ทุกครั้ง  pity = ถ้ายังไม่ครบทุกตัว ได้ตัวใหม่แน่นอนภายในกี่ครั้ง (ครั้งแรกสุดได้ตัวใหม่เสมอ)
   // rates = โอกาสออกของแต่ละระดับ (%) รวมกันต้องได้ 100 ในระดับเดียวกันทุกตัวออกเท่ากัน  ssr = ได้ SSR แน่นอนภายในกี่ครั้ง
   resetHour: 23, // ขึ้นวันใหม่กี่โมง (เวลาไทย): รอบดันเจี้ยนและอารีน่ากลับมาเต็ม ภารกิจ เช็คอิน และสุ่มฟรีเริ่มใหม่
-  news: 13, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
+  news: 14, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
   // ตู้กาชา: ทุกตู้ออกได้ทุกตัวและ SSR รวม 10% เท่ากัน ตัวในระดับเดียวกันแบ่งเท่ากัน ยกเว้นตู้ที่มี up
   // up = SSR ที่ได้เรท mul เท่าของตู้รวม (ที่เหลือแบ่งกันใน 10% เดิม) id ตู้ห้ามใช้ชื่อฮีโร่ล้วน (เซฟเก่ามีค่านั้นค้างอยู่)
   // ชดเชยฮีโร่ที่ลดเป็น SR: คนที่มี had อยู่ก่อนอัปเดตรับ get 1 ตัว ครั้งเดียว  key = ช่องในเซฟ (ต้องมีใน newSave ด้วย), was = ชื่อเดิมถ้าเปลี่ยนชื่อ
@@ -206,7 +230,7 @@ const DATA = {
   guide: [
     { id: 'pull',  text: 'เปิดตู้กาชาครั้งแรก',      n: 1,  gems: 50,  tab: 'gacha',   hint: 'ครั้งแรกได้ SSR แน่นอน' },
     { id: 'lv',    text: 'อัปฮีโร่ให้ถึงเลเวล 5',     n: 5,  gems: 30,  tab: 'heroes',  hint: 'สู้แล้วได้ทอง กดปุ่มใต้การ์ดเพื่ออัปเลเวล' },
-    { id: 'stage', text: 'ชนะบอสด่าน 1-5',         n: 5,  gems: 100, tab: 'battle',  hint: 'ทีมสู้เอง แตะการ์ดฮีโร่เพื่อใช้อัลติ' },
+    { id: 'stage', text: 'ชนะบอสด่าน 1-5',         n: 5,  gems: 100, tab: 'battle',  hint: 'ทีมสู้เอง แตะไอคอนท่าบนการ์ดเพื่อใช้อัลติ' },
     { id: 'relic', text: 'อัปสมบัติ 1 ครั้ง',         n: 1,  gems: 50,  tab: 'relics',  hint: 'สมบัติช่วยทั้งทีม ใช้ทองอัป' },
     { id: 'pull',  text: 'อัญเชิญครบ 5 ครั้ง',       n: 5,  gems: 100, tab: 'gacha',   hint: 'ฮีโร่ใหม่เข้าทีมให้เองถ้ายังมีที่ว่าง' },
     { id: 'stage', text: 'ผ่านด่าน 1-10',          n: 10, gems: 100, tab: 'battle',  hint: 'ถ้าสู้ไม่ไหว ให้อัปเลเวลฮีโร่ก่อน' },
@@ -219,6 +243,7 @@ const DATA = {
   shop: [
     { id: 'starter', name: 'แพ็กเริ่มต้น', baht: 35, gems: 900, goldMin: 120, once: true },
     { id: 'premium', name: 'พรีเมียมรายเดือน', baht: 149, gems: 600, days: 30 },
+    { id: 'plus', name: 'พรีเมียม+ รายเดือน', baht: 399, gems: 1000, days: 30, plus: true }, // สิทธิ์พรีเมียมครบ + DATA.plus + ความเร็ว x3
     { id: 'gem1', name: 'เพชรกำมือ', baht: 69, gems: 700 },
     { id: 'gem2', name: 'เพชรถุงใหญ่', baht: 179, gems: 2000 },
     { id: 'gem3', name: 'เพชรหีบสมบัติ', baht: 349, gems: 4200 },
@@ -228,6 +253,8 @@ const DATA = {
   cbt: { gems: 88888, pack: 'premium', wipe: 14 },
   // สิทธิ์ระหว่างเป็นพรีเมียม: เพชรรายวัน ทองเพิ่ม และเวลาเก็บทองออฟไลน์
   premium: { daily: 100, gold: .2, offlineCap: 12 * 3600 },
+  plus: { ticket: 3, keys: 2, gold: 1 }, // สิทธิ์เพิ่มของพรีเมียม+ ต่อวัน: ตั๋วสุ่ม (กดรับพร้อมเพชร) กุญแจดันรูนและวัตถุดิบอย่างละกี่ดอก ดันทองกี่ครั้ง (รวมในยอดเต็ม)
+  speed: { free: 2, plus: 3 }, // ความเร็วสูงสุด: ทุกคน / พรีเมียม+
   // รูน: ฮีโร่ตัวละ 6 ช่อง สีละ 2 (แดง=โจมตี น้ำเงิน=ป้องกัน เขียว=ชีวิต) แต่ละเม็ดมีออปชันรอง 3 อย่าง
   // ออปชันหลัก = ดาว x main x (1 + mainLv x เลเวลตีบวก)  ออปชันรองต่อครั้ง = ดาว x per x (0.7 ถึง 1) เพิ่มสุ่ม 1 อย่างทุก subEvery เลเวล
   runes: {
@@ -257,11 +284,11 @@ const DATA = {
     // โอกาสตีบวกสำเร็จ +1 ถึง +15 พลาดแล้วเสียหินกับทอง แต่เลเวลไม่ลด
     rate: [1, 1, 1, .9, .85, .8, .7, .65, .6, .45, .4, .35, .15, .1, .05],
     // ทองที่ใช้ตีบวก = gold ตามดาว (1 ถึง 6) x goldUp ตามเลขบวกที่จะตี (+1 ถึง +15) เท่ากันทุกคน ไม่ขึ้นกับด่านหรือโบนัสทอง
-    // ตั้งให้รูน 6 ดาวตีถึง +15 ได้สบายเมื่อถึงด่าน 100 ขึ้นไป
-    gold: [10, 50, 500, 5e3, 1e5, 1e6],
-    goldUp: [1, 2, 3, 4, 6, 8, 12, 16, 20, 30, 45, 60, 100, 150, 200],
-    // สุ่มออปชันรองใหม่ 1 ช่อง: ทอง = ค่าตีบวกครั้งแรกของดาวนั้น x gold, หิน = ดาว x stone  เท่ากันทุกคน (สบายเมื่อถึงด่าน 100 ขึ้นไป เท่าค่าตี +13)
-    reroll: { gold: 100, stone: 5 },
+    // รายได้ทองโตราว 10 เท่าทุก 14 ด่าน ราคาแต่ละขั้นจึงโตตาม: 6 ดาว +6 ราวบทที่ 32, +9 บทที่ 45, +12 บทที่ 67, +15 บทที่ 90 และสบายเมื่อถึงบทที่ 100 (เล่นวันละ 12 ชม. ครบเดือนถึงราวบทที่ 75-91)
+    gold: [200, 2e3, 3e4, 3e5, 5e8, 1e14],
+    goldUp: [1, 15, 250, 1e4, 1e6, 1e8, 5e10, 1e14, 2.5e17, 5e21, 1e27, 1e32, 1e36, 3e40, 1.2e45],
+    // สุ่มออปชันรองใหม่ 1 ช่อง: ทอง = ค่าตีบวกครั้งแรกของดาวนั้น x gold, หิน = ดาว x stone  เท่ากันทุกคน (เท่าค่าตี +13)
+    reroll: { gold: 1e36, stone: 5 },
     // แปลงรูน: ดาวเท่ากัน fuse เม็ด -> ดาวสูงขึ้น 1 (ได้ไม่เกิน fuseMax ดาว 6 ต้องหาจากดันเจี้ยน)
     fuse: 3, fuseMax: 5,
   },
@@ -315,9 +342,9 @@ const DATA = {
     // tune = ตัวคูณพลังโจมตีและชีวิตรายตัว [ก่อนอเวค, หลังอเวค] ใช้เฉพาะอารีน่า ให้ทุกตัวอัตราชนะใกล้กัน (SSR สูงกว่าเล็กน้อย)
     // เพิ่มฮีโร่หรือแก้สกิล: รัน node tests/arena-tune.js แล้ววางค่าที่ได้ที่นี่
     tune: {
-      suriyan: [0.87, 0.86], tharawadi: [0.65, 0.62], chandra: [0.92, 0.84], circe: [0.89, 0.88], phana: [1.34, 1.33], orion: [1.07, 1.01], pan: [0.67, 0.66], chloris: [1.21, 1.07],
-      triton: [1.16, 1.23], hestia: [1.45, 1.55], thetis: [1.44, 1.39], nyx: [1.12, 1.12], hephaestus: [0.81, 0.88], selene: [0.62, 0.66], lycaon: [0.89, 1.04], hypnos: [0.9, 0.99],
-      eos: [1.42, 1.2], proteus: [1.11, 1.14], atalanta: [1.08, 1.09],
+      suriyan: [0.86, 0.85], tharawadi: [0.64, 0.64], chandra: [0.92, 0.83], circe: [0.91, 0.89], phana: [1.36, 1.31], orion: [1.06, 0.98], pan: [0.67, 0.67], chloris: [1.22, 1.07],
+      triton: [1.15, 1.21], hestia: [1.45, 1.65], thetis: [1.43, 1.32], nyx: [1.12, 1.08], hephaestus: [0.81, 0.91], selene: [0.62, 0.7], lycaon: [0.9, 1.07], hypnos: [0.9, 1.01],
+      eos: [1.43, 1.11], proteus: [1.1, 1.15], atalanta: [1.08, 1.07],
     },
     pts: 900, floor: 800, win: 30, lose: 10, // win/lose = เหรียญอารีน่าต่อครั้ง
     tiers: [ // from = คะแนนขั้นต่ำ, coin = รางวัลจบสัปดาห์
@@ -338,6 +365,14 @@ DATA.maxStar = DATA.starsPerTier * DATA.starTiers.length - DATA.starStart + 1;
 // จำนวนตัวละครที่ใช้ขึ้นจากดาว star ไปดาวถัดไป และที่ต้องใช้อีกทั้งหมดจนดาวเต็ม
 const slotNeed = star => { const i = starInfo(star + 1), q = DATA.starUp[i.id]; return q ? q.slot[i.n - 1] : 1; };
 const ownNeed = (rare, star) => { const i = starInfo(star + 1), q = DATA.starUp[i.id]; return q ? q.own?.[rare]?.[i.n - 1] || 0 : 1; }; // ตัวซ้ำของตัวเองที่บังคับใช้
+// ของที่ใช้อัพดาวไปแล้ว { at: ดาวตอนที่จด, own: ตัวซ้ำของตัวเอง, el: ตัวธาตุและการ์ด, seal, soul: หิน }  ไม่ได้จดไว้ (อัพก่อนมีระบบนี้ หรือแอดมินตั้งดาว) = ประเมินจากราคาเดิม
+const GOLD = DATA.starsPerTier - DATA.starStart + 1; // เลขดาวของเหลืองเต็ม
+function usedOf(id, h) {
+  if (h.used && h.used.at === h.star) return { ...h.used };
+  const o = { at: h.star, own: Math.min(h.star, GOLD) - 1, el: 0, seal: 0, soul: 0 };
+  for (let s = GOLD; s < h.star; s++) { const i = starInfo(s + 1), q = i.id === 'red' ? DATA.reset.old : DATA.starUp[i.id], own = i.id === 'red' ? 0 : ownNeed(DATA.heroes[id].rare, s); o.own += own; o.el += q.slot[i.n - 1] - own; o[DATA.starUp[i.id].mat] += q.n[i.n - 1]; }
+  return o;
+}
 const slotLeft = star => { let n = 0; for (; star < DATA.maxStar; star++) n += slotNeed(star); return n; };
 // ดาวรวม -> สีและจำนวนดาวในสีนั้น เช่น 1 = ดาวเหลือง 4, 5 = ดาวม่วง 2
 function starInfo(star) {
@@ -387,7 +422,7 @@ const EFFECT = {
 //   waveShield            เริ่มคลื่นศัตรูใหม่ ทั้งทีมได้โล่
 //   counter + counterMul  โดนตีแล้วมีโอกาสสวนกลับ
 //   lowAt + lowGuard      ชีวิตตัวเองต่ำกว่า lowAt เจ็บน้อยลง
-// ค่าที่ใส่ในโจมตีปกติได้: mul, splash (กระจาย), healSelf, healLow
+// ค่าที่ใส่ในโจมตีปกติได้: mul, splash (กระจาย), healSelf, healLow, multi, crit, weak + weakT
 // ค่าที่ใส่ในอัลติเพิ่มได้: need = อัลติออโต้จะรอจนมีคนล้มหรือชีวิตต่ำกว่า need (ใช้กับอัลติช่วยทีม)
 
 // ชั้นของหอคอย: หน้าตาเหมือนข้อมูลใน DATA.dungeons (ฉาก บอส ลูกน้อง) บวก lv, rule และ prize
@@ -410,13 +445,34 @@ function makeFloor(f) {
   return Object.assign({ f, name: T.name, lv: Math.max(1, Math.round(T.lv(f) * (rule ? T.ease : 1))), rule, prize, el: DATA.monEl[foe.boss] }, foe, T.duel.on.includes(f % 10) ? duelTeam(f) : {});
 }
 
+// โบนัสสกิลตามดาวทั้งหมดของฮีโร่: [{ kind, tier, n, star (เลขแบบ h.star), text, ...ค่า }] เรียงตามดาว
+const upBox = {};
+const skillUps = id => upBox[id] = upBox[id] || ['purple', 'red'].flatMap(tier => Object.entries(DATA.skillUp.at).map(([kind, n]) => {
+  const U = DATA.skillUp[tier][kind], v = U.up ? U : U[DATA.heroes[id].cls]; return { ...v, kind, tier, n, star: DATA.starTiers.findIndex(t => t.id === tier) * DATA.starsPerTier + n - DATA.starStart + 1, text: v.text || `แรงขึ้น ${Math.round(v.up * 100)}%` }; }));
+// ค่าสกิลจริงที่ดาวนี้ = ค่าเดิม + อเวค + โบนัสตามดาว (จำผลไว้ เพราะถูกเรียกทุกเฟรม)
+const skBox = {};
+function skillAt(id, kind, star) {
+  const key = id + kind + star; if (skBox[key]) return skBox[key];
+  const k = DATA.heroes[id].skills[kind], q = Object.assign({}, k, starInfo(star).id === 'red' ? k.awake : null);
+  if (kind === 'normal') q.mul = q.mul || 1;
+  for (const u of skillUps(id)) {
+    if (u.kind !== kind || star < u.star) continue;
+    if (u.up) { for (const p of DATA.skillUp.keys[kind]) if (q[p]) q[p] *= 1 + u.up; }
+    else if (kind === 'normal') { for (const p of ['multi', 'crit', 'weak', 'weakT', 'healLow']) if (u[p]) q[p] = (q[p] || 0) + u[p]; }
+    else if (u.refund) q.refund = u.refund;
+    else if (q.buff && u.buff) q.buff += u.buff; // บัฟไม่บวกทบ จึงรวมเข้าบัฟเดิมของท่า
+    else q.plus = { do: u.do, at: q.at, vuln: u.vuln, vulnT: u.vulnT, shield: u.shield, shieldT: u.shieldT, buff: u.buff, buffT: u.buffT };
+  }
+  return skBox[key] = q;
+}
+
 const SAVE_VERSION = 1;
 const newSave = () => ({
   v: SAVE_VERSION, gold: 0, gems: 900, stage: 1, best: 1, push: true,
   heroes: {}, // เริ่มเกมยังไม่มีฮีโร่ อัญเชิญครั้งแรกได้ SSR แน่นอน (ssrLeft)
   team: [], teams: [[], [], []], teamNo: 0, relics: {}, pity: 0, pulls: 0, ssr: 0, banner: 'all', freeDay: '', // pity = สุ่มมากี่ครั้งแล้วตั้งแต่ได้ตัวใหม่, ssr = ตั้งแต่ได้ SSR (นับรวมทุกตู้), banner = ตู้ที่เลือกอยู่
   quest: { day: '', kill: 0, ult: 0, boss: 0, got: [] }, lvGem: 1, // lvGem = เลเวลผู้เล่นที่รับเพชรไปแล้ว
-  shop: { starter: false, until: 0, day: '', receipts: [], player: '' },
+  shop: { starter: false, until: 0, plus: 0, day: '', plusDay: '', receipts: [], player: '' },
   // teams = ทีมสำเร็จรูป 3 ทีม, teamNo = ทีมที่ใช้ลงด่าน, team = ทีมที่อยู่ในสนามตอนนี้ (ในดันเจี้ยนอาจเป็นอีกทีม)
   matKeys: { keys: DATA.dungeon.keyCap, keyT: 0 }, // กุญแจดันเจี้ยนวัตถุดิบ (ของดันเจี้ยนรูนอยู่ใน runes)
   checkin: { day: '', n: 0 }, // เช็คอิน: วันที่รับล่าสุด และรับมาแล้วทั้งหมดกี่ครั้ง
@@ -453,7 +509,8 @@ function cleanSave(j) {
   const day = v => typeof v === 'string' && /^[\d-]{1,10}$/.test(v) ? v : '', pick = (v, D, f) => Object.fromEntries(Object.keys(obj(v)).filter(k => has(D, k)).map(k => [k, f(v[k])]));
   if (obj(j).v !== SAVE_VERSION) return null;
   const s = newSave(), hero = k => has(DATA.heroes, k), R = DATA.runes;
-  const heroes = pick(j.heroes, DATA.heroes, h => ({ lv: int(obj(h).lv, 1, 1, 1e5), star: int(obj(h).star, 1, 1, DATA.maxStar), dup: int(obj(h).dup, 0, 0, 1e5) })); if (!Object.keys(heroes).length && (!j.heroes || Object.keys(j.heroes).length || int(j.pulls) || int(j.best) > 1)) return null; // ไม่มีฮีโร่ได้เฉพาะเซฟที่ยังไม่เคยอัญเชิญ
+  const heroes = pick(j.heroes, DATA.heroes, h => { const o = { lv: int(obj(h).lv, 1, 1, 1e5), star: int(obj(h).star, 1, 1, DATA.maxStar), dup: int(obj(h).dup, 0, 0, 1e5) }, u = obj(obj(h).used);
+    if (o.star > 1 && u.at === o.star) o.used = { at: o.star, own: int(u.own, 0, 0, 1e3), el: int(u.el, 0, 0, 1e3), seal: int(u.seal, 0, 0, 1e5), soul: int(u.soul, 0, 0, 1e5) }; return o; }); if (!Object.keys(heroes).length && (!j.heroes || Object.keys(j.heroes).length || int(j.pulls) || int(j.best) > 1)) return null; // ไม่มีฮีโร่ได้เฉพาะเซฟที่ยังไม่เคยอัญเชิญ
   s.heroes = heroes; s.team = arr(j.team).filter(k => has(heroes, k)); s.teams = s.teams.map((_, i) => arr(arr(j.teams)[i]).filter(k => has(heroes, k))); s.teamNo = int(j.teamNo, 0, 0, s.teams.length - 1); s.relics = pick(j.relics, DATA.relics, v => int(v, 0, 0, 1e5)); s.mats = pick(j.mats, DATA.mats, v => int(v, 0, 0, 1e9)); s.cards = pick(j.cards, DATA.cards, v => int(v, 0, 0, 1e6));
   for (const k of ['gold', 'rate', 'last']) s[k] = num(j[k], s[k]);
   for (const k of ['gems', 'ticket', 'pity', 'pulls', 'ssr', 'kills']) s[k] = int(j[k], s[k], 0, 1e12);
@@ -461,16 +518,16 @@ function cleanSave(j) {
   for (const k of ['push', 'auto', 'sound']) if (typeof j[k] === 'boolean') s[k] = j[k];
   s.mail = [...new Set(arr(j.mail).filter(n => Number.isSafeInteger(n) && n > 0))].slice(-200);
   for (const w of DATA.swaps) s[w.key] = int(j[w.key], oldSwap(j, w), 0, 1); s.news = int(j.news, 0, 0, DATA.news); s.name = cleanName(j.name); s.guide = int(j.guide, oldGuide(j), 0, DATA.guide.length);
-  s.speed = j.speed === 2 ? 2 : 1; s.freeDay = day(j.freeDay); if (has(DATA.banners, j.banner)) s.banner = j.banner; if (hero(j.icon)) s.icon = j.icon;
+  s.speed = int(j.speed, 1, 1, DATA.speed.plus); s.freeDay = day(j.freeDay); if (has(DATA.banners, j.banner)) s.banner = j.banner; if (hero(j.icon)) s.icon = j.icon;
   const q = obj(j.quest), w = obj(j.shop), r = obj(j.runes), ids = new Set(), at = new Set();
   s.quest = { day: day(q.day), kill: int(q.kill), ult: int(q.ult), boss: int(q.boss), got: arr(q.got).filter(k => has(DATA.quests, k)) };
-  s.shop = { starter: w.starter === true, until: num(w.until), day: day(w.day), receipts: arr(w.receipts).filter(k => typeof k === 'string' && /^[\w-]{1,80}$/.test(k)), player: typeof w.player === 'string' && /^[0-9a-f]{32}$/.test(w.player) ? w.player : '' };
+  s.shop = { starter: w.starter === true, until: num(w.until), plus: Math.min(num(w.plus), num(w.until)), day: day(w.day), plusDay: day(w.plusDay), receipts: arr(w.receipts).filter(k => typeof k === 'string' && /^[\w-]{1,80}$/.test(k)), player: typeof w.player === 'string' && /^[0-9a-f]{32}$/.test(w.player) ? w.player : '' };
   const list = arr(r.list).slice(0, R.bag + 50).map(obj).filter(x => has(R.sets, x.set) && has(R.colors, x.c) && Number.isInteger(x.id) && x.id > 0 && !ids.has(x.id) && ids.add(x.id)).map(x => {
     const o = { id: x.id, set: x.set, c: x.c, star: int(x.star, 1, 1, R.maxStar), lv: int(x.lv, 0, 0, R.rate.length), sub: arr(x.sub).filter(p => Array.isArray(p) && has(R.stats, p[0])).slice(0, 3).map(p => [p[0], num(p[1], 0, 0, 1), ...(int(p[2]) ? [int(p[2], 1, 1, 1 + R.rate.length / R.subEvery)] : [])]), by: '', at: 0, lock: x.lock === true }, slot = x.by + ':' + x.at;
     if (has(heroes, x.by) && R.slots[x.at] === x.c && !at.has(slot)) { at.add(slot); o.by = x.by; o.at = x.at; } return o; });
-  s.runes = { list, next: Math.max(int(r.next, 1, 1, 1e12), ...list.map(x => x.id + 1)), stone: int(r.stone), keys: int(r.keys, 0, 0, DATA.dungeon.keyCap), keyT: num(r.keyT), floor: pick(oldFloors(r), DATA.dungeons, v => int(v, 0, 0, DATA.dungeon.floors.length)), tiers: DATA.dungeon.floors.length };
+  s.runes = { list, next: Math.max(int(r.next, 1, 1, 1e12), ...list.map(x => x.id + 1)), stone: int(r.stone), keys: int(r.keys, 0, 0, DATA.dungeon.keyCap + DATA.plus.keys), keyT: num(r.keyT), floor: pick(oldFloors(r), DATA.dungeons, v => int(v, 0, 0, DATA.dungeon.floors.length)), tiers: DATA.dungeon.floors.length };
   const mk = obj(j.matKeys); s.matKeys = { keys: int(mk.keys, DATA.dungeon.keyCap, 0, DATA.dungeon.keyHold), keyT: num(mk.keyT) }; // เกิน keyCap ได้ (เซฟเดิมและของแจก) แต่ไม่เติมเพิ่มจนกว่าจะใช้ไป
-  const gr = obj(j.goldRun); s.goldRun = { day: day(gr.day), n: int(gr.n, 0, 0, DATA.dungeon.goldDaily) };
+  const gr = obj(j.goldRun); s.goldRun = { day: day(gr.day), n: int(gr.n, 0, 0, DATA.dungeon.goldDaily + DATA.plus.gold) };
   const ci = obj(j.checkin); s.checkin = { day: day(ci.day), n: int(ci.n, 0, 0, 1e6) }; s.tower = int(j.tower, 0, 0, DATA.tower.max);
   const ar = obj(j.arena); s.arena = { day: day(ar.day), n: int(ar.n, 0, 0, DATA.arena.daily), week: day(ar.week), pts: int(ar.pts, DATA.arena.pts, DATA.arena.floor, 1e5), win: int(ar.win, 0, 0, 1e6), lose: int(ar.lose, 0, 0, 1e6), coin: int(ar.coin, 0, 0, 1e9),
     def: [...new Set(arr(ar.def).filter(k => has(heroes, k)))].slice(0, DATA.slots.length), buy: pick(ar.buy, DATA.arena.shop, v => int(v, 0, 0, 99)), log: arr(ar.log).filter(Array.isArray).slice(0, 10).map(l => [cleanName(l[0]), l[1] === true, int(l[2], 0, -999, 999)]) };
@@ -483,7 +540,7 @@ function cleanSave(j) {
 const MAILS = { gift: 'ของขวัญ', thanks: 'สมนาคุณ', sorry: 'ชดเชย', info: 'แจ้งข่าว' };
 const mailFix = ops => !!ops && (Object.keys(ops.set || {}).length > 0 || Object.values(ops.add || {}).some(v => typeof v === 'number' && v < 0));
 const OPS = { gold: ['ทอง', s => [s, 'gold']], gems: ['เพชร', s => [s, 'gems']], ticket: ['ตั๋วสุ่ม', s => [s, 'ticket']], best: ['ด่านสูงสุด (2-1 = 11)', s => [s, 'best']], kills: ['EXP ผู้เล่น', s => [s, 'kills']],
-  stone: ['หินเสริมรูน', s => [s.runes, 'stone']], 'key.rune': ['กุญแจดันรูน', s => [s.runes, 'keys']], 'key.mat': ['กุญแจวัตถุดิบ', s => [s.matKeys, 'keys']], premium: ['วันพรีเมียม', null], 'arena.coin': ['เหรียญอารีน่า', s => [s.arena, 'coin']] };
+  stone: ['หินเสริมรูน', s => [s.runes, 'stone']], 'key.rune': ['กุญแจดันรูน', s => [s.runes, 'keys']], 'key.mat': ['กุญแจวัตถุดิบ', s => [s.matKeys, 'keys']], premium: ['วันพรีเมียม', null], plus: ['วันพรีเมียม+', null], 'arena.coin': ['เหรียญอารีน่า', s => [s.arena, 'coin']] };
 for (const k in DATA.cards) OPS['card.' + k] = [DATA.cards[k], s => [s.cards, k]];
 for (const k in DATA.mats) OPS['mat.' + k] = [DATA.mats[k], s => [s.mats, k]];
 for (const k in DATA.relics) OPS['relic.' + k] = ['สมบัติ ' + DATA.relics[k].name + ' (เลเวล)', s => [s.relics, k]];
@@ -491,10 +548,11 @@ for (const k in DATA.heroes) for (const [f, t] of [['lv', 'เลเวล'], ['
 // คืน { save: เซฟใหม่ที่ล้างค่าแล้ว, list: [[ช่อง, ก่อน, หลัง]] } ไม่แตะเซฟเดิม  ช่องที่ไม่รู้จักหรือค่าที่ไม่ใช่ตัวเลขถูกข้าม
 function applyOps(save, ops, now = api.clock()) {
   const old = cleanSave(save), s = cleanSave(save), used = []; if (!s) return null;
-  const days = x => Math.max(0, x.shop.until - now) / 864e5, read = (x, k) => { if (k === 'premium') return Math.ceil(days(x)); const h = k.startsWith('hero.') && k.split('.'); if (h && !x.heroes[h[1]]) return 0; const [o, f] = OPS[k][1](x); return o[f] || 0; };
+  const days = x => Math.max(0, x.shop.until - now) / 864e5, read = (x, k) => { if (k === 'premium') return Math.ceil(days(x)); if (k === 'plus') return Math.ceil(Math.max(0, x.shop.plus - now) / 864e5); const h = k.startsWith('hero.') && k.split('.'); if (h && !x.heroes[h[1]]) return 0; const [o, f] = OPS[k][1](x); return o[f] || 0; };
   for (const how of ['set', 'add']) for (const [k, v] of Object.entries((ops && ops[how]) || {})) {
     if (!Object.hasOwn(OPS, k) || typeof v !== 'number' || !Number.isFinite(v)) continue; if (!used.includes(k)) used.push(k);
     if (k === 'premium') { s.shop.until = Math.max(0, how === 'set' ? (v > 0 ? now + v * 864e5 : 0) : Math.max(now, s.shop.until) + v * 864e5); continue; }
+    if (k === 'plus') { const w = s.shop, had = Math.max(now, w.plus); w.plus = Math.max(0, how === 'set' ? (v > 0 ? now + v * 864e5 : 0) : had + v * 864e5); if (w.plus > had) w.until = Math.max(now, w.until) + w.plus - had; continue; } // วันพรีเมียมเดิมต่อท้าย เหมือนตอนซื้อ
     const [o, f] = OPS[k][1](s); o[f] = how === 'set' ? v : (o[f] || 0) + v;
   }
   const out = cleanSave(s); return { save: out, list: used.map(k => [k, read(old, k), read(out, k)]).filter(x => x[1] !== x[2]) };
@@ -572,11 +630,11 @@ class Game {
   // ตัวซ้ำของตัวเองที่ต้องเก็บไว้ใช้กับดาวหลังจากดาวถัดไป
   ownLater(id, from = this.s.heroes[id].star + 1) { let n = 0; for (let i = from; i < DATA.maxStar; i++) n += ownNeed(DATA.heroes[id].rare, i); return n; }
   // เลือกให้อัตโนมัติ: ตัวซ้ำของตัวเองเท่าที่ดาวนี้บังคับ > การ์ดธาตุ > N R SR (ระดับต่ำก่อน)  คืนรายชื่อเท่าที่มี ไม่เกินจำนวนช่อง
-  // SSR ที่ไม่ได้บังคับหยิบท้ายสุด  safe = ไม่หยิบเลย ปล่อยช่องว่างไว้ (หน้าจอใช้แบบนี้เสมอ ผู้เล่นต้องแตะใส่เอง)
+  // N R SR: ตัวซ้ำของตัวเองที่ดาวต่อไปบังคับ เก็บไว้หยิบท้ายสุด  SSR ที่ไม่ได้บังคับหยิบท้ายสุด  safe = ไม่หยิบเลย ปล่อยช่องว่างไว้ (หน้าจอใช้แบบนี้เสมอ ผู้เล่นต้องแตะใส่เอง)
   feedPlan(id, safe) {
     const c = this.starCost(id); if (!c) return []; const [me, ...l] = this.feedList(id), fill = (k, n) => Array(Math.max(0, Math.min(n, c.slot))).fill(k), must = Math.min(me.have, c.own);
-    const ssr = DATA.heroes[id].rare === 'SSR', own = { id, have: me.have - must }, r = x => x.card ? -1 : DATA.helper.indexOf(DATA.heroes[x.id].rare);
-    const rest = (ssr ? l : [own, ...l].sort((a, b) => r(a) - r(b))).flatMap(x => fill(x.id, x.have)).slice(0, c.slot - c.own);
+    const ssr = DATA.heroes[id].rare === 'SSR', own = { id, have: me.have - must }, late = Math.min(own.have, this.ownLater(id)), r = x => x.card ? -1 : DATA.helper.indexOf(DATA.heroes[x.id].rare);
+    const rest = (ssr ? l : [...[{ id, have: own.have - late }, ...l].sort((a, b) => r(a) - r(b)), { id, have: late }]).flatMap(x => fill(x.id, x.have)).slice(0, c.slot - c.own);
     return [...fill(id, must), ...rest, ...(ssr && !safe ? fill(id, own.have) : [])].slice(0, c.slot);
   }
   matReady(id) { const c = this.starCost(id); return !!c && (!c.mat || c.have >= c.n); }
@@ -585,27 +643,28 @@ class Game {
   starUp(id, pick = this.feedPlan(id)) {
     if (!this.matReady(id)) return null; const c = this.starCost(id), h = this.s.heroes[id], l = this.feedList(id);
     if (pick.length !== c.slot || pick.filter(k => k === id).length < c.own || pick.some(k => { const x = l.find(x => x.id === k); return !x || --x.have < 0; })) return null;
-    const from = h.star, a = this.stat(id); for (const k of pick) { const x = l.find(x => x.id === k); if (x.card) this.s.cards[x.card]--; else this.s.heroes[k].dup--; } if (c.mat) this.s.mats[c.mat] -= c.n; h.star++;
+    const from = h.star, a = this.stat(id); for (const k of pick) { const x = l.find(x => x.id === k); if (x.card) this.s.cards[x.card]--; else this.s.heroes[k].dup--; } if (c.mat) this.s.mats[c.mat] -= c.n;
+    const u = usedOf(id, h), own = pick.filter(k => k === id).length; u.own += own; u.el += pick.length - own; if (c.mat) u[c.mat === 'soul' ? 'soul' : 'seal'] += c.n; u.at = ++h.star; h.used = u;
     this.runeChanged(); return { id, from, star: h.star, tierUp: starInfo(h.star).tier > starInfo(from).tier, a, b: this.stat(id) };
   }
-  // รีเซ็ตดาวจะได้อะไรคืน: { star: ดาวหลังรีเซ็ต, card, n: จำนวนการ์ด, mats }  null = ยังไม่ถึงดาวม่วง
+  // รีเซ็ตดาวจะได้อะไรคืน: { star: ดาวหลังรีเซ็ต, dup: ตัวซ้ำของตัวเอง, card, n: จำนวนการ์ด, mats }  null = ยังไม่ถึงดาวม่วง
   resetGain(id) {
-    const h = this.s.heroes[id], star = DATA.starsPerTier - DATA.starStart + 1; if (!h || h.star <= star) return null;
-    const o = { star, card: DATA.heroes[id].kind, n: 0, mats: {} };
-    for (let i = star; i < h.star; i++) { const t = starInfo(i + 1), q = DATA.starUp[t.id], k = q.mat === 'seal' ? o.card : q.mat, v = Math.floor(q.n[t.n - 1] * DATA.reset.mat); o.n += q.slot[t.n - 1]; if (v) o.mats[k] = (o.mats[k] || 0) + v; }
+    const h = this.s.heroes[id]; if (!h || h.star <= GOLD) return null;
+    const full = DATA.reset.full.includes(DATA.heroes[id].rare), u = usedOf(id, h), o = { star: full ? 1 : GOLD, dup: full ? u.own : 0, card: DATA.heroes[id].kind, n: u.el + (full ? 0 : u.own - GOLD + 1), mats: {} };
+    for (const [k, v] of [[o.card, u.seal], ['soul', u.soul]]) { const n = Math.floor(v * DATA.reset.mat); if (n) o.mats[k] = n; }
     return o;
   }
   resetStar(id) {
-    const o = this.resetGain(id); if (!o) return null; this.s.heroes[id].star = o.star; this.s.cards[o.card] = (this.s.cards[o.card] || 0) + o.n;
+    const o = this.resetGain(id), h = this.s.heroes[id]; if (!o) return null; h.star = o.star; h.dup = (h.dup || 0) + o.dup; delete h.used; if (o.n) this.s.cards[o.card] = (this.s.cards[o.card] || 0) + o.n;
     for (const k in o.mats) this.s.mats[k] = this.mat(k) + o.mats[k]; this.runeChanged(); return o;
   }
   // ---------- ย่อยฮีโร่: เฉพาะตัวซ้ำ ฮีโร่ที่มีอยู่ไม่หาย
-  // spare = ส่วนที่เหลือใช้: N R SR เก็บไว้พออัพดาวเหลืองของตัวเอง SSR เก็บไว้พออัพจนดาวเต็ม (ไม่มีตัวอื่นแทนได้เท่าตัวเอง)
+  // spare = ส่วนที่เหลือใช้: N R SR เก็บไว้พออัพดาวเหลืองของตัวเอง ถ้าเป็นม่วงแล้วเก็บส่วนที่ดาวแดงบังคับด้วย  SSR เก็บไว้พออัพจนดาวเต็ม (ไม่มีตัวอื่นแทนได้เท่าตัวเอง)
   // เรียง N R SR SSR (ตัวหายากอยู่ท้าย กันเผลอย่อย) ระดับเดียวกันเรียงตามธาตุ
   meltList() {
     const EL = Object.keys(DATA.elements), at = id => DATA.helper.concat('SSR').indexOf(DATA.heroes[id].rare) * 10 + EL.indexOf(DATA.heroes[id].kind);
     return this.owned().filter(id => this.s.heroes[id].dup > 0).sort((a, b) => at(a) - at(b)).map(id => {
-      const h = this.s.heroes[id], H = DATA.heroes[id], ssr = H.rare === 'SSR', keep = ssr ? slotLeft(h.star) : Math.max(0, DATA.starsPerTier - DATA.starStart + 1 - h.star);
+      const h = this.s.heroes[id], H = DATA.heroes[id], ssr = H.rare === 'SSR', keep = ssr ? slotLeft(h.star) : Math.max(0, DATA.starsPerTier - DATA.starStart + 1 - h.star) + (starInfo(h.star).tier ? this.ownLater(id, h.star) : 0);
       return { id, have: h.dup, val: DATA.melt[H.rare], mat: ssr ? 'soul' : H.kind, spare: Math.max(0, h.dup - keep) }; });
   }
   // pick = { id: จำนวน }  คืนหินที่จะได้ { ชื่อหิน: จำนวน } หรือ null ถ้าเลือกไม่ถูกต้อง
@@ -617,7 +676,7 @@ class Game {
     const o = this.meltGain(pick); if (!o) return null;
     for (const id in pick) this.s.heroes[id].dup -= pick[id]; for (const k in o) this.s.mats[k] = this.mat(k) + o[k]; return o;
   }
-  sk(id, kind) { const k = DATA.heroes[id].skills[kind]; return this.awake(id) ? Object.assign({}, k, k.awake) : k; }
+  sk(id, kind) { return skillAt(id, kind, this.s.heroes[id].star); }
   power(ids = this.s.team) { const bo = this.bondSum(ids); return ids.reduce((a, id) => { const t = this.stat(id, ids), r = this.runeStat(id); return a + t.atk / DATA.heroes[id].every * 8 * (1 + r.aspd) * (1 + r.multi) * (1 + Math.min(1, r.crit + bo.crit) * (1 + r.cdmg)) + t.hp * (1 + r.def) / (1 - bo.guard); }, 0); }
   cost(id, n = 1) {
     const g = DATA.costGrow, lv = this.s.heroes[id].lv;
@@ -740,11 +799,32 @@ class Game {
   }
   startStage(st, quiet, dg = null) {
     const t = this.s.teams[dg ? dg.team : this.s.teamNo]; if (t !== this.s.team) { this.s.team = t; this.syncUnits(); } // เข้าออกดันเจี้ยนสลับทีมให้เอง
+    this.meterNew(st, dg);
     this.dg = dg; this.s.stage = st; this.wave = 0; this.mons = []; this.shots = []; this.jobs = [];
     this.stageT = 0; this.stageGold = 0; this.boss = null; this.duel = false;
     for (const u of this.units) { u.max = this.stat(u.id).hp; u.hp = u.max; this.clearFx(u); if (u.dead) { u.dead = false; u.x = -60; } }
     this.phase = 'run'; this.phaseT = 1.5;
+    this.meter.gate = this.bossGate();
     if (dg) this.emit('dungeon', { id: dg.id, f: dg.f }); else if (!quiet) this.emit('stage', { st });
+  }
+  // ---------- สถิติการต่อสู้ (ไม่อยู่ในเซฟ)  meter = รอบนี้, meterOld = รอบก่อน  นับเวลาเฉพาะตอนสู้ ดาเมจนับก่อนหักโล่ เท่ากับตัวเลขที่ลอยขึ้น
+  // who[id] = { out ทำได้, in รับ (รวมที่โล่กัน), block โล่กัน }  tap = แตะช่วยตี  boss bossT = ดาเมจและเวลาช่วงสู้บอส  end = 'win' | 'fail'
+  meterNew(st, dg) {
+    const m = this.meter; if (m && m.t > 0 && (m.end || m.t > 2)) this.meterOld = m;
+    this.meter = { st, dg: dg && { id: dg.id, f: dg.f }, t: 0, tap: 0, boss: 0, bossT: 0, end: '', gate: null, who: Object.fromEntries(this.units.map(u => [u.id, { out: 0, in: 0, block: 0 }])) };
+  }
+  meterAdd(id, k, v) { const w = this.meter.who; (w[id] = w[id] || { out: 0, in: 0, block: 0 })[k] += v; }
+  // รวมผลให้หน้าจอ: dps = ดาเมจต่อวินาที, hurt = รับต่อวินาที, bossDps = เฉพาะช่วงสู้บอส (0 = ยังไม่ได้สู้บอสนานพอ)
+  meterSum(m = this.meter) {
+    const t = Math.max(1, m.t), l = Object.entries(m.who), sum = k => l.reduce((a, [, w]) => a + w[k], 0), out = sum('out') + m.tap, took = sum('in');
+    return { t: m.t, out, in: took, dps: out / t, hurt: took / t, tap: m.tap / t, bossDps: m.bossT >= 2 ? m.boss / m.bossT : 0,
+      rows: l.map(([id, w]) => ({ id, ...w, dps: w.out / t, part: out ? w.out / out : 0, hurt: took ? w.in / took : 0 })) };
+  }
+  // บอสของด่านนี้ หรือด่านบอสถัดไป: เลือดรวม เวลา และดาเมจต่อวินาทีที่ต้องทำให้ทัน (ยังไม่คิดธาตุ)
+  bossGate() {
+    const st = this.dg ? this.level() : Math.ceil(this.s.stage / DATA.bossEvery) * DATA.bossEvery, b = this.dg ? this.biome() : this.biome(st), D = DATA.tower.duel;
+    const n = b.heroes ? b.heroes.reduce((a, id) => a + D.hp * D.hpBy[DATA.heroes[id].cls], 0) : 1, hp = DATA.monHp * Math.pow(DATA.monHpGrow, st - 1) * DATA.bossHp * n, time = b.heroes ? D.time : DATA.bossTime;
+    return { st, hp, time, dps: hp / time };
   }
   spawn() {
     const st = this.level(), b = this.biome(), last = this.wave === DATA.wavesPerStage - 1;
@@ -776,6 +856,7 @@ class Game {
     if (m.vulnT > 0) dmg *= 1 + m.vuln;
     const crit = o.crit || false; if (crit) dmg *= o.critMul || 2;
     dmg *= .92 + this.rnd() * .16;
+    if (o.by) this.meterAdd(o.by, 'out', dmg); else this.meter.tap += dmg; if (m.boss || m.hero) this.meter.boss += dmg;
     if (m.shield > 0) { const k = Math.min(m.shield, dmg); m.shield -= k; dmg -= k; }
     m.hp -= dmg; m.hurt = .16;
     this.emit('dmg', { x: m.x, y: m.y, v: dmg, crit, boss: m.boss || !!m.hero, kind: o.kind, adv: o.adv || 0 });
@@ -790,7 +871,7 @@ class Game {
   strike(id, m, dmg, o = {}) {
     if (!m || m.hp <= 0) return false;
     const r = this.runeStat(id), crit = this.rnd() < (o.chance || 0) + r.crit + this.bondSum().crit, el = DATA.heroes[id].kind;
-    this.hit(m, dmg * (m.boss ? 1 + r.boss : 1) * elemMul(el, m.el), { kind: o.kind, adv: versus(el, m.el), crit, critMul: (o.critMul || 2) + r.cdmg }); return crit;
+    this.hit(m, dmg * (m.boss ? 1 + r.boss : 1) * elemMul(el, m.el), { by: id, kind: o.kind, adv: versus(el, m.el), crit, critMul: (o.critMul || 2) + r.cdmg }); return crit;
   }
   later(t, fn) { this.jobs.push({ t, fn }); }
   // ---------- ชิ้นส่วนที่ EFFECT และพาสซีฟใช้
@@ -831,9 +912,9 @@ class Game {
     const u = this.units.find(u => u.id === id);
     if (!u || u.dead || u.sk > 0 || this.phase !== 'fight' || !this.alive().length) return false;
     const q = this.sk(id, 'ult'), a = this.atk(u);
-    this.s.quest.ult++; u.sk = this.stat(id).cd; u.act = 'attack'; u.t = 0; u.pending = false; u.cd = Math.max(u.cd, .9);
+    this.s.quest.ult++; u.sk = this.stat(id).cd * (1 - (q.refund || 0)); u.act = 'attack'; u.t = 0; u.pending = false; u.cd = Math.max(u.cd, .9);
     this.emit('skill', { id, x: u.x, y: u.y, name: q.name, awake: this.awake(id), n: q.n, look: q.look });
-    for (const k of q.do) EFFECT[k](this, u, q, a);
+    for (const k of q.do) EFFECT[k](this, u, q, a); if (q.plus) for (const k of q.plus.do) EFFECT[k](this, u, q.plus, a);
     for (const w of this.up()) { const h = w !== u && this.sk(w.id, 'passive').allyUlt; if (h && this.healLow(h)) this.passive(w); }
     return true;
   }
@@ -879,10 +960,11 @@ class Game {
     const d = DATA.heroes[u.id], ps = this.sk(u.id, 'passive'), nm = this.sk(u.id, 'normal');
     if (ps.haste && u.sk > 0) { u.sk = Math.max(0, u.sk - ps.haste); this.passive(u); }
     const exec = ps.execAt && m.hp / m.max < ps.execAt; if (exec) this.passive(u);
-    const crit = this.strike(u.id, m, exec ? a * ps.execMul : a, { kind: d.kind, chance: ps.crit || (d.melee ? .08 : 0), critMul: ps.critMul });
+    const crit = this.strike(u.id, m, exec ? a * ps.execMul : a, { kind: d.kind, chance: (ps.crit || (d.melee ? .08 : 0)) + (nm.crit || 0), critMul: ps.critMul });
     if (crit && ps.crit) this.passive(u);
     if ((ps.vuln || ps.weak) && m.hp > 0 && (ps.on === 'crit' ? crit : this.rnd() < ps.odds)) { this.weaken(m, ps); if (ps.on !== 'crit') this.passive(u); }
     if (ps.healEvery && (u.hits = (u.hits || 0) + 1) >= ps.healEvery) { u.hits = 0; if (this.healLow(ps.healLow)) this.passive(u); }
+    if (nm.weak && m.hp > 0) this.weaken(m, nm);
     if (nm.healSelf && !u.dead && u.hp < u.max) this.heal(u, nm.healSelf);
     if (nm.healLow) this.healLow(nm.healLow);
     this.splash(u.id, m, a, d.kind);
@@ -895,6 +977,7 @@ class Game {
     else this.shots.push({ id: u.id, x: u.x + 26, y: u.y, m, dmg: a, t: 0, dur: d.shot || .38, kind: d.kind });
   }
   fight(dt) {
+    this.meter.t += dt; if (this.boss || this.duel) this.meter.bossT += dt;
     if (this.boss || this.duel) { this.bossT -= dt; if (this.bossT <= 0 && (this.duel ? this.alive().length : this.boss.hp > 0)) return this.fail(this.duel ? 'หมดเวลาประลอง' : 'หมดเวลาสู้บอส'); }
     if (this.duel) this.foeUlts(dt);
     const front = this.nearest();
@@ -918,6 +1001,7 @@ class Game {
         if (m.buffT > 0) atk *= 1 + m.buff;
         const r = this.runeStat(u.id), ps = this.sk(u.id, 'passive'), low = ps.lowAt && u.hp / u.max < ps.lowAt ? 1 - ps.lowGuard : 1;
         const el = DATA.heroes[u.id].kind, g = this.guard() * (1 - this.bondSum().guard) * elemMul(m.el, el) / (1 + r.def) * low * (m.weakT > 0 ? 1 - m.weak : 1), dmg = atk * g * (.9 + this.rnd() * .2), block = Math.min(u.shield || 0, dmg);
+        this.meterAdd(u.id, 'in', dmg); this.meterAdd(u.id, 'block', block);
         if (block) u.shield -= block;
         u.hp -= dmg - block; u.hurt = .18;
         if (block >= dmg) this.emit('block', { x: u.x, y: u.y, v: block }); else this.emit('ouch', { x: u.x, y: u.y, v: block ? dmg - block : atk * g, guard: this.guard() < 1 || low < 1, adv: versus(m.el, el) });
@@ -949,12 +1033,13 @@ class Game {
     if (u.act === 'attack') {
       u.t += dt; u.moving = false;
       if (u.pending && u.t >= (d.melee ? .48 : .24)) {
-        u.pending = false; let a = this.atk(u) * (this.sk(u.id, 'normal').mul || 1); const ps = this.sk(u.id, 'passive');
+        u.pending = false; let a = this.atk(u) * this.sk(u.id, 'normal').mul; const ps = this.sk(u.id, 'passive');
         if (ps.every && (u.combo = (u.combo || 0) + 1) >= ps.every) { u.combo = 0; a *= ps.mul; this.passive(u); }
         this.swing(u, d.melee && u.target && u.target.hp > 0 ? u.target : front, a);
         const r = this.runeStat(u.id);
         if (r.regen) u.hp = Math.min(u.max, u.hp + u.max * r.regen);
-        if (r.multi && this.rnd() < r.multi) { this.emit('proc', { x: u.x, y: u.y, text: 'ตีซ้ำ!' }); this.later(.16, () => { if (!u.dead && this.phase === 'fight') this.swing(u, this.nearest(), a); }); }
+        const multi = r.multi + (this.sk(u.id, 'normal').multi || 0);
+        if (multi && this.rnd() < multi) { this.emit('proc', { x: u.x, y: u.y, text: 'ตีซ้ำ!' }); this.later(.16, () => { if (!u.dead && this.phase === 'fight') this.swing(u, this.nearest(), a); }); }
       }
       if (u.t > .72) { u.act = null; u.t = 0; }
       return;
@@ -964,7 +1049,7 @@ class Game {
     if (u.cd <= 0) { u.act = 'attack'; u.t = 0; u.pending = true; u.target = front; u.cd = d.every / (1 + this.runeStat(u.id).aspd); }
   }
   fail(why) {
-    this.phase = 'fail'; this.phaseT = 1.6; this.jobs = []; this.shots = [];
+    this.meter.end = 'fail'; this.phase = 'fail'; this.phaseT = 1.6; this.jobs = []; this.shots = [];
     this.emit('fail', { why, dg: this.dg });
     if (this.dg) { this.boss = null; return; } // แพ้ดันเจี้ยน: ไม่เสียกุญแจ กลับไปด่านเดิม
     if (this.s.stage > 1) { this.s.stage--; }
@@ -975,6 +1060,7 @@ class Game {
     this.mons = []; this.wave++; this.boss = null; this.duel = false;
     for (const u of this.units) if (!u.dead) u.hp = Math.min(u.max, u.hp + u.max * .12);
     if (this.wave < DATA.wavesPerStage) { this.phase = 'run'; this.phaseT = 1.1; return; }
+    this.meter.end = 'win';
     if (this.dg) { const { id, f } = this.dg; this.winDungeon(id, f); this.startStage(this.s.stage, true); return; }
     const st = this.s.stage;
     // รายได้ต่อวินาที ใช้คิดทองตอนออฟไลน์
@@ -999,15 +1085,15 @@ class Game {
   floorTop(id) { return Math.min(DATA.dungeon.floors.length, (this.s.runes.floor[id] || 0) + 1); }
   // กุญแจตอนนี้ (เติมเต็มทุกวันตอน resetHour รวมตอนปิดเกม) keyT = เวลาที่เช็คล่าสุด  type = 'rune' | 'mat' | 'gold' (gold = จำนวนครั้งที่เหลือวันนี้)
   keyBox(type) { return type === 'mat' ? this.s.matKeys : this.s.runes; }
-  keyMax(type) { const D = DATA.dungeon; return type === 'gold' ? D.goldDaily : D.keyCap; }
+  keyMax(type, now = api.clock()) { const D = DATA.dungeon, P = this.plus(now) ? DATA.plus : { keys: 0, gold: 0 }; return type === 'gold' ? D.goldDaily + P.gold : D.keyCap + P.keys; }
   keys(type, now = api.clock()) {
-    if (type === 'gold') return Math.max(0, DATA.dungeon.goldDaily - this.goldBox(now).n);
-    const s = this.keyBox(type), cap = DATA.dungeon.keyCap; if (type === 'rune') s.keys = Math.min(cap, s.keys); // เซฟเดิมมีได้ถึง 20 ดอก
+    if (type === 'gold') return Math.max(0, this.keyMax(type, now) - this.goldBox(now).n);
+    const s = this.keyBox(type), cap = this.keyMax(type, now); if (type === 'rune') s.keys = Math.min(cap, s.keys); // เซฟเดิมมีได้ถึง 20 ดอก
     if (s.keyT && now > s.keyT && arenaDay(now).day !== arenaDay(s.keyT).day) s.keys = Math.max(cap, s.keys);
     s.keyT = now;
     return s.keys;
   }
-  keyWait(type, now = api.clock()) { return this.keys(type, now) >= this.keyMax(type) ? 0 : resetWait(now); }
+  keyWait(type, now = api.clock()) { return this.keys(type, now) >= this.keyMax(type, now) ? 0 : resetWait(now); }
   // no = ทีมสำเร็จรูปที่ส่งไป ไม่ระบุ = ทีมที่ใช้ลงด่าน จบแล้วกลับเป็นทีมลงด่านเอง
   canEnter(id, f) { if (id === 'tower') return this.dungeonOpen() && !this.dg && f > 0 && f === this.towerNext(); return !!DATA.dungeons[id] && this.dungeonOpen() && !this.dg && f >= 1 && f <= this.floorTop(id) && this.keys(this.dgType(id)) > 0; }
   enterDungeon(id, f, no = this.s.teamNo) { if (!this.canEnter(id, f) || !(this.s.teams[no] || []).length || id === 'tower' && !this.towerOk(f, this.s.teams[no])) return false; this.startStage(this.s.stage, true, { id, f, team: no }); return true; }
@@ -1066,7 +1152,7 @@ class Game {
   }
   // คะแนนชุดรูนของฮีโร่: เน้นดาเมจ รองลงมาคือความอึด ใช้เทียบตอนใส่อัตโนมัติ
   runeScore(hid, l) {
-    const t = this.runeSum(l), p = this.sk(hid, 'passive'), crit = Math.min(1, (p.crit || (DATA.heroes[hid].melee ? .08 : 0)) + t.crit);
+    const t = this.runeSum(l), p = this.sk(hid, 'passive'), crit = Math.min(1, (p.crit || (DATA.heroes[hid].melee ? .08 : 0)) + (this.sk(hid, 'normal').crit || 0) + t.crit);
     return (1 + t.atk) * (1 + t.aspd) * (1 + t.multi) * (1 + crit * ((p.critMul || 2) - 1 + t.cdmg)) * (1 + t.boss * .5) * (1 + t.counter * .3) * Math.sqrt((1 + t.hp) * (1 + t.def) * (1 + t.regen * 10));
   }
   // เลือกรูนที่ดีที่สุดจากที่ใส่อยู่และเม็ดว่างในคลัง (ไม่ดึงจากฮีโร่ตัวอื่น) คืนจำนวนช่องที่เปลี่ยน
@@ -1088,6 +1174,8 @@ class Game {
     return n;
   }
   unequip(id) { const r = this.rune(id); if (!r || !r.by) return false; r.by = ''; this.runeChanged(); return true; }
+  // ถอดรูนทุกช่องของฮีโร่กลับเข้าคลัง คืนจำนวนเม็ดที่ถอด
+  unequipAll(hid) { const l = this.worn(hid).filter(Boolean); for (const r of l) r.by = ''; if (l.length) this.runeChanged(); return l.length; }
   // ค่าตีบวก: ขึ้นกับดาวและเลขบวกของรูนเท่านั้น ทุกคนจ่ายเท่ากัน
   runeCost(r) { return { stone: r.star * (1 + Math.floor(r.lv / 3)), gold: DATA.runes.gold[r.star - 1] * (DATA.runes.goldUp[r.lv] || 0) }; }
   enhance(id) {
@@ -1131,10 +1219,12 @@ class Game {
 
   // ---------- กาชา
   // จ่ายด้วยอะไร: ฟรีรายวัน > ตั๋ว (ต้องพอทั้งชุด) > เพชร  ไม่พอได้ ''
-  canPull(n, today) { return n === 1 && today && this.s.freeDay !== today ? 'free' : this.s.ticket >= n ? 'ticket' : this.s.gems >= (n === 10 ? DATA.pull.cost10 : DATA.pull.cost1) ? 'gems' : ''; }
+  // ค่าอัญเชิญ n ครั้ง: ใช้ตั๋วที่มีก่อน ครั้งที่เหลือจ่ายเพชรตามราคาต่อครั้งของชุดนั้น
+  pullCost(n) { const ticket = Math.min(n, this.s.ticket); return { ticket, gems: Math.ceil((n === 10 ? DATA.pull.cost10 : DATA.pull.cost1 * n) * (n - ticket) / n) }; }
+  canPull(n, today) { if (n === 1 && today && this.s.freeDay !== today) return 'free'; const c = this.pullCost(n); return this.s.gems < c.gems ? '' : !c.gems ? 'ticket' : c.ticket ? 'mix' : 'gems'; }
   pull(n, today) {
     const how = this.canPull(n, today); if (!how) return null;
-    if (how === 'free') this.s.freeDay = today; else if (how === 'ticket') this.s.ticket -= n; else this.s.gems -= n === 10 ? DATA.pull.cost10 : DATA.pull.cost1;
+    if (how === 'free') this.s.freeDay = today; else { const c = this.pullCost(n); this.s.ticket -= c.ticket; this.s.gems -= c.gems; }
     const out = []; for (let i = 0; i < n; i++) out.push(this.grantHero());
     this.syncUnits(); this.runeChanged(); // คนใหม่เข้าทีมแล้วโบนัสทีมอาจเปลี่ยน
     return out;
@@ -1184,6 +1274,12 @@ class Game {
 
   // ---------- ร้านค้า (การเก็บเงินอยู่ใน pay.js ตรงนี้แค่ให้ของ)
   premium(now = api.clock()) { return this.s.shop.until > now; }
+  // พรีเมียม+ เป็นพรีเมียมด้วยเสมอ (plus ไม่เกิน until)
+  plus(now = api.clock()) { return this.s.shop.plus > now && this.premium(now); }
+  // ความเร็วที่ใช้จริง: หมดสิทธิ์แล้วกลับมา x2 เอง
+  topSpeed() { return this.plus() ? DATA.speed.plus : DATA.speed.free; }
+  pace() { return Math.min(this.s.speed, this.topSpeed()); }
+  nextSpeed() { const n = this.pace() + 1; return this.s.speed = n > this.topSpeed() ? 1 : n; }
   canBuy(id) { const p = DATA.shop.find(p => p.id === id); return !!p && !(p.once && this.s.shop[id]); }
   // ให้ของตามใบเสร็จ ใบเดิมใช้ซ้ำไม่ได้  พรีเมียมซื้อซ้ำ = ต่อวันเพิ่ม
   // ไม่เช็ก once ตรงนี้: ถ้าจ่ายเงินมาแล้วต้องได้ของเสมอ (การกันซื้อซ้ำทำก่อนจ่าย)
@@ -1193,8 +1289,11 @@ class Game {
     const gold = p.goldMin ? Math.round(Math.max(200, (this.s.rate || this.killGold() / 3) * 60 * p.goldMin)) : 0;
     w.receipts.push(receipt); if (p.once) w[id] = true;
     if (p.days) w.until = Math.max(now, w.until) + p.days * 864e5;
+    const fresh = p.plus && !this.plus(now); if (fresh) for (const k of ['rune', 'mat']) this.keys(k, now);
+    if (p.plus) w.plus = Math.max(now, w.plus || 0) + p.days * 864e5; // ใช้พรีเมียม+ ก่อน วันพรีเมียมเดิมต่อท้าย
+    if (fresh) for (const k of ['rune', 'mat']) this.keyBox(k).keys += DATA.plus.keys; // เพิ่งเริ่มพรีเมียม+ ได้กุญแจของวันนี้ทันที ไม่ต้องรอ 23:00
     this.s.gems += p.gems; this.s.gold += gold;
-    return { gems: p.gems, gold, days: p.days || 0 };
+    return { gems: p.gems, gold, days: p.days || 0, plus: !!p.plus };
   }
   // ของแจกและการแก้ค่าจากแอดมิน: แต่ละเลขทำครั้งเดียวต่อเซฟ  คืน [{ note, list }] ของรายการที่เพิ่งทำ
   takeMail(mail) {
@@ -1221,7 +1320,7 @@ class Game {
   // ของที่จะล้นถ้ารับตอนนี้ (เช่น กุญแจเต็ม) [[ช่อง, จำนวนที่จะได้จริง]]
   mailLoss(m) {
     this.keys('rune'); this.keys('mat'); const r = applyOps(this.s, m.ops), out = []; if (!r) return out;
-    for (const [k, v] of this.mailItems(m)) { if (/^(gold|premium)$/.test(k)) continue; const x = r.list.find(x => x[0] === k), got = x ? x[2] - x[1] : 0; if (got < v) out.push([k, got]); } return out;
+    for (const [k, v] of this.mailItems(m)) { if (/^(gold|premium|plus)$/.test(k)) continue; const x = r.list.find(x => x[0] === k), got = x ? x[2] - x[1] : 0; if (got < v) out.push([k, got]); } return out;
   }
   // คืนผลที่ได้ หรือ null ถ้าไม่มีจดหมายนี้ หมดอายุ หรือรับไปแล้ว
   claimMail(id, now) { const m = this.mails(now).find(m => m.id === id); if (!m) return null; this.keys('rune'); this.keys('mat'); const r = this.takeMail([m])[0]; if (!r) return null; this.box = this.box.filter(x => x.id !== id); return { ...r, mail: m }; }
@@ -1230,8 +1329,10 @@ class Game {
   // ของขวัญ CBT ใช้ใบเสร็จ 'cbt-gift' กันรับซ้ำ คืน null ถ้ารับแล้วหรือปิดแจก
   canGift() { return !!DATA.cbt && !this.s.shop.receipts.includes('cbt-gift'); }
   claimGift(now) { if (!this.canGift()) return null; const o = this.deliver(DATA.cbt.pack, 'cbt-gift', now); this.s.gems += DATA.cbt.gems; return Object.assign(o, { gems: o.gems + DATA.cbt.gems }); }
-  canDaily(today, now) { return this.premium(now) && this.s.shop.day !== today; }
-  claimDaily(today, now) { if (!this.canDaily(today, now)) return 0; this.s.shop.day = today; this.s.gems += DATA.premium.daily; return DATA.premium.daily; }
+  // ของรายวัน: เพชร (พรีเมียม) และตั๋ว (พรีเมียม+) นับวันแยกกัน ซื้อพรีเมียม+ หลังรับเพชรแล้วยังได้ตั๋วของวันนั้น
+  dailyGift(today, now) { const w = this.s.shop; return { gems: this.premium(now) && w.day !== today ? DATA.premium.daily : 0, ticket: this.plus(now) && w.plusDay !== today ? DATA.plus.ticket : 0 }; }
+  canDaily(today, now) { const o = this.dailyGift(today, now); return o.gems + o.ticket > 0; }
+  claimDaily(today, now) { const o = this.dailyGift(today, now), w = this.s.shop; if (!(o.gems + o.ticket)) return null; if (o.gems) w.day = today; if (o.ticket) w.plusDay = today; this.s.gems += o.gems; this.s.ticket += o.ticket; return o; }
 
   // ---------- บอสโลก (สิทธิ์ ดาเมจ รางวัล) วันและสัปดาห์เดียวกับอารีน่า
   raidOpen() { return this.s.best > DATA.raid.need; }
@@ -1319,6 +1420,6 @@ function fmt(n) {
 }
 
 // clock = เวลาที่ใช้คิดของรายวัน กุญแจ พรีเมียม  หน้าเกมเปลี่ยนเป็นเวลาเซิร์ฟเวอร์ (Member.clock) ห้ามเรียก Date.now() ตรงๆ ในระบบเกม
-const api = { clock: () => Date.now(), towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, arenaSoft, arenaDelta, raidEl, raidPrize };
+const api = { clock: () => Date.now(), skillUps, skillAt, towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, arenaSoft, arenaDelta, raidEl, raidPrize };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : globalThis);

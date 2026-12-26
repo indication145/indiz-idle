@@ -75,6 +75,7 @@ const FINISH = {
 };
 // เวลาที่ดาเมจก้อนหลัก/ก้อนสุดท้ายออก
 const hitAt = e => ({ meteor: .46 + (e.n - 1) * .22, dance: .45 + (e.n - 1) * .12, claw: .45 + (e.n - 1) * .12, axes: .45 + (e.n - 1) * .14, rain: .3 + e.n * .09 })[e.look] || .5;
+View.hitAt = hitAt;
 View.awakeStart = function (v, e, q, kind) {
   const t = hitAt(e), care = CARE.includes(e.look); q.life = Math.max(1.75, t + .85); q.id = e.id; q.hit = t; q.stars = Array.from({ length: 46 }, () => [Math.random(), Math.random(), Math.random()]);
   v.add({ k: 'aura', x: e.x, y: q.y, h: 130, w: 46, a: .2, kind, delay: .02, life: q.life - .25 });

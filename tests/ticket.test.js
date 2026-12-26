@@ -1,12 +1,13 @@
 // ตั๋วสุ่ม: node --test tests/ticket.test.js
 const { test } = require('node:test'), A = require('node:assert'), { Game, DATA, cleanSave, applyOps, towerFloor } = require('../game/core.js');
 const make = (o = {}) => new Game({ heroes: { suriyan: { lv: 5, star: 1, dup: 0 } }, team: ['suriyan'], best: 60, stage: 60, gems: 0, freeDay: 'd', ...o }, () => .5), copy = s => cleanSave(JSON.parse(JSON.stringify(s)));
-test('ลำดับจ่าย: ฟรี > ตั๋ว > เพชร ไม่ใช้ตั๋วปนเพชร', () => {
+test('ลำดับจ่าย: ฟรี > ตั๋ว > เพชร ตั๋วไม่ครบ 10 ใบหักจากราคาเพชร', () => {
   const P = DATA.pull, g = make({ ticket: 11, gems: P.cost10 });
   A.equal(g.canPull(1, 'e'), 'free'); g.pull(1, 'e'); A.equal(g.s.ticket, 11);
   A.equal(g.pull(10, 'e').length, 10); A.deepEqual([g.s.ticket, g.s.gems], [1, P.cost10]);
-  A.equal(g.canPull(10), 'gems'); g.pull(10, 'e'); A.deepEqual([g.s.ticket, g.s.gems], [1, 0]);
-  g.pull(1, 'e'); A.equal(g.s.ticket, 0); A.equal(g.canPull(1, 'e'), ''); A.equal(g.pull(1, 'e'), null); A.equal(g.s.pulls, 22);
+  A.equal(g.canPull(10), 'mix'); g.pull(10, 'e'); A.deepEqual([g.s.ticket, g.s.gems], [0, P.cost10 / 10]);
+  A.equal(g.canPull(1, 'e'), ''); A.equal(g.pull(1, 'e'), null); A.equal(g.s.pulls, 21);
+  for (let t = 0; t <= 10; t++) { const need = P.cost10 / 10 * (10 - t), a = make({ ticket: t, gems: need }), b = make({ ticket: t, gems: need - 1 }); A.deepEqual(a.pullCost(10), { ticket: t, gems: need }); A.equal(a.pull(10, 'd').length, 10); A.deepEqual([a.s.ticket, a.s.gems], [0, 0]); if (need) { A.equal(b.pull(10, 'd'), null); A.deepEqual([b.s.ticket, b.s.gems], [t, need - 1]); } }
 });
 test('สุ่มด้วยตั๋วได้ผลเหมือนใช้เพชร และนับการันตีร่วมกัน', () => {
   const run = o => { let x = 7; const g = new Game({ ...make(o).s }, () => (x = x * 16807 % 2147483647) / 2147483647); return [Array.from({ length: 40 }, () => g.pull(1, 'd')[0].id), g.s.ssr, g.s.pity, g.s.pulls]; };

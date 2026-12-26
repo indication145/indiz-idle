@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Indiz Idle</title>
+<link rel="icon" type="image/png" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon_app.png">
 <!-- ที่อยู่เซิร์ฟเวอร์สมาชิกและร้านค้า เช่น https://api.example.com  ว่าง = เซิร์ฟเวอร์เดียวกับที่เสิร์ฟเกม -->
 <meta name="indiz-api" content="">
 <!-- สมาชิกบน Supabase: ที่อยู่โปรเจกต์ และ Publishable key (คีย์เปิดเผยได้) ห้ามใส่ Secret key -->
@@ -54,6 +56,7 @@
   <symbol id="i-wood" viewBox="0 0 64 64"><image href="assets/ic_wood.png" width="64" height="64"/></symbol>
   <symbol id="i-up" viewBox="0 0 64 64"><image href="assets/ic_up.png" width="64" height="64"/></symbol>
   <symbol id="i-auto" viewBox="0 0 64 64"><image href="assets/ic_auto.png" width="64" height="64"/></symbol>
+  <symbol id="i-stat" viewBox="0 0 64 64"><path d="M7 34h12v22H7zM26 20h12v36H26zM45 8h12v48H45z" fill="#f3d27c" stroke="#1a1230" stroke-width="4" stroke-linejoin="round"/></symbol>
   <symbol id="i-speed" viewBox="0 0 64 64"><image href="assets/ic_speed.png" width="64" height="64"/></symbol>
   <symbol id="i-def" viewBox="0 0 64 64"><image href="assets/ic_def.png" width="64" height="64"/></symbol>
   <symbol id="i-raid" viewBox="0 0 64 64"><image href="assets/ic_raid.png" width="64" height="64"/></symbol>
@@ -128,7 +131,7 @@
         <button id="speed" class="orb big"><svg class="ico"><use href="#i-speed"/></svg><small id="speedText">เร็ว x1</small></button>
       </div>
       <div class="tray">
-        <div class="strip"><span><i class="coin"></i> <b id="rate">0</b>/วินาที</span><span id="goal"></span></div>
+        <div class="strip"><span><i class="coin"></i> <b id="rate">0</b>/วินาที</span><button id="dps" data-act="dps" aria-label="สถิติการต่อสู้"><svg class="ico"><use href="#i-stat"/></svg>DPS <b id="dpsN">0</b></button><span id="goal"></span></div>
         <div id="skills" class="lineup"></div>
       </div>
     </section>
@@ -146,7 +149,6 @@
   <nav id="subnav" aria-label="ข้อมูลฮีโร่" hidden>
     <button data-tab="heroes"><svg class="ico"><use href="#i-back"/></svg>กลับ</button>
     <button data-sub="stat"><svg class="ico"><use href="#i-info"/></svg>ข้อมูล</button>
-    <button data-sub="skill"><svg class="ico"><use href="#i-skill"/></svg>สกิล</button>
     <button data-sub="rune"><svg class="ico"><use href="#i-rune"/></svg>รูน</button>
     <button data-sub="form" id="subForm"><svg class="ico"><use href="#i-form"/></svg>อัพดาว</button>
   </nav>
@@ -159,6 +161,8 @@
 <script src="view.js"></script>
 <script src="ult.js"></script>
 <script src="awake.js"></script>
+<script src="sound.js"></script>
+<script src="sfx.js" async></script>
 <script src="summon.js"></script>
 <script src="pay.js"></script>
 <script src="member.js"></script>
