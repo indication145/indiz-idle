@@ -1,0 +1,31 @@
+# ภาพใหญ่ 3 ร่างจากภาพ NovelAI พื้นขาว (อีออส โพรทูส อตาลันตา): ตัดขอบเนียน เจาะช่องขาวที่ถูกล้อมเอง แสงฟุ้งโปร่ง
+# ใช้: py sprites/forms/cut_art.py [id]  อ่าน art/novelai/<id>_<ร่าง>.png ได้ cover_<id>.webp art_<id>[_<form>].webp แล้วรัน make_card.py ต่อ
+# KEEP = จุดหรือกรอบในช่องขาวที่ห้ามเจาะ (ผ้า แสง ฟองคลื่น), SMALL = กรอบที่เจาะช่องเล็กด้วย (ช่องระหว่างปอยผม), GLOW = กรอบแสงฟุ้งที่ให้โปร่ง  พิกัดภาพ 832x1216
+import sys
+from pathlib import Path
+import numpy as np
+from PIL import Image
+from scipy.ndimage import label, distance_transform_edt as edt, minimum_filter
+R = Path(__file__).resolve().parents[2]; A = R / 'game/assets'; ids = sys.argv[1:] or ['eos', 'proteus', 'atalanta']; sys.argv = sys.argv[:1]
+from make_forms import rays
+KEEP = {('eos', 'purple'): [(626, 96), (628, 118)], ('eos', 'red'): [(228, 233), (766, 832), (723, 827), (330, 195, 560, 400), (225, 440, 335, 492), (552, 425, 612, 482)], ('proteus', 'base'): [(306, 224)], ('proteus', 'purple'): [(480, 165), (351, 202), (296, 231), (321, 593)],
+        ('proteus', 'red'): [(550, 91), (515, 105), (563, 133), (130, 629), (558, 827), (807, 838), (800, 880), (763, 920), (121, 950), (769, 1068), (88, 1068), (663, 1111), (178, 1110)],
+        ('atalanta', 'purple'): [(440, 62), (495, 425)], ('atalanta', 'red'): [(150, 583), (89, 613), (727, 631), (478, 655), (623, 748), (629, 896), (200, 90, 760, 460)]}
+SMALL = {('eos', 'base'): [(60, 420, 320, 660), (520, 420, 820, 660)], ('eos', 'purple'): [(130, 260, 350, 800), (590, 440, 720, 740)], ('atalanta', 'base'): [(100, 30, 400, 260)], ('atalanta', 'purple'): [(120, 30, 420, 340)]}
+GLOW = {('eos', 'base'): [(30, 165, 255, 400)], ('atalanta', 'red'): [(0, 560, 300, 900), (540, 590, 832, 960)]}
+def cut(i, form):
+    a = np.clip(np.array(Image.open(R / f'art/novelai/{i}_{form}.png').convert('RGB')).astype(float) * 255 / 250, 0, 255); H, W = a.shape[:2]; mn = a.min(-1); y, x = np.mgrid[0:H, 0:W]
+    box = lambda l: np.any([(x >= q[0]) & (x < q[2]) & (y >= q[1]) & (y < q[3]) for q in l], 0) if l else np.zeros((H, W), bool)
+    L, n = label(mn > 250); sz = np.bincount(L.ravel(), minlength=n + 1); out = set(np.unique(np.concatenate([L[0], L[-1], L[:, 0], L[:, -1]]))); sm = np.bincount(L[box(SMALL.get((i, form)))].ravel(), minlength=n + 1) > 0
+    keep = {k for p in KEEP.get((i, form), []) for k in np.unique(L[max(0, p[1] - 6):p[1] + 7, max(0, p[0] - 6):p[0] + 7] if len(p) < 4 else L[p[1]:p[3], p[0]:p[2]])} - out
+    ok = np.array([j > 0 and (j in out or (j not in keep and (sz[j] > 118 or (sm[j] and sz[j] > 14)))) for j in range(n + 1)]); bg = ok[L]
+    d = edt(~bg); dark = minimum_filter(mn, 7); al = np.where(bg, 0., 1.); e = (d > 0) & (d <= 3); al[e] = np.clip((255 - mn[e]) / np.maximum(255 - dark[e], 30), 0, 1)
+    g = box(GLOW.get((i, form))) & (mn > 120) & (a[..., 0] + 3 >= a[..., 2]) if i == 'eos' else box(GLOW.get((i, form))) & (mn > 150) & (a[..., 1] > a[..., 0] + 6)
+    t = np.clip((d - 26) / 14, 0, 1); q = np.clip((255 - mn) / 255 * 1.5, 0, 1); al[g] = np.minimum(al[g], (q + (1 - q) * t)[g])  # แสงใกล้ขอบโปร่ง แกนยังสว่าง
+    k = np.maximum(al, .04)[..., None]; c = np.clip((a - 255 * (1 - k)) / k, 0, 255); return np.where(al[..., None] > .995, a, c), al
+if __name__ == '__main__':
+    for i in ids:
+        for form in ('base', 'purple', 'red'):
+            c, al = cut(i, form); pre = np.dstack([c * al[..., None], al * 255]); fit = lambda w, h: np.dstack([np.array(Image.fromarray(pre[..., j].astype(np.float32), 'F').resize((w, h), Image.LANCZOS)) for j in range(4)]).clip(0, 255)
+            q = fit(560, 818); B = 255 if form == 'base' else rays(560, 818, 280, 818 * .36, 818, form); Image.fromarray((q[..., :3] + B * (1 - q[..., 3:] / 255)).clip(0, 255).astype(np.uint8)).save(A / f'art_{i}{"" if form == "base" else "_" + form}.webp', quality=88, method=6)
+            if form == 'base': p = fit(684, 1000); k = np.maximum(p[..., 3:], 1) / 255; Image.fromarray(np.dstack([np.clip(p[..., :3] / k, 0, 255), p[..., 3]]).astype(np.uint8), 'RGBA').save(A / f'cover_{i}.webp', quality=90, method=6)

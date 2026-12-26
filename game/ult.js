@@ -109,9 +109,45 @@ const DRAW = {
     for (const [q, m, o] of [[c[1], 1, .55], [c[0], .55, .75], [c[2], .2, 1]]) { k.globalAlpha = a * o; k.fillStyle = q; k.beginPath(); k.moveTo(x - l, p.y); k.lineTo(x - w * 2, p.y - w * m); k.lineTo(x - w * 3, p.y - w * m * 2.1); k.lineTo(x + w * 2.4 * m, p.y); k.lineTo(x - w * 3, p.y + w * m * 2.1); k.lineTo(x - w * 2, p.y + w * m); k.fill(); } k.restore(); glow(k, c[0], x - w, p.y, w * 5, a * .8);
     if (f < .42) for (let i = 0; i < 2; i++) v.add({ k: 'dot', x: x - rnd(0, 40), y: p.y + rnd(-w, w), vx: rnd(-90, -10), vy: rnd(-50, 50), life: .4, c: c[i * 2], r: 2 + i });
   },
+  // แสงรุ่งอรุณ: ครึ่งดวงอาทิตย์โผล่จากพื้น แผ่ลำแสงเป็นพัด
+  sunrise(v, p, f, k, c) {
+    const a = env(f, .2, .35), r = p.r * Math.min(1, f * 3), R = r * 4.2, s = calm.matches ? 0 : p.t * .35; glow(k, c[1], p.x, p.y, r * 3.2, a * .55); glow(k, KIND.petal[0], p.x, p.y - r, r * 2.4, a * .3);
+    k.save(); k.translate(p.x, p.y); k.beginPath(); k.rect(-R, -R, R * 2, R); k.clip(); k.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 18; i++) { const g = i * PI / 9 + s, w = i % 2 ? .05 : .085; k.globalAlpha = a * (i % 2 ? .2 : .3); k.fillStyle = i % 3 ? c[0] : KIND.petal[0]; k.beginPath(); k.moveTo(0, 0); k.lineTo(cos(g - w) * R, sin(g - w) * R); k.lineTo(cos(g + w) * R, sin(g + w) * R); k.fill(); }
+    for (const [q, m, o] of [[c[1], 1, .35], [c[0], .8, .4], [c[2], .55, .5]]) { k.globalAlpha = a * o; k.fillStyle = q; k.beginPath(); k.arc(0, 0, r * m, 0, 7); k.fill(); } k.restore();
+  },
+  // มังกรน้ำเลื้อยเป็นคลื่นไปหาเป้า หัวนำ ลำตัวตาม (go = ระยะ, h = ความสูงคลื่น, r = ความอ้วน)
+  serpent(v, p, f, k, c) {
+    const e = Math.min(1, f * 1.9), N = 40, a = Math.min(1, f * 8, (1 - f) * 3.2), at = u => [p.x + p.go * u, p.y - sin(u * PI) * p.h - sin(u * 13 - p.t * 7) * p.r * .8 * (1 - u * .4)], q = [];
+    for (let i = 0; i < N; i++) { const u = e - i * .017; if (u < 0) break; q.push([...at(u), p.r * (i < 5 ? .8 + i * .05 : 1 - (i - 5) / (N - 5) * .85)]); } if (q.length < 2) return;
+    const [x, y] = q[0]; glow(k, c[1], x, y, p.r * 4, a * .8); k.globalAlpha = a; for (const [col, m, d] of [['#0b2a5a', 1.16, 0], [c[1], 1, 0], [c[0], .62, -.28], [c[2], .2, -.5]]) { k.fillStyle = col; for (let i = q.length - 1; i >= 0; i--) { const [X, Y, r] = q[i]; k.beginPath(); k.arc(X, Y + r * d, r * m, 0, 7); k.fill(); } }
+    k.fillStyle = c[2]; for (let i = 3; i < q.length - 3; i += 3) { const [X, Y, r] = q[i]; k.beginPath(); k.moveTo(X - r * .5, Y - r * .8); k.lineTo(X - r * .7, Y - r * 1.7); k.lineTo(X + r * .4, Y - r * .85); k.fill(); }
+    k.save(); k.translate(x, y); k.rotate(Math.atan2(y - q[1][1], x - q[1][0])); k.scale(p.r / 14, p.r / 14); View.dragon(k, c, f > .4 && f < .62 ? 1 : .5); k.restore(); k.globalAlpha = 1;
+    if (f < .7) for (let i = 0; i < 2; i++) { const b = q[Math.random() * q.length | 0]; v.add({ k: 'dot', x: b[0], y: b[1], vx: rnd(-40, 40), vy: rnd(-70, 10), g: 260, life: .45, c: c[i * 2], r: 2 }); }
+  },
+  // ขวานสองคมหมุนขว้างไปแล้วย้อนกลับ
+  axe(v, p, f, k, c) {
+    const e = sin(Math.min(1, f) * PI), x = p.x + p.go * e, y = p.y + sin(f * PI * 2) * p.dy, a = Math.min(1, f * 8, (1 - f) * 6), r = p.r, g = (calm.matches ? f * 6 : p.t * 24) * (p.s || 1); glow(k, c[0], x, y, r * 1.9, a * .8);
+    k.save(); k.translate(x, y); k.globalAlpha = a * .5; k.lineWidth = r * .22; k.strokeStyle = c[0]; for (const o of [0, PI]) { k.beginPath(); k.arc(0, 0, r * .92, g + o - 1.9 * (p.s || 1), g + o, (p.s || 1) < 0); k.stroke(); }
+    k.globalAlpha = a; k.rotate(g); k.scale(r / 30, r / 30); View.axe(k, c); k.restore(); if (Math.random() < .7) v.add({ k: 'dot', x, y, vx: rnd(-60, 60), vy: rnd(-60, 30), g: 80, life: .5, c: c[Math.random() * 3 | 0], r: 3 });
+  },
   // วงเวทบนพื้นหมุนช้าๆ มีดาวหกแฉก
   sigil(v, p, f, k, c) { const a = env(f, .15, .3), R = p.r * Math.min(1, f * 5); glow(k, c[1], p.x, p.y, R * 1.3, a * .7, R * .45); k.save(); k.translate(p.x, p.y); k.scale(1, .28); k.rotate((calm.matches ? 0 : p.t) * 1.6); k.globalAlpha = a; for (const [q, w] of [[c[1], 7], [c[2], 3]]) { k.strokeStyle = q; k.lineWidth = w; for (const r of [1, .86, .42]) { k.beginPath(); k.arc(0, 0, R * r, 0, 7); k.stroke(); } for (let s = 0; s < 2; s++) { k.beginPath(); for (let i = 0; i < 3; i++) { const g = i * PI * 2 / 3 + s * PI; k[i ? 'lineTo' : 'moveTo'](cos(g) * R * .86, sin(g) * R * .86); } k.closePath(); k.stroke(); } } k.restore(); },
   feather(v, p, f, k, c) { k.globalAlpha = Math.min(1, (1 - f) * 2.5, f * 6); const x = p.x + sin(p.t * 4 + p.s) * 9 | 0, y = p.y | 0, d = sin(p.t * 4 + p.s) > 0 ? 1 : -1; k.fillStyle = c[0]; k.fillRect(x - 3, y + 1, 7, 2); k.fillStyle = '#fff'; k.fillRect(x - 3 + d, y - 1, 6, 2); k.fillRect(x + d * 3, y - 2, 2, 2); k.globalAlpha = 1; },
+};
+
+// หัวมังกรน้ำเขาทอง หันขวา (คออยู่ที่ 0,0 สูงราว 30) jaw = อ้าปากแค่ไหน 0-1
+const path = (k, col, l) => { k.fillStyle = col; k.beginPath(); l.forEach(([x, y], i) => k[i ? 'lineTo' : 'moveTo'](x, y)); k.closePath(); k.fill(); };
+View.dragon = (k, c, jaw, dark = '#0b2a5a') => {
+  const j = jaw * 9; for (const [q, m] of [[dark, 1.5], ['#ffd24a', 0]]) for (const y of [0, 5]) path(k, q, [[-2 - m, -10 + y], [-14 - m, -27 + y - m], [-26 - m, -30 + y - m], [-17, -23 + y], [-22 - m, -17 + y], [-11, -16 + y], [-8 + m, -6 + y]]);
+  path(k, dark, [[-12, 14], [6, 10 + j], [31, 10 + j * 1.5], [31, 4 + j], [12, 3], [38, 0], [40, -7], [24, -11], [12, -16], [-4, -15], [-14, -9]]); path(k, c[1], [[-10, 11], [6, 8 + j], [28, 8 + j * 1.5], [12, 3 + j * .4], [2, 2]]);
+  path(k, c[0], [[-11, 8], [4, 3], [36, -2], [38, -6], [23, -9], [11, -14], [-4, -13], [-12, -8]]); path(k, c[2], [[2, -9], [12, -12], [24, -8], [36, -5], [20, -5]]);
+  path(k, '#fff', [[33, -2], [30, 4], [27, -1]]); path(k, '#fff', [[22, 0], [19, 5], [17, 0]]); path(k, dark, [[7, -8], [15, -7], [9, -3]]); k.fillStyle = '#ffe07a'; k.fillRect(9, -7, 3, 2);
+};
+// ขวานสองคม กลางอยู่ที่ 0,0 สูงราว 60
+View.axe = (k, c) => {
+  for (const [q, m] of [['#1c0d16', 1.14], [c[1], 1], [c[0], .8], [c[2], .42]]) for (const d of [1, -1]) { k.fillStyle = q; k.beginPath(); k.moveTo(d * 2, -17 - 7 * m); k.quadraticCurveTo(d * 13, -18 - 3 * m, d * (13 + 12 * m), -16 - 15 * m); k.quadraticCurveTo(d * (20 + 17 * m), -14, d * (13 + 12 * m), -12 + 15 * m); k.quadraticCurveTo(d * 13, -10 + 3 * m, d * 2, -11 + 7 * m); k.fill(); }
+  k.fillStyle = '#1c0d16'; k.fillRect(-4, -34, 8, 70); k.fillStyle = '#ffd24a'; k.fillRect(-2, -32, 4, 66); k.fillRect(-4, 28, 8, 5); k.fillStyle = c[2]; k.fillRect(-3, -17, 6, 6);
 };
 
 const team = v => v.g.units.filter(u => !u.dead), hitX = v => { const l = v.g.mons.filter(m => m.hp > 0); return l.length ? l.reduce((a, m) => a + m.x, 0) / l.length : 350; };
@@ -164,10 +200,25 @@ const ULT = {
     for (const u of team(v)) { v.add({ k: 'shock', x: u.x, y: GY + u.y, r: 30, delay: .45, life: .5, kind }); v.add({ k: 'spark', x: u.x + rnd(-14, 14), y: GY + u.y - rnd(40, 80), r: 8, delay: rnd(.45, .7), life: .4, c: KIND[kind][2] }); }
     boomAt(v, x, GY + 2, .5, kind, 110);
   },
+  // อรุณรุ่งกลางทีม ขนนกแสงโปรยและเสาแสงอุ่นให้ทุกคน
+  dawn(v, e, kind, big) {
+    const l = team(v), x = l.reduce((a, u) => a + u.x, 0) / l.length; v.add({ k: 'sunrise', x, y: GY + 6, r: big ? 60 : 48, delay: .15, life: 1.05, kind });
+    for (const u of l) { v.add({ k: 'moonray', x: u.x, y: GY + u.y + 2, w: 22, delay: .35, life: .85, kind }); v.add({ k: 'shock', x: u.x, y: GY + u.y, r: 40, delay: .5, life: .55, kind }); for (let i = 0; i < (big ? 8 : 6); i++) v.add({ k: 'feather', x: u.x + rnd(-32, 32), y: GY + u.y - rnd(70, 140), vy: rnd(35, 70), s: rnd(0, 6), delay: rnd(.2, .6), life: 1, kind: i % 2 ? 'petal' : kind }); for (let i = 0; i < 6; i++) v.add({ k: 'dot', x: u.x + rnd(-24, 24), y: GY + u.y, vx: rnd(-10, 10), vy: rnd(-120, -50), delay: rnd(.45, .8), life: .7, c: KIND[kind][i % 3], r: 2 + i % 2 }); v.add({ k: 'spark', x: u.x + rnd(-16, 16), y: GY + u.y - rnd(40, 80), r: 9, delay: rnd(.5, .75), life: .4, c: '#fff6c8' }); }
+  },
+  // มังกรน้ำพุ่งจากดาบ กวาดทั้งแถวแล้วระเบิดเป็นคลื่น
+  serpent(v, e, kind, big) {
+    const x = hitX(v); v.add({ k: 'serpent', x: e.x + 14, y: GY - 34, go: 480 + v.ox - e.x, h: 74, r: big ? 19 : 15, delay: .16, life: 1, kind }); if (big) v.add({ k: 'serpent', x: e.x + 4, y: GY - 14, go: 440 + v.ox - e.x, h: -10, r: 11, delay: .28, life: .95, kind });
+    for (let i = 0; i < 4; i++) v.add({ k: 'geyser', x: x - 66 + i * 44, y: GY + 8 + i % 2 * 4, h: 60 + i % 2 * 26, delay: .5 + i * .05, life: .7, kind }); for (let i = 0; i < 14; i++) v.add({ k: 'bubble', x: x + rnd(-120, 120), y: GY - rnd(0, 30), vy: rnd(-95, -40), delay: rnd(.45, .8), life: .9, r: rnd(2, 7) | 0 }); boomAt(v, x, GY + 2, .5, kind, 118);
+  },
+  // ขวานคู่หมุนผ่านทั้งแถวแล้วย้อนกลับ รอบละ 1 คู่
+  axes(v, e, kind, big) {
+    const x = hitX(v), go = Math.min(480 + v.ox - 20, x + 90) - e.x - 20; for (let i = 0; i < e.n; i++) { const d = .45 + i * .14; for (const s of [1, -1]) v.add({ k: 'axe', x: e.x + 20, y: GY - 44 + s * 12, go: go - i * 14, dy: s * 26, r: big ? 34 : 27, s, delay: d - .25, life: .66, kind }); v.add({ k: 'cut', x: x + rnd(-30, 30), y: GY - 44 + rnd(-12, 12), a: i % 2 ? .35 : -.35, r: 130, h: 9, delay: d, life: .32, kind }); v.add({ k: 'shock', x, y: GY + 4, r: 70 + i * 20, delay: d, life: .45, kind }); }
+    for (let i = 0; i < 26; i++) v.add({ k: 'dot', x: x + rnd(-120, 120), y: GY - rnd(0, 90), vx: rnd(-90, 90), vy: rnd(-110, -20), g: 90, delay: rnd(.4, .95), life: rnd(.5, .9), c: KIND[kind][i % 3], r: 2 + i % 3 }); boomAt(v, x, GY + 2, .45 + (e.n - 1) * .14, kind, 105);
+  },
   moonbeam(v, e, kind) { for (const u of v.g.units) { v.add({ k: 'moonray', x: u.x, y: GY + u.y + 2, w: 30, delay: .2, life: 1.05, kind }); for (let i = 0; i < 6; i++) v.add({ k: 'feather', x: u.x + rnd(-28, 28), y: GY + u.y - rnd(70, 130), vy: rnd(35, 70), s: rnd(0, 6), delay: rnd(.2, .6), life: 1, kind }); v.add({ k: 'spark', x: u.x + rnd(-18, 18), y: GY + u.y - rnd(30, 90), r: 9, delay: rnd(.4, .8), life: .4, c: '#fff' }); } },
 };
 // ท่าที่มีดวงดาวใหญ่ลอยหลังฉาก
-const ORB = { slash: 'sun', meteor: 'moon', eclipse: 'dark', moonbeam: 'moon', claw: 'moon', inferno: 'sun' };
+const ORB = { slash: 'sun', meteor: 'moon', eclipse: 'dark', moonbeam: 'moon', claw: 'moon', inferno: 'sun', dawn: 'sun' };
 
 View.fx = { DRAW, GY, glow, crescent, env, rnd, team, hitX, first, boomAt };
 
@@ -178,7 +229,7 @@ P.ultStart = function (e) {
   this.add({ k: 'glow', x: e.x, y: y - 48, r: 78, c: c[0], delay: .32, life: .38 }); this.add({ k: 'shock', x: e.x, y, r: 74, kind, delay: .34, life: .45 }); if (big) this.add({ k: 'pillar', x: e.x, y, w: 26, delay: .06, life: .55, kind });
   if (ULT[e.look]) ULT[e.look](this, e, kind, big);
   if (big) { this.quakes = (this.quakes || []).concat(View.awakeStart(this, e, q, kind)); return; } // ฉากอเวคอยู่ใน awake.js
-  this.quakes = (this.quakes || []).concat({ t: .5, v: e.look === 'quake' ? 6 : ['bloom', 'song', 'moonbeam', 'vines'].includes(e.look) ? 0 : 4 });
+  this.quakes = (this.quakes || []).concat({ t: .5, v: e.look === 'quake' ? 6 : ['bloom', 'song', 'moonbeam', 'vines', 'dawn'].includes(e.look) ? 0 : 4 });
 };
 
 // ชั้นหลังตัวละคร: ฉากมืด ดวงดาวใหญ่ แฉกแสง วงเวท
