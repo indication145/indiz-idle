@@ -692,12 +692,20 @@ function newsShow() {
   const T = DATA.tower, duel = Core.towerFloor(95), C = DATA.checkin, last = C[C.length - 1], from = 3, zones = DATA.biomes.slice(from).map((b, i) => { const el = DATA.monEl[b.boss], win = Object.keys(EL).find(k => EL[k].beats === el); // บท 4 เป็นต้นไป
     return `<div class="nz"><img src="assets/map_boss_${b.boss}.png" alt=""><div><b>บทที่ ${from + i + 1} ${b.name}</b><span>${b.bossName}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div></div>`; }).join('');
   const team = [...new Set([...game.s.team, ...Object.keys(game.s.heroes)])].slice(0, 4).map(id => { const u = H[id].skills.ult; return `<div class="nz"><img src="${skImg(id, 'ult', true)}" alt=""><div><small>${H[id].name}${game.awake(id) ? ' · อเวคแล้ว' : ''}</small><b>${u.awake.name}</b><span>เดิม ${u.name}</span></div></div>`; }).join('');
-  show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 25 ธ.ค. 2026</p>
+  const D = DATA.dungeon, lvls = FL.map((F, i) => `<tr><td><b>${F.name}</b></td><td>${stg(F.lv)}</td><td>${Object.keys(F.stars).join('-')}</td><td>${D.seal(i + 1)}</td><td>${D.soul(i + 1)}</td></tr>`).join('');
+  show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 26 ธ.ค. 2026</p>
+    <h3 class="shead">ดันเจี้ยนเหลือ ${FL.length} ระดับ</h3><p>ดันรูน วัตถุดิบ และทอง เปลี่ยนจาก 10 ชั้นเป็น ${FL.map(F => F.name).join(' ')}</p>
+    <table class="nlv"><thead><tr><th>ระดับ</th><th>เท่าด่าน</th><th>ดาวรูน</th><th>หินธาตุ</th><th>หินอเวค</th></tr></thead><tbody>${lvls}</tbody></table>
+    <p>ชั้นที่เคยผ่านแปลงให้แล้ว: ${D.was.map((n, i) => `ชั้น ${n} = ${FL[i].name}`).join(', ')}</p>
+    <h3 class="shead">ลงน้อยรอบลง ได้ต่อรอบมากขึ้น</h3><ul><li>ดันรูนและดันวัตถุดิบลงได้วันละ ${D.keyCap} รอบ กุญแจแยกกัน เก็บได้สูงสุด ${D.keyCap} ดอก</li><li>ดันรูนได้รอบละ ${D.runeN} เม็ด จากเดิม 1 เม็ด หินเสริมรูนก็ได้มากขึ้น</li><li>หินธาตุและหินอเวคต่อรอบเพิ่มขึ้น ลงครบทุกวันได้รวมใกล้เคียงเดิม</li><li>กุญแจดันรูนในร้านอารีน่าเปลี่ยนเป็นครั้งละ 1 ดอก</li></ul>
+    <h3 class="shead">เริ่มวันใหม่เวลา ${DATA.resetHour}:00 น.</h3><p>รอบดันเจี้ยนทุกแบบและอารีน่ากลับมาเต็มพร้อมกันทุกวัน ภารกิจ เช็คอิน และสุ่มฟรีก็เริ่มใหม่เวลานี้ รอบที่เหลือไม่สะสมข้ามวัน</p>
+    <h3 class="shead">หุบเมนูซ้ายได้แล้ว</h3><p>กดลูกศรบนแถบเมนูซ้ายในหน้าผจญภัย จะเห็นสนามรบเต็มขึ้น</p>
+    <details ${game.s.news < 4 ? 'open' : ''}><summary>ประกาศก่อนหน้า: หอคอยและเช็คอินรายวัน</summary>
     <h3 class="shead">หอคอยโอลิมปัส ${T.max} ชั้น</h3><p>ขึ้นทีละชั้น รับรางวัลชั้นละครั้ง ไม่ใช้กุญแจ แพ้แล้วลองใหม่ได้เรื่อยๆ บางชั้นมีกติกาว่าต้องพาใครไป</p>
     <div class="nz">${foeFace(duel)}<div><b>ชั้นที่ลงท้ายด้วย ${T.duel.on.join(' และ ')}</b><span>สู้กับทีมฮีโร่ 4 องค์ ตั้งแต่ N ถึง SSR</span><small>แต่ละองค์ใช้อัลติของตัวเอง ยิ่งสูงยิ่งเจอระดับหายาก</small></div></div>
     <p>${game.dungeonOpen() ? 'เข้าได้ที่หน้าแผนที่ แท็บหอคอย' : `เปิดเมื่อผ่านด่าน ${stg(DATA.dungeon.need)}`}</p>
     <h3 class="shead">เช็คอินรายวัน</h3><p>เข้าเกมวันละครั้งรับของฟรี ${C.length} วันต่อรอบ ขาดวันไหนไม่ต้องเริ่มใหม่ ครบแล้ววนรอบใหม่ วันสุดท้ายได้เพชร ${last.gems} และรูน ${last.rune} ดาว เปิดดูได้ที่ปุ่มภารกิจ</p>
-    <h3 class="shead">บอสดันเจี้ยนตัวใหญ่ขึ้น</h3><p>บอสในดันรูน วัตถุดิบ และทองตัวใหญ่ขึ้นทุกตัว พลังและเลือดเท่าเดิม</p>
+    <h3 class="shead">บอสดันเจี้ยนตัวใหญ่ขึ้น</h3><p>บอสในดันรูน วัตถุดิบ และทองตัวใหญ่ขึ้นทุกตัว พลังและเลือดเท่าเดิม</p></details>
     <details ${game.s.news < 3 ? 'open' : ''}><summary>ประกาศก่อนหน้า: สกิลอเวคโฉมใหม่และจอแนวนอน</summary>
     <h3 class="shead">สกิลอเวคโฉมใหม่</h3><p>ฮีโร่ดาวแดงทั้ง ${Object.keys(H).length} องค์ได้เอฟเฟกต์ใหม่ อัลติเปลี่ยนทั้งฟ้าและมีท่าปิดฉากของตัวเอง โจมตีปกติก็มีแสงเพิ่ม</p><p>สกิลทั้ง 3 เปลี่ยนชื่อและไอคอนเมื่ออเวค อัลติของฮีโร่คุณ:</p><div class="nzs">${team}</div>
     <p>พลังและผลของสกิลเท่าเดิม ฮีโร่ที่อเวคแล้วได้ของใหม่ทันที ที่เหลือปลดล็อกเมื่ออัพถึงดาวแดง 1 ดูชื่อและไอคอนใหม่ก่อนได้ที่แท็บสกิลของฮีโร่</p>
@@ -710,7 +718,7 @@ function newsShow() {
     <h3 class="shead">ตู้อัญเชิญใหม่</h3><p>ทุกตู้ออกได้ครบทุกตัว SSR รวม ${P.rates.SSR}% เท่าเดิม</p><ul>${ban}</ul><p>การันตีเหมือนเดิม SSR ภายใน ${P.ssr} ครั้ง ฮีโร่ใหม่ภายใน ${P.pity} ครั้งจนกว่าจะครบทุกตัว จำนวนที่นับไว้ไม่หาย และนับร่วมกันทุกตู้ SSR จากการันตีสุ่มตามสัดส่วนของตู้</p>
     <h3 class="shead">อัพดาวม่วงของ SSR</h3><p>บางดาวต้องใช้ตัวซ้ำของฮีโร่ตัวนั้น ใช้ตัวอื่นหรือการ์ดธาตุแทนไม่ได้</p><ul>${own.map((n, i) => n ? `<li><b>ม่วง ${i + 1}</b> ตัวซ้ำ ${n} ตัว${slot[i] > n ? ` + ตัวธาตุเดียวกัน ${slot[i] - n} ตัว` : ''}</li>` : '').join('')}</ul><p>หินธาตุเท่าเดิม ฮีโร่ N R SR และดาวแดงไม่เปลี่ยน ดาวที่อัพไปแล้วไม่หาย</p>
     <p class="warnt"><b>เก็บตัวซ้ำ SSR ไว้อัพดาว</b> ย่อยแล้วเอาคืนไม่ได้ ถ้ารีเซ็ตดาว ตัวซ้ำที่เคยใช้จะคืนเป็นการ์ดธาตุ</p></details></div>
-    <div class="go two"><button class="btn blue" data-go="tower">ไปหอคอย</button><button class="btn gold" data-close>รับทราบ</button></div>`);
+    <div class="go two"><button class="btn blue" data-go="dungeon">ไปดันเจี้ยน</button><button class="btn gold" data-close>รับทราบ</button></div>`);
   closed = () => { game.s.news = DATA.news; store(); };
 }
 // ---------- สมาชิก (CBT: อีเมลอย่างเดียว)

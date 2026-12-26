@@ -474,6 +474,7 @@ dialog.full #dlgBody{flex:1}
 .cut small{display:block;font-size:14px;font-weight:600}.cut b{font-size:24px;color:#ffe07a}.cut.awake{filter:saturate(1.35) drop-shadow(0 0 10px var(--el))}.cut.awake b{color:#ffe9a8;text-shadow:0 2px 0 var(--dark),0 0 10px #ff7a2a,0 0 18px #ff7a2a}
 .cut.awake::before{background:repeating-linear-gradient(97deg,#fff0 0 14px,#fff6c866 14px 19px,#fff0 19px 34px,#ffd24a55 34px 42px)}.cut.awake::after{border-width:5px;border-color:#ffd24a;box-shadow:inset 0 0 26px #ff7a2acc}
 .skrow .awi,.skt .awi{display:inline-block;width:24px;height:24px;margin-right:5px;vertical-align:-7px;border-radius:4px}.skrow .awn,.skt .awn{display:inline;margin-right:3px}
+.news .nlv{width:100%;margin:6px 0;border-collapse:collapse;font-size:13px;text-align:center}.nlv th{font-weight:600;font-size:12px;opacity:.75}.nlv :is(th,td){padding:4px 2px;border-bottom:1px solid #0002}.news .nlv :is(th,td):not(:first-child){text-align:center;font-weight:500}.nlv :is(th,td):first-child{text-align:left}
 .newsk{display:flex;justify-content:center;gap:10px;margin:6px 0;font-size:12px;line-height:1.3}.newsk span{flex:0 1 96px}.newsk img{display:block;width:48px;height:48px;margin:0 auto 3px;border-radius:6px}
 .cut.awake small i{font-style:normal;padding:0 7px;border-radius:3px;background:#c62334;color:#ffe9a8}
 @keyframes cutin{0%{transform:scaleY(0)}10%,82%{transform:none;opacity:1}100%{transform:scaleY(.1);opacity:0}}
