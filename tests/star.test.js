@@ -25,7 +25,14 @@ test('ตัวช่วย: N R SR ธาตุเดียวกันเท�
   assert.equal(g.s.mats.fire, 1e4); assert.ok(g.starUp('suriyan', ['hephaestus', 'hestia'])); assert.deepEqual([g.s.heroes.hestia.dup, g.s.heroes.hephaestus.dup, g.s.heroes.hestia.star, g.s.heroes.suriyan.star], [0, 0, 5, 6]);
   assert.ok(!make2().feedList('triton').some(x => x.id === 'tharawadi')); // SSR ตัวอื่นไม่เป็นตัวช่วย
   g = make2(); g.s.heroes.suriyan.dup = 1; assert.deepEqual(g.feedPlan('suriyan'), ['hestia', 'hephaestus']); // เก็บตัวซ้ำของตัวเองไว้ให้ดาวที่บังคับ
-  g.s.heroes.hephaestus.dup = 0; assert.deepEqual(g.feedPlan('suriyan'), ['hestia', 'suriyan']); g.s.heroes.suriyan.dup = 9; assert.deepEqual(g.feedPlan('suriyan'), ['suriyan', 'suriyan']); // ไม่พอหรือมีเกินจึงใช้
+  g.s.heroes.hephaestus.dup = 0; assert.deepEqual(g.feedPlan('suriyan'), ['hestia', 'suriyan']); g.s.heroes.suriyan.dup = 9; assert.deepEqual(g.feedPlan('suriyan'), ['hestia', 'suriyan']); // มีเกินก็ยังใช้ตัวธาตุก่อน
+  assert.deepEqual(g.feedPlan('suriyan', true), ['hestia']); // แบบ safe ไม่หยิบ SSR ที่ไม่ได้บังคับ
+});
+test('เลือกให้ (safe): ไม่ใส่ตัวซ้ำ SSR เกินจำนวนที่ดาวบังคับ ทุกดาว', () => {
+  for (let star = 3; star < 15; star++) for (const n of [0, 300]) {
+    const g = new Game({ stage: 60, best: 60, heroes: { lycaon: { lv: 270, star, dup: 9 }, hypnos: { lv: 1, star: 1, dup: n && 8 }, nyx: { lv: 1, star: 1, dup: n && 12 } }, team: ['lycaon'], mats: { ...ALL }, cards: { moon: n } }, () => .5);
+    const c = g.starCost('lycaon'), p = g.feedPlan('lycaon', true); assert.equal(p.filter(k => k === 'lycaon').length, c.own); assert.equal(p.length, n ? c.slot : c.own); if (n) assert.ok(p.every(k => k === 'lycaon' || k === 'card_moon'));
+  }
 });
 test('ตัวซ้ำเกินที่ต้องใช้: SSR ได้เพชรคืน ส่วน N R SR เก็บต่อไว้ช่วยตัวอื่น', () => {
   const g = make(14), n = U.red.slot[5]; g.pullPool = () => ['suriyan']; for (let i = 1; i <= n; i++) assert.equal(g.grantHero().dup, i); assert.equal(g.grantHero().gems, DATA.pull.overflowGems);

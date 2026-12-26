@@ -510,11 +510,13 @@ class Game {
   feedHave(id) { return this.feedList(id).reduce((a, x) => a + x.have, 0); }
   // ตัวซ้ำของตัวเองที่ต้องเก็บไว้ใช้กับดาวหลังจากดาวถัดไป
   ownLater(id, from = this.s.heroes[id].star + 1) { let n = 0; for (let i = from; i < DATA.maxStar; i++) n += ownNeed(DATA.heroes[id].rare, i); return n; }
-  // เลือกให้อัตโนมัติ: ตัวซ้ำของตัวเองที่บังคับและที่เกินใช้ก่อน แล้วการ์ดกับตัวช่วย ตัวซ้ำที่ดาวหลังต้องใช้หยิบท้ายสุด  คืนรายชื่อเท่าที่มี ไม่เกินจำนวนช่อง
-  feedPlan(id) {
-    const c = this.starCost(id); if (!c) return []; const [me, ...l] = this.feedList(id), fill = (k, n) => Array(Math.min(n, c.slot)).fill(k);
-    const first = Math.min(me.have, Math.max(c.own, me.have - this.ownLater(id))), rest = l.flatMap(x => fill(x.id, x.have)).slice(0, c.slot - c.own);
-    return [...fill(id, first), ...rest, ...fill(id, me.have - first)].slice(0, c.slot);
+  // เลือกให้อัตโนมัติ: ตัวซ้ำของตัวเองเท่าที่ดาวนี้บังคับ > การ์ดธาตุ > N R SR (ระดับต่ำก่อน)  คืนรายชื่อเท่าที่มี ไม่เกินจำนวนช่อง
+  // SSR ที่ไม่ได้บังคับหยิบท้ายสุด  safe = ไม่หยิบเลย ปล่อยช่องว่างไว้ (หน้าจอใช้แบบนี้เสมอ ผู้เล่นต้องแตะใส่เอง)
+  feedPlan(id, safe) {
+    const c = this.starCost(id); if (!c) return []; const [me, ...l] = this.feedList(id), fill = (k, n) => Array(Math.max(0, Math.min(n, c.slot))).fill(k), must = Math.min(me.have, c.own);
+    const ssr = DATA.heroes[id].rare === 'SSR', own = { id, have: me.have - must }, r = x => x.card ? -1 : DATA.helper.indexOf(DATA.heroes[x.id].rare);
+    const rest = (ssr ? l : [own, ...l].sort((a, b) => r(a) - r(b))).flatMap(x => fill(x.id, x.have)).slice(0, c.slot - c.own);
+    return [...fill(id, must), ...rest, ...(ssr && !safe ? fill(id, own.have) : [])].slice(0, c.slot);
   }
   matReady(id) { const c = this.starCost(id); return !!c && (!c.mat || c.have >= c.n); }
   starReady(id) { return this.matReady(id) && this.feedHave(id) >= this.starCost(id).slot && this.s.heroes[id].dup >= this.starCost(id).own; }
