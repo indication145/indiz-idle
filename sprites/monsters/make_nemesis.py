@@ -1,4 +1,4 @@
-"""ประกอบสไปรต์บอสโลก เนเมซิส -> sprites/monsters/boss/nemesis_sheet.png ช่อง 352x352 เท้า y=340 หันซ้าย
+"""ประกอบสไปรต์บอสโลก เนเมซิส -> sprites/monsters/boss/nemesis_sheet.png ช่อง 288x288 เท้า y=276 หันซ้าย
 แถว 0 idle 8 เฟรม, แถว 1 attack 9 เฟรม (ดาเมจออกเฟรม 5), แถว 2 cast 8 เฟรม (ร่ายเวท)
 ต้นฉบับ NovelAI ใน art/novelai/sprite/nemesis/<idle|wind|attack|cast>.png  รัน: py sprites/monsters/make_nemesis.py
 """
@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import label
-R = Path(__file__).resolve().parents[2]; C, FOOT, TALL = 352, 340, 252
+R = Path(__file__).resolve().parents[2]; C, FOOT, TALL = 288, 276, 190
 # กลางหัว x, y ของเท้า, ขยายให้ตัวเท่าท่ายืน, กรอบที่ห้ามเจาะ (ลูกแก้ว เสี้ยวดาบ)
 POSE = {'idle': (447, 993, 1, None), 'wind': (456, 993, 1.17, None), 'attack': (480, 993, 1.12, (0, 140, 520, 1024)), 'cast': (450, 950, 1.17, (480, 0, 660, 185))}
 def cut(k):
@@ -38,4 +38,4 @@ if __name__ == '__main__':
             if b[0] + dx < 0 or b[2] + dx > C or b[1] + dy < 0 or b[3] + dy > C: print('ล้นช่อง', r, n, k, b, dx, dy)
             c = Image.new('RGBA', (C, C)); c.paste(im, (dx, dy)); sheet.paste(c, (n * C, r * C))
     al = sheet.getchannel('A'); sheet = sheet.convert('RGB').quantize(128, kmeans=2, dither=0).convert('RGBA'); sheet.putalpha(al); a = np.array(sheet); a[a[..., 3] == 0] = 0
-    sheet = Image.fromarray(a); sheet.save(R / 'sprites/monsters/boss/nemesis_sheet.png', optimize=True); print('MON: idle [8, .14], attack [9, .1, 5], cast [8, .12], c: 352, f: 340')
+    sheet = Image.fromarray(a); sheet.save(R / 'sprites/monsters/boss/nemesis_sheet.png', optimize=True); print('MON: idle [8, .14], attack [9, .1, 5], cast [8, .12], c: 288, f: 276')
