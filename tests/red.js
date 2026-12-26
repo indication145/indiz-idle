@@ -11,7 +11,7 @@ const at = (t, d) => { const i = Math.max(1, t.findIndex(r => r[0] >= d)), [a, b
 const TOP = DATA.dungeon.floors.length; // ระดับสูงสุดของดันเจี้ยน
 const P = DATA.starUp.purple, R = DATA.starUp.red, D = DATA.dungeon, H = DATA.heroes, avg = 1 + D.bonus, S = DATA.arena.shop.soul;
 const steps = [...P.slot.map((p, i) => [p, P.n[i] / D.seal(TOP)]), ...R.slot.map((p, i) => [p, R.n[i] / D.soul(TOP)])], goals = { 'ม่วง 1': 1, 'ม่วง 3': 3, 'ม่วง 6': 6, 'แดง 1': 7, 'แดง 6': 12 };
-const forced = (h, n) => (P.own[H[h].rare] || []).slice(0, n).reduce((a, x) => a + x, 0); // ตัวซ้ำของตัวเองที่บังคับใช้ถึงดาวนั้น
+const forced = (h, n) => [...(P.own?.[H[h].rare] || Array(6).fill(0)), ...(R.own?.[H[h].rare] || [])].slice(0, n).reduce((a, x) => a + x, 0); // ตัวซ้ำของตัวเองที่บังคับใช้ถึงดาวนั้น
 const sum = (n, j) => steps.slice(0, n).reduce((a, q) => a + q[j], 0);
 function run(seed, perDay, k) {
   let x = seed; const g = new Game(null, () => (x = x * 16807 % 2147483647) / 2147483647), out = {}, dup = {}; g.s.gems = 1e9;

@@ -179,12 +179,14 @@ const DATA = {
   helper: ['N', 'R', 'SR'],
   // ราคาต่อดาวที่ 1-6 ของสีนั้น ใช้ทั้งสองอย่าง: slot = จำนวนตัวละคร (1 ตัว = 1 ช่อง ตัวเดียวกันหรือตัวช่วยก็ได้), n = หิน  seal = หินธาตุเดียวกับฮีโร่, soul = หินอเวค
   // ดาวเหลืองใช้ตัวเดียวกัน 1 ตัว ไม่ใช้หิน  แดงดวงแรกแพงเป็นพิเศษ เพราะปลดร่างแดงและสกิลอเวค
-  // own = ในช่องทั้งหมด ต้องเป็นตัวซ้ำของตัวเองอย่างน้อยกี่ตัว แยกตามระดับ (ระดับที่ไม่เขียน = ไม่บังคับ)
-  starUp: { purple: { mat: 'seal', slot: [1, 1, 2, 3, 3, 4], own: { SSR: [0, 1, 0, 1, 0, 2] }, n: [80, 120, 180, 250, 350, 450] }, red: { mat: 'soul', slot: [9, 4, 4, 5, 5, 6], n: [1400, 700, 750, 800, 850, 900] } },
+  // own = ในช่องทั้งหมด ต้องเป็นตัวซ้ำของตัวเองอย่างน้อยกี่ตัว แยกตามระดับ (ระดับที่ไม่เขียน = ไม่บังคับ)  ม่วงบังคับเฉพาะ SSR แดงบังคับทุกระดับ
+  starUp: { purple: { mat: 'seal', slot: [1, 1, 2, 3, 3, 4], own: { SSR: [0, 1, 0, 1, 0, 2] }, n: [80, 120, 180, 250, 350, 450] }, red: { mat: 'soul', slot: [9, 6, 4, 7, 5, 10], own: { N: [0, 2, 0, 2, 0, 4], R: [0, 2, 0, 2, 0, 4], SR: [0, 2, 0, 2, 0, 4], SSR: [0, 2, 0, 2, 0, 4] }, n: [700, 350, 375, 400, 425, 450] } },
   // ย่อยตัวซ้ำ 1 ตัวได้หินกี่ก้อน: N R SR ได้หินธาตุของฮีโร่ตัวนั้น SSR ได้หินอเวค
   melt: { N: 10, R: 15, SR: 25, SSR: 50 },
-  // รีเซ็ตดาว: ม่วงและแดงกลับไปเหลืองเต็ม ตัวละครที่เคยใช้คืนเป็นการ์ดธาตุ (1 ตัว = 1 ใบ) mat = สัดส่วนหินที่คืน (1 = คืนครบ 0 = ไม่คืน)
-  reset: { mat: 1 },
+  // รีเซ็ตดาว (ตั้งแต่ม่วงขึ้นไป): คืนตามที่ใช้จริง (h.used)  mat = สัดส่วนหินที่คืน (1 = คืนครบ 0 = ไม่คืน)
+  // full = ระดับที่กลับไปดาวแรกและได้ตัวซ้ำของตัวเองคืนเป็นตัวซ้ำครบ ที่เหลือเป็นการ์ดธาตุ  ระดับอื่นกลับไปเหลืองเต็ม ทุกตัวคืนเป็นการ์ดธาตุ
+  // old = ราคาดาวแดงก่อน 26 ธ.ค. 2026 ใช้ประเมินฮีโร่ที่อัพไว้ก่อนเริ่มจด
+  reset: { mat: 1, full: ['SSR'], old: { slot: [9, 4, 4, 5, 5, 6], n: [1400, 700, 750, 800, 850, 900] } },
   // การ์ดธาตุ: ใส่ช่องอัพดาวม่วงและแดงของธาตุเดียวกันได้อย่างเดียว ลงสนามหรือย่อยไม่ได้
   cards: { fire: 'การ์ดธาตุไฟ', water: 'การ์ดธาตุน้ำ', leaf: 'การ์ดธาตุไม้', moon: 'การ์ดธาตุจันทร์' },
   mats: { fire: 'หินธาตุไฟ', water: 'หินธาตุน้ำ', leaf: 'หินธาตุไม้', moon: 'หินธาตุจันทร์', soul: 'หินอเวค' },
@@ -363,6 +365,14 @@ DATA.maxStar = DATA.starsPerTier * DATA.starTiers.length - DATA.starStart + 1;
 // จำนวนตัวละครที่ใช้ขึ้นจากดาว star ไปดาวถัดไป และที่ต้องใช้อีกทั้งหมดจนดาวเต็ม
 const slotNeed = star => { const i = starInfo(star + 1), q = DATA.starUp[i.id]; return q ? q.slot[i.n - 1] : 1; };
 const ownNeed = (rare, star) => { const i = starInfo(star + 1), q = DATA.starUp[i.id]; return q ? q.own?.[rare]?.[i.n - 1] || 0 : 1; }; // ตัวซ้ำของตัวเองที่บังคับใช้
+// ของที่ใช้อัพดาวไปแล้ว { at: ดาวตอนที่จด, own: ตัวซ้ำของตัวเอง, el: ตัวธาตุและการ์ด, seal, soul: หิน }  ไม่ได้จดไว้ (อัพก่อนมีระบบนี้ หรือแอดมินตั้งดาว) = ประเมินจากราคาเดิม
+const GOLD = DATA.starsPerTier - DATA.starStart + 1; // เลขดาวของเหลืองเต็ม
+function usedOf(id, h) {
+  if (h.used && h.used.at === h.star) return { ...h.used };
+  const o = { at: h.star, own: Math.min(h.star, GOLD) - 1, el: 0, seal: 0, soul: 0 };
+  for (let s = GOLD; s < h.star; s++) { const i = starInfo(s + 1), q = i.id === 'red' ? DATA.reset.old : DATA.starUp[i.id], own = i.id === 'red' ? 0 : ownNeed(DATA.heroes[id].rare, s); o.own += own; o.el += q.slot[i.n - 1] - own; o[DATA.starUp[i.id].mat] += q.n[i.n - 1]; }
+  return o;
+}
 const slotLeft = star => { let n = 0; for (; star < DATA.maxStar; star++) n += slotNeed(star); return n; };
 // ดาวรวม -> สีและจำนวนดาวในสีนั้น เช่น 1 = ดาวเหลือง 4, 5 = ดาวม่วง 2
 function starInfo(star) {
@@ -499,7 +509,8 @@ function cleanSave(j) {
   const day = v => typeof v === 'string' && /^[\d-]{1,10}$/.test(v) ? v : '', pick = (v, D, f) => Object.fromEntries(Object.keys(obj(v)).filter(k => has(D, k)).map(k => [k, f(v[k])]));
   if (obj(j).v !== SAVE_VERSION) return null;
   const s = newSave(), hero = k => has(DATA.heroes, k), R = DATA.runes;
-  const heroes = pick(j.heroes, DATA.heroes, h => ({ lv: int(obj(h).lv, 1, 1, 1e5), star: int(obj(h).star, 1, 1, DATA.maxStar), dup: int(obj(h).dup, 0, 0, 1e5) })); if (!Object.keys(heroes).length && (!j.heroes || Object.keys(j.heroes).length || int(j.pulls) || int(j.best) > 1)) return null; // ไม่มีฮีโร่ได้เฉพาะเซฟที่ยังไม่เคยอัญเชิญ
+  const heroes = pick(j.heroes, DATA.heroes, h => { const o = { lv: int(obj(h).lv, 1, 1, 1e5), star: int(obj(h).star, 1, 1, DATA.maxStar), dup: int(obj(h).dup, 0, 0, 1e5) }, u = obj(obj(h).used);
+    if (o.star > 1 && u.at === o.star) o.used = { at: o.star, own: int(u.own, 0, 0, 1e3), el: int(u.el, 0, 0, 1e3), seal: int(u.seal, 0, 0, 1e5), soul: int(u.soul, 0, 0, 1e5) }; return o; }); if (!Object.keys(heroes).length && (!j.heroes || Object.keys(j.heroes).length || int(j.pulls) || int(j.best) > 1)) return null; // ไม่มีฮีโร่ได้เฉพาะเซฟที่ยังไม่เคยอัญเชิญ
   s.heroes = heroes; s.team = arr(j.team).filter(k => has(heroes, k)); s.teams = s.teams.map((_, i) => arr(arr(j.teams)[i]).filter(k => has(heroes, k))); s.teamNo = int(j.teamNo, 0, 0, s.teams.length - 1); s.relics = pick(j.relics, DATA.relics, v => int(v, 0, 0, 1e5)); s.mats = pick(j.mats, DATA.mats, v => int(v, 0, 0, 1e9)); s.cards = pick(j.cards, DATA.cards, v => int(v, 0, 0, 1e6));
   for (const k of ['gold', 'rate', 'last']) s[k] = num(j[k], s[k]);
   for (const k of ['gems', 'ticket', 'pity', 'pulls', 'ssr', 'kills']) s[k] = int(j[k], s[k], 0, 1e12);
@@ -619,11 +630,11 @@ class Game {
   // ตัวซ้ำของตัวเองที่ต้องเก็บไว้ใช้กับดาวหลังจากดาวถัดไป
   ownLater(id, from = this.s.heroes[id].star + 1) { let n = 0; for (let i = from; i < DATA.maxStar; i++) n += ownNeed(DATA.heroes[id].rare, i); return n; }
   // เลือกให้อัตโนมัติ: ตัวซ้ำของตัวเองเท่าที่ดาวนี้บังคับ > การ์ดธาตุ > N R SR (ระดับต่ำก่อน)  คืนรายชื่อเท่าที่มี ไม่เกินจำนวนช่อง
-  // SSR ที่ไม่ได้บังคับหยิบท้ายสุด  safe = ไม่หยิบเลย ปล่อยช่องว่างไว้ (หน้าจอใช้แบบนี้เสมอ ผู้เล่นต้องแตะใส่เอง)
+  // N R SR: ตัวซ้ำของตัวเองที่ดาวต่อไปบังคับ เก็บไว้หยิบท้ายสุด  SSR ที่ไม่ได้บังคับหยิบท้ายสุด  safe = ไม่หยิบเลย ปล่อยช่องว่างไว้ (หน้าจอใช้แบบนี้เสมอ ผู้เล่นต้องแตะใส่เอง)
   feedPlan(id, safe) {
     const c = this.starCost(id); if (!c) return []; const [me, ...l] = this.feedList(id), fill = (k, n) => Array(Math.max(0, Math.min(n, c.slot))).fill(k), must = Math.min(me.have, c.own);
-    const ssr = DATA.heroes[id].rare === 'SSR', own = { id, have: me.have - must }, r = x => x.card ? -1 : DATA.helper.indexOf(DATA.heroes[x.id].rare);
-    const rest = (ssr ? l : [own, ...l].sort((a, b) => r(a) - r(b))).flatMap(x => fill(x.id, x.have)).slice(0, c.slot - c.own);
+    const ssr = DATA.heroes[id].rare === 'SSR', own = { id, have: me.have - must }, late = Math.min(own.have, this.ownLater(id)), r = x => x.card ? -1 : DATA.helper.indexOf(DATA.heroes[x.id].rare);
+    const rest = (ssr ? l : [...[{ id, have: own.have - late }, ...l].sort((a, b) => r(a) - r(b)), { id, have: late }]).flatMap(x => fill(x.id, x.have)).slice(0, c.slot - c.own);
     return [...fill(id, must), ...rest, ...(ssr && !safe ? fill(id, own.have) : [])].slice(0, c.slot);
   }
   matReady(id) { const c = this.starCost(id); return !!c && (!c.mat || c.have >= c.n); }
@@ -632,27 +643,28 @@ class Game {
   starUp(id, pick = this.feedPlan(id)) {
     if (!this.matReady(id)) return null; const c = this.starCost(id), h = this.s.heroes[id], l = this.feedList(id);
     if (pick.length !== c.slot || pick.filter(k => k === id).length < c.own || pick.some(k => { const x = l.find(x => x.id === k); return !x || --x.have < 0; })) return null;
-    const from = h.star, a = this.stat(id); for (const k of pick) { const x = l.find(x => x.id === k); if (x.card) this.s.cards[x.card]--; else this.s.heroes[k].dup--; } if (c.mat) this.s.mats[c.mat] -= c.n; h.star++;
+    const from = h.star, a = this.stat(id); for (const k of pick) { const x = l.find(x => x.id === k); if (x.card) this.s.cards[x.card]--; else this.s.heroes[k].dup--; } if (c.mat) this.s.mats[c.mat] -= c.n;
+    const u = usedOf(id, h), own = pick.filter(k => k === id).length; u.own += own; u.el += pick.length - own; if (c.mat) u[c.mat === 'soul' ? 'soul' : 'seal'] += c.n; u.at = ++h.star; h.used = u;
     this.runeChanged(); return { id, from, star: h.star, tierUp: starInfo(h.star).tier > starInfo(from).tier, a, b: this.stat(id) };
   }
-  // รีเซ็ตดาวจะได้อะไรคืน: { star: ดาวหลังรีเซ็ต, card, n: จำนวนการ์ด, mats }  null = ยังไม่ถึงดาวม่วง
+  // รีเซ็ตดาวจะได้อะไรคืน: { star: ดาวหลังรีเซ็ต, dup: ตัวซ้ำของตัวเอง, card, n: จำนวนการ์ด, mats }  null = ยังไม่ถึงดาวม่วง
   resetGain(id) {
-    const h = this.s.heroes[id], star = DATA.starsPerTier - DATA.starStart + 1; if (!h || h.star <= star) return null;
-    const o = { star, card: DATA.heroes[id].kind, n: 0, mats: {} };
-    for (let i = star; i < h.star; i++) { const t = starInfo(i + 1), q = DATA.starUp[t.id], k = q.mat === 'seal' ? o.card : q.mat, v = Math.floor(q.n[t.n - 1] * DATA.reset.mat); o.n += q.slot[t.n - 1]; if (v) o.mats[k] = (o.mats[k] || 0) + v; }
+    const h = this.s.heroes[id]; if (!h || h.star <= GOLD) return null;
+    const full = DATA.reset.full.includes(DATA.heroes[id].rare), u = usedOf(id, h), o = { star: full ? 1 : GOLD, dup: full ? u.own : 0, card: DATA.heroes[id].kind, n: u.el + (full ? 0 : u.own - GOLD + 1), mats: {} };
+    for (const [k, v] of [[o.card, u.seal], ['soul', u.soul]]) { const n = Math.floor(v * DATA.reset.mat); if (n) o.mats[k] = n; }
     return o;
   }
   resetStar(id) {
-    const o = this.resetGain(id); if (!o) return null; this.s.heroes[id].star = o.star; this.s.cards[o.card] = (this.s.cards[o.card] || 0) + o.n;
+    const o = this.resetGain(id), h = this.s.heroes[id]; if (!o) return null; h.star = o.star; h.dup = (h.dup || 0) + o.dup; delete h.used; if (o.n) this.s.cards[o.card] = (this.s.cards[o.card] || 0) + o.n;
     for (const k in o.mats) this.s.mats[k] = this.mat(k) + o.mats[k]; this.runeChanged(); return o;
   }
   // ---------- ย่อยฮีโร่: เฉพาะตัวซ้ำ ฮีโร่ที่มีอยู่ไม่หาย
-  // spare = ส่วนที่เหลือใช้: N R SR เก็บไว้พออัพดาวเหลืองของตัวเอง SSR เก็บไว้พออัพจนดาวเต็ม (ไม่มีตัวอื่นแทนได้เท่าตัวเอง)
+  // spare = ส่วนที่เหลือใช้: N R SR เก็บไว้พออัพดาวเหลืองของตัวเอง ถ้าเป็นม่วงแล้วเก็บส่วนที่ดาวแดงบังคับด้วย  SSR เก็บไว้พออัพจนดาวเต็ม (ไม่มีตัวอื่นแทนได้เท่าตัวเอง)
   // เรียง N R SR SSR (ตัวหายากอยู่ท้าย กันเผลอย่อย) ระดับเดียวกันเรียงตามธาตุ
   meltList() {
     const EL = Object.keys(DATA.elements), at = id => DATA.helper.concat('SSR').indexOf(DATA.heroes[id].rare) * 10 + EL.indexOf(DATA.heroes[id].kind);
     return this.owned().filter(id => this.s.heroes[id].dup > 0).sort((a, b) => at(a) - at(b)).map(id => {
-      const h = this.s.heroes[id], H = DATA.heroes[id], ssr = H.rare === 'SSR', keep = ssr ? slotLeft(h.star) : Math.max(0, DATA.starsPerTier - DATA.starStart + 1 - h.star);
+      const h = this.s.heroes[id], H = DATA.heroes[id], ssr = H.rare === 'SSR', keep = ssr ? slotLeft(h.star) : Math.max(0, DATA.starsPerTier - DATA.starStart + 1 - h.star) + (starInfo(h.star).tier ? this.ownLater(id, h.star) : 0);
       return { id, have: h.dup, val: DATA.melt[H.rare], mat: ssr ? 'soul' : H.kind, spare: Math.max(0, h.dup - keep) }; });
   }
   // pick = { id: จำนวน }  คืนหินที่จะได้ { ชื่อหิน: จำนวน } หรือ null ถ้าเลือกไม่ถูกต้อง
