@@ -1,6 +1,6 @@
 // ทดสอบระบบสกิล: รัน  node --test tests/skills.test.js
 const test = require('node:test'), assert = require('node:assert');
-const { DATA, EFFECT, Game } = require('../game/core.js');
+const { DATA, EFFECT, Game, skillAt, skillUps, starInfo } = require('../game/core.js');
 
 const rng = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
 // สนามทดสอบ: ศัตรูอึดมากและไม่ตีเอง ฮีโร่ไม่ตีเอง อัลติพร้อมใช้
@@ -83,7 +83,7 @@ test('โล่ตอนเริ่มคลื่น และโล่ทั�
 test('รักษาทุกครั้งที่ 3 และรักษาต่อเนื่องตอนอเวค (คลอริส)', () => {
   const g = arena(['chloris', 'suriyan']), u = unit(g, 'chloris'), s = unit(g, 'suriyan'); s.hp = s.max * .2;
   g.land(u, g.mons[0], 1); g.land(u, g.mons[0], 1); assert.equal(s.hp, s.max * .2); g.land(u, g.mons[0], 1); near(s.hp / s.max, .25, .001);
-  const r = arena(['chloris', 'suriyan'], 11), w = unit(r, 'suriyan'); w.hp = w.max * .1; r.cast('chloris'); run(r, 6); near(w.hp / w.max, .55, .01);
+  const r = arena(['chloris', 'suriyan'], 11), w = unit(r, 'suriyan'); w.hp = w.max * .1; r.cast('chloris'); run(r, 6); near(w.hp / w.max, .1 + (.35 + .1) * 1.1, .01); // ม่วง 6 แรงขึ้น 10%
 });
 test('เริ่มด่านใหม่แล้วผลชั่วคราวหายหมด', () => {
   const g = arena(['pan', 'nyx']); g.cast('pan'); g.cast('nyx'); run(g, .6); assert.ok(unit(g, 'pan').shield > 0); g.startStage(3);
@@ -118,4 +118,25 @@ test('สกิลอเวคทุกท่ามีชื่อใหม่ �
 test('เซอร์ซี: อัลติโดนทุกตัวและลดพลังโจมตี พาสซีฟสาปให้เจ็บเพิ่ม', () => {
   const g = arena(['circe']); assert.ok(g.cast('circe')); run(g, 1.2); assert.ok(g.mons.every(m => lost(m) >= g.stat('circe').atk * 4 * .95 && m.weak === .2 && m.weakT > 0));
   const h = arena(['circe']), f = h.nearest(); h.units[0].cd = 0; for (let i = 0; i < 40 && !f.vuln; i++) { h.units[0].cd = 0; run(h, .6); } assert.equal(f.vuln, .12);
+});
+test('สกิลแรงขึ้นตามดาว: ม่วงและแดงดวงที่ 2 4 6 ตรงสกิล ตรงดาว ครบทุกตัว', () => {
+  const S = n => skillUps('suriyan')[n].star; assert.deepEqual(skillUps('suriyan').map(u => [starInfo(u.star).id, starInfo(u.star).n, u.kind]), [['purple', 2, 'normal'], ['purple', 4, 'passive'], ['purple', 6, 'ult'], ['red', 2, 'normal'], ['red', 4, 'passive'], ['red', 6, 'ult']]);
+  for (const [id, d] of Object.entries(DATA.heroes)) for (const u of skillUps(id)) {
+    assert.ok(u.text, id); const cut = q => JSON.stringify({ ...q }), a = skillAt(id, u.kind, u.star - 1), b = skillAt(id, u.kind, u.star); assert.notEqual(cut(a), cut(b), `${id} ${u.kind} ${u.star} ไม่เปลี่ยน`);
+    for (const k of ['normal', 'passive', 'ult']) if (k !== u.kind) assert.equal(cut(skillAt(id, k, u.star - 1)), cut(skillAt(id, k, u.star)), id + k);
+    for (const v of Object.values(b)) if (typeof v === 'number') assert.ok(Number.isFinite(v)); if (b.plus) for (const k of b.plus.do) assert.ok(EFFECT[k]);
+    if (b.guard) assert.ok(b.guard < .4); if (b.lowGuard) assert.ok(b.lowGuard < .7);
+  }
+  near(skillAt('suriyan', 'normal', S(0)).mul, 1.1, 1e-9); near(skillAt('suriyan', 'ult', S(2)).mul, 4.95, 1e-9); near(skillAt('suriyan', 'passive', 15).mul, 2.5 * 1.1 * 1.2, 1e-9); near(skillAt('triton', 'normal', 10).mul, 1.3 * 1.1, 1e-9);
+  assert.equal(DATA.heroes.suriyan.skills.ult.mul, 4.5);
+});
+test('คุณสมบัติพิเศษดาวแดงทำงานจริง: ตีซ้ำ ลดพลังโจมตี เจ็บเพิ่ม โล่ บัฟ เวลารอ', () => {
+  let g = arena(['suriyan'], 15), m = g.nearest(); g.cast('suriyan'); run(g, .6); assert.equal(m.vuln, .15); assert.ok(m.vulnT > 4);
+  const hits = star => { const g = arena(['atalanta'], star); let n = 0; g.land = () => n++; unit(g, 'atalanta').cd = 0; run(g, 200); return n; }; near(hits(11) / hits(10), 1.15, .06);
+  g = arena(['hephaestus', 'suriyan'], 15); m = g.nearest(); g.land(unit(g, 'hephaestus'), m, 1); assert.equal(m.weak, .1); g.cast('hephaestus'); run(g, .6); near(unit(g, 'suriyan').shield / unit(g, 'suriyan').max, .12, .001);
+  g = arena(['thetis', 'suriyan'], 15); g.cast('thetis'); run(g, .6); assert.equal(unit(g, 'suriyan').buff, .15); assert.equal(skillAt('eos', 'ult', 15).buff, .3 * 1.1 + .15);
+  g = arena(['nyx'], 15); g.cast('nyx'); near(unit(g, 'nyx').sk, g.stat('nyx').cd * .8, .001); assert.equal(skillAt('nyx', 'normal', 11).crit, .1);
+});
+test('ข้อความ "แรง X เท่า" ของโจมตีปกติและอัลติตรงกับค่าจริง', () => {
+  for (const [id, d] of Object.entries(DATA.heroes)) for (const k of ['normal', 'ult']) for (const q of [d.skills[k], { ...d.skills[k], ...d.skills[k].awake }]) { const x = q.text.match(/(?:แรง|แรงเป็น|ละ) ([\d.]+) เท่า/); if (x) assert.equal(q.mul || 1, +x[1], `${id} ${k}: ${q.text}`); }
 });
