@@ -20,7 +20,7 @@ class ArenaView {
     k.imageSmoothingEnabled = false; k.setTransform(1, 0, 0, 1, 0, a.top); a.scene.back(k, dt, STAGE, 0);
     if (a.shake > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) k.translate((Math.random() * a.shake - a.shake / 2) | 0, (Math.random() * a.shake - a.shake / 2) | 0);
     k.translate(a.ox, 0); both(v => v.ultBack(k, dt)); both(v => { for (const u of v.g.units.slice().sort((p, q) => p.y - q.y)) v.hero(u); }); both(v => { v.shots(); v.effects(dt); });
-    k.translate(-a.ox, 0); a.scene.front(k, 0); k.translate(a.ox, 0); a.popups(dt); k.setTransform(1, 0, 0, 1, 0, a.top);
+    k.translate(-a.ox, 0); a.scene.front(k, 0); k.translate(a.ox, 0); a.lens(k, dt, b); a.popups(dt); k.setTransform(1, 0, 0, 1, 0, a.top);
   }
 }
 
@@ -90,7 +90,7 @@ window.ArenaUI = function (ui) {
   // เรียกทุกเฟรมจาก step() ใน ui.js เมื่อเห็นจออยู่
   function frame(real) {
     if (!live) return; if (!live.cv.isConnected || !dlg.open) return result(); const { fight, view, hp } = live, dt = Math.min(real, .1) * me().s.speed;
-    fight.tick(dt); for (const s of [fight.me, fight.foe]) for (const e of s.ev) if (SND[e.type]) SND[e.type](); view.events(); view.draw(dt);
+    fight.tick(dt); for (const s of [fight.me, fight.foe]) for (const e of s.ev) if (SND[e.type]) SND[e.type](e, me().s.speed); view.events(); view.draw(dt);
     [fight.me, fight.foe].forEach((s, i) => { hp[i].style.transform = `scaleX(${s.hpPart()})`; s.units.forEach((u, j) => live.faces[i][j].classList.toggle('down', u.dead)); });
     const t = String(Math.max(0, Math.ceil(A.limit - fight.t))); if ($('aTime').textContent !== t) $('aTime').textContent = t; $('aTime').classList.toggle('rage', fight.t > A.rage);
     if (fight.result && (live.end += real) > 1.1) result();

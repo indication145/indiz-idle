@@ -242,7 +242,7 @@ class View {
   }
   draw(dt) {
     this.t += dt; const b = this.g.duel ? this.foes() : null, flip = f => { if (!b) return; const k = this.c; k.save(); k.translate(W, 0); k.scale(-1, 1); f(); k.restore(); };
-    if (b) { b.t += dt; b.top = this.top; b.w = this.w; b.ox = this.ox; this.shake = Math.max(this.shake, b.shake); b.shake = 0; } else if (this.b) { this.b.fx = []; this.b.ult = null; this.b.dim = 0; this.b.quakes = null; }
+    if (b) { b.t += dt; b.top = this.top; b.w = this.w; b.ox = this.ox; this.shake = Math.max(this.shake, b.shake); b.shake = 0; } else if (this.b) { this.b.fx = []; this.b.ult = null; this.b.dim = 0; this.b.quakes = null; this.b.cam = null; }
      const g = this.g, k = this.c;
     k.imageSmoothingEnabled = false; k.setTransform(1, 0, 0, 1, 0, this.top);
     this.shake = Math.max(0, this.shake - dt * 14);
@@ -253,7 +253,7 @@ class View {
     const all = [...g.units.map(u => [u.y, () => this.hero(u)]), ...(b ? b.g.units.map(u => [u.y, () => flip(() => b.hero(u))]) : g.mons.map(m => [m.y, () => this.mon(m)]))].sort((a, b) => a[0] - b[0]);
     for (const a of all) a[1]();
     this.shots(); this.effects(dt); flip(() => { b.shots(); b.effects(dt); });
-    k.translate(-this.ox, 0); this.scene.front(k, g.scroll); k.translate(this.ox, 0); this.popups(dt);
+    k.translate(-this.ox, 0); this.scene.front(k, g.scroll); k.translate(this.ox, 0); this.lens(k, dt, b); this.popups(dt);
     k.setTransform(1, 0, 0, 1, this.ox, this.top);
     const hy = this.hud; // เลื่อนแถบบอสลงเมื่อปุ่มด้านบนบัง
     if (g.boss && g.boss.hp > 0) { const [bx, bw] = MON[g.boss.kind].c ? this.land ? [140, 156] : [96, 180] : [120, 240]; /* บอสใหญ่: แถบสั้นลง ไม่พาดหน้าบอส */ this.bar(bx, 26 + hy, bw, g.boss.hp / g.boss.max, '#ff5f4c', 8); this.gem(bx - 10, 29 + hy, g.boss.el, 7); this.text(g.biome().bossName, bx, 20 + hy, 12, '#fff', 3, 'left'); this.text(Math.ceil(g.bossT) + ' วิ', bx + bw, 20 + hy, 12, g.bossT < 10 ? '#ff8d7a' : '#ffe07a', 3, 'right'); }

@@ -1,0 +1,123 @@
+// เสียงและดนตรีตอนใช้อัลติ: เสียงจริงจาก sfx.js (ดาบ น้ำ เวท) ผสมกับเสียงสร้างด้วยโค้ด ถ้า sfx.js ยังไม่มาใช้เสียงโค้ดล้วน
+// ลำดับแบบ Knights Chronicle: รวมพลัง (เสียงไต่ขึ้น) > กระแทกตรงกับดาเมจ > ดนตรีสั้นประจำธาตุค้างต่อ
+// HIT = เสียงของแต่ละ look, MUSIC = ดนตรีของแต่ละธาตุ (ทุกธาตุอยู่ในบันไดเสียงเดียวกัน ออกซ้อนกันได้ไม่เพี้ยน)
+(function () {
+'use strict';
+const CARE = ['bloom', 'song', 'moonbeam', 'vines']; // ท่าช่วยทีม: เสียงนุ่ม ไม่มีแรงระเบิด
+const hz = m => 440 * 2 ** ((m - 69) / 12); // เลขโน้ต MIDI > ความถี่
+
+// ---------- เครื่องเสียง 1 ชุดต่อ 1 context: เสียงแห้ง + เสียงก้อง > กันเสียงแตก > ลำโพง
+const rigs = new WeakMap();
+const rigOf = c => {
+  if (rigs.has(c)) return rigs.get(c);
+  const r = { dry: c.createGain(), wet: c.createGain() }, comp = c.createDynamicsCompressor(), room = c.createConvolver(), rate = c.sampleRate;
+  const noise = r.noise = c.createBuffer(1, rate * 2, rate), n = noise.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+  const ir = c.createBuffer(2, rate * 1.5 | 0, rate); for (let h = 0; h < 2; h++) { const d = ir.getChannelData(h); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3.2; } room.buffer = ir;
+  comp.threshold.value = -16; comp.ratio.value = 8; comp.attack.value = .003; comp.release.value = .18;
+  r.dry.connect(comp); r.wet.connect(room).connect(comp); comp.connect(c.destination); rigs.set(c, r); return r;
+};
+
+// เสียงจริง: แกะครั้งแรกที่ใช้แล้วเก็บไว้ คืน [บัฟเฟอร์, วินาทีที่ดังสุด]
+const clips = {}, root = typeof window === 'undefined' ? globalThis : window;
+const clipOf = (c, name) => {
+  if (clips[name]) return clips[name]; const q = root.SFX && root.SFX[name]; if (!q) return null;
+  const s = atob(q[2]), n = s.length >> 1, b = c.createBuffer(1, n, q[0]), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = ((s.charCodeAt(i * 2) | s.charCodeAt(i * 2 + 1) << 8) << 16 >> 16) / 32768;
+  return clips[name] = [b, q[1], n / q[0]];
+};
+
+// ---------- เครื่องดนตรี: t = วินาทีในเกมนับจากกดอัลติ (หารด้วยความเร็วเกมให้เอง), d = ความยาว, v = ความดัง
+class Kit {
+  constructor(c, { rate = 1, vol = 1, at } = {}) {
+    const r = rigOf(c); this.c = c; this.rate = rate; this.t0 = at === undefined ? c.currentTime + .01 : at; this.noise = r.noise; this.end = 0;
+    this.bus = c.createGain(); this.bus.gain.value = vol; this.bus.connect(r.dry); const send = c.createGain(); send.gain.value = .45; this.bus.connect(send).connect(r.wet);
+  }
+  // ขึ้นใน a วินาที แล้วค่อยๆ หาย (hold = ค้างก่อนหาย)
+  env(t, d, v, a = .004, hold = 0) { const g = this.c.createGain(), p = g.gain, s = this.t0 + t / this.rate; a = Math.min(a, d * .9); p.setValueAtTime(.0001, s); p.exponentialRampToValueAtTime(Math.max(v, .0002), s + a); if (hold) p.setValueAtTime(Math.max(v, .0002), s + a + hold); p.exponentialRampToValueAtTime(.0001, s + Math.max(d, a + hold + .02)); g.connect(this.bus); this.end = Math.max(this.end, s + d); return [g, s]; }
+  tone(t, f, d, v, { to, type = 'sine', a, hold, lp, lpTo, det = 0 } = {}) {
+    const [g, s] = this.env(t, d, v, a, hold), o = this.c.createOscillator(); o.type = type; o.detune.value = det; o.frequency.setValueAtTime(f, s); if (to) o.frequency.exponentialRampToValueAtTime(to, s + d);
+    if (lp) { const q = this.c.createBiquadFilter(); q.type = 'lowpass'; q.frequency.setValueAtTime(lp, s); if (lpTo) q.frequency.exponentialRampToValueAtTime(lpTo, s + d); o.connect(q).connect(g); } else o.connect(g);
+    o.start(s); o.stop(s + d + .02);
+  }
+  hiss(t, d, v, f, to = f, { type = 'bandpass', q = 1, a, hold } = {}) {
+    const [g, s] = this.env(t, d, v, a, hold), b = this.c.createBufferSource(), w = this.c.createBiquadFilter(); b.buffer = this.noise; b.loop = true; w.type = type; w.Q.value = q; w.frequency.setValueAtTime(f, s); w.frequency.exponentialRampToValueAtTime(to, s + d);
+    b.connect(w).connect(g); b.start(s, Math.random()); b.stop(s + d + .02);
+  }
+  // เสียงจริง: จุดดังสุดตรงกับ t พอดี (sp = เร็ว/แหลมขึ้น) คืน false ถ้าไม่มีไฟล์
+  clip(t, name, v = 1, sp = 1) {
+    const q = clipOf(this.c, name); if (!q) return false; const [b, p, len] = q, s = this.t0 + t / this.rate - p / sp, cut = Math.max(0, this.t0 - s), g = this.c.createGain(), o = this.c.createBufferSource();
+    o.buffer = b; o.playbackRate.value = sp; const a = s + cut; g.gain.setValueAtTime(cut ? .0001 : v, a); if (cut) g.gain.exponentialRampToValueAtTime(v, a + .02); o.connect(g).connect(this.bus); o.start(a, cut * sp); this.end = Math.max(this.end, s + len / sp); return true;
+  }
+  // ---- เสียงประกอบ
+  rise(t, end, v = 1) { const d = (end - t) / this.rate, u = this.clip(end, 'rush', .4 * v) ? .6 * v : v; this.hiss(t, d, .16 * u, 300, 5200, { q: 1.4, a: d * .85 }); this.tone(t, 110, d, .05 * v, { to: 440, type: 'sawtooth', a: d * .85, lp: 500, lpTo: 2600 }); }
+  boom(t, v = 1) { this.tone(t, 165, .75, .75 * v, { to: 34 }); this.hiss(t, .5, .5 * v, 1500, 90, { type: 'lowpass' }); this.hiss(t, .06, .3 * v, 3200, 1800, { q: .6 }); }
+  thud(t, v = 1) { this.tone(t, 130, .28, .45 * v, { to: 46 }); this.hiss(t, .16, .22 * v, 900, 160, { type: 'lowpass' }); }
+  swish(t, v = 1, f = 5200) { if (this.clip(t + .04, 'swing' + (1 + (this.sw = (this.sw || 0) + 1) % 3), .5 * v, Math.max(.8, Math.min(1.35, f / 5200)))) v *= .35; this.hiss(t, .2, .3 * v, f, f * .22, { q: 1.6, a: .03 }); }
+  steel(t, v = 1, f = 1900) { if (this.clip(t, f < 1000 ? 'ring' : 'steel' + (1 + (this.st = (this.st || 0) + 1) % 2), .42 * v, Math.max(.6, Math.min(1.25, f / 1900)))) v *= .4; for (const [m, g] of [[1, 1], [1.51, .7], [2.74, .5], [4.1, .25]]) this.tone(t, f * m, .5 / Math.sqrt(m), .07 * v * g, { type: 'triangle' }); }
+  fire(t, d, v = 1) { this.hiss(t, d, .26 * v, 900, 260, { q: .5, a: .05 }); for (let i = 0; i < d * 9; i++) this.hiss(t + Math.random() * d * this.rate, .03, .16 * v, 2600 + Math.random() * 2400); }
+  splash(t, d, v = 1) { if (this.clip(t + .38, 'splash' + (1 + (this.sp = (this.sp || 0) + 1) % 2), .6 * v)) v *= .5; this.hiss(t, d, .3 * v, 500, 1900, { q: .5, a: d * .35 }); this.hiss(t, d, .1 * v, 6000, 2600, { type: 'highpass', a: d * .4 }); }
+  // ---- เครื่องดนตรี
+  bell(t, m, v = 1, d = 1.3) { const f = hz(m); for (const [k, g] of [[1, 1], [2.76, .4], [5.4, .15]]) this.tone(t, f * k, d / Math.sqrt(k), .1 * v * g); }
+  harp(t, m, v = 1) { this.tone(t, hz(m), .8, .13 * v, { type: 'triangle' }); this.tone(t, hz(m + 12), .4, .035 * v); }
+  flute(t, m, d, v = 1) { this.tone(t, hz(m), d, .1 * v, { a: .05, hold: d * .4 }); this.hiss(t, d, .012 * v, hz(m) * 2, hz(m) * 2, { q: 6, a: .04 }); }
+  brass(t, notes, d, v = 1) { for (const m of notes) for (const det of [-7, 7]) this.tone(t, hz(m), d, .055 * v, { type: 'sawtooth', det, a: .025, hold: d * .3, lp: 2800, lpTo: 600 }); }
+  choir(t, notes, d, v = 1) { for (const m of notes) for (const det of [-9, 8]) this.tone(t, hz(m), d, .04 * v, { type: 'triangle', det, a: .14, hold: d * .4, lp: 1700 }); }
+}
+
+// ---------- ดนตรีประจำธาตุ (k เครื่อง, T วินาทีที่กระแทก, big = อเวคแล้ว, care = ท่าช่วยทีม)
+const run = (k, how, notes, t, gap, v) => notes.forEach((m, i) => k[how](t + i * gap, m, v));
+const MUSIC = {
+  fire(k, T, big) { k.brass(0, [57], .2); k.brass(T * .5, [60], .2); k.brass(T, big ? [38, 50, 57, 62, 65] : [50, 57, 62, 65], big ? 2.2 : 1.5, 1.1); if (big) { k.brass(T + .3, [69], .22); k.brass(T + .45, [72], .22); k.brass(T + .6, [62, 69, 74], 1.2); } },
+  water(k, T, big) { run(k, 'harp', [53, 57, 60, 65, 69], .02, T / 5, .9); k.choir(T, [53, 60, 65, 69], big ? 2.4 : 1.7, 1.2); run(k, 'harp', big ? [72, 77, 81, 84, 89] : [72, 77, 81], T + .1, .09, 1); },
+  moon(k, T, big) { k.choir(0, [46, 53], T / k.rate + .5, .9); run(k, 'bell', [70, 77], .04, T * .45, .7); k.choir(T, big ? [46, 58, 62, 65, 69] : [58, 62, 65, 69], big ? 2.5 : 1.8, 1.3); run(k, 'bell', big ? [82, 81, 77, 74, 86] : [82, 77, 86], T + .06, .13, .8); },
+  leaf(k, T, big) { run(k, 'harp', [55, 60, 64, 67], .02, T / 4, 1); k.choir(T, [48, 55, 64], big ? 2.2 : 1.6, 1); run(k, 'harp', [48, 60, 67], T, .02, 1); k.flute(T + .04, 76, .2); k.flute(T + .2, 79, .2); k.flute(T + .36, 84, big ? 1 : .6); },
+};
+
+// ---------- เสียงของแต่ละท่า: เวลาตรงกับภาพใน ult.js (e.n = จำนวนครั้งที่ตี)
+const HIT = {
+  slash(k, e, T, big) { for (let i = 0; i < (big ? 5 : 3); i++) k.swish(.38 + i * .08, .8, 5600 - i * 500); k.steel(T - .04, 1, 1700); k.boom(T, .8); k.fire(T, .7, .8); },
+  wave(k, e, T, big) { k.splash(.12, .9, 1); if (big) k.splash(.42, .9, .8); k.clip(T + .03, 'splash3', .7); k.boom(T, .65); for (let i = 0; i < 6; i++) k.tone(T + .1 + i * .07, 500 + Math.random() * 700, .07, .05, { to: 1500 }); },
+  meteor(k, e) { k.clip(.3, 'cast', .4); for (let i = 0; i < e.n; i++) { const d = .1 + i * .22; k.tone(d, 1500, .36 / k.rate, .07, { to: 260, type: 'triangle', a: .1 }); k.boom(d + .36, i === e.n - 1 ? .85 : .5); } },
+  inferno(k, e, T) { k.clip(T - .2, 'cast', .35, .84); k.clip(T, 'zap', .28, .8); k.fire(.12, .4, .7); k.boom(T, .85); k.fire(T, 1.1, 1.2); k.tone(T, 70, .9, .12, { to: 40, type: 'sawtooth', lp: 500 }); },
+  rain(k, e, T) { for (let i = 0; i < 3; i++) k.swish(i * .03, .6, 6500); const n = Math.min(12, e.n), g = (T - .4) / n; for (let i = 0; i < n; i++) { k.swish(.36 + i * g, .4, 6200); k.thud(.44 + i * g, .35); } k.boom(T, .5); },
+  starbow(k, e, T, big) { k.tone(.05, 180, .32 / k.rate, .06, { to: 420, type: 'sawtooth', a: .2, lp: 900 }); for (let i = 0; i < e.n; i++) { k.tone(.36 + i * .1, 2400, .28, .09, { to: 320, type: 'triangle' }); k.swish(.34 + i * .1, .8, 7000); k.thud(.4 + i * .1, .8); } k.clip(T, 'zap', .35, 1.2); k.boom(T, .8); for (let i = 0; i < (big ? 6 : 4); i++) k.bell(T + .15 + i * .08, [84, 88, 91, 96, 91, 100][i], .3, .5); },
+  dance(k, e, T) { for (let i = 0; i < e.n; i++) { k.swish(.42 + i * .12, .8, i % 2 ? 6400 : 4800); k.steel(.45 + i * .12, .6, i % 2 ? 2300 : 1900); } k.boom(T, .7); },
+  claw(k, e, T) { k.clip(.2, 'growl', .55, .85); k.tone(.08, 95, .4 / k.rate, .13, { to: 180, type: 'sawtooth', a: .15, lp: 700 }); for (let i = 0; i < e.n; i++) for (let j = 0; j < 2; j++) k.hiss(.44 + i * .12 + j * .02, .12, .3, 3400, 900, { q: 2.2 }); k.boom(T, .8); },
+  firework(k, e, T, big) { for (let i = 0; i < (big ? 7 : 5); i++) { const d = .5 + i * .07; k.tone(d - .28, 700, .26 / k.rate, .04, { to: 1900 + i * 120, a: .05 }); k.thud(d, .9); for (let j = 0; j < 4; j++) k.hiss(d + .08 + Math.random() * .4, .025, .14, 5000 + Math.random() * 3000); } k.boom(T, .7); },
+  eclipse(k, e, T) { k.clip(T - .15, 'cast', .4, .75); k.tone(.05, 300, .42 / k.rate, .12, { to: 45, type: 'triangle', a: .2 }); k.swish(.4, 1.2, 4200); k.steel(.47, .8, 1300); k.steel(.54, .7, 1500); k.boom(T, .95); },
+  quake(k, e, T, big) { k.steel(T - .1, 1.2, 620); k.boom(T, 1); for (let i = 0; i < (big ? 10 : 7); i++) k.thud(T + .06 + i * .045, .4); k.hiss(T, 1.2, .35, 220, 70, { type: 'lowpass' }); k.fire(T, .8, .8); },
+  vines(k, e, T) { k.clip(T, 'cure3', .4); for (let i = 0; i < 7; i++) k.hiss(.1 + i * .06, .14, .13, 700 + i * 90, 1700, { q: 3 }); k.thud(T, .6); k.hiss(T, .9, .07, 4200, 2600, { q: .7, a: .2 }); },
+  bloom(k, e, T) { k.hiss(.2, 1, .06, 5200, 3000, { q: .7, a: .3 }); if (!k.clip(T, 'cure1', .5)) [72, 76, 79, 84, 88].forEach((m, i) => k.bell(.25 + i * .07, m, .5, .9)); k.tone(T, 130, .5, .16, { to: 65 }); },
+  song(k, e, T) { k.clip(T, 'splash2', .16); [65, 69, 72, 77, 76, 72, 77, 81].forEach((m, i) => k.harp(.1 + i * .1, m, 1)); k.tone(T, 130, .5, .16, { to: 65 }); },
+  moonbeam(k, e, T) { k.hiss(.15, 1.1, .05, 7000, 4000, { q: .8, a: .4 }); if (!k.clip(T + .35, 'cure2', .5)) [89, 86, 82, 77].forEach((m, i) => k.bell(.2 + i * .09, m, .45, 1.1)); k.tone(T, 117, .6, .16, { to: 58 }); },
+};
+// เสริมตอนอเวค: กลองรัวก่อนกระแทก เบสดิ่งลึก แล้วแรงสะท้อน (ท่าช่วยทีมได้แค่คอรัสกับประกาย)
+const awake = (k, T, care) => {
+  if (care) { k.choir(T, [65, 72, 77], 1.8, 1); [89, 93, 96, 101].forEach((m, i) => k.bell(T + .1 + i * .1, m, .3, .8)); return; }
+  for (let i = 0, t = .04; t < T - .1; i++, t += .07) k.tone(t, 98, .12, .1 + .25 * t / T, { to: 70 });
+  k.clip(T + .3, 'glow', .3); k.tone(T, 82, 1.5, .55, { to: 27 }); k.boom(T + .14, .45); k.hiss(T, 1.6, .12, 5000, 1200, { q: .4 });
+};
+
+// วางเสียงทั้งชุดลงใน context (ทดสอบใช้กับ OfflineAudioContext ได้) music = false เมื่ออัลติออกซ้อนกัน
+function score(c, e, kind, T, opt = {}) {
+  const k = new Kit(c, opt), big = !!e.awake, care = CARE.includes(e.look), q = Object.assign({}, e, { n: e.n || 1 }), up = Math.min(T, .5);
+  k.rise(T - up, T - .03, care ? .35 : 1); (HIT[e.look] || HIT.slash)(k, q, T, big); if (big) awake(k, T, care);
+  if (opt.music !== false) (MUSIC[kind] || MUSIC.fire)(k, T, big, care);
+  return k;
+}
+
+let ac = null, last = -9, live = [];
+const ctx = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') Promise.resolve(ac.resume()).catch(() => {}); } catch (e) { /* ไม่มีเสียงก็เล่นต่อได้ */ } return ac; };
+const Sound = {
+  HIT, MUSIC, score, ctx,
+  // e = เหตุการณ์ skill, kind = ธาตุ, T = วินาทีที่กระแทก, rate = ความเร็วภาพ
+  ult(e, kind, T, { rate = 1, vol = 1 } = {}) {
+    const c = ctx(); if (!c || c.state !== 'running') return; // ยังไม่ปลดล็อกเสียง: ข้ามไป ไม่งั้นค้างไว้แล้วดังพร้อมกันหมด
+    const now = c.currentTime; live = live.filter(k => k.end + 1 > now); if (live.filter(k => k.end > now).length > 3) return;
+    const near = now - last < .45; last = now;
+    try { live.push(score(c, e, kind, T, { rate, vol: vol * (near ? .4 : .62), music: !near })); } catch (x) { /* เสียงพลาดต้องไม่ทำให้เกมหยุด */ }
+  },
+  stop() { if (ac) for (const k of live) { k.bus.gain.cancelScheduledValues(0); k.bus.gain.value = 0; } live = []; last = -9; },
+};
+if (typeof window !== 'undefined') window.Sound = Sound;
+if (typeof module !== 'undefined') module.exports = Sound;
+})();
