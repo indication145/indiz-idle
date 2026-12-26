@@ -3,7 +3,7 @@
 'use strict';
 const { DATA, fmt } = Core, W = 480, H = 270, GY = 228, FOOT = 159, CELL = 192;
 const names = [];
-names.push(...Scene.names);
+names.push(...Scene.names, 'fx_axe', 'fx_axe_s', 'fx_dragon', 'fx_dragon_s', 'fx_dragon_back', 'fx_bear', 'fx_sun');
 for (const m of Object.keys(DATA.monsters)) names.push('m_' + m);
 for (const b of new Set([...DATA.biomes, ...Object.values(DATA.dungeons)].map(b => b.boss).filter(Boolean))) names.push('b_' + b);
 for (const h of Object.keys(DATA.heroes)) for (const f of ['', '_purple', '_red']) names.push('h_' + h + f);
@@ -264,5 +264,5 @@ class View {
     if (this.banner) { const q = this.banner; q.t += dt; if (q.t < 1.7) { k.globalAlpha = Math.min(1, q.t * 5, (1.7 - q.t) * 4); const by = this.land ? hy + 72 : hy ? 106 : g.boss || b ? 92 : 72; this.text(q.text, W / 2, by, 24, q.c, 5); this.text(q.sub, W / 2, by + 20, 12, '#fff', 3); k.globalAlpha = 1; } else this.banner = null; }
   }
 }
-View.KIND = KIND; window.View = View; window.viewReady = ready; window.heroImg = heroImg;
+View.KIND = KIND; View.img = img; window.View = View; window.viewReady = ready; window.heroImg = heroImg;
 })();
