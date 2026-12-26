@@ -199,7 +199,7 @@ const PANEL = {
     return `<div class="summon"${up ? ` style="background-image:url(${gachaBg(cur)})"` : ''}><div class="sky"></div><div class="head"><div class="plaque"><h2>${cur.name}</h2></div></div>${homeX}<button class="orb rate" data-act="rates" aria-label="ดูอัตราสุ่ม">${ico('info')}</button>
     <div class="gtabs" role="group" aria-label="เลือกตู้">${Object.keys(B).map(id => `<button data-banner="${id}" aria-pressed="${id === game.s.banner}" aria-label="ตู้${B[id].name}${B[id].up ? ` ${H[B[id].up].name} เรท ${B[id].mul} เท่า` : ' รวมทุกองค์'}">${B[id].up ? portrait(B[id].up, '') : ico('summon')}<em>${B[id].up ? 'เรท x' + B[id].mul : 'ตู้รวม'}</em></button>`).join('')}</div>
     <div class="stagebox"><div class="gods ${up ? 'solo' : ''}" role="img" aria-label="${up ? `ฮีโร่เรทอัพ ${H[up].name}` : `ฮีโร่ SSR ในตู้: ${SSRS.map(id => H[id].name).join(' ')}`}">${up ? `<img src="assets/cover_${up}.webp" alt="">` : `<img src="${gachaBg(cur)}" alt="">`}</div><div class="godp"><p><span class="rar SSR">SSR</span> ${up ? `${H[up].name} <b>${p4(o[up])}</b> องค์อื่น ${p4(o[other])}` : `${SSRS.length} องค์ องค์ละ <b>${p4(o[other])}</b> แตะดูสกิล`}</p><div role="group" aria-label="ดูสกิลฮีโร่ SSR">${SSRS.map(id => `<button data-skills="${id}" class="${id === up ? 'up' : ''}" aria-label="ดูสกิล ${H[id].name}${game.s.heroes[id] ? ' มีแล้ว' : ''}">${portrait(id, '')}${id === up ? `<i>x${cur.mul}</i>` : ''}${game.s.heroes[id] ? '<em>มีแล้ว</em>' : ''}</button>`).join('')}</div></div></div>
-    <div class="altar"><button class="odds" data-act="rates" aria-label="ดูอัตราออกทั้งหมด">${RARE.map(k => `<span class="rar ${k}">${k}</span>${DATA.pull.rates[k]}%`).join(' ')}</button><p id="ssrT"></p><p id="pityT"></p><div class="pity" id="pity"><i id="pityB"></i></div><div class="pulls"><button class="btn blue" data-pull="1" id="p1"></button><button class="btn red" data-pull="10" id="p10"></button></div></div></div>`; },
+    <div class="altar"><button class="odds" data-act="rates" aria-label="ดูอัตราออกทั้งหมด">${RARE.map(k => `<span class="rar ${k}">${k}</span>${DATA.pull.rates[k]}%`).join(' ')}</button><p id="ssrT"></p><p id="pityT"></p><div class="pity" id="pity"><i id="pityB"></i></div><p id="tkT" class="tk" hidden></p><div class="pulls"><button class="btn blue" data-pull="1" id="p1"></button><button class="btn red" data-pull="10" id="p10"></button></div></div></div>`; },
 };
 function openTab(t) {
   if (game.noHero() && t !== 'gacha' && t !== 'shop') { if (tab === 'gacha' && !dlg.open) toast('อัญเชิญฮีโร่คนแรกก่อน'); t = 'gacha'; } // ยังไม่มีฮีโร่: อยู่ที่ตู้กาชาจนกว่าจะอัญเชิญ
@@ -377,8 +377,8 @@ function refresh() {
   if (tab === 'map' && bestSeen !== s.best * 1e6 + s.stage) { const first = !bestSeen; bestSeen = s.best * 1e6 + s.stage; if (!first) redraw(); }
   if (tab === 'gacha') {
     const free = game.canPull(1, today()) === 'free', first = game.noHero();
-    html('p1', first && free ? 'อัญเชิญครั้งแรก<small>ฟรี ได้ SSR แน่นอน</small>' : free ? 'อัญเชิญ 1 ครั้ง<small>ฟรีวันนี้</small>' : `อัญเชิญ 1 ครั้ง<small><i class="gem"></i> ${DATA.pull.cost1}</small>`);
-    html('p10', `อัญเชิญ 10 ครั้ง<small><i class="gem"></i> ${DATA.pull.cost10}</small>`);
+    html('p1', first && free ? 'อัญเชิญครั้งแรก<small>ฟรี ได้ SSR แน่นอน</small>' : free ? 'อัญเชิญ 1 ครั้ง<small>ฟรีวันนี้</small>' : `อัญเชิญ 1 ครั้ง${pullPay(1)}`);
+    html('p10', `อัญเชิญ 10 ครั้ง${pullPay(10)}`); html('tkT', `${ico('ticket')} ตั๋วสุ่ม <b>${fmt(game.s.ticket)}</b> ใบ`); $('tkT').hidden = !game.s.ticket;
     $('p1').disabled = !game.canPull(1, today()); $('p10').disabled = !game.canPull(10);
     const left = game.pityLeft(); html('pityT', first ? 'อัญเชิญฮีโร่คนแรกของคุณ' : left ? `ได้ฮีโร่ใหม่แน่นอนภายใน <b>${left}</b> ครั้ง` : 'มีครบทุกตัวแล้ว ตัวซ้ำใช้อัพดาว'); $('pity').hidden = !left || first;
     html('ssrT', `${first ? 'ครั้งแรก' : ''}ได้ <span class="rar SSR">SSR</span> แน่นอน${first ? '' : `ภายใน <b>${game.ssrLeft()}</b> ครั้ง`}`);
@@ -527,7 +527,7 @@ const RUN = { el: k => `ต้องมีธาตุ${EL[k].name} 2 คน`, c
 const ruleText = r => r ? Object.entries(r).map(([k, v]) => RUN[k](v)).join(' ') : '';
 const ruleIco = r => r.el ? elk(r.el) : r.cls ? ico(CLS[r.cls]) : '<span class="rar SSR">SSR</span>';
 // ของรางวัลเป็นแถว  p = ผลจาก game.prize() หรือ game.gain()
-const prizes = p => [p.gems && ['<i class="gem"></i>', p.gems, 'เพชร'], p.gold && ['<i class="coin"></i>', fmt(p.gold), 'ทอง'], p.stone && [ico('stone'), p.stone, 'หินเสริมรูน'], ...Object.entries(p.mat || {}).map(([k, v]) => [matIco(k), v, DATA.mats[k]]), p.rune && [ico('rune'), (p.rune.star || p.rune) + ' ดาว', 'รูนสุ่มชุด']].filter(Boolean);
+const prizes = p => [p.ticket && [ico('ticket'), p.ticket, 'ตั๋วสุ่ม'], p.gems && ['<i class="gem"></i>', p.gems, 'เพชร'], p.gold && ['<i class="coin"></i>', fmt(p.gold), 'ทอง'], p.stone && [ico('stone'), p.stone, 'หินเสริมรูน'], ...Object.entries(p.mat || {}).map(([k, v]) => [matIco(k), v, DATA.mats[k]]), p.rune && [ico('rune'), (p.rune.star || p.rune) + ' ดาว', 'รูนสุ่มชุด']].filter(Boolean);
 const prizeRow = p => prizes(p).map(([i, n]) => `<span>${i}${n}</span>`).join('');
 const prizeBox = p => `<div class="pzs">${prizes(p).map(([i, n, t]) => `<div><span class="pz">${i}</span><b>${n}</b><small>${t}</small></div>`).join('')}</div>`;
 const foeFace = F => F.heroes ? `<span class="ff">${F.heroes.map(id => portrait(id, formOf(F.star))).join('')}</span>` : `<img src="assets/map_boss_${F.boss}.png" alt="">`;
@@ -676,11 +676,13 @@ function questShow() {
     <p class="note">เริ่มใหม่ทุกวันเวลา ${DATA.resetHour}:00 น. เลเวลผู้เล่นเพิ่ม 1 เลเวลก็ได้ <i class="gem"></i> ${DATA.gemLevel} เพชรด้วย</p>${OK('ปิด')}`);
 }
 let sumNow = null; // ข้ามไปหน้าสรุป
+// ราคาบนปุ่มอัญเชิญ: ตั๋วพอใช้ตั๋วก่อน ไม่พอใช้เพชร
+const pullPay = n => `<small>${game.canPull(n) === 'ticket' ? `${ico('ticket')} ตั๋ว ${n} ใบ` : `<i class="gem"></i> ${n === 10 ? DATA.pull.cost10 : DATA.pull.cost1}`}</small>`;
 function doPull(n) {
-  const first = game.noHero(), r = game.pull(n, today()); if (!r) return toast('เพชรไม่พอ'); store(); sync(); drawSkills(); redraw();
+  const first = game.noHero(), r = game.pull(n, today()); if (!r) return toast('ตั๋วหรือเพชรไม่พอ'); store(); sync(); drawSkills(); redraw();
   const item = (o, i) => { const d = `style="animation-delay:${i * 60}ms"`;
     return `<div class="it hero ${ELEM[o.id]} ${H[o.id].rare}" ${d}><div class="tile"><span class="clip"><img src="${face(o.id)}" alt=""></span>${rim(o.id, 1)}${rar(o.id)}</div>${H[o.id].name}<br><b>${o.isNew ? 'ใหม่!' : 'ตัวซ้ำ +1'}</b></div>`; };
-  const sum = () => open(`<div class="congrats"><h2>ยินดีด้วย!</h2><div class="res ${n === 1 ? 'one' : ''}">${r.map(item).join('')}</div><div class="btns">${game.canPull(n) ? `<button class="btn red" data-pull="${n}">อัญเชิญอีก ${n} ครั้ง<small><i class="gem"></i> ${n === 10 ? DATA.pull.cost10 : DATA.pull.cost1}</small></button>` : ''}${dupReady().length ? `<button class="btn blue" data-act="starAll">อัพดาวจากตัวซ้ำ (${dupReady().length} ตัว)</button>` : ''}<button class="btn gold" data-close>ตกลง</button></div></div>`, true);
+  const sum = () => open(`<div class="congrats"><h2>ยินดีด้วย!</h2><div class="res ${n === 1 ? 'one' : ''}">${r.map(item).join('')}</div><div class="btns">${game.canPull(n) ? `<button class="btn red" data-pull="${n}">อัญเชิญอีก ${n} ครั้ง${pullPay(n)}</button>` : ''}${dupReady().length ? `<button class="btn blue" data-act="starAll">อัพดาวจากตัวซ้ำ (${dupReady().length} ตัว)</button>` : ''}<button class="btn gold" data-close>ตกลง</button></div></div>`, true);
   const skip = n > 1 ? '<button class="skip" data-skip>ข้ามทั้งหมด</button>' : '';
   // การ์ดทีละตัว: SSR ขึ้นเงาดำกับแสงทองก่อน แล้วค่อยเปิดตัว
   const card = o => { const k = H[o.id].rare, big = k === 'SSR' && !still.matches; cardHtml(o, k, big); if (still.matches) return; if (k !== 'N') Summon.sparks($('spark'), k); if (!big) return;
@@ -761,7 +763,7 @@ function newsShow() {
     <h3 class="shead">หอคอยโอลิมปัส ${T.max} ชั้น</h3><p>ขึ้นทีละชั้น รับรางวัลชั้นละครั้ง ไม่ใช้กุญแจ แพ้แล้วลองใหม่ได้เรื่อยๆ บางชั้นมีกติกาว่าต้องพาใครไป</p>
     <div class="nz">${foeFace(duel)}<div><b>ชั้นที่ลงท้ายด้วย ${T.duel.on.join(' และ ')}</b><span>สู้กับทีมฮีโร่ 4 องค์ ตั้งแต่ N ถึง SSR</span><small>แต่ละองค์ใช้อัลติของตัวเอง ยิ่งสูงยิ่งเจอระดับหายาก</small></div></div>
     <p>${game.dungeonOpen() ? 'เข้าได้ที่หน้าแผนที่ แท็บหอคอย' : `เปิดเมื่อผ่านด่าน ${stg(DATA.dungeon.need)}`}</p>
-    <h3 class="shead">เช็คอินรายวัน</h3><p>เข้าเกมวันละครั้งรับของฟรี ${C.length} วันต่อรอบ ขาดวันไหนไม่ต้องเริ่มใหม่ ครบแล้ววนรอบใหม่ วันสุดท้ายได้เพชร ${last.gems} และรูน ${last.rune} ดาว เปิดดูได้ที่ปุ่มภารกิจ</p>
+    <h3 class="shead">เช็คอินรายวัน</h3><p>เข้าเกมวันละครั้งรับของฟรี ${C.length} วันต่อรอบ ขาดวันไหนไม่ต้องเริ่มใหม่ ครบแล้ววนรอบใหม่ วันสุดท้ายได้${prizes(last).map(([, n, t]) => `${t} ${n}`).join(' และ')} เปิดดูได้ที่ปุ่มภารกิจ</p>
     <h3 class="shead">บอสดันเจี้ยนตัวใหญ่ขึ้น</h3><p>บอสในดันรูน วัตถุดิบ และทองตัวใหญ่ขึ้นทุกตัว พลังและเลือดเท่าเดิม</p></details>
     <details ${game.s.news < 3 ? 'open' : ''}><summary>ประกาศก่อนหน้า: สกิลอเวคโฉมใหม่และจอแนวนอน</summary>
     <h3 class="shead">สกิลอเวคโฉมใหม่</h3><p>ฮีโร่ดาวแดงทั้ง ${Object.keys(H).length} องค์ได้เอฟเฟกต์ใหม่ อัลติเปลี่ยนทั้งฟ้าและมีท่าปิดฉากของตัวเอง โจมตีปกติก็มีแสงเพิ่ม</p><p>สกิลทั้ง 3 เปลี่ยนชื่อและไอคอนเมื่ออเวค อัลติของฮีโร่คุณ:</p><div class="nzs">${team}</div>
@@ -832,7 +834,7 @@ async function sync(leaving) {
 }
 // ---------- กล่องจดหมาย: ของขวัญ สมนาคุณ ชดเชยจากทีมงาน (ส่งจาก game/admin/) ผู้เล่นกดรับเอง
 const opName = k => { const h = k.split('.'); return h[0] === 'hero' ? `${H[h[1]].name} ${{ lv: 'เลเวล', star: 'ดาว', dup: 'ตัวซ้ำ' }[h[2]]}` : Core.OPS[k][0].replace(/ \(.*\)$/, ''); };
-const opIco = k => { const [a, b] = k.split('.'); return a === 'gems' ? '<i class="gem"></i>' : a === 'gold' || k === 'arena.coin' ? '<i class="coin"></i>' : a === 'stone' ? ico('stone') : a === 'key' ? `<span class="k-${b}">${ico('key')}</span>` : a === 'mat' ? matIco(b) : a === 'card' ? cardPic(b) : a === 'hero' ? portrait(b, '') : a === 'relic' ? `<img src="assets/relic_${b}.png" alt="">` : a === 'premium' ? ico('time') : ico('up'); };
+const opIco = k => { const [a, b] = k.split('.'); return a === 'gems' ? '<i class="gem"></i>' : a === 'ticket' ? ico('ticket') : a === 'gold' || k === 'arena.coin' ? '<i class="coin"></i>' : a === 'stone' ? ico('stone') : a === 'key' ? `<span class="k-${b}">${ico('key')}</span>` : a === 'mat' ? matIco(b) : a === 'card' ? cardPic(b) : a === 'hero' ? portrait(b, '') : a === 'relic' ? `<img src="assets/relic_${b}.png" alt="">` : a === 'premium' ? ico('time') : ico('up'); };
 const opTiles = l => `<div class="mitems">${l.map(([k, n]) => `<div><span class="tile">${opIco(k)}</span><b>+${fmt(n)}</b><small>${esc(opName(k))}</small></div>`).join('')}</div>`;
 const mailDay = t => new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
 const mailLeft = m => { const h = Math.ceil((m.until - now()) / 36e5); return h > 48 ? `เหลือ ${Math.floor(h / 24)} วัน` : `เหลือ ${h} ชั่วโมง`; };
