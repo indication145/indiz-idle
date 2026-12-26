@@ -4,7 +4,7 @@ const src = f => fs.readFileSync(path.join(__dirname, '../game', f), 'utf8'), RE
 // โหลด member.js ในหน้าเว็บจำลอง: host = ที่อยู่เว็บ, reply = คำตอบของเซิร์ฟเวอร์
 function page(host, reply) {
   const w = { dev: REAL, perf: 0, reply }, D = class extends Date { static now() { return w.dev; } };
-  const ctx = { window: {}, document: { querySelector: q => ({ content: q.includes('supabase-key') ? 'k' : q.includes('supabase') ? 'https://x.supabase.co' : '' }) }, location: { protocol: 'https:', hostname: host }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, AbortSignal, Date: D, performance: { now: () => w.perf },
+  const ctx = { window: {}, URL, URLSearchParams, document: { querySelector: q => ({ content: q.includes('supabase-key') ? 'k' : q.includes('supabase') ? 'https://x.supabase.co' : '' }) }, location: { protocol: 'https:', hostname: host, href: `https://${host}/` }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, AbortSignal, Date: D, performance: { now: () => w.perf },
     fetch: async () => { const r = w.reply; if (!r) throw new Error('offline'); return { ok: true, json: async () => r }; } };
   vm.runInNewContext(src('member.js'), ctx); return { w, M: ctx.window.Member };
 }

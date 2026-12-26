@@ -768,7 +768,12 @@ function account() {
 const giftPack = () => DATA.shop.find(p => p.id === DATA.cbt.pack);
 const giftList = () => `<div class="bigsum"><i class="gem" style="width:28px;height:28px"></i> ${DATA.cbt.gems.toLocaleString('en-US')}</div><p style="margin:0;text-align:center"><b>+ ${giftPack().name} ${giftPack().days} วัน ฟรี</b> (รวมเพชร ${giftPack().gems} ในแพ็ก)</p>`;
 const giftShow = () => { SND.first(); show('ของขวัญ CBT', `<p style="margin:0;text-align:center">ขอบคุณที่ร่วมทดสอบ ได้รับแล้ว</p>${giftList()}<p class="note">กดรับเพชรรายวันของพรีเมียมได้ที่ร้านค้า</p>${OK('รับทราบ')}`); };
-const signup = (msg = '', email = '') => show('สมาชิก CBT', `<form id="joinForm" novalidate><p style="margin:0">ใส่อีเมลเพื่อสมัครหรือเข้าบัญชีเดิม ไม่ต้องตั้งรหัสผ่าน เซฟจะเก็บไว้ในบัญชี เล่นต่อจากเครื่องอื่นได้</p>${game.canGift() ? `<div class="giftbox"><b>สมัครแล้วรับทันที</b>${giftList()}</div>` : ''}
+const inApp = () => /\bLine\/|FBAN|FBAV|Instagram/.test(navigator.userAgent); // Google ไม่ให้ล็อกอินในเบราว์เซอร์ของแอปแชต
+const signup = (msg = '', email = '') => Member.google ? show('สมาชิก CBT', `<p style="margin:0">เข้าด้วยบัญชี Google เซฟจะเก็บไว้ในบัญชี เล่นต่อจากเครื่องอื่นได้ คนอื่นเข้าแทนไม่ได้</p>${game.canGift() ? `<div class="giftbox"><b>สมัครแล้วรับทันที</b>${giftList()}</div>` : ''}
+    <p class="rmsg" role="status">${msg ? `<b class="bad">${esc(msg)}</b>` : ''}</p>
+    ${inApp() ? `<p class="warnt" style="margin:0">Google ไม่ให้เข้าบัญชีจากในแอปนี้ ${/\bLine\//.test(navigator.userAgent) ? 'กดปุ่มด้านล่างเพื่อเปิดใน' : 'เปิดเมนูของแอปแล้วเลือกเปิดใน'}เบราว์เซอร์ เซฟที่เล่นในแอปนี้จะไม่ตามไป</p>${/\bLine\//.test(navigator.userAgent) ? '<a class="btn gold" href="?openExternalBrowser=1">เปิดในเบราว์เซอร์</a>' : ''}` : '<button class="btn gold" data-act="google">เข้าด้วย Google</button>'}
+    <button class="btn quiet" data-close>เล่นก่อน ไว้สมัครทีหลัง</button>
+    <p class="note">ผู้เล่นเดิมใช้ Google ที่เป็นอีเมลเดียวกับที่เคยสมัคร จะได้เซฟเดิม เราเก็บอีเมลเพื่อบันทึกเกมและติดต่อเรื่อง CBT เท่านั้น ขอลบบัญชีได้กับทีมงาน</p>`) : show('สมาชิก CBT', `<form id="joinForm" novalidate><p style="margin:0">ใส่อีเมลเพื่อสมัครหรือเข้าบัญชีเดิม ไม่ต้องตั้งรหัสผ่าน เซฟจะเก็บไว้ในบัญชี เล่นต่อจากเครื่องอื่นได้</p>${game.canGift() ? `<div class="giftbox"><b>สมัครแล้วรับทันที</b>${giftList()}</div>` : ''}
     <label for="email" class="note">อีเมล</label><input id="email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="name@example.com" value="${esc(email)}">
     <p class="rmsg" role="status">${msg ? `<b class="bad">${esc(msg)}</b>` : ''}</p><button class="btn gold" id="joinGo">สมัคร / เข้าเล่น</button></form>
     <button class="btn quiet" data-close>เล่นก่อน ไว้สมัครทีหลัง</button>
@@ -782,13 +787,19 @@ async function join() {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return signup('รูปแบบอีเมลไม่ถูกต้อง', email);
   joining = true; $('joinGo').disabled = true; $('joinGo').textContent = 'กำลังเข้าบัญชี...'; Member.hold = true; let r;
   try { r = await Member.join(email); } catch (e) { Member.hold = false; if (dlg.open && $('joinForm')) signup(e.code ? e.message : 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง', email); return; } finally { joining = false; }
+  joined(r);
+}
+// เข้าบัญชีได้แล้ว: เลือกเซฟ รับของขวัญ แล้วเล่นต่อ (ใช้ทั้งอีเมลและ Google)
+function joined(r) {
   const cloud = r.save && Core.cleanSave(r.save), mine = game.s, fresh = mine.best === 1 && !mine.pulls;
-  const done = (s, m) => { Member.hold = false; if (s) { const l = useCloud(s).last; if (closed) back = s; else if (l) away = l; } const gift = game.claimGift(); store(); sync(); toast(m); const l = away, late = () => { if (l) welcome((now() - l) / 1000); }; away = 0;
-    if (gift) { redraw(); if (!closed) closed = late; giftShow(); } else { dlg.close(); late(); } };
+  const done = (s, m) => { Member.use(r); Member.hold = false; if (s) { const l = useCloud(s).last; if (closed) back = s; else if (l) away = l; } const gift = game.claimGift(); store(); sync(); toast(m); const l = away, late = () => { if (l) welcome((now() - l) / 1000); }; away = 0;
+    if (gift) { redraw(); if (!closed) closed = late; giftShow(); } else if (dlg.open) { dlg.close(); late(); } else { const f = closed; closed = null; if (f) f(); late(); } };
   if (!cloud) return done(null, r.isNew ? 'สมัครสำเร็จ ยินดีต้อนรับ' : 'เข้าบัญชีแล้ว');
   if (fresh) return done(cloud, 'เข้าบัญชีแล้ว เล่นต่อจากเซฟเดิม');
+  // เซฟเครื่องนี้เล่นต่อจากเซฟในบัญชีอยู่แล้ว (เช่น เข้าบัญชีใหม่บนเครื่องเดิม): ใช้ของเครื่องนี้เลย ไม่ต้องถาม
+  if (cloud.name && cloud.name === mine.name && ['pulls', 'kills', 'best', 'tower'].every(k => cloud[k] <= mine[k]) && Object.keys(cloud.heroes).every(k => mine.heroes[k] && cloud.heroes[k].lv <= mine.heroes[k].lv)) return done(null, 'เข้าบัญชีแล้ว');
   // มีเซฟทั้งสองที่: ให้เลือก ปิดหน้าต่างโดยไม่เลือก = ไม่เข้าบัญชี ไม่มีเซฟไหนถูกทับ
-  const next = closed; closed = () => { Member.leave(); toast('ยังไม่ได้เข้าบัญชี'); if (next) next(); };
+  const next = closed; closed = () => { Member.leave(r.token); toast('ยังไม่ได้เข้าบัญชี'); if (next) next(); };
   choose = k => { closed = next; choose = null; done(k === 'cloud' ? cloud : null, k === 'cloud' ? 'ใช้เซฟในบัญชีแล้ว' : 'ใช้เซฟเครื่องนี้แล้ว'); };
   show('เลือกเซฟที่จะเล่นต่อ', `<p style="margin:0">อีเมลนี้มีเซฟอยู่แล้ว เซฟที่ไม่ได้เลือกจะถูกแทนที่</p><button class="btn gold pick" data-keep="cloud">เซฟในบัญชี<small>${lineOf(cloud)}</small></button><button class="btn blue pick" data-keep="local">เซฟเครื่องนี้<small>${lineOf(mine)}</small></button>`);
 }
@@ -798,7 +809,7 @@ async function sync(leaving) {
   if (halted) return;
   if (await Member.save(game.s, leaving)) return;
   if (Member.banned) return show('บัญชีถูกระงับ', `<p style="margin:0">${esc(Member.banned)}</p><p class="note">เครื่องนี้หยุดบันทึกขึ้นบัญชีแล้ว หากคิดว่าผิดพลาด ติดต่อทีมงาน</p>${OK('ปิด')}`);
-  const m = 'บัญชีนี้ถูกเปิดที่เครื่องอื่น เครื่องนี้หยุดบันทึกขึ้นบัญชีแล้ว ถ้าจะเล่นเครื่องนี้ต่อ ใส่อีเมลอีกครั้ง'; dlg.open ? toast('บัญชีถูกเปิดที่เครื่องอื่น') : signup(m);
+  const m = Member.google ? 'บัญชีถูกเปิดที่เครื่องอื่น หรือยังไม่ได้ยืนยันด้วย Google เซฟในเครื่องนี้ยังอยู่ เข้าบัญชีเพื่อบันทึกต่อ' : 'บัญชีนี้ถูกเปิดที่เครื่องอื่น เครื่องนี้หยุดบันทึกขึ้นบัญชีแล้ว ถ้าจะเล่นเครื่องนี้ต่อ เข้าบัญชีอีกครั้ง'; if (dlg.open) toast('ต้องเข้าบัญชีใหม่'); whenFree(() => { if (!Member.email) signup(m); });
 }
 // ---------- กล่องจดหมาย: ของขวัญ สมนาคุณ ชดเชยจากทีมงาน (ส่งจาก game/admin/) ผู้เล่นกดรับเอง
 const opName = k => { const h = k.split('.'); return h[0] === 'hero' ? `${H[h[1]].name} ${{ lv: 'เลเวล', star: 'ดาว', dup: 'ตัวซ้ำ' }[h[2]]}` : Core.OPS[k][0].replace(/ \(.*\)$/, ''); };
@@ -869,7 +880,7 @@ const ACT = {
   teamSort() { draft = game.lineUp(draft); teamDraw(); }, bondInfo: () => bondInfo(), teamBack: () => teamEdit(),
   teamUse() { if (teamSave(dno)) { dlg.close(); toast(`ใช้ทีม ${dno + 1} ลงด่านแล้ว`); } },
   teamSave() { if (!teamSave(game.s.teamNo)) return; if (teamFrom) { const [id, f] = teamFrom.split(':'); dgPick[id] = dno; floorInfo(id, +f); } else { teamDraw(); toast(`บันทึกทีม ${dno + 1} แล้ว`); } },
-  mail: () => mailShow(), mailAll, news: () => newsShow(), signup: () => signup(), async leave() { await Member.save(game.s); await Member.leave(); game.box = []; refresh(); settings('ออกจากบัญชีแล้ว เซฟยังอยู่ในเครื่องนี้'); },
+  mail: () => mailShow(), mailAll, news: () => newsShow(), signup: () => signup(), async google(b) { b.disabled = true; b.textContent = 'กำลังไป Google...'; store(); try { await Member.goGoogle(); } catch (e) { signup('เปิดหน้า Google ไม่ได้ ลองใหม่อีกครั้ง'); } }, async leave() { await Member.save(game.s); await Member.leave(); game.box = []; refresh(); settings('ออกจากบัญชีแล้ว เซฟยังอยู่ในเครื่องนี้'); },
   checkin: () => checkShow(), check() { const o = game.claimCheck(today()); if (!o) return checkShow(); SND.first(); after(); checkShow(o); },
   rates, quest: questShow, runeBulk: () => runeBulk(), starAll, setInfo: () => setInfo(),
   melt: () => { melt = {}; meltShow(); }, meltAll: () => { melt = Object.keys(melt).length ? {} : Object.fromEntries(game.meltList().filter(x => x.spare).map(x => [x.id, x.spare])); meltShow(); },
@@ -1015,7 +1026,8 @@ function start() {
   const back = new URLSearchParams(location.search).get('paid'); // กลับมาจากหน้าจ่ายเงิน
   if (back !== null) { history.replaceState(null, '', location.pathname); openTab('shop'); }
   Pay.ready.then(() => collect(back === '1' ? 20 : 1));
-  Member.ready.then(() => { payOff(); if (!Member.timed) toast('ต่อเซิร์ฟเวอร์ไม่ได้ ของรายวันและทองออฟไลน์จะเข้าเมื่อต่อได้'); whenFree(() => { if (Member.open && !Member.email) { closed = intro; signup(); } else if (Member.email && game.canGift()) sync().then(() => whenFree(() => { // สมาชิกที่สมัครก่อนเริ่มแจก
+  Member.ready.then(() => { payOff(); if (!Member.timed) toast('ต่อเซิร์ฟเวอร์ไม่ได้ ของรายวันและทองออฟไลน์จะเข้าเมื่อต่อได้'); whenFree(() => { const r = Member.back; Member.back = null; if (r) { closed = intro; return r.error ? signup(r.error) : joined(r); }
+    if (Member.open && !Member.email) { closed = intro; signup(); } else if (Member.email && game.canGift()) sync().then(() => whenFree(() => { // สมาชิกที่สมัครก่อนเริ่มแจก
     if (Member.email && game.claimGift()) { store(); sync(); redraw(); closed = intro; giftShow(); } else intro(); }));
   else { sync(); intro(); } }); });
 }

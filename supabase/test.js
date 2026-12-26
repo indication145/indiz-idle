@@ -1,9 +1,10 @@
 // ทดสอบ setup.sql กับ PostgreSQL จริง:  PG_URL=postgres://... PGRST_URL=http://... node --test supabase/test.js
 // PGRST_URL = PostgREST ที่ใช้ role anon ชี้ฐานข้อมูลเดียวกัน (Supabase ใช้ตัวนี้)  ห้ามชี้ไปโปรเจกต์จริง เพราะเทสต์สร้างบัญชี
-const test = require('node:test'), A = require('node:assert'), { execFileSync } = require('child_process'), { newSave, cleanSave, Game } = require('../game/core.js');
+const test = require('node:test'), A = require('node:assert'), { execFileSync } = require('child_process'), { newSave, cleanSave, Game } = require('../game/core.js'), login = require('./login.js');
 const { PG_URL, PGRST_URL } = process.env, o = { skip: !PG_URL || !PGRST_URL ? 'ไม่ได้ตั้ง PG_URL และ PGRST_URL' : false };
 const sql = q => execFileSync('psql', [PG_URL, '-qAtc', q], { encoding: 'utf8' }).trim(), save = best => ({ ...newSave(), heroes: { suriyan: { lv: 1, star: 1, dup: 0 } }, best, stage: best });
-let ip = 0; const call = async (n, b, h = {}) => { const r = await fetch(`${PGRST_URL}/rpc/indiz_${n}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': '9.9.9.' + ip, ...h }, body: JSON.stringify(b) }); return { c: r.status, ...(await r.json()) }; };
+let ip = 0; const call = async (n, b, h = {}) => { if (n === 'join') return { c: 200, ...JSON.parse(sql(login(b.email))) }; // เข้าบัญชีต้องมีสิทธิ์จาก Google จึงจำลองผ่านฐานข้อมูล
+  const r = await fetch(`${PGRST_URL}/rpc/indiz_${n}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': '9.9.9.' + ip, ...h }, body: JSON.stringify(b) }); return { c: r.status, ...(await r.json()) }; };
 const mail = n => `${n}${process.pid}@example.com`;
 test('สมัคร บันทึก และเข้าจากเครื่องอื่น', o, async () => {
   const e = mail('a'), a = await call('join', { email: ` ${e.toUpperCase()} ` }); A.equal(a.c, 200); A.equal(a.email, e); A.equal(a.isNew, true); A.equal(a.save, null); A.match(a.token, /^[0-9a-f]{64}$/);
@@ -26,11 +27,8 @@ test('ผู้เล่นบนแผนที่: แยกบท อัน�
   const all = (await call('map', { token: u.a, page: null })).list; A.ok(all.length <= 50); A.equal(all[0].best, 5011); A.equal((await call('map', { token: 'x', page: 0 })).c, 401);
 });
 test('ข้อมูลผิดและกดรัว', o, async () => {
-  for (const email of ['', 'abc', 'a@b', 'a b@c.com', '<x>@c.com', null, 'a'.repeat(260) + '@c.com']) A.equal((await call('join', { email })).c, 400, String(email));
   const e = mail('x'), { token } = await call('join', { email: e }); for (const s of [null, {}, [], 5, { v: 1 }, { v: 1, heroes: {} }, { ...save(1), best: '1;x' }, { ...save(1), best: -1 }]) A.equal((await call('save', { token, save: s })).c, 400, JSON.stringify(s));
   A.equal((await call('save', { token, save: { ...save(1), x: 'x'.repeat(3e5) } })).c, 413); A.equal((await call('save', { token: null, save: save(1) })).c, 401);
-  let c; for (let i = 0; i < 10; i++) c = (await call('join', { email: e })).c; A.equal(c, 429);
-  ip++; c = 200; let i = 0; while (c === 200 && i < 99) c = (await call('join', { email: mail('r' + i++) })).c; A.equal(c, 429); A.equal(i, 61); ip++; A.equal((await call('join', { email: mail('ok') })).c, 200);
 });
 test('เว็บแตะตารางหรือฟังก์ชันภายในไม่ได้', o, async () => {
   for (const t of ['members', 'backups', 'hits']) { const r = await fetch(`${PGRST_URL}/${t}`), q = await fetch(`${PGRST_URL}/${t}`, { headers: { 'Accept-Profile': 'indiz' } }); A.ok(!r.ok && !q.ok); }

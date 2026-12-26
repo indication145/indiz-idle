@@ -1,13 +1,13 @@
 // ทดสอบกล่องจดหมายใน setup.sql และ admin.sql กับ PostgreSQL ทดลอง:  PG_URL=postgres://... node --test supabase/mail.test.js  ห้ามชี้ไปโปรเจกต์จริง
 // ฐานทดลองต้องมี role anon authenticated service_role กับ auth.users (id uuid, email text) และ auth.uid() ที่อ่านจาก request.uid
-const test = require('node:test'), A = require('node:assert'), { execFileSync } = require('child_process'), { newSave } = require('../game/core.js'), { PG_URL } = process.env, o = { skip: !PG_URL && 'ไม่ได้ตั้ง PG_URL' };
+const test = require('node:test'), A = require('node:assert'), { execFileSync } = require('child_process'), { newSave } = require('../game/core.js'), login = require('./login.js'), { PG_URL } = process.env, o = { skip: !PG_URL && 'ไม่ได้ตั้ง PG_URL' };
 const sql = q => execFileSync('psql', [PG_URL, '-v', 'ON_ERROR_STOP=1', '-qAtc', q], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(), q = v => v === null || v === undefined ? 'null' : typeof v === 'number' ? v : `'${(typeof v === 'object' ? JSON.stringify(v) : v).replace(/'/g, "''")}'`;
 const fails = (f, re) => A.throws(f, e => re.test(e.stderr)), tag = 'm' + process.pid, who = n => `${tag}${n}@example.com`, U = '11111111-1111-1111-1111-111111111111';
 const adm = (n, ...a) => JSON.parse(sql(`set request.uid = '${U}'; select public.indiz_admin_${n}(${a.map(q).join(', ')})`)), save = (token, mail = []) => JSON.parse(sql(`select public.indiz_save(${q(token)}, ${q({ ...newSave(), heroes: { suriyan: { lv: 1, star: 1, dup: 0 } }, mail })})`)).mail;
 let k = 0; const send = (e, ops, note = '', ...more) => adm('send', e, ops, note, `${tag}-key-${k++}`, ...more);
 test('ส่ง รับ หมดเวลา และสิทธิ์', o, () => {
   sql(`insert into auth.users values ('${U}', 'gm@example.com') on conflict do nothing`); sql(`select indiz.admin_add('gm@example.com')`);
-  const t = Object.fromEntries(['a', 'b'].map(n => [n, JSON.parse(sql(`select public.indiz_join('${who(n)}')`)).token]));
+  const t = Object.fromEntries(['a', 'b'].map(n => [n, JSON.parse(sql(login(who(n)))).token]));
   A.equal(send(who('a'), { add: { gems: 5 } }, 'ขอโทษ', 'ชดเชย', 'sorry', 7).count, 1); let m = save(t.a); A.equal(m.length, 1); A.deepEqual(Object.keys(m[0]).sort(), ['at', 'id', 'kind', 'note', 'ops', 'title', 'until']); A.deepEqual([m[0].kind, m[0].title, m[0].note], ['sorry', 'ชดเชย', 'ขอโทษ']); A.ok(Math.abs(Date.parse(m[0].until) - Date.now() - 7 * 864e5) < 6e4); A.equal(save(t.b).length, 0);
   A.equal(save(t.a, [m[0].id]).length, 0); A.ok(adm('get', who('a')).mail[0].done);
   A.ok(send(null, { add: { gems: 1 } }).count >= 2); m = save(t.b); A.deepEqual([m[0].kind, m[0].until], ['gift', null]);

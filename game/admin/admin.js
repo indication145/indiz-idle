@@ -125,9 +125,9 @@ document.addEventListener('click', e => {
   else if (d.del) { ops.splice(+d.del, 1); showOps(); }
   else if (b.id === 'send') { $('opMsg').textContent = ''; b.disabled = true; send().catch(x => { if ($('opMsg')) $('opMsg').textContent = x.message; }).finally(() => { b.disabled = false; }); }
   else if (d.cancel) ask('ยกเลิกรายการนี้?', '<p>ผู้เล่นยังไม่ได้รับของนี้</p>', 'ยกเลิกรายการ', true, async () => { await api('cancel', { id: +d.cancel }); return done('ยกเลิกแล้ว'); });
-  else if (d.restore) ask('กู้เซฟชุดนี้?', '<p>เซฟปัจจุบันจะถูกเก็บเป็นเซฟสำรอง ผู้เล่นจะหลุดจากบัญชี ต้องใส่อีเมลเข้าใหม่แล้วเลือก "เซฟในบัญชี"</p>', 'กู้เซฟ', true, async () => { await api('restore', { email: t.email, id: +d.restore }); return done('กู้แล้ว'); });
+  else if (d.restore) ask('กู้เซฟชุดนี้?', '<p>เซฟปัจจุบันจะถูกเก็บเป็นเซฟสำรอง ผู้เล่นจะหลุดจากบัญชี ต้องเข้าบัญชีใหม่แล้วเลือก "เซฟในบัญชี"</p>', 'กู้เซฟ', true, async () => { await api('restore', { email: t.email, id: +d.restore }); return done('กู้แล้ว'); });
   else if ('hide' in d) ask(t.hidden ? 'แสดงบนอันดับ?' : 'ซ่อนจากอันดับและแผนที่?', '<p>ผู้เล่นยังเล่นได้ตามปกติ</p>', 'ยืนยัน', false, async () => { await api('flag', { email: t.email, banned: t.banned, hidden: !t.hidden }); return done('บันทึกแล้ว'); });
-  else if ('ban' in d) t.banned ? ask('ปลดระงับ?', '<p>ผู้เล่นใส่อีเมลเข้าบัญชีได้อีกครั้ง</p>', 'ปลดระงับ', false, async () => { await api('flag', { email: t.email, banned: null, hidden: t.hidden }); return done('ปลดแล้ว'); })
+  else if ('ban' in d) t.banned ? ask('ปลดระงับ?', '<p>ผู้เล่นเข้าบัญชีได้อีกครั้ง</p>', 'ปลดระงับ', false, async () => { await api('flag', { email: t.email, banned: null, hidden: t.hidden }); return done('ปลดแล้ว'); })
     : ask('ระงับบัญชีนี้?', '<p>เข้าบัญชีและบันทึกเซฟไม่ได้ และหายจากอันดับ แต่เกมในเครื่องผู้เล่นยังเปิดเล่นแบบไม่มีบัญชีได้</p><label>เหตุผล (ผู้เล่นเห็น)<input id="why" maxlength="200" required></label>', 'ระงับ', true, async () => { const w = $('why').value.trim(); if (!w) throw new Error('ใส่เหตุผลก่อน'); await api('flag', { email: t.email, banned: w, hidden: t.hidden }); return done('ระงับแล้ว'); });
   else if ('no' in d) $('ask').close();
 });
