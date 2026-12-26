@@ -1,4 +1,4 @@
--- ผู้เล่น AI ที่เล่นเองบนเซิร์ฟเวอร์ (รันหลัง setup.sql และ admin.sql รันซ้ำได้ เซฟเดิมไม่หาย)  สมองอยู่ใน supabase/functions/ai-play/
+-- ผู้เล่น AI ที่เล่นเองบนเซิร์ฟเวอร์ (รันหลัง setup.sql arena.sql raid.sql และ admin.sql รันซ้ำได้ เซฟเดิมไม่หาย)  สมองอยู่ใน supabase/functions/ai-play/
 -- ชื่อต้องขึ้นต้นด้วย "AI " เสมอ ผู้เล่นจะได้รู้ว่าไม่ใช่คนจริง  อีเมลลงท้าย @ai.indiz จึงไม่มีใครล็อกอินได้
 -- หยุดตัวเดียว: ระงับในหน้าแอดมิน   หยุดทั้งหมด: select cron.unschedule('indiz-ai');   ลบทั้งหมด: delete from indiz.members where email like '%@ai.indiz';
 -- เพิ่มตัว: เพิ่มแถวใน insert ด้านล่าง  plays = ช่วงที่เล่นต่อวัน [[เริ่มนาทีที่เท่าไรของวันตามเวลาไทย, นานกี่นาที]] เลื่อนวันละไม่เกิน 40 นาทีเอง ห้ามข้ามเที่ยงคืน
@@ -20,15 +20,15 @@ create or replace function indiz.ai_on(who text, plays jsonb, t timestamptz) ret
 create or replace function indiz.ai_check(k text) returns void language plpgsql set search_path = '' as $$
 begin if not exists (select 1 from indiz.ai_key x where x.key = k) then perform indiz.bad(401, 'รหัสไม่ถูกต้อง'); end if; end $$;
 
--- ขอเล่น 1 รอบ (10 นาที): ได้เซฟและจดหมายที่ยังไม่รับ  null = ยังไม่ถึงเวลา เพิ่งเล่นไป หรือถูกระงับ  ตัวที่ยังไม่เคยเล่นเริ่มได้ทันที
+-- ขอเล่น 1 รอบ (10 นาที): ได้เซฟ จดหมายที่ยังไม่รับ และ token ใหม่ของรอบนี้ (ใช้เรียกอารีน่าและบอสโลกด้วยสิทธิ์เท่าผู้เล่น)  null = ยังไม่ถึงเวลา เพิ่งเล่นไป หรือถูกระงับ  ตัวที่ยังไม่เคยเล่นเริ่มได้ทันที
 create or replace function public.indiz_ai_take(key text, who text) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare a indiz.ai; m indiz.members;
+declare a indiz.ai; m indiz.members; t text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
 begin
   perform indiz.ai_check($1);
   update indiz.ai x set ran = now() from indiz.members q where x.email = $2 and q.email = x.email and q.banned is null and (x.ran is null or x.ran < now() - interval '8 minutes' and (q.save is null or indiz.ai_on(x.email, x.plays, now()))) returning x.* into a;
   if a.email is null then return null; end if;
-  select * into m from indiz.members q where q.email = a.email;
-  return jsonb_build_object('email', a.email, 'name', a.name, 'min', 10, 'now', floor(extract(epoch from now()) * 1000), 'save', m.save,
+  update indiz.members q set token = encode(sha256(convert_to(t, 'UTF8')), 'hex') where q.email = a.email returning q.* into m;
+  return jsonb_build_object('email', a.email, 'name', a.name, 'min', 10, 'now', floor(extract(epoch from now()) * 1000), 'save', m.save, 'token', t,
     'mail', (select coalesce(jsonb_agg(to_jsonb(x) - 'email' - 'by' - 'done' order by x.id), '[]'::jsonb) from indiz.mail x where x.email = a.email and x.done is null and (x.until is null or x.until > now())));
 end $$;
 create or replace function public.indiz_ai_put(key text, who text, save jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -43,7 +43,8 @@ begin
 end $$;
 revoke all on all functions in schema indiz from public;
 revoke all on function public.indiz_ai_take(text, text), public.indiz_ai_put(text, text, jsonb) from public, anon, authenticated;
-grant execute on function public.indiz_ai_take(text, text), public.indiz_ai_put(text, text, jsonb) to service_role;
+grant execute on function public.indiz_ai_take(text, text), public.indiz_ai_put(text, text, jsonb),
+  public.indiz_arena(text), public.indiz_arena_fight(text, uuid, int), public.indiz_arena_end(text, uuid, boolean), public.indiz_raid(text), public.indiz_raid_fight(text), public.indiz_raid_end(text, uuid, bigint) to service_role;
 notify pgrst, 'reload schema';
 
 -- ทุก 10 นาที เรียก Edge Function เฉพาะตัวที่ถึงเวลาเล่น แยกครั้งละตัว (ฐานทดลองที่ไม่มี pg_cron ข้ามส่วนนี้)
