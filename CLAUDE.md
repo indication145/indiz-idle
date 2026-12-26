@@ -33,7 +33,7 @@
 - ภาพแผนที่ `map_<id โซน>.webp` และหน้าบอสบนหมุด `map_boss_<บอส>.png` สร้างจาก `py sprites/screens/make_maps.py` ต้นฉบับ `art/novelai/map_<id โซน>.png` เปลี่ยนภาพต้องแก้ `ROAD` ให้ตรงทางเดิน เพิ่มโซนต้องเพิ่มทั้งภาพและ `ROAD`
 - ย่อจอหรือสลับแท็บ เกมยังเดินต่อ (`step` `wakeUp` ใน `ui.js` Worker ปลุกทุกวินาที) หายไปไม่เกิน `CATCH` วินาทีจะไล่ตามเวลาจริง นานกว่านั้นจึงคิดเป็นออฟไลน์ เปิดหลายแท็บได้เล่นเฉพาะแท็บล่าสุด (`halted`)
 - สนามรบสูงตามจอ: ส่วนเหนือฉาก 270 คือท้องฟ้าต่อเพิ่ม (`View.resize`, `TOP` ใน scene.js) พิกัด y จึงติดลบได้
-- `sprites/` สไปรต์ต้นฉบับแยกตามท่า (ครบ 15 ตัว) สเปกอยู่ใน `sprites/README.txt`
+- `sprites/` สไปรต์ต้นฉบับแยกตามท่า (ครบ 16 ตัว) สเปกอยู่ใน `sprites/README.txt`
 - `art/` ภาพต้นฉบับ (เกมไม่ได้อ่านโดยตรง): `novelai/<id>_<base|purple|red>.png`, `pixellab/<id>/`, `poster/`, `concept/`
 - `_archive/` เวอร์ชันเก่า ไม่มีอะไรใช้งาน
 - ไฟล์ที่โหลดจาก PixelLab/NovelAI ให้เปลี่ยนชื่อแล้วเก็บเข้าโฟลเดอร์ข้างบน อย่าวางไว้ที่โฟลเดอร์นอกสุด
@@ -58,19 +58,20 @@
 - บอสดันเจี้ยน: `cyclops` `hydra` `medusa` (รูน) `cerberus` `kraken` `ladon` `sphinx` `typhon` (วัตถุดิบ) `mimic` (ทอง) ภาพตั้งต้นรุ่นเก่า `<id>_base.png` ตัดจาก `dungeon_bosses_raw1-3.png` ด้วย `cut_dungeon.py`
 
 ## ฮีโร่
-- มี 15 ตัว ชื่อที่แสดงเป็นเทพกรีก แต่ id และชื่อไฟล์ของ 4 ตัวแรกยังเป็นชื่อไทยเดิม (เซฟผู้เล่นผูกกับ id) ห้ามเปลี่ยน
+- มี 16 ตัว ชื่อที่แสดงเป็นเทพกรีก แต่ id และชื่อไฟล์ของ 4 ตัวแรกยังเป็นชื่อไทยเดิม (เซฟผู้เล่นผูกกับ id) ห้ามเปลี่ยน
 - แผนงานอยู่ใน `ROADMAP.md` ความหายากอยู่ที่ `rare` (N R SR SSR มีผลกับกาชาเท่านั้น) สายอยู่ที่ `cls` ใน `DATA.heroes` ชื่อสายอยู่ใน `DATA.classes`
 - `suriyan` เฮลิออส นักดาบใหญ่ ธาตุไฟ: มี idle, run, attack
 - `tharawadi` แอมฟิไทรต์ นักหอก ธาตุน้ำ: มี idle, run, attack
 - `chandra` เฮคาตี จอมเวท (SR ลดจาก SSR เมื่อ 2026-12-26 ให้เซอร์ซีมาแทน) ธาตุจันทร์: มี idle, run, attack
-- `phana` โอไรออน นักธนู ธาตุไม้: มี idle, run, attack
+- `phana` แอ็กทีออน นักธนูไพร (ฮู้ดเขียว ผสม SR) ธาตุไม้: เดิมชื่อโอไรออนเป็น SSR ลดและเปลี่ยนชื่อเมื่อ 2026-12-26 ภาพและโมเดลเดิม
+- `orion` โอไรออน นักธนูดารา (ผสม SSR ตีไกล) ธาตุไม้ ผมขาว: ครบ 3 ท่า 3 ร่าง ชีตประกอบด้วย `python3 sprites/orion/make_orion.py` จาก `art/novelai/sprite/orion/` ภาพใหญ่ตัดด้วย `python3 sprites/orion/make_art.py` (ไม่ใช้ `new_cover.py` เพราะพื้นไม่ขาวสนิท) แล้วรัน `make_card.py` ต่อ เหมือนเซอร์ซี
 - `pan` แพน ผู้พิทักษ์ป่า (สายป้องกัน ยั่วยุ) ธาตุไม้, `chloris` คลอริส หมอดอกไม้ (สายสนับสนุน รักษา) ธาตุไม้: ครบ 3 ท่า 3 ร่าง ความสูงแถบเลือดตั้งที่ `h` ใน `SHEET` ชีตคลอริสประกอบด้วย `py sprites/chloris/make_chloris.py` จาก `art/pixellab/chloris/v2/`
 - สร้างตัวใหม่ใน PixelLab ต้องใส่ "very big head small body, tall full height figure" ใน prompt (ช่อง 128 มุม side) ไม่งั้นตัวเล็กกว่าเพื่อน ท่าใช้ทิศ south-east: `breathing-idle`, `running-6-frames`, โจมตีเขียนเอง (v3)
 - `triton` ไทรทัน นักดาบคู่ (สายโจมตี) ธาตุน้ำ, `hestia` เฮสเทีย นักปรุงระเบิด (สายผสม) ธาตุไฟ: ครบ 3 ท่า 3 ร่าง
 - `thetis` เธทิส นักพิณมุก (สนับสนุน โล่) ธาตุน้ำ, `nyx` นิกซ์ นักเคียว (ผสม) ธาตุจันทร์, `hephaestus` เฮเฟสตัส อัศวินค้อน (ป้องกัน) ธาตุไฟ, `selene` เซเลเน่ นักบวชจันทร์ (สนับสนุน ชุบชีวิต) ธาตุจันทร์: ครบ 3 ท่า 3 ร่าง
 - `lycaon` ไลคาออน นักสู้กรงเล็บ (ผสม SSR) ธาตุจันทร์: ครบ 3 ท่า 3 ร่าง ชีตประกอบด้วย `py sprites/lycaon/make_lycaon.py` จาก `art/pixellab/lycaon/v1/`
 - `circe` เซอร์ซี แม่มดสุริยะ (โจมตี SSR ตีไกล) ธาตุไฟ: ครบ 3 ท่า 3 ร่าง ชีตประกอบด้วย `python3 sprites/circe/make_circe.py` จากภาพท่า NovelAI `art/novelai/sprite/circe/` (ไม่ได้ใช้ PixelLab) ภาพใหญ่เห็นเต็มตัวหน้าจึงเล็ก การ์ดเล็กใช้ภาพครึ่งตัว `card_circe[_<form>].webp` จาก `sprites/forms/make_card.py` (รายชื่อ `BUST` และ `card3` ใน `ui.js` ค่าที่ 3 ของ `FACE` คือซูม) เปลี่ยนภาพใหญ่ต้องรันสคริปต์นี้ต่อ
-- ชดเชยเฮคาตีเป็น SR: คนที่มีเฮคาตีก่อนอัปเดตได้เซอร์ซี 1 ตัวครั้งเดียว (`DATA.swap`, `s.swap`, `game.claimSwap`, หน้าต่าง `swapShow` ใน `intro()`)
+- ชดเชยฮีโร่ที่ลดเป็น SR: คนที่มีองค์เดิมก่อนอัปเดตได้องค์ใหม่ 1 ตัวครั้งเดียว (เฮคาตี > เซอร์ซี, แอ็กทีออน > โอไรออน) รายการอยู่ใน `DATA.swaps` ช่องในเซฟตาม `key` (`s.swap` `s.swap2`) ใช้ `game.swapDue()` `game.claimSwap()` หน้าต่าง `swapShow` ใน `intro()` เพิ่มรายการใหม่ต้องเพิ่มช่องใน `newSave` ด้วย
 - `hypnos` ฮิปนอส ผู้พิทักษ์ฝัน (ป้องกัน N ยั่วยุ ลดพลังโจมตีศัตรู) ธาตุจันทร์: ครบ 3 ท่า 3 ร่าง ชีตประกอบด้วย `py sprites/hypnos/make_hypnos.py` จาก `art/pixellab/hypnos/v1/` เพิ่มมาเพื่อเป็นตัวช่วยอัพดาวของธาตุจันทร์
 - เจนภาพ NovelAI ผ่าน API ได้จากคลาวด์: `POST https://image.novelai.net/ai/generate-image` โมเดล `nai-diffusion-5-full` (คีย์อยู่ใน Network secrets) prompt และค่าที่ใช้อยู่ในข้อมูลของไฟล์ png ใน `art/novelai/` ไม่เกิน 28 steps และ 832x1216 ไม่เสีย Anlas
 - **ลำดับทำตัวละครใหม่ (ผู้ใช้กำหนด 2026-12-26 ห้ามข้าม):** 1) เจนภาพตัวละครจาก NovelAI ก่อนเสมอ 2) ส่งภาพให้ผู้ใช้ตรวจ แล้วหยุดรอจนผู้ใช้อนุมัติชัดเจน 3) อนุมัติแล้วจึงทำตัวในเกมต่อ (สไปรต์ ท่า ไอคอน การ์ด โค้ด) ถ้าผู้ใช้ขอแก้ ให้เจนใหม่แล้วส่งตรวจอีกรอบ
@@ -92,7 +93,7 @@
 ## สกิล
 - ฮีโร่ตัวละ 3 สกิล: `normal` โจมตีปกติ, `passive` พาสซีฟ, `ult` อัลติ ข้อมูลอยู่ใน `DATA.heroes.<id>.skills`
 - อัลติประกอบจาก `do: ['hitAll', 'heal', ...]` ผลทั้งหมดอยู่ใน `EFFECT` พาสซีฟผสมจากค่าที่ลิสต์ไว้ใต้ `EFFECT` ใน `game/core.js` อย่าเช็กชื่อตัวละครในโค้ดสกิล
-- `kind` = สีเอฟเฟกต์และธาตุ, `look` = ภาพอัลติ (`slash` `wave` `meteor` `rain` `vines` `bloom` `dance` `firework` `song` `eclipse` `quake` `moonbeam` `claw` `inferno`), `shot` = เวลากระสุน (ภาพของ `look` อยู่ใน `game/ult.js` จังหวะระเบิดต้องตรงกับดาเมจที่ราววินาทีที่ .5) ป้ายสถานะเหนือหัวอยู่ใน `MARK` ของ `game/view.js`
+- `kind` = สีเอฟเฟกต์และธาตุ, `look` = ภาพอัลติ (`slash` `wave` `meteor` `rain` `vines` `bloom` `dance` `firework` `song` `eclipse` `quake` `moonbeam` `claw` `inferno` `starbow`), `shot` = เวลากระสุน (ภาพของ `look` อยู่ใน `game/ult.js` จังหวะระเบิดต้องตรงกับดาเมจที่ราววินาทีที่ .5) ป้ายสถานะเหนือหัวอยู่ใน `MARK` ของ `game/view.js`
 - ทดสอบสกิล: `node --test tests/skills.test.js` จำลองสมดุลทีม: `node tests/balance.js id,id,id,id`
 - ไอคอน 48x48: `game/assets/sk_<id>_<normal|passive|ult>.png` ต้นฉบับอยู่ใน `sprites/skills/`
 - ร่างอเวคเปลี่ยนทั้งชื่อท่า (`awake.name`) และไอคอน `sk_<id>_<ท่า>_red.png` 64x64 (NovelAI ต้นฉบับ `sprites/skills/awake/` แปลงด้วย `py sprites/skills/make_awake.py [ชื่อ]`) หน้าจอเรียกผ่าน `skImg` `skAw` ใน `ui.js` และ `game.sk(id, kind).name` ฮีโร่ใหม่ต้องมีครบ 3 ชื่อ 3 ไอคอน

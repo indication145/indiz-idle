@@ -49,7 +49,7 @@ const p4 = v => Math.floor(v * 1e4 + 1e-6) / 1e4 + '%'; // อัตราสุ
 const pic = (id, form = game.form(id)) => `<img ${form ? `class="full" src="assets/art_${id}_${form}.webp" onerror="this.onerror=null;this.className='';this.src='assets/cover_${id}.webp'"` : `src="assets/cover_${id}.webp"`} alt="${H[id].name}">`;
 // ภาพในการ์ดเล็ก: ฮีโร่ที่ภาพใหญ่เห็นเต็มตัวใช้ภาพครึ่งตัว card_ แทน หน้าจะได้ใหญ่เท่าเพื่อน (สร้างจาก sprites/forms/make_card.py)
 const standPic = (id, form = game.form(id)) => (form ? `<i class="fbg ${form}"></i>` : '') + pic(id, form); // ภาพใหญ่ใน .stand
-const BUST = ['circe'], face = id => `assets/${BUST.includes(id) ? 'card' : 'cover'}_${id}.webp`;
+const BUST = ['circe', 'orion'], face = id => `assets/${BUST.includes(id) ? 'card' : 'cover'}_${id}.webp`;
 const card3 = (id, form = game.form(id)) => BUST.includes(id) ? `<img ${form ? 'class="full" ' : ''}src="assets/card_${id}${form ? '_' + form : ''}.webp" alt="${H[id].name}">` : pic(id, form);
 const sprite = (cv, id, form) => { const i = heroImg(id, form), k = cv.getContext('2d'); cv.width = cv.height = 144; k.imageSmoothingEnabled = false; if (i.width) k.drawImage(i, 24, 18, 144, 144, 0, 0, 144, 144); };
 const sprites = root => root.querySelectorAll('canvas[data-face]').forEach(c => sprite(c, c.dataset.face, c.dataset.form));
@@ -313,7 +313,7 @@ new ResizeObserver(fit).observe($('field')); land.addEventListener('change', () 
 const set = (id, v) => { const e = $(id); if (e && e.textContent !== v) e.textContent = v; };
 const html = (id, v) => { const e = $(id); if (e && e._h !== v) { e._h = v; e.innerHTML = v; } };
 // ---------- รูปโปรไฟล์: เก็บใน s.icon ใช้ภาพร่างปัจจุบันของฮีโร่ตัวนั้น
-const FACE = { circe: [.51, .2, 1.3], circe_purple: [.5, .22, 1.3], circe_red: [.51, .31, 1.45], suriyan: [.46, .35], tharawadi: [.5, .28], chandra: [.46, .28], phana: [.48, .27], suriyan_form: [.46, .27], chandra_form: [.53, .27], pan: [.49, .21], chloris: [.54, .26], pan_form: [.47, .2], chloris_form: [.5, .26], chloris_red: [.59, .26], thetis: [.53, .22], thetis_form: [.52, .23], nyx: [.52, .28], nyx_form: [.53, .29], hephaestus: [.52, .26], hephaestus_form: [.5, .26], selene: [.51, .22], selene_form: [.5, .27], triton: [.46, .21], hestia: [.52, .24], triton_form: [.46, .22], hestia_form: [.48, .22], lycaon: [.48, .23], lycaon_form: [.49, .21], hypnos: [.45, .19], hypnos_form: [.48, .19], hypnos_red: [.42, .19] };
+const FACE = { orion: [.51, .2, 1.3], orion_purple: [.46, .23, 1.35], orion_red: [.51, .32, 1.45], circe: [.51, .2, 1.3], circe_purple: [.5, .22, 1.3], circe_red: [.51, .31, 1.45], suriyan: [.46, .35], tharawadi: [.5, .28], chandra: [.46, .28], phana: [.48, .27], suriyan_form: [.46, .27], chandra_form: [.53, .27], pan: [.49, .21], chloris: [.54, .26], pan_form: [.47, .2], chloris_form: [.5, .26], chloris_red: [.59, .26], thetis: [.53, .22], thetis_form: [.52, .23], nyx: [.52, .28], nyx_form: [.53, .29], hephaestus: [.52, .26], hephaestus_form: [.5, .26], selene: [.51, .22], selene_form: [.5, .27], triton: [.46, .21], hestia: [.52, .24], triton_form: [.46, .22], hestia_form: [.48, .22], lycaon: [.48, .23], lycaon_form: [.49, .21], hypnos: [.45, .19], hypnos_form: [.48, .19], hypnos_red: [.42, .19] };
 const portrait = (id, f = game.form(id)) => { const [x, y, z = 1] = f && (FACE[id + '_' + f] || FACE[id + '_form']) || FACE[id] || [.5, .28]; return `<span class="pf ${ELEM[id]}" style="--fx:${x};--fy:${y};--fz:${z}">${pic(id, f)}</span>`; };
 // แถบภาพตัวละครพุ่งเข้ามาตอนใช้อัลติ
 let cutT; const cutin = e => {
@@ -728,7 +728,7 @@ function newsShow() {
   const T = DATA.tower, duel = Core.towerFloor(95), C = DATA.checkin, last = C[C.length - 1], from = 3, zones = DATA.biomes.slice(from).map((b, i) => { const el = DATA.monEl[b.boss], win = Object.keys(EL).find(k => EL[k].beats === el); // บท 4 เป็นต้นไป
     return `<div class="nz"><img src="assets/map_boss_${b.boss}.png" alt=""><div><b>บทที่ ${from + i + 1} ${b.name}</b><span>${b.bossName}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div></div>`; }).join('');
   const team = [...new Set([...game.s.team, ...Object.keys(game.s.heroes)])].slice(0, 4).map(id => { const u = H[id].skills.ult; return `<div class="nz"><img src="${skImg(id, 'ult', true)}" alt=""><div><small>${H[id].name}${game.awake(id) ? ' · อเวคแล้ว' : ''}</small><b>${u.awake.name}</b><span>เดิม ${u.name}</span></div></div>`; }).join('');
-  const nid = DATA.swap.get, N = H[nid], O = H[DATA.swap.had];
+  const nid = DATA.swaps[0].get, N = H[nid], O = H[DATA.swaps[0].had];
   const D = DATA.dungeon, lvls = FL.map((F, i) => `<tr><td><b>${F.name}</b></td><td>${stg(F.lv)}</td><td>${Object.keys(F.stars).join('-')}</td><td>${D.seal(i + 1)}</td><td>${D.soul(i + 1)}</td></tr>`).join('');
   const plus = [1, 5, 10, 13, 15], st4 = [3, 4, 5, 6], cost = (star, n) => fmt(game.runeCost({ star, lv: n - 1 }).gold), roll = star => game.rerollCost({ star });
   show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 26 ธ.ค. 2026</p>
@@ -1054,12 +1054,12 @@ function whenFree(f) { if (dlg.open) dlg.addEventListener('close', () => whenFre
 let back = null, due = null; // back = เซฟจากบัญชีที่ยังไม่ได้คิดทองออฟไลน์, due = ทองออฟไลน์ที่ให้ไปแล้วตอนกดเริ่ม แต่ยังไม่ได้บอกผู้เล่น
 // ชดเชยคนที่มีเฮคาตีตอนยังเป็น SSR: ได้เซอร์ซี 1 ตัว ครั้งเดียว
 function swapShow() {
-  const a = DATA.swap.had, id = game.claimSwap(); store(); sync(); redraw(); refresh(); SND.first();
-  show(`ได้รับ ${H[id].name}`, `<div class="swapd"><span class="hc ${ELEM[id]}">${card3(id)}${rim(id)}${elem(id)}<span class="foot"><b>${H[id].name}</b></span></span><div><p>${H[a].name}เปลี่ยนระดับเป็น ${rar(a)} คุณมี${H[a].name}อยู่ก่อนแล้ว จึงได้ ${rar(id)} องค์ใหม่ไปฟรี</p><p>${H[a].name}ของคุณยังอยู่ ดาว เลเวล และตัวซ้ำครบเหมือนเดิม ตัวซ้ำใช้ช่วยอัพดาวฮีโร่${H[a].element}องค์อื่นได้แล้ว</p></div></div>${OK('รับทราบ')}`);
+  const w = game.swapDue(), a = w.had, id = game.claimSwap(), old = w.was || H[a].name; store(); sync(); redraw(); refresh(); SND.first();
+  show(`ได้รับ ${H[id].name}`, `<div class="swapd"><span class="hc ${ELEM[id]}">${card3(id)}${rim(id)}${elem(id)}<span class="foot"><b>${H[id].name}</b></span></span><div><p>${w.was ? `${w.was}องค์เดิม (ฮู้ดเขียว) เปลี่ยนชื่อเป็น <b>${H[a].name}</b> ระดับ ${rar(a)}` : `${old}เปลี่ยนระดับเป็น ${rar(a)}`} คุณมี${w.was ? 'องค์เดิม' : old}อยู่ก่อนแล้ว จึงได้ ${rar(id)} องค์ใหม่ไปฟรี</p><p>${H[a].name}ของคุณยังอยู่ ดาว เลเวล และตัวซ้ำครบเหมือนเดิม ตัวซ้ำใช้ช่วยอัพดาวฮีโร่${H[a].element}องค์อื่นได้แล้ว</p></div></div>${OK('รับทราบ')}`);
 }
 function intro() {
   const daily = () => { if (game.canCheck(today()) && !dlg.open) checkShow(); };
-  const next = () => { if (game.s.name && game.s.swap) { swapShow(); closed = next; } else if (!game.s.name) game.s.best > CH ? naming() : tale(0); else if (game.hasNews()) { newsShow(); const f = closed; closed = () => { f(); if (tab === 'battle') daily(); }; } else daily(); };
+  const next = () => { if (game.s.name && game.swapDue()) { swapShow(); closed = next; } else if (!game.s.name) game.s.best > CH ? naming() : tale(0); else if (game.hasNews()) { newsShow(); const f = closed; closed = () => { f(); if (tab === 'battle') daily(); }; } else daily(); };
   if (back && back.last) welcome((now() - back.last) / 1000); else if (due) greet(due.sec, due.o); back = due = null; introDone = true;
   if (dlg.open) closed = next; else next();
 }

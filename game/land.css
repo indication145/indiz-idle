@@ -106,6 +106,9 @@ main{grid-area:2/2}
 .altar{flex:none;width:calc(300px + var(--sr));margin:0;padding:44px calc(14px + var(--sr)) 8px 14px;display:flex;flex-direction:column;justify-content:center;overflow-y:auto;background:linear-gradient(90deg,#170f33b0,#120a28f0 22%);border-left:2px solid var(--violet2)}
 .altar .rar{flex:none}.altar .odds{flex-wrap:nowrap;white-space:nowrap;gap:3px;font-size:13px}.odds .rar:not(:first-child){margin-left:4px}.altar p{margin-bottom:4px}.pity{flex:none;margin:4px 10px 10px}.pulls{gap:8px}.pulls .btn{min-height:58px;padding-inline:8px;font-size:15px}
 .gtabs{top:58px}.summon .rate{left:12px;top:8px}.summon>.x{right:calc(8px + var(--sr))!important;top:6px!important}
+/* จอเตี้ย: ตู้ 4 แท็บต้องไม่ทับแถวรูปด้านล่าง */
+@media (max-height:400px){.gtabs{gap:4px}.gtabs button{width:44px;height:42px}.gtabs .ico{width:24px;height:24px;margin-bottom:14px}}
+@media (max-height:360px){.gtabs{grid-template-columns:1fr 1fr}}
 .godp{bottom:8px}.gods:not(.solo) img{--w:min(100cqw,104cqh);top:0}
 .reveal{flex-direction:row}.reveal .plate{width:44%;overflow-y:auto;border-top:0;border-left:3px solid var(--gold);padding:12px calc(16px + var(--sr)) 12px 16px;align-content:center}
 .lure .stamp{font-size:56px}.skip{top:auto;bottom:calc(10px + var(--sb));left:calc(10px + var(--sl));right:auto}

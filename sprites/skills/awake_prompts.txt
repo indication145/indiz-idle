@@ -47,3 +47,6 @@ hypnos_ult = closed golden eye with crescent moon, purple dream clouds and wings
 circe_normal = colossal blazing sun crystal bursting out of a golden filigree sphere cage
 circe_passive = burning black grimoire book with a golden sun eye sigil
 circe_ult = huge golden and crimson phoenix with spread fire wings, sun halo behind
+orion_normal = golden arrow with large emerald crystal arrowhead, trailing golden light
+orion_passive = single golden eye with glowing emerald iris, star pupil, golden laurel leaves
+orion_ult = ornate golden archery longbow with emerald crystals and drawn green arrow, radiant sun

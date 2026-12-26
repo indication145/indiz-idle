@@ -38,10 +38,15 @@ const DATA = {
       passive: { name: 'คำสาปเซอร์ซี', text: 'ตีโดนมีโอกาส 25% สาปเป้าให้เจ็บเพิ่ม 12% นาน 4 วินาที', odds: .25, vuln: .12, vulnT: 4, awake: { name: 'คัมภีร์สาปสุริยัน', text: 'โอกาส 40% เจ็บเพิ่ม 20%', odds: .4, vuln: .2 } },
       ult:     { name: 'วงเวทเพลิง', text: 'เผาศัตรูทุกตัว แรง 4 เท่า และทุกตัวโจมตีเบาลง 20% นาน 5 วินาที', do: ['hitAll', 'debuff'], look: 'inferno', mul: 4, weak: .2, weakT: 5, awake: { name: 'ฟีนิกซ์สุริยเทวี', text: 'แรงเป็น 6 เท่า โจมตีเบาลง 30%', mul: 6, weak: .3 } },
     } },
-    phana:     { name: 'โอไรออน', rare: 'SSR', cls: 'hybrid',     role: 'นักธนู',     element: 'ธาตุไม้', kind: 'leaf', shot: .22,    atk: 8,  hp: 110, every: .85,  melee: false, cd: 10, skills: {
-      normal:  { name: 'ศรใบไม้', text: 'ยิงธนูเร็วใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { name: 'ศรพายุไพร', text: 'แรงเป็น 1.4 เท่า', mul: 1.4 } },
-      passive: { name: 'ตาเหยี่ยว', text: 'ธนูปกติมีโอกาส 25% ติดคริติคอล แรง 2.6 เท่า', crit: .25, critMul: 2.6, awake: { name: 'เนตรพญาเหยี่ยว', text: 'โอกาส 40% แรง 3 เท่า', crit: .4, critMul: 3 } },
-      ult:     { name: 'ห่าธนู', text: 'ยิง 10 ดอก ดอกละ 1.1 เท่า', do: ['hitRandom'], look: 'rain', at: .4, gap: .09, chance: .25, n: 10, mul: 1.1, awake: { name: 'พายุศรดาวนายพราน', text: 'ยิง 16 ดอก ดอกละ 1.25 เท่า', n: 16, mul: 1.25 } },
+    phana:     { name: 'แอ็กทีออน', rare: 'SR', cls: 'hybrid',   role: 'นักธนูไพร',  element: 'ธาตุไม้', kind: 'leaf', shot: .22,    atk: 7.2, hp: 105, every: .85, melee: false, cd: 10, skills: {
+      normal:  { name: 'ศรใบไม้', text: 'ยิงธนูเร็วใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { name: 'ศรพายุไพร', text: 'แรงเป็น 1.35 เท่า', mul: 1.35 } },
+      passive: { name: 'ตาเหยี่ยว', text: 'ธนูปกติมีโอกาส 22% ติดคริติคอล แรง 2.4 เท่า', crit: .22, critMul: 2.4, awake: { name: 'เนตรพญาเหยี่ยว', text: 'โอกาส 35% แรง 2.8 เท่า', crit: .35, critMul: 2.8 } },
+      ult:     { name: 'ห่าธนู', text: 'ยิง 8 ดอก ดอกละ 1.05 เท่า', do: ['hitRandom'], look: 'rain', at: .4, gap: .09, chance: .22, n: 8, mul: 1.05, awake: { name: 'พายุศรนายพราน', text: 'ยิง 14 ดอก ดอกละ 1.2 เท่า', n: 14, mul: 1.2 } },
+    } },
+    orion:     { name: 'โอไรออน', rare: 'SSR', cls: 'hybrid', role: 'นักธนูดารา', element: 'ธาตุไม้', kind: 'leaf', shot: .22, atk: 8, hp: 110, every: .85, melee: false, cd: 11, skills: {
+      normal:  { name: 'ศรมรกต', text: 'ยิงธนูเร็วใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { name: 'ศรมรกตสุริยัน', text: 'แรงเป็น 1.4 เท่า', mul: 1.4 } },
+      passive: { name: 'เนตรนักล่า', text: 'ธนูปกติมีโอกาส 25% ติดคริติคอล แรง 2.4 เท่า และทำให้เป้าเจ็บเพิ่ม 10% นาน 4 วินาที', crit: .25, critMul: 2.4, on: 'crit', vuln: .1, vulnT: 4, awake: { name: 'เนตรเทพดารา', text: 'โอกาส 40% แรง 2.8 เท่า เป้าเจ็บเพิ่ม 16%', crit: .4, critMul: 2.8, vuln: .16 } },
+      ult:     { name: 'ศรกลุ่มดาว', text: 'ยิงศรดาวทะลุศัตรูทุกตัว 3 ระลอก ระลอกละ 1.3 เท่า และทีมโจมตีแรงขึ้น 15% นาน 5 วินาที', do: ['hitAll', 'buff'], look: 'starbow', at: .4, gap: .1, chance: .25, n: 3, mul: 1.3, buff: .15, buffT: 5, awake: { name: 'ศรเทพดารา', text: 'ระลอกละ 1.9 เท่า ทีมโจมตีแรงขึ้น 25%', mul: 1.9, buff: .25 } },
     } },
     pan:       { name: 'แพน', rare: 'R', cls: 'defense', role: 'ผู้พิทักษ์ป่า', element: 'ธาตุไม้', kind: 'leaf', atk: 8, hp: 230, every: 1.5, melee: true, reach: 60, cd: 13, skills: {
       normal:  { name: 'กระแทกโล่ไม้', text: 'กระแทกศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { name: 'โล่พฤกษาคลั่ง', text: 'ฟื้นชีวิตตัวเอง 2% ทุกครั้งที่ตี', healSelf: .02 } },
@@ -156,8 +161,9 @@ const DATA = {
   news: 9, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
   // ตู้กาชา: ทุกตู้ออกได้ทุกตัวและ SSR รวม 10% เท่ากัน ตัวในระดับเดียวกันแบ่งเท่ากัน ยกเว้นตู้ที่มี up
   // up = SSR ที่ได้เรท mul เท่าของตู้รวม (ที่เหลือแบ่งกันใน 10% เดิม) id ตู้ห้ามใช้ชื่อฮีโร่ล้วน (เซฟเก่ามีค่านั้นค้างอยู่)
-  swap: { had: 'chandra', get: 'circe' }, // ชดเชยเฮคาตีลดเป็น SR (26 ธ.ค. 2026): คนที่มีอยู่ก่อนอัปเดตรับ get 1 ตัว ครั้งเดียว (s.swap)
-  banners: { all: { name: 'ประตูแห่งโอลิมปัส' }, up_circe: { name: 'แม่มดแห่งดวงตะวัน', up: 'circe', mul: 2 }, up_tharawadi: { name: 'ราชินีเจ็ดสมุทร', up: 'tharawadi', mul: 2 } },
+  // ชดเชยฮีโร่ที่ลดเป็น SR: คนที่มี had อยู่ก่อนอัปเดตรับ get 1 ตัว ครั้งเดียว  key = ช่องในเซฟ (ต้องมีใน newSave ด้วย), was = ชื่อเดิมถ้าเปลี่ยนชื่อ
+  swaps: [{ key: 'swap', had: 'chandra', get: 'circe' }, { key: 'swap2', had: 'phana', get: 'orion', was: 'โอไรออน' }],
+  banners: { all: { name: 'ประตูแห่งโอลิมปัส' }, up_orion: { name: 'นายพรานดารา', up: 'orion', mul: 2 }, up_circe: { name: 'แม่มดแห่งดวงตะวัน', up: 'circe', mul: 2 }, up_tharawadi: { name: 'ราชินีเจ็ดสมุทร', up: 'tharawadi', mul: 2 } },
   pull: { cost1: 300, cost10: 2700, pity: 5, ssr: 20, rates: { SSR: 10, SR: 36, R: 27, N: 27 } },
   // ภารกิจรายวัน: ทำครบ n แล้วกดรับเพชร เริ่มนับใหม่ทุกวัน
   quests: {
@@ -274,8 +280,8 @@ const DATA = {
     // tune = ตัวคูณพลังโจมตีและชีวิตรายตัว [ก่อนอเวค, หลังอเวค] ใช้เฉพาะอารีน่า ให้ทุกตัวอัตราชนะใกล้กัน (SSR สูงกว่าเล็กน้อย)
     // เพิ่มฮีโร่หรือแก้สกิล: รัน node tests/arena-tune.js แล้ววางค่าที่ได้ที่นี่
     tune: {
-      suriyan: [0.93, 0.88], tharawadi: [0.67, 0.62], chandra: [0.93, 0.84], circe: [0.92, 0.9], phana: [1.25, 1.22], pan: [0.74, 0.8], chloris: [1.17, 0.98], triton: [1.18, 1.34],
-      hestia: [1.52, 1.52], thetis: [1.48, 1.27], nyx: [1.13, 1.12], hephaestus: [0.89, 0.97], selene: [0.69, 0.7], lycaon: [0.96, 1.15], hypnos: [0.97, 1.13],
+      suriyan: [0.89, 0.86], tharawadi: [0.66, 0.63], chandra: [0.92, 0.84], circe: [0.92, 0.88], phana: [1.44, 1.37], orion: [1.08, 1.02], pan: [0.7, 0.73], chloris: [1.18, 1],
+      triton: [1.19, 1.32], hestia: [1.53, 1.54], thetis: [1.47, 1.39], nyx: [1.12, 1.17], hephaestus: [0.87, 0.93], selene: [0.67, 0.67], lycaon: [0.94, 1.1], hypnos: [0.94, 1.07],
     },
     pts: 900, floor: 800, win: 30, lose: 10, // win/lose = เหรียญอารีน่าต่อครั้ง
     tiers: [ // from = คะแนนขั้นต่ำ, coin = รางวัลจบสัปดาห์
@@ -385,7 +391,7 @@ const newSave = () => ({
   runes: { list: [], next: 1, stone: 0, keys: DATA.dungeon.keyCap, keyT: 0, floor: {}, tiers: 4 }, // floor = ระดับสูงสุดที่ผ่านแล้วของแต่ละดันเจี้ยน (1-4), tiers = แปลงจาก 10 ชั้นแล้ว
   // อารีน่า: day/n = วันนี้สู้ไปแล้วกี่ครั้ง, week = สัปดาห์ของ pts win lose buy, def = ทีมตั้งรับ (ว่าง = ใช้ทีมลงด่าน), log = ผลล่าสุด [ชื่อคู่, ชนะ, คะแนนที่เปลี่ยน]
   arena: { day: '', n: 0, week: '', pts: DATA.arena.pts, win: 0, lose: 0, coin: 0, def: [], buy: {}, log: [] },
-  swap: 0, // ของชดเชย DATA.swap: 1 = รอรับ, 0 = รับแล้วหรือไม่มีสิทธิ์ (เซฟเก่าที่ยังไม่มีช่องนี้คิดใน oldSwap)
+  swap: 0, swap2: 0, // ของชดเชย DATA.swaps: 1 = รอรับ, 0 = รับแล้วหรือไม่มีสิทธิ์ (เซฟเก่าที่ยังไม่มีช่องนี้คิดใน oldSwap)
   mail: [], // เลขของแจกจากแอดมินที่รับแล้ว (200 รายการล่าสุด)
   news: DATA.news, // เลขประกาศล่าสุดที่อ่านแล้ว (ผู้เล่นใหม่ไม่ต้องเห็นประกาศเก่า)
   name: '', guide: 0, // ชื่อผู้เล่น และจำนวนภารกิจเริ่มต้นที่รับรางวัลแล้ว
@@ -397,7 +403,7 @@ const cleanName = v => typeof v === 'string' ? Array.from(v.normalize('NFC').rep
 // เซฟก่อนมีภารกิจเริ่มต้น: เล่นพ้นบทแรกแล้วถือว่าทำครบ
 const oldGuide = j => j.best > DATA.perBiome ? DATA.guide.length : 0;
 
-const oldSwap = j => j.heroes && j.heroes[DATA.swap.had] && !j.heroes[DATA.swap.get] ? 1 : 0;
+const oldSwap = (j, w) => j.heroes && j.heroes[w.had] && !j.heroes[w.get] ? 1 : 0;
 
 // ตรวจเซฟที่มาจากภายนอก (รหัสเซฟ หรือเซิร์ฟเวอร์สมาชิก): รับเฉพาะช่องและค่าที่รู้จัก เพราะค่าในเซฟถูกนำไปวาดหน้าจอ คืน null ถ้าใช้ไม่ได้
 // เพิ่มช่องใหม่ใน newSave ต้องเพิ่มที่นี่ด้วย ไม่งั้นค่าหายตอนโหลดจากบัญชี
@@ -416,7 +422,7 @@ function cleanSave(j) {
   for (const k of ['stage', 'best', 'lvGem']) s[k] = int(j[k], 1, 1, 1e6); s.stage = Math.min(s.stage, s.best);
   for (const k of ['push', 'auto', 'sound']) if (typeof j[k] === 'boolean') s[k] = j[k];
   s.mail = [...new Set(arr(j.mail).filter(n => Number.isSafeInteger(n) && n > 0))].slice(-200);
-  s.swap = int(j.swap, oldSwap(j), 0, 1); s.news = int(j.news, 0, 0, DATA.news); s.name = cleanName(j.name); s.guide = int(j.guide, oldGuide(j), 0, DATA.guide.length);
+  for (const w of DATA.swaps) s[w.key] = int(j[w.key], oldSwap(j, w), 0, 1); s.news = int(j.news, 0, 0, DATA.news); s.name = cleanName(j.name); s.guide = int(j.guide, oldGuide(j), 0, DATA.guide.length);
   s.speed = j.speed === 2 ? 2 : 1; s.freeDay = day(j.freeDay); if (has(DATA.banners, j.banner)) s.banner = j.banner; if (hero(j.icon)) s.icon = j.icon;
   const q = obj(j.quest), w = obj(j.shop), r = obj(j.runes), ids = new Set(), at = new Set();
   s.quest = { day: day(q.day), kill: int(q.kill), ult: int(q.ult), boss: int(q.boss), got: arr(q.got).filter(k => has(DATA.quests, k)) };
@@ -457,7 +463,7 @@ function applyOps(save, ops, now = api.clock()) {
 
 class Game {
   constructor(save, rnd) {
-    this.s = Object.assign(newSave(), save || {}); if (save && save.guide === undefined) this.s.guide = oldGuide(save); if (save && save.news === undefined) this.s.news = 0; if (save && save.swap === undefined) this.s.swap = oldSwap(save);
+    this.s = Object.assign(newSave(), save || {}); if (save && save.guide === undefined) this.s.guide = oldGuide(save); if (save && save.news === undefined) this.s.news = 0; if (save) for (const w of DATA.swaps) if (save[w.key] === undefined) this.s[w.key] = oldSwap(save, w);
     if (!Object.hasOwn(DATA.banners, this.s.banner)) this.s.banner = 'all'; // เซฟเก่าเลือกตู้ที่ลบไปแล้วค้างไว้: กลับไปตู้รวม ไม่งั้นหน้าอัญเชิญว่าง
     const r = this.s.runes; if (r.tiers !== DATA.dungeon.floors.length) this.s.runes = { ...r, floor: oldFloors(r), tiers: DATA.dungeon.floors.length };
     this.rnd = rnd || Math.random;
@@ -1122,8 +1128,9 @@ class Game {
   }
   // ได้ฮีโร่ใหม่: ทีมยังไม่เต็มเข้าทีมให้เลย
   addHero(id) { const s = this.s; s.heroes[id] = { lv: 1, star: 1, dup: 0 }; const t = s.teams[s.teamNo]; if (t.length < DATA.slots.length) { s.teams[s.teamNo] = this.joinTeam(t, id); if (!this.dg) s.team = s.teams[s.teamNo]; } }
-  // ของชดเชย DATA.swap คืน id ฮีโร่ที่ได้ หรือ null ถ้าไม่มีสิทธิ์  มีตัวนั้นอยู่แล้วได้เป็นตัวซ้ำ
-  claimSwap() { if (!this.s.swap) return null; const id = DATA.swap.get, h = this.s.heroes[id]; this.s.swap = 0; if (h) h.dup = (h.dup || 0) + 1; else this.addHero(id); return id; }
+  // ของชดเชย DATA.swaps ที่รอรับ (ทีละรายการ) คืน id ฮีโร่ที่ได้ หรือ null ถ้าไม่มีสิทธิ์  มีตัวนั้นอยู่แล้วได้เป็นตัวซ้ำ
+  swapDue() { return DATA.swaps.find(w => this.s[w.key]) || null; }
+  claimSwap() { const w = this.swapDue(); if (!w) return null; const id = w.get, h = this.s.heroes[id]; this.s[w.key] = 0; if (h) h.dup = (h.dup || 0) + 1; else this.addHero(id); return id; }
   grantHero() {
     const odds = Object.entries(this.odds(this.pullPool())); let x = this.rnd() * 100, id = odds[odds.length - 1][0];
     for (const [k, p] of odds) if ((x -= p) < 0) { id = k; break; }

@@ -18,6 +18,7 @@ const SHEET = {
   tharawadi: { idle: [0, 4, .18], run: [1, 8, .08], attack: [2, 9, .08] },
   chandra:   { idle: [0, 4, .2], run: [1, 8, .08], attack: [2, 9, .08] },
   circe:     { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 9, .08], h: 134 },
+  orion:     { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 9, .08], h: 128 },
   phana:     { idle: [0, 8, .16], run: [1, 8, .08], attack: [2, 8, .08] },
   pan:       { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .08] },
   chloris:   { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .055], h: 124 }, // h = ความสูงแถบเลือด (ไม่ใส่ = 136)

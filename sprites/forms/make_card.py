@@ -3,7 +3,8 @@
 from pathlib import Path
 from PIL import Image
 A = Path(__file__).resolve().parents[2] / 'game/assets'
-CARD = {('circe', ''): (.2, 0, .62), ('circe', 'purple'): (.16, .01, .67), ('circe', 'red'): (.17, .1, .68)}
+CARD = {('circe', ''): (.2, 0, .62), ('circe', 'purple'): (.16, .01, .67), ('circe', 'red'): (.17, .1, .68),
+        ('orion', ''): (.2, .02, .62), ('orion', 'purple'): (.13, .06, .66), ('orion', 'red'): (.17, .13, .67)}
 for (i, f), (x, y, w) in CARD.items():
     im = Image.open(A / (f'art_{i}_{f}.webp' if f else f'cover_{i}.webp')); W, H = im.size
     im.crop((round(x * W), round(y * H), round((x + w) * W), round((y + w) * H))).resize((480, 702), Image.LANCZOS).save(A / f'card_{i}{"_" + f if f else ""}.webp', quality=88, method=6)
