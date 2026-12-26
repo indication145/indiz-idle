@@ -166,6 +166,7 @@
 - ผู้เล่นคนอื่นบนหน้าแผนที่ (`peersHtml` `rankShow` ใน `ui.js`): ดึงผ่าน `Member.map(บท)` จาก `indiz_map` (Supabase) หรือ `map` ใน `server/server.js` แก้ที่หนึ่งต้องแก้อีกที่ ส่งได้เฉพาะชื่อ รูป ดาว เลเวล ด่าน และทีมลงด่าน (id ดาว เลเวล) ห้ามส่งอีเมล ฝั่งเกมต้องล้างด้วย `cleanPeer` ก่อนวาด แตะแถวผู้เล่นเปิด `peerShow`
 - เซฟสำรอง 2 แบบใน `indiz.backups`: หมุนเวียน 5 ชุด (`day` ว่าง) และรายวัน (`indiz.daily` เก็บของเดิมก่อนเซฟแรกของวันตามเวลาไทย เก็บ 7 วันล่าสุดที่เล่น) ห้ามให้แบบหมุนเวียนลบแบบรายวัน `server/server.js` มีแบบเดียวกัน ทดสอบ: `PG_URL=... node --test supabase/backup.test.js`
 - หลังบ้านแอดมิน: หน้าเว็บ `game/admin/` (ล็อกอินด้วย Supabase Auth) คุยกับ `indiz_admin_*` ใน `supabase/admin.sql` (รันหลัง `setup.sql`) ทุกฟังก์ชันต้องเรียก `indiz.admin()` บรรทัดแรก และห้ามใส่ Secret key ในหน้าเว็บ ใช้กับ Supabase เท่านั้น (เซิร์ฟเวอร์ Node ไม่มี) ตั้งแอดมินดูหัวไฟล์ `admin.sql`
+- หน้าแอดมินห้ามใช้ `style=""` ใน HTML (CSP กัน) จอกว้างเมนูซ้าย จอเล็กเมนูล่าง หน้าผู้เล่นแบ่งแท็บที่ `PANE` ใน `admin.js` ป้าย "ผูก Google แล้ว" มาจาก `indiz.googled()` ใน `admin.sql` ต้องจับคู่อีเมลแบบเดียวกับ `indiz_login` ทดสอบ: `PG_URL=... node --test supabase/google.test.js`
 - แอดมินไม่แก้เซฟบนเซิร์ฟเวอร์ตรงๆ (เกมจะส่งเซฟเก่ามาทับ) แต่ส่งรายการเข้า `indiz.mail` ให้เกมทำเองตอนซิงก์ (`game.takeMail`, เลขที่รับแล้วอยู่ใน `s.mail`) ช่องที่แก้ได้อยู่ใน `OPS` ของ `core.js` เพิ่มช่องใหม่ที่นั่นที่เดียว ทดสอบ: `node --test tests/admin.test.js`
 - ดูรายชื่อ กู้เซฟ ลบบัญชี: คำสั่งท้ายไฟล์ `supabase/setup.sql` (เซิร์ฟเวอร์ Node ใช้ `server/members.js`)
 
