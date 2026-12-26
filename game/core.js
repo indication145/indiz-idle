@@ -1117,6 +1117,8 @@ class Game {
     return n;
   }
   unequip(id) { const r = this.rune(id); if (!r || !r.by) return false; r.by = ''; this.runeChanged(); return true; }
+  // ถอดรูนทุกช่องของฮีโร่กลับเข้าคลัง คืนจำนวนเม็ดที่ถอด
+  unequipAll(hid) { const l = this.worn(hid).filter(Boolean); for (const r of l) r.by = ''; if (l.length) this.runeChanged(); return l.length; }
   // ค่าตีบวก: ขึ้นกับดาวและเลขบวกของรูนเท่านั้น ทุกคนจ่ายเท่ากัน
   runeCost(r) { return { stone: r.star * (1 + Math.floor(r.lv / 3)), gold: DATA.runes.gold[r.star - 1] * (DATA.runes.goldUp[r.lv] || 0) }; }
   enhance(id) {

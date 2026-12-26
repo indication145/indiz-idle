@@ -182,7 +182,7 @@ nav [aria-selected=true] .ico{filter:drop-shadow(0 0 5px #ffd77acc);transform:tr
 .grid .hc:not(.locked)>.fr.SSR::after{content:"";position:absolute;inset:6% 7.5%;background:linear-gradient(110deg,#0000 44%,#fff8d8a6 50%,#0000 56%) 100% 0/300% 100% no-repeat;animation:sheen 4.5s ease-in-out infinite}
 /* การ์ดในสนามรบสูงไม่เท่ากันทุกจอ: วาดกรอบเป็นครึ่งบนกับครึ่งล่างตามสัดส่วนจริง ลายจึงไม่ยืด */
 .lineup{gap:11px;padding:4px 2px 2px}.lineup .hc:has(>.fr){container-type:inline-size;overflow:visible;border:0}.lineup .hc:has(>.fr)>img{clip-path:inset(0 0 20% 0)}
-.lineup .fr{--out:0cqw;inset:calc(-1*var(--out));background:linear-gradient(#0000 calc(100% - 58px),#120a22e0 calc(100% - 26px)) 50% 50%/calc(100% - 2*var(--out)) calc(100% - 2*var(--out)) no-repeat}.lineup .fr.SR,.lineup .fr.SSR{--out:8.333cqw}
+.lineup .fr{--out:0cqw;inset:calc(-1*var(--out));background:linear-gradient(#0000 calc(100% - 44px),#120a22e0 calc(100% - 14px)) 50% 50%/calc(100% - 2*var(--out)) calc(100% - 2*var(--out)) no-repeat}.lineup .fr.SR,.lineup .fr.SSR{--out:8.333cqw}
 .lineup .fr::before,.lineup .fr::after{content:"";position:absolute;inset:0 0 50%;background:var(--fr) 0 0/100% auto no-repeat}.lineup .fr::after{inset:50% 0 0;background-position:0 100%}
 .lineup .hc:has(>.fr) .foot{background:none;padding:22px 2px 9px}.lineup .hc:has(>.fr) .hpb{margin-inline:6px}.lineup .hc:has(>.fr) .ultic{right:7px}.lineup .hc:has(>.fr) .el{left:5px;top:5px;scale:.8;transform-origin:0 0}.lineup .hc:has(>.fr) .lv{right:8px;top:5px;line-height:1.2}
 @keyframes sheen{0%,60%{background-position:100% 0}100%{background-position:0 0}}
@@ -569,7 +569,8 @@ dialog.full #dlgBody{flex:1}
 .prow{width:100%;color:inherit;text-align:left;display:flex;align-items:center;gap:10px;padding:6px 4px;border-bottom:1px solid #0002}.prow em{flex:none;width:24px;text-align:center;font-style:normal;font-weight:700}.prow .ppic{width:40px;height:40px;border-color:var(--violet2)}.prow>div{flex:1;min-width:0}.prow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prow small{font-size:13px;color:var(--pdim)}.pst{flex:none;font-size:14px;font-weight:700}.prow>.ico{flex:none;width:14px;height:14px;opacity:.55}.prow.me1{background:#ffcf5a55;border-radius:4px}
 .plist{max-height:210px;overflow-y:auto}
 /* ดาวบนการ์ดในสนามรบ อยู่แถวเดียวกับไอคอนอัลติ ย่อตามความกว้างการ์ด */
-.lineup .foot .stars{position:absolute;left:7px;top:-9px;padding:1px 2px;border-radius:7px;background:#120a22b0;font-size:clamp(9px,12.5cqw,14px)}
+/* การ์ดในสนามรบ: วงอัลติอยู่เหนือแถวดาว ดาวอยู่กลางเหนือหลอดเลือด (จอนอนดู land.css) */.lineup{--hu:58%}.lineup .ultic{top:-22px}@media (max-height:700px){.lineup{--hu:66%}.lineup .ultic{top:-17px}}
+.lineup .foot .stars{position:absolute;left:50%;translate:-50% 0;top:4px;white-space:nowrap;padding:1px 2px;border-radius:7px;background:#120a22b0;font-size:clamp(9px,12.5cqw,14px)}
 /* ปุ่ม i และหน้าอธิบายวิธีอัพดาว */
 .starup{position:relative;min-height:50px}.starup .next,.starup .gain{padding-right:44px}#dlgBody .hprice td:last-child{text-align:center;font-weight:inherit}#dlgBody .hprice td.on:last-child{font-weight:700}.starup .help{position:absolute;right:0;top:0;z-index:2}#dlgBody>.help{position:absolute;left:-4px;top:4px;z-index:3}
 .hstep{display:flex;gap:10px;padding:6px 0}.hstep>i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;background:#b98a3c;font:700 15px/1 Trirong,serif}.hstep:nth-of-type(2)>i{background:#7d45c4}.hstep:nth-of-type(3)>i{background:#c33a28}.hstep p{margin:0;font-size:14px;line-height:1.45}

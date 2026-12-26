@@ -31,3 +31,9 @@ test('ผลสุ่มที่ยังไม่กดใช้หายเ�
     const c = cleanSave(JSON.parse(JSON.stringify(g.s))); assert.deepEqual(c.runes.list[0].sub, r.sub);
   }
 });
+test('ถอดรูนทั้งหมด: เฉพาะของฮีโร่ตัวนั้น เม็ดไม่หาย', () => {
+  const H = { lv: 1, star: 1, dup: 0 }, g = new Game({ heroes: { suriyan: { ...H }, triton: { ...H } } }, rnd(3)), base = g.stat('suriyan').hp, L = DATA.runes.slots;
+  for (const id of ['suriyan', 'triton']) L.forEach((c, i) => { const r = g.newRune(6, 'life'); r.c = c; g.s.runes.list.push(r); assert.ok(g.equip(r.id, id, i)); });
+  assert.ok(g.stat('suriyan').hp > base); assert.equal(g.unequipAll('suriyan'), L.length); assert.equal(g.worn('suriyan').filter(Boolean).length, 0); assert.equal(g.stat('suriyan').hp, base);
+  assert.equal(g.worn('triton').filter(Boolean).length, L.length); assert.equal(g.s.runes.list.length, L.length * 2); assert.equal(g.unequipAll('suriyan'), 0);
+});
