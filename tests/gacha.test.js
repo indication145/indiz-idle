@@ -83,3 +83,12 @@ test('เซฟที่เลือกตู้ซึ่งลบไปแล�
   for (const b of ['suriyan', 'up_x', 'constructor', null, 0]) { const g = new Game({ v: 1, best: 9, stage: 9, heroes: H, banner: b }); assert.equal(g.s.banner, 'all'); assert.ok(g.odds().suriyan > 0); }
   for (const b of Object.keys(DATA.banners)) assert.equal(new Game({ v: 1, best: 9, stage: 9, heroes: H, banner: b }).s.banner, b);
 });
+test('ชดเชยเฮคาตีลดเป็น SR: คนที่มีอยู่ก่อนได้เซอร์ซีครั้งเดียว ผู้เล่นใหม่และคนที่ได้เฮคาตีทีหลังไม่ได้', () => {
+  const { cleanSave } = require('../game/core.js'), { had, get } = DATA.swap, old = ids => { const s = JSON.parse(JSON.stringify(new Game({ heroes: Object.fromEntries(ids.map(i => [i, { lv: 9, star: 5, dup: 2 }])), pulls: 9 }).s)); delete s.swap; return s; };
+  for (const load of [s => new Game(s), s => new Game(cleanSave(s))]) {
+    const g = load(old([had, 'pan'])); assert.equal(g.s.swap, 1); assert.equal(g.claimSwap(), get); assert.deepEqual(g.s.heroes[get], { lv: 1, star: 1, dup: 0 }); assert.equal(g.s.heroes[had].star, 5); assert.equal(g.claimSwap(), null);
+    const again = load(JSON.parse(JSON.stringify(g.s))); assert.equal(again.claimSwap(), null);
+    const no = load(old(['pan'])); assert.equal(no.claimSwap(), null); no.s.heroes[had] = { lv: 1, star: 1, dup: 0 }; assert.equal(load(JSON.parse(JSON.stringify(no.s))).claimSwap(), null);
+  }
+  assert.equal(new Game().claimSwap(), null);
+});
