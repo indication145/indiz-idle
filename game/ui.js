@@ -337,7 +337,7 @@ function refresh() {
   $('t-map').classList.toggle('dot', full('rune') || full('mat') || full('gold')); $('ribGold').classList.toggle('dot', full('gold')); $('ribRune').classList.toggle('dot', full('rune')); $('ribMat').classList.toggle('dot', full('mat'));
   for (const [t, k] of Object.entries(DTYPE)) { const b = $('seg-' + t); if (b) b.classList.toggle('dot', full(k)); }
   if (DTYPE[tab]) { const k = DTYPE[tab], wait = game.keyWait(k); set('keyN', `${game.keys(k)}/${game.keyMax(k)}`); set('keyT', wait ? `เต็มใน ${wait >= 3600 ? `${Math.floor(wait / 3600)}:${String(Math.floor(wait % 3600 / 60)).padStart(2, '0')} ชม.` : Math.ceil(wait / 60) + ' นาที'}` : 'เต็มแล้ว'); }
-  arenaUI.weekly(); const ar = game.arenaOpen() && game.arenaLeft() > 0; $('ribArena').classList.toggle('dot', ar); if ($('seg-arena')) $('seg-arena').classList.toggle('dot', ar);
+  arenaUI.weekly(); const ar = game.arenaOpen() && game.arenaLeft() > 0; $('ribArena').classList.toggle('dot', ar); $('ribTog').classList.toggle('dot', ar || full('rune') || full('mat') || full('gold')); if ($('seg-arena')) $('seg-arena').classList.toggle('dot', ar);
   drawGuide();
   $('t-gacha').classList.toggle('dot', !!game.canPull(1, today()));
   $('t-heroes').classList.toggle('dot', s.team.some(id => game.cost(id, 10) <= s.gold) || ids.some(id => game.starReady(id)));
@@ -832,6 +832,7 @@ const ACT = {
   resetGo(b) { if (!twice(b, 'กดอีกครั้ง')) return; const o = game.resetStar(hid); if (!o) return; peek = null; after(); drawSkills(); dlg.close(); openTab('hero'); toast(`รีเซ็ตแล้ว ได้${DATA.cards[o.card]} ${o.n} ใบ`); },
   starHelp: () => starHelp(), starHelpIn: () => starHelp(true), feedBack: () => feedShow(),
   feedAuto: () => { feed = game.feedPlan(hid); feedDraw('[data-act=feedGo]'); }, feedGo: () => starUp(feed),
+  rib() { ribShut(!document.querySelector('.rib.l').classList.contains('shut')); },
   daily() { const n = game.claimDaily(calDay()); if (n) { store(); SND.first(); toast(`ได้เพชร ${n}`); } redraw(); },
   sound(b) { game.s.sound = !game.s.sound; b.textContent = 'เสียง: ' + (game.s.sound ? 'เปิด' : 'ปิด'); SND.first(); store(); },
   export() { store(); const t = $('code'); t.value = btoa(unescape(encodeURIComponent(JSON.stringify(game.s)))); t.select(); const p = navigator.clipboard && navigator.clipboard.writeText(t.value); p ? p.then(() => set('setMsg', 'คัดลอกแล้ว'), () => set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย')) : set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย'); },
@@ -991,6 +992,13 @@ function tale(n) {
   if (n === 1 && matchMedia('(pointer:fine)').matches) $('name').focus(); // มือถือไม่เด้งแป้นพิมพ์บังบทพูด
 }
 // แถบภารกิจเริ่มต้นเหนือเมนู: แตะเพื่อไปหน้านั้นหรือรับรางวัล และทำให้ปุ่มที่ต้องกดเด่นขึ้น
+// แถบเมนูซ้ายในหน้าผจญภัย: หุบหรือกาง จำไว้ในเครื่อง (ไม่อยู่ในเซฟ)
+const RIBKEY = 'indiz-idle-rib';
+function ribShut(on) {
+  document.querySelector('.rib.l').classList.toggle('shut', on); $('ribTog').setAttribute('aria-expanded', !on); $('ribTog').setAttribute('aria-label', on ? 'กางเมนู' : 'หุบเมนู');
+  try { localStorage.setItem(RIBKEY, on ? '1' : ''); } catch (e) { /* จำได้เฉพาะรอบนี้ */ }
+}
+try { if (localStorage.getItem(RIBKEY)) ribShut(true); } catch (e) { /* กางไว้ตามปกติ */ }
 const HINT = { pull: '#p1', lv: '[data-up]:not(:disabled)', stage: '#push.off', relic: '[data-relic]:not(:disabled)', rune: '[data-dg]' };
 function drawGuide() {
   const g = game.guideNow(), ok = g && g.now >= g.n, t = g && !ok && tab === g.tab && !game.dg ? document.querySelector('main ' + HINT[g.id]) : null;
