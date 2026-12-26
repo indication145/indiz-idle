@@ -12,6 +12,8 @@ create table if not exists indiz.backups (
   email text not null references indiz.members on delete cascade, save jsonb not null, at timestamptz not null default now());
 create index if not exists members_best on indiz.members (best, seen);
 create index if not exists backups_email on indiz.backups (email, id);
+alter table indiz.backups add column if not exists day date;                           -- เซฟสำรองรายวัน (null = แบบหมุนเวียน 5 ชุด)
+create unique index if not exists backups_day on indiz.backups (email, day);
 alter table indiz.members add column if not exists banned text;                         -- เหตุผลที่ระงับ (null = ปกติ)
 alter table indiz.members add column if not exists hidden boolean not null default false; -- ไม่ขึ้นบนแผนที่และตารางอันดับ
 -- จดหมายและการแก้ค่าจากแอดมิน: ส่งไปกับคำตอบของ indiz_save  การแก้ค่า (kind = fix) เกมทำทันที ที่เหลือรอผู้เล่นกดรับในกล่องจดหมาย ทำแล้วเกมใส่เลข id ลง save.mail  เซฟรอบถัดไปมีเลขนั้น = รับแล้ว (done)
@@ -43,12 +45,20 @@ begin
   if c > top then perform indiz.bad(429, 'ลองบ่อยเกินไป รอสักครู่'); end if;
 end $$;
 
--- เก็บเซฟปัจจุบันเป็นเซฟสำรอง (ไม่เกิน 5 ชุดต่อคน)
+-- เก็บเซฟปัจจุบันเป็นเซฟสำรอง (หมุนเวียนไม่เกิน 5 ชุดต่อคน ไม่แตะเซฟรายวัน)
 create or replace function indiz.backup(who text) returns void language plpgsql set search_path = '' as $$
 begin
   insert into indiz.backups (email, save) select m.email, m.save from indiz.members m where m.email = who and m.save is not null
     and m.save is distinct from (select b.save from indiz.backups b where b.email = who order by b.id desc limit 1);
-  delete from indiz.backups where email = who and id not in (select b.id from indiz.backups b where b.email = who order by b.id desc limit 5);
+  delete from indiz.backups where email = who and day is null and id not in (select b.id from indiz.backups b where b.email = who and b.day is null order by b.id desc limit 5);
+end $$;
+-- เซฟสำรองรายวัน: ก่อนเซฟแรกของวัน (เวลาไทย) เก็บของเดิมไว้ 1 ชุด เก็บ 7 วันล่าสุดที่มีการเล่น  คนที่รู้อีเมลจึงดันทิ้งในวันเดียวไม่ได้
+create or replace function indiz.daily(who text) returns void language plpgsql set search_path = '' as $$
+declare d date := (now() at time zone 'Asia/Bangkok')::date;
+begin
+  if exists (select 1 from indiz.backups b where b.email = who and b.day = d) then return; end if;
+  insert into indiz.backups (email, save, day) select m.email, m.save, d from indiz.members m where m.email = who and m.save is not null on conflict do nothing;
+  delete from indiz.backups where email = who and day is not null and id not in (select b.id from indiz.backups b where b.email = who and b.day is not null order by b.day desc limit 7);
 end $$;
 
 -- หาบัญชีจาก token (เก็บเฉพาะแฮช มีได้ทีละเครื่อง)
@@ -89,6 +99,7 @@ begin
   if length(s::text) > 300000 then perform indiz.bad(413, 'ข้อมูลใหญ่เกินไป'); end if;
   b := (s->>'best')::int;
   s := jsonb_set(s, '{shop}', case when jsonb_typeof(s->'shop') = 'object' then s->'shop' else '{}'::jsonb end || '{"player": ""}'::jsonb); -- รหัสรับของต้องไม่ถูกเก็บ
+  perform indiz.daily(u.email);
   if b < u.best then perform indiz.backup(u.email); end if; -- เริ่มใหม่หรือใช้เซฟที่ด้อยกว่า: เก็บของเดิมไว้ก่อน
   update indiz.members m set save = s, best = b, seen = now() where m.email = u.email;
   if jsonb_typeof(s->'mail') = 'array' then update indiz.mail x set done = now() where x.email = u.email and x.done is null and s->'mail' @> to_jsonb(x.id); end if;

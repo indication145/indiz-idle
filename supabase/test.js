@@ -14,7 +14,7 @@ test('สมัคร บันทึก และเข้าจากเคร
   A.ok(!sql(`select token from indiz.members where email = '${e}'`)); A.equal(sql(`select count(*) from indiz.members where token = '${b.token}'`), '0');
 });
 test('เซฟของเกมจริงไปกลับไม่เพี้ยน', o, async () => {
-  const g = new Game({ heroes: { suriyan: { lv: 1, star: 1, dup: 0 } }, gems: 9e4, best: 30, stage: 30 }); g.pull(10, 'x'); for (let i = 0; i < 200; i++) g.loot('golem', 5, true); g.s.gold = 1.2345678901234567e290; const raw = JSON.parse(JSON.stringify(g.s));
+  const g = new Game({ heroes: { suriyan: { lv: 1, star: 1, dup: 0 } }, gems: 9e4, best: 30, stage: 30 }); g.pull(10, 'x'); for (let i = 0; i < 200; i++) g.loot('golem', 4, true); g.s.gold = 1.2345678901234567e290; const raw = JSON.parse(JSON.stringify(g.s));
   const { token } = await call('join', { email: mail('g') }); A.equal((await call('save', { token, save: raw })).c, 200); A.deepEqual(cleanSave((await call('join', { email: mail('g') })).save), raw);
 });
 test('ผู้เล่นบนแผนที่: แยกบท อันดับรวม และไม่หลุดข้อมูลส่วนตัว', o, async () => {
@@ -39,6 +39,6 @@ test('เว็บแตะตารางหรือฟังก์ชัน�
 test('เซฟสำรอง กู้ และลบบัญชี', o, async () => {
   const e = mail('k'); let u = await call('join', { email: e }); await call('save', { token: u.token, save: save(50) }); await call('save', { token: u.token, save: save(1) });
   const id = sql(`select id from indiz.saves('${e}') where best = '50'`); A.equal(sql(`select indiz.restore('${e}', ${id})`), 'กู้แล้ว'); u = await call('join', { email: e }); A.equal(u.save.best, 50);
-  for (let i = 9; i; i--) await call('save', { token: u.token, save: save(i) }); A.equal(sql(`select count(*) from indiz.saves('${e}')`), '5');
+  for (let i = 9; i; i--) await call('save', { token: u.token, save: save(i) }); A.equal(sql(`select count(*) from indiz.backups where email = '${e}' and day is null`), '5');
   A.equal(sql(`select indiz.remove('${e}')`), 'ลบแล้ว'); A.equal(sql(`select count(*) from indiz.backups where email = '${e}'`), '0'); A.equal((await call('join', { email: e })).isNew, true);
 });

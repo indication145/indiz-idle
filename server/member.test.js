@@ -37,11 +37,19 @@ test('เปิดให้เว็บเกมคนละที่อยู�
 });
 test('เซฟสำรอง กู้ และลบบัญชี', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'indiz-')), dbFile = path.join(dir, 'orders.db');
-  const base = await open(t, { dbFile }); t.after(() => fs.rmSync(dir, { recursive: true })); // ลบหลังเซิร์ฟเวอร์ปิด ไม่งั้น Windows ยังล็อกไฟล์อยู่
+  const base = await open(t, { dbFile }); t.after(() => fs.rmSync(dir, { recursive: true, maxRetries: 5, retryDelay: 100 })); // ลบหลังเซิร์ฟเวอร์ปิด ไม่งั้น Windows ยังล็อกไฟล์อยู่
   const call = caller(base), email = 'k@c.com', cli = (...a) => execFileSync(process.execPath, [path.join(__dirname, 'members.js'), ...a], { env: { ...process.env, DATA_DIR: dir, DATA_DB: '' }, encoding: 'utf8' });
   let u = await call('join', { email }); await call('save', { token: u.token, save: save(50) }); await call('save', { token: u.token, save: save(1) });
   A.match(cli('list'), /k@c\.com",1,/); const id = /^(\d+) .*ด่าน 50/m.exec(cli('backups', email))[1]; cli('restore', email, id);
   u = await call('join', { email }); A.equal(u.save.best, 50); cli('delete', email); A.equal((await call('join', { email })).isNew, true);
+});
+test('เซฟสำรองรายวัน: ดันทิ้งในวันเดียวไม่ได้ เก็บ 7 วัน', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'indiz-')), dbFile = path.join(dir, 'orders.db'), call = caller(await open(t, { dbFile })); t.after(() => fs.rmSync(dir, { recursive: true, maxRetries: 5, retryDelay: 100 }));
+  const { token } = await call('join', { email: 'd@c.com' }), put = n => call('save', { token, save: save(n) }); await put(500); for (const n of [90, 80, 70, 60, 50, 40, 30, 20]) await put(n);
+  const db = new (require('node:sqlite').DatabaseSync)(dbFile), l = w => db.prepare(`SELECT * FROM backups WHERE day IS ${w} NULL ORDER BY id`).all().map(b => JSON.parse(b.save).best);
+  A.deepEqual(l('NOT'), [500]); A.equal(l('').length, 5); A.ok(!l('').includes(500));
+  for (let i = 0; i < 6; i++) { for (const r of db.prepare('SELECT id FROM backups WHERE day IS NOT NULL ORDER BY day').all()) db.prepare("UPDATE backups SET day = date(day, '-1 day') WHERE id = ?").run(r.id); await put(600 + i); }
+  A.deepEqual(l('NOT'), [500, 20, 600, 601, 602, 603, 604]); db.exec("UPDATE backups SET day = date(day, '-30 days') WHERE day IS NOT NULL"); await put(700); A.deepEqual(l('NOT'), [20, 600, 601, 602, 603, 604, 605]); db.close();
 });
 test('cleanSave: เซฟจริงไม่เพี้ยน และตัดค่าอันตราย', () => {
   const g = new Game({ heroes: { suriyan: { lv: 1, star: 1, dup: 0 } }, gems: 9e4, best: 30, stage: 30 }); g.pull(10, 'x'); for (let i = 0; i < 3; i++) g.loot('golem', 4, true); for (const h of g.owned()) g.autoEquip(h); g.quest('2026-1-1'); g.s.icon = 'suriyan'; g.s.shop.receipts = ['ord_a-1'];
