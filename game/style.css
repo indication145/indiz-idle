@@ -387,6 +387,8 @@ dialog.full #dlgBody{flex:1}
 @keyframes rise{from{transform:translateY(30px) scale(.94);opacity:0}}
 .reveal .plate{position:relative;padding:12px 16px 18px;background:linear-gradient(#170f33f0,#0d0819);border-top:3px solid var(--gold)}
 .reveal .plate h2{margin:0;font:400 28px/1.25 Chonburi,serif;color:#fff;display:flex;align-items:center;gap:8px}.reveal .plate .stars{font-size:22px}
+/* เปิดกาชาได้ตัว: ผู้ใช้ให้โชว์แค่ชื่อ ระดับ ธาตุ */
+.who1{text-align:center}.reveal .who1 h2{justify-content:center;font-size:34px}.elt{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 12px;font-size:18px}
 .reveal .plate p{margin:2px 0 8px;color:var(--gold)}
 .reveal .tap{display:block;margin-top:10px;text-align:center;color:var(--dim);font-size:14px}
 .new{position:absolute;left:14px;top:14px;z-index:2;font:400 26px/1 Chonburi,serif;color:#ffe07a;rotate:-8deg;text-shadow:0 2px 0 #7a1c14,0 0 6px #7a1c14}
@@ -448,16 +450,13 @@ dialog.full #dlgBody{flex:1}
 .starup .skt{margin-top:4px;font-size:13px}.starup .mini{color:var(--dark);min-height:30px;margin-left:6px;padding:0 10px;font-size:13px}
 
 /* หน้าปก: --u คือหน่วยขนาดตัวละคร ปรับตามจอ */
-#cover{--u:min(1vh,.56vw);position:fixed;inset:0;z-index:10;overflow:hidden;background:#2a1a4a url(assets/bg_login_wide.webp) 50% 30%/cover;transition:opacity .5s,visibility .5s}
+#cover{position:fixed;inset:0;z-index:10;overflow:hidden;background:#2a1545;transition:opacity .5s,visibility .5s}
+#cover picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 38%;animation:enter .9s cubic-bezier(.2,.8,.3,1) both}@keyframes enter{from{opacity:0;scale:1.04}}
 #cover.off{opacity:0;visibility:hidden}
-#cover .cast{position:absolute;left:50%;bottom:0;width:0;height:0}
-#cover .cast img{position:absolute;bottom:0;height:calc(var(--h)*var(--u));left:calc(var(--x)*var(--u));translate:-50% 0;filter:drop-shadow(0 0 calc(1.4*var(--u)) #fff0c8b0);animation:enter .9s cubic-bezier(.2,.8,.3,1) both}
-#cover .cast img:nth-child(-n+2){animation-delay:.15s}@keyframes enter{from{opacity:0;transform:translateY(5%)}}
-.c-tharawadi{--h:80;--x:-68}.c-orion{--h:80;--x:68}.c-chandra{--h:84;--x:38}.c-suriyan{--h:80;--x:-40}
 #cover::before{content:"";position:absolute;inset:0;background:radial-gradient(2px 2px at 40px 60px,#fff,#0000),radial-gradient(3px 3px at 130px 190px,#ffe7a6,#0000),radial-gradient(2px 2px at 210px 100px,#ffd0e6,#0000);background-size:250px 260px;animation:rise2 16s linear infinite}@keyframes rise2{to{background-position:0 -260px}}
-#cover::after{content:"";position:absolute;inset:auto 0 0;height:46%;background:linear-gradient(#1d123800,#1d1238c4 55%,#150c2c)}
-#cover .logo{position:absolute;z-index:1;left:0;right:0;bottom:17%;text-align:center;pointer-events:none}
-#cover h2{font:400 clamp(52px,17vmin,150px)/1.05 Chonburi,serif;margin:0;color:var(--gold);background:linear-gradient(#fffbe6 16%,#ffd978 50%,#d58e2c 80%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 0 #4a1d5e) drop-shadow(0 0 2px #2a1248) drop-shadow(0 4px 14px #1d1238)}
+#cover::after{content:"";position:absolute;inset:0;background:linear-gradient(#1d1238b0,#1d123800 40%,#1d123800 72%,#150c2cd9)}
+#cover .logo{position:absolute;z-index:1;left:0;right:0;top:3%;text-align:center;pointer-events:none}
+#cover h2{margin:0;line-height:0}#cover h2 img{width:min(26vw,56vh);height:auto;filter:drop-shadow(0 0 3px #1d0f3a) drop-shadow(0 0 3px #1d0f3a) drop-shadow(0 3px 12px #150c2c)}
 #cover p{display:flex;align-items:center;justify-content:center;gap:12px;margin:4px 0 0;font:400 clamp(17px,3.6vmin,30px)/1.4 Chonburi,serif;text-shadow:0 0 4px #1d1238,0 2px 6px #1d1238}
 #cover p::before,#cover p::after{content:"";width:clamp(44px,12vmin,110px);height:2px;background:linear-gradient(90deg,#0000,var(--gold))}#cover p::after{rotate:180deg}
 #start{position:absolute;z-index:2;inset:0;width:100%;background:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:max(5vh,24px)}
@@ -465,8 +464,8 @@ dialog.full #dlgBody{flex:1}
 #startText{padding:12px 46px;color:#2c1a08;font-weight:700;font-size:clamp(18px,2.6vmin,23px);background:linear-gradient(#fff0bf,#f3c765 48%,#d9a03c 52%,#f0c468);clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,18px 100%,0 50%);animation:breathe 1.8s ease-in-out infinite alternate}
 #start:disabled #startText{opacity:.7;animation:none}
 @keyframes breathe{to{transform:scale(1.06);filter:brightness(1.12)}}
-/* แนวตั้ง: ชื่อเกมบนฟ้า วิหารอยู่เหนือหัวทีม */
-@media (max-aspect-ratio:1/1){#cover{--u:min(1vw,.5vh);background-image:url(assets/bg_login_tall.webp);background-position:50% 100%}#cover .cast{bottom:9%}.c-tharawadi{--h:84;--x:-27;margin-bottom:calc(35*var(--u))}.c-orion{--h:84;--x:28;margin-bottom:calc(35*var(--u))}.c-chandra{--h:90;--x:21}.c-suriyan{--h:88;--x:-21}#cover .c-tharawadi,#cover .c-orion{-webkit-mask:linear-gradient(#000 62%,#0000 97%);mask:linear-gradient(#000 62%,#0000 97%)}#cover .logo{top:max(4%,18px);bottom:auto}#cover::after{height:38%;background:linear-gradient(#1d123800,#1d1238e0 58%,#150c2c)}}
+/* แนวตั้ง: ภาพชิดล่าง กว้างตามความสูงจอ โลโก้อยู่เหนือหัวทีมเสมอ ท้องฟ้าที่เหลือต่อด้วยภาพ bg_login_tall */
+@media (max-aspect-ratio:1/1){#cover{--w:min(113vw,52.6vh);background:#2a1545 url(assets/bg_login_tall.webp) 50% 100%/cover}#cover picture img{inset:auto auto 0 50%;translate:-50% 0;width:var(--w);height:auto;-webkit-mask:linear-gradient(#0000,#000 22%),linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(#0000,#000 22%) intersect,linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000)}#cover::after{background:linear-gradient(#2a1545 2%,#1d123800 36%,#1d123800 78%,#150c2ce0)}#cover .logo{top:max(.7vh,4px)}#cover h2 img{width:min(82vw,36vh)}}
 /* ธาตุและโบนัสทีม */
 .bonds{display:grid;gap:4px;margin:6px 0}.bond{display:flex;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:#2a1b50;color:#fff;font-size:13px;line-height:1.5}.bond b{color:#ffcf5a}.bond .ico{width:18px;height:18px;flex:none}.bond .el .ico,.foes .el .ico,.btab .el .ico{width:14px;height:14px}.bond.none{background:none;color:var(--pdim);padding-inline:0}
 .foes{display:inline-flex;gap:4px;vertical-align:middle}.foes .el,.bond .el,.btab .el{width:18px;height:18px;display:inline-grid;vertical-align:middle}
