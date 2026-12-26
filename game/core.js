@@ -1219,10 +1219,12 @@ class Game {
 
   // ---------- กาชา
   // จ่ายด้วยอะไร: ฟรีรายวัน > ตั๋ว (ต้องพอทั้งชุด) > เพชร  ไม่พอได้ ''
-  canPull(n, today) { return n === 1 && today && this.s.freeDay !== today ? 'free' : this.s.ticket >= n ? 'ticket' : this.s.gems >= (n === 10 ? DATA.pull.cost10 : DATA.pull.cost1) ? 'gems' : ''; }
+  // ค่าอัญเชิญ n ครั้ง: ใช้ตั๋วที่มีก่อน ครั้งที่เหลือจ่ายเพชรตามราคาต่อครั้งของชุดนั้น
+  pullCost(n) { const ticket = Math.min(n, this.s.ticket); return { ticket, gems: Math.ceil((n === 10 ? DATA.pull.cost10 : DATA.pull.cost1 * n) * (n - ticket) / n) }; }
+  canPull(n, today) { if (n === 1 && today && this.s.freeDay !== today) return 'free'; const c = this.pullCost(n); return this.s.gems < c.gems ? '' : !c.gems ? 'ticket' : c.ticket ? 'mix' : 'gems'; }
   pull(n, today) {
     const how = this.canPull(n, today); if (!how) return null;
-    if (how === 'free') this.s.freeDay = today; else if (how === 'ticket') this.s.ticket -= n; else this.s.gems -= n === 10 ? DATA.pull.cost10 : DATA.pull.cost1;
+    if (how === 'free') this.s.freeDay = today; else { const c = this.pullCost(n); this.s.ticket -= c.ticket; this.s.gems -= c.gems; }
     const out = []; for (let i = 0; i < n; i++) out.push(this.grantHero());
     this.syncUnits(); this.runeChanged(); // คนใหม่เข้าทีมแล้วโบนัสทีมอาจเปลี่ยน
     return out;
