@@ -193,6 +193,7 @@
 - รูปวัตถุดิบ `mat_<ชื่อ>.png` (หินธาตุ 4 ก้อน + หินอเวค) ตัดจาก `sprites/mats/pixellab_sheet.png` เลือกช่องที่ `PICK` แล้วรัน `py sprites/ui/make_mats.py` ทดสอบ: `node --test tests/star.test.js`
 - ร่างม่วง/แดง: `h_<id>_<purple|red>.png` (ช่องเท่าร่างปกติ จำนวนเฟรมอยู่ที่ `<id>_form` ใน `SHEET`) และ `art_<id>_<purple|red>.webp` ทั้ง 4 ตัวเป็นภาพวาดชุดจริงแล้ว ต้นฉบับอยู่ใน `sprites/<id>/<purple|red>/`
 - เปลี่ยนภาพใหญ่ของร่าง: `py sprites/forms/new_art.py <id> <purple|red> art/novelai/<id>_<form>.png` ถ้าพื้นหลังมีแสงฟุ้งหรือสะเก็ดไฟ เติม `glow` ต่อท้าย ถ้าหน้าเยื้องจากอีกร่าง ใส่ `<id>_<form>` ใน `FACE`
+- ภาพใหญ่ทั้ง 3 ร่างต้องตัวเท่ากัน: ใน `.stand` เรียก `standPic()` (ไม่ใช่ `pic()`) ร่างม่วง/แดงแสดงทั้งภาพแล้วต่อฉากด้วย `form_<purple|red>.webp` จาก `py sprites/forms/make_bg.py` เปลี่ยนสีหรือรัศมีใน `rays()` ต้องรันใหม่ทั้งคู่
 - แตะร่างในแท็บอัพดาวดูภาพใหญ่ก่อนอัพได้ (`setPeek` ใน `ui.js` ไม่แตะเซฟ)
 - สกิลอเวคที่ดาวแดง: ค่า `awake` ในแต่ละสกิล อ่านผ่าน `game.sk(id, kind)`
 
