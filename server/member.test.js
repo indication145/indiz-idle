@@ -44,7 +44,7 @@ test('เซฟสำรอง กู้ และลบบัญชี', async 
   u = await call('join', { email }); A.equal(u.save.best, 50); cli('delete', email); A.equal((await call('join', { email })).isNew, true);
 });
 test('cleanSave: เซฟจริงไม่เพี้ยน และตัดค่าอันตราย', () => {
-  const g = new Game({ heroes: { suriyan: { lv: 1, star: 1, dup: 0 } }, gems: 9e4, best: 30, stage: 30 }); g.pull(10, 'x'); for (let i = 0; i < 3; i++) g.loot('golem', 5, true); for (const h of g.owned()) g.autoEquip(h); g.quest('2026-1-1'); g.s.icon = 'suriyan'; g.s.shop.receipts = ['ord_a-1'];
+  const g = new Game({ heroes: { suriyan: { lv: 1, star: 1, dup: 0 } }, gems: 9e4, best: 30, stage: 30 }); g.pull(10, 'x'); for (let i = 0; i < 3; i++) g.loot('golem', 4, true); for (const h of g.owned()) g.autoEquip(h); g.quest('2026-1-1'); g.s.icon = 'suriyan'; g.s.shop.receipts = ['ord_a-1'];
   const raw = JSON.parse(JSON.stringify(g.s)); A.deepEqual(cleanSave(raw), raw); A.deepEqual(Object.keys(newSave()).filter(k => !(k in cleanSave(raw))), []);
   const x = '"><img src=x onerror=alert(1)>', e = cleanSave({ ...raw, icon: x, freeDay: x, team: [x], gold: x, extra: x, heroes: { suriyan: { lv: x, star: 99 }, [x]: {} }, relics: { [x]: 1, sword: x }, quest: { day: x, got: [x] }, shop: { receipts: [x], day: x, player: x }, runes: { list: [{ ...raw.runes.list[0], set: x }, { ...raw.runes.list[1], by: x, lock: x, sub: [[x, 1], ['crit', x]] }], floor: { golem: x } } });
   A.ok(!JSON.stringify(e).includes('onerror')); A.equal(e.heroes.suriyan.star, 15); A.equal(e.runes.list.length, 1); new Game(e);

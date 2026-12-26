@@ -839,7 +839,7 @@ async function collect(tries = 1) {
 }
 addEventListener('pageshow', e => { if (e.persisted) { paying = false; if (dlg.open) dlg.close(); if (started) collect(3); } }); // กดย้อนกลับจากหน้าจ่ายเงิน
 Pay.ready.then(() => { if (tab === 'shop') redraw(); });
-const swap = s => { game = new Game(s); view.g = game; store(); drawSkills(); openTab(tab); };
+const swap = s => { game = new Game(s); due = null; view.g = game; store(); drawSkills(); openTab(tab); };
 // อารีน่า: หน้าจอทั้งหมดอยู่ใน arena_ui.js
 const arenaUI = ArenaUI({ $, ico, show, open, sheet, toast, portrait, rim, elem, stars, esc, SND, dlg, OK, formOf, runeName, cleanPeer, peerList, peerAt, mapSeg, store, redraw, sync, land, wide, game: () => game, tab: () => tab, get NONAME() { return NONAME; } });
 let armed = 0;
@@ -940,7 +940,10 @@ $('nav').addEventListener('keydown', e => { const l = ['heroes', 'relics', 'batt
 
 // ---------- ลูปหลัก
 function welcome(sec, busy) {
-  const o = game.offline(sec); if (sec < 60 || o.gold < 1) return; if (busy) { toast(`ทองระหว่างที่ไม่อยู่ +${fmt(o.gold)}`); return store(); } // busy = มีหน้าต่างอื่นเปิดอยู่ ห้ามแทนที่
+  greet(sec, game.offline(sec), busy);
+}
+function greet(sec, o, busy) { // ทองเข้าไปแล้ว แค่บอกผู้เล่น
+  if (sec < 60 || o.gold < 1) return; if (busy) { toast(`ทองระหว่างที่ไม่อยู่ +${fmt(o.gold)}`); return store(); } // busy = มีหน้าต่างอื่นเปิดอยู่ ห้ามแทนที่
   const m = Math.floor(o.sec / 60), h = Math.floor(m / 60);
   show('ยินดีต้อนรับกลับ', `ทีมของคุณสู้ต่ออีก ${h ? h + ' ชั่วโมง ' : ''}${m % 60} นาที${sec > o.cap ? ` (เก็บได้สูงสุด ${o.cap / 3600} ชั่วโมง)` : ''}<div class="bigsum"><i class="coin" style="width:28px;height:28px"></i> +${fmt(o.gold)}</div>${OK('รับทอง')}`); store();
 }
@@ -980,15 +983,18 @@ let started = false;
 viewReady.then(() => { $('startText').textContent = old && !game.noHero() ? 'เล่นต่อ ด่าน ' + stg(old.stage) : 'แตะเพื่อเริ่มเกม'; $('start').disabled = false; $('start').focus({ focusVisible: false }); });
 function start() {
   if (started) return; started = true; $('cover').classList.add('off'); $('app').inert = false; SND.first();
+  if (old && old.last) { const sec = (Date.now() - old.last) / 1000; due = { sec, o: game.offline(sec) }; store(); } // ให้ทองทันที ไม่รอเซิร์ฟเวอร์
   drawSkills(); openTab('battle'); last = performance.now(); requestAnimationFrame(frame); wakeUp();
   const back = new URLSearchParams(location.search).get('paid'); // กลับมาจากหน้าจ่ายเงิน
   if (back !== null) { history.replaceState(null, '', location.pathname); openTab('shop'); }
   Pay.ready.then(() => collect(back === '1' ? 20 : 1));
-  Member.ready.then(() => { if (Member.open && !Member.email && !dlg.open) { closed = intro; signup(); } else if (Member.email && game.canGift()) sync().then(() => { // สมาชิกที่สมัครก่อนเริ่มแจก
-    if (dlg.open) return; if (Member.email && game.claimGift()) { store(); sync(); redraw(); closed = intro; giftShow(); } else intro(); });
-  else { sync(); if (!dlg.open) intro(); } });
+  Member.ready.then(() => whenFree(() => { if (Member.open && !Member.email) { closed = intro; signup(); } else if (Member.email && game.canGift()) sync().then(() => whenFree(() => { // สมาชิกที่สมัครก่อนเริ่มแจก
+    if (Member.email && game.claimGift()) { store(); sync(); redraw(); closed = intro; giftShow(); } else intro(); }));
+  else { sync(); intro(); } }));
 }
-let back = old; // เซฟที่ใช้คิดทองออฟไลน์ตอนเปิดเกม
+// ผู้เล่นเปิดหน้าต่างอื่นอยู่: รอให้ปิดก่อนแล้วค่อยทำต่อ ห้ามข้าม ไม่งั้นประกาศและเช็คอินไม่ขึ้นทั้งรอบ
+function whenFree(f) { if (dlg.open) dlg.addEventListener('close', () => whenFree(f), { once: true }); else f(); }
+let back = null, due = null; // back = เซฟจากบัญชีที่ยังไม่ได้คิดทองออฟไลน์, due = ทองออฟไลน์ที่ให้ไปแล้วตอนกดเริ่ม แต่ยังไม่ได้บอกผู้เล่น
 // ชดเชยคนที่มีเฮคาตีตอนยังเป็น SSR: ได้เซอร์ซี 1 ตัว ครั้งเดียว
 function swapShow() {
   const a = DATA.swap.had, id = game.claimSwap(); store(); sync(); redraw(); refresh(); SND.first();
@@ -997,7 +1003,7 @@ function swapShow() {
 function intro() {
   const daily = () => { if (game.canCheck(today()) && !dlg.open) checkShow(); };
   const next = () => { if (game.s.name && game.s.swap) { swapShow(); closed = next; } else if (!game.s.name) game.s.best > CH ? naming() : tale(0); else if (game.hasNews()) { newsShow(); const f = closed; closed = () => { f(); if (tab === 'battle') daily(); }; } else daily(); };
-  if (back && back.last) welcome((Date.now() - back.last) / 1000);
+  if (back && back.last) welcome((Date.now() - back.last) / 1000); else if (due) greet(due.sec, due.o); back = due = null;
   if (dlg.open) closed = next; else next();
 }
 
