@@ -35,6 +35,8 @@ alter table indiz.mail enable row level security;
 create table if not exists indiz.shout (
   id bigint generated always as identity primary key, email text not null references indiz.members on delete cascade,
   heroes jsonb not null, pulls bigint not null, at timestamptz not null default now(), unique (email, pulls));
+alter table indiz.shout add column if not exists star int not null default 0;          -- 0 = ประกาศ SSR, 10 = แดง 1, 15 = แดง 6 (เลขดาวแบบ h.star)  แถวดาวใช้ pulls = -star
+alter table indiz.members add column if not exists red int not null default 0;         -- ดาวแดงสูงสุดที่นับไปแล้ว (0, 10, 15) ประกาศได้ขั้นละครั้งต่อบัญชี
 alter table indiz.shout enable row level security;
 create table if not exists indiz.hits (k text primary key, n int not null, until timestamptz not null);
 alter table indiz.members enable row level security;
@@ -109,9 +111,25 @@ begin
   return jsonb_build_object('email', who, 'token', t, 'isNew', fresh, 'save', u.save, 'now', floor(extract(epoch from now()) * 1000));
 end $$;
 
+-- ประกาศฮีโร่ตัวแรกของบัญชีที่ถึงแดง 1 (h.star 10) และแดง 6 (15): เทียบเซฟเก่ากับเซฟใหม่ ข้ามไปแดง 6 เลยประกาศแค่แดง 6
+-- เซฟเดิมถึงขั้นนั้นอยู่แล้ว หรือยังไม่เคยมีเซฟ = นับไว้เงียบๆ (คนที่ทำได้ก่อนมีระบบนี้)  คืน id ประกาศ หรือ null
+create or replace function indiz.red_star(u indiz.members, s jsonb) returns bigint language plpgsql set search_path = '' as $$
+declare h text; top int; old bigint; n bigint;
+begin
+  select e.key, case when indiz.num(e.value->'star') >= 15 then 15 else 10 end into h, top from jsonb_each(s->'heroes') e
+    where e.key ~ '^[a-z]{2,20}$' and indiz.num(e.value->'star') >= 10 order by indiz.num(e.value->'star') desc, indiz.num(e.value->'lv') desc, e.key limit 1;
+  if h is null or top <= u.red then return null; end if;
+  update indiz.members m set red = top where m.email = u.email;
+  select coalesce(max(indiz.num(e.value->'star')), 0) into old from jsonb_each(case when jsonb_typeof(u.save->'heroes') = 'object' then u.save->'heroes' else '{}'::jsonb end) e;
+  if u.save is null or old >= top then return null; end if;
+  delete from indiz.shout x where x.at < now() - interval '1 day';
+  insert into indiz.shout (email, heroes, pulls, star) values (u.email, jsonb_build_array(h), -top, top) on conflict do nothing returning id into n;
+  return n;
+end $$;
+
 -- ตรวจแค่โครงสร้างกับขนาด  ค่าข้างในเกมล้างด้วย Core.cleanSave ก่อนใช้เสมอ
 create or replace function public.indiz_save(token text, save jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare u indiz.members := indiz.auth($1); s jsonb := $2; b int;
+declare u indiz.members := indiz.auth($1); s jsonb := $2; b int; mine bigint;
 begin
   perform indiz.limit_hits('save:' || u.email, 200);
   if jsonb_typeof(s) is distinct from 'object' or s->>'v' is distinct from '1' or jsonb_typeof(s->'heroes') is distinct from 'object' or s->'heroes' = '{}'::jsonb
@@ -121,13 +139,14 @@ begin
   s := jsonb_set(s, '{shop}', case when jsonb_typeof(s->'shop') = 'object' then s->'shop' else '{}'::jsonb end || '{"player": ""}'::jsonb); -- รหัสรับของต้องไม่ถูกเก็บ
   perform indiz.daily(u.email);
   if b < u.best then perform indiz.backup(u.email); end if; -- เริ่มใหม่หรือใช้เซฟที่ด้อยกว่า: เก็บของเดิมไว้ก่อน
+  mine := indiz.red_star(u, s); -- ประกาศดาวแดงของตัวเองที่เพิ่งได้ ส่งกลับให้เจ้าตัวเห็นครั้งนี้ครั้งเดียว (me)
   update indiz.members m set save = s, best = b, seen = now() where m.email = u.email;
   if jsonb_typeof(s->'mail') = 'array' then update indiz.mail x set done = now() where x.email = u.email and x.done is null and s->'mail' @> to_jsonb(x.id); end if;
   return jsonb_build_object('ok', true, 'now', floor(extract(epoch from now()) * 1000), 'mail', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'ops', q.ops, 'note', q.note, 'title', q.title, 'kind', q.kind, 'at', q.at, 'until', q.until) order by q.id), '[]'::jsonb)
     from (select * from indiz.mail x where x.email = u.email and x.done is null and (x.until is null or x.until > now()) order by (x.kind = 'fix' or x.ops ? 'set') desc, x.id limit 50) q),
-    'shout', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'name', q.name, 'heroes', q.heroes) order by q.id), '[]'::jsonb)
-    from (select x.id, x.heroes, left(coalesce(m.save->>'name', ''), 16) as name from indiz.shout x join indiz.members m on m.email = x.email
-      where x.email <> u.email and x.at > now() - interval '10 minutes' and m.banned is null and not m.hidden order by x.id desc limit 5) q));
+    'shout', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'name', q.name, 'heroes', q.heroes, 'star', q.star, 'me', q.me) order by q.id), '[]'::jsonb)
+    from (select x.id, x.heroes, x.star, x.email = u.email as me, left(coalesce(m.save->>'name', ''), 16) as name from indiz.shout x join indiz.members m on m.email = x.email
+      where (x.email <> u.email and not m.hidden or x.id = mine) and x.at > now() - interval '10 minutes' and m.banned is null order by x.id desc limit 5) q));
 end $$;
 
 create or replace function public.indiz_leave(token text) returns jsonb language plpgsql security definer set search_path = '' as $$

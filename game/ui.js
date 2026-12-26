@@ -695,7 +695,9 @@ function starShow(o, skip = '') {
   if (still.matches) return SND.first(); Summon.sparks($('spark'), col); if (!lure) { SND.rise(1); return setTimeout(SND.first, 260); }
   const e = document.querySelector('.reveal'), go = () => { if (tapFx !== go) return; tapFx = null; e.classList.remove('lure'); SND.burst('SSR'); }; tapFx = go; SND.rise(3); setTimeout(go, 1700);
 }
-function starUp(pick) { const o = game.starUp(hid, pick); if (!o) return; peek = null; after(); drawSkills(); queue = []; starShow(o); }
+// ขั้นที่ประกาศทั้งเซิร์ฟเวอร์: แดง 1 และแดง 6 (ต้องตรงกับ indiz.red_star ใน setup.sql)
+const redMark = n => { if (!Number.isInteger(n)) return false; const t = Core.starInfo(n); return t.id === 'red' && (t.n === 1 || t.n === DATA.starsPerTier); };
+function starUp(pick) { const o = game.starUp(hid, pick); if (!o) return; peek = null; after(); if (redMark(o.star)) sync(); drawSkills(); queue = []; starShow(o); }
 // อัพดาวเหลืองของทุกคนรวดเดียว
 function starAll() {
   const l = dupReady().map(id => { let o = game.starUp(id); while (dupReady().includes(id)) o = { ...game.starUp(id), a: o.a }; return o; }); if (!l.length) return; after(); drawSkills();
@@ -881,19 +883,22 @@ async function sync(leaving) {
   if (Member.banned) return show('บัญชีถูกระงับ', `<p style="margin:0">${esc(Member.banned)}</p><p class="note">เครื่องนี้หยุดบันทึกขึ้นบัญชีแล้ว หากคิดว่าผิดพลาด ติดต่อทีมงาน</p>${OK('ปิด')}`);
   const m = Member.google ? 'บัญชีถูกเปิดที่เครื่องอื่น หรือยังไม่ได้ยืนยันด้วย Google เซฟในเครื่องนี้ยังอยู่ เข้าบัญชีเพื่อบันทึกต่อ' : 'บัญชีนี้ถูกเปิดที่เครื่องอื่น เครื่องนี้หยุดบันทึกขึ้นบัญชีแล้ว ถ้าจะเล่นเครื่องนี้ต่อ เข้าบัญชีอีกครั้ง'; if (dlg.open) toast('ต้องเข้าบัญชีใหม่'); whenFree(() => { if (!Member.email) signup(m); });
 }
-// ---------- ประกาศทั้งเซิร์ฟเวอร์: ใครสุ่ม 10 ครั้งได้ SSR ตั้งแต่ DATA.pull.shout ตัว  รายการมากับคำตอบตอนซิงก์ ขึ้นทีละอันเมื่อไม่มีหน้าต่างเปิดอยู่
+// ---------- ประกาศทั้งเซิร์ฟเวอร์: ใครสุ่ม 10 ครั้งได้ SSR ตั้งแต่ DATA.pull.shout ตัว หรือทำฮีโร่ตัวแรกถึงแดง 1 แดง 6 (เซิร์ฟเวอร์เทียบเซฟเอง o.star = ดาวที่ถึง)  รายการมากับคำตอบตอนซิงก์ ขึ้นทีละอันเมื่อไม่มีหน้าต่างเปิดอยู่
 const SHOUTKEY = 'indiz-idle-shout', SHOUT_MS = 6500; let shouts = [], shoutAt = 0, shoutNo = 0; try { shoutNo = +localStorage.getItem(SHOUTKEY) || 0; } catch (e) { /* เห็นซ้ำได้ */ }
 const ssrOnly = l => (Array.isArray(l) ? l : []).filter(id => typeof id === 'string' && Object.hasOwn(H, id) && H[id].rare === 'SSR').slice(0, 10);
 const addShout = (name, l, me) => { if (l.length >= DATA.pull.shout) shouts[me ? 'unshift' : 'push']({ name, l, me }); };
+const addRed = (name, o) => { const id = Array.isArray(o.heroes) && o.heroes[0], me = o.me === true; if (typeof id === 'string' && Object.hasOwn(H, id) && redMark(o.star)) shouts[me ? 'unshift' : 'push']({ name, l: [id], me, star: o.star }); };
 Member.onShout = list => {
-  for (const o of list) { const id = o && o.id; if (!Number.isSafeInteger(id) || id <= shoutNo) continue; shoutNo = id; addShout(Core.cleanName(o.name) || NONAME, ssrOnly(o.heroes)); }
-  shouts = shouts.slice(-5); try { localStorage.setItem(SHOUTKEY, shoutNo); } catch (e) { /* เห็นซ้ำได้ */ }
+  for (const o of list) { const id = o && o.id; if (!Number.isSafeInteger(id) || id <= shoutNo) continue; shoutNo = id; if (o.star) addRed(Core.cleanName(o.name) || NONAME, o); else addShout(Core.cleanName(o.name) || NONAME, ssrOnly(o.heroes)); }
+  shouts = [...shouts.filter(o => o.me), ...shouts.filter(o => !o.me).slice(-5)]; try { localStorage.setItem(SHOUTKEY, shoutNo); } catch (e) { /* เห็นซ้ำได้ */ }
 };
 function nextShout() {
   const e = $('shout'), t = performance.now(); if (dlg.open) { if (shoutAt) { e.classList.remove('on'); shoutAt = 0; } return; }
   if (shoutAt && t - shoutAt > SHOUT_MS) e.classList.remove('on'); if (!shouts.length || shoutAt && t - shoutAt < SHOUT_MS + 500) return;
-  const { name, l, me } = shouts.shift(), n = {}; for (const id of l) n[id] = (n[id] || 0) + 1; const ids = Object.keys(n);
-  e.innerHTML = `<span class="sp">${ids.slice(0, 3).map(id => portrait(id, '')).join('')}</span><div>${me ? 'ยินดีด้วย!' : 'ยินดีกับ'} <b>${esc(name)}</b> อัญเชิญ 10 ครั้งได้ <b>SSR ${l.length} ตัว</b><small>${ids.map(id => H[id].name + (n[id] > 1 ? ` x${n[id]}` : '')).join(' ')}</small></div>`;
+  const { name, l, me, star } = shouts.shift(), n = {}; for (const id of l) n[id] = (n[id] || 0) + 1; const ids = Object.keys(n);
+  e.classList.toggle('red', !!star);
+  if (star) e.innerHTML = `<span class="sp">${portrait(l[0], 'red')}</span><div>${me ? 'ยินดีด้วย!' : 'ยินดีกับ'} <b>${esc(name)}</b> มีฮีโร่ตัวแรกถึง <b>ดาวแดง ${Core.starInfo(star).n}</b><small>${H[l[0]].name} <span class="rs">${stars(star)}</span></small></div>`;
+  else e.innerHTML = `<span class="sp">${ids.slice(0, 3).map(id => portrait(id, '')).join('')}</span><div>${me ? 'ยินดีด้วย!' : 'ยินดีกับ'} <b>${esc(name)}</b> อัญเชิญ 10 ครั้งได้ <b>SSR ${l.length} ตัว</b><small>${ids.map(id => H[id].name + (n[id] > 1 ? ` x${n[id]}` : '')).join(' ')}</small></div>`;
   shoutAt = t; e.classList.add('on');
 }
 // ---------- กล่องจดหมาย: ของขวัญ สมนาคุณ ชดเชยจากทีมงาน (ส่งจาก game/admin/) ผู้เล่นกดรับเอง
