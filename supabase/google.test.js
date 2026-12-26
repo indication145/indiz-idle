@@ -10,5 +10,6 @@ test('แยกคนที่ผูก Google แล้วกับยังไ
   const on = list(true), off = list(false), all = list(); A.deepEqual(on.list.map(r => r.email).sort(), [a, dot, x].sort()); A.deepEqual(off.list.map(r => r.email).sort(), [b, xd, bad, pw].sort());
   A.equal(on.total, 3); A.equal(off.total, 4); A.equal(all.total, 7); A.ok(on.list.every(r => r.google === true) && off.list.every(r => r.google === false));
   A.equal(adm('get', `'${a}'`).google, true); A.equal(adm('get', `'${b}'`).google, false); const m = adm('me', ''); A.ok(m.google >= 3 && m.google <= m.members);
+  add(P + '9@ai.indiz'); A.equal(list(false).total, 4, 'AI ไม่อยู่ในกลุ่มยังไม่ผูก'); A.equal(list().total, 8);
   A.throws(() => sql("set role anon; select public.indiz_admin_list('', 'seen', 0, true)"), e => /permission denied/.test(e.stderr)); A.equal(sql("select count(*) from pg_proc where proname = 'indiz_admin_list'"), '1');
 });

@@ -46,22 +46,22 @@ create or replace function indiz.googled() returns text[] language sql stable se
 create or replace function public.indiz_admin_me() returns jsonb language plpgsql security definer set search_path = '' as $$
 declare a text := indiz.admin();
 begin
-  return (select jsonb_build_object('email', a, 'members', count(*), 'today', count(*) filter (where m.seen > now() - interval '1 day'), 'banned', count(*) filter (where m.banned is not null), 'google', count(*) filter (where m.email = any(indiz.googled())),
+  return (select jsonb_build_object('email', a, 'members', count(*), 'today', count(*) filter (where m.seen > now() - interval '1 day'), 'banned', count(*) filter (where m.banned is not null), 'google', count(*) filter (where m.email = any(indiz.googled())), 'ai', count(*) filter (where m.email like '%@ai.indiz'),
     'pending', (select count(*) from indiz.mail x where x.done is null and (x.until is null or x.until > now()))) from indiz.members m);
 end $$;
 
--- google = true เฉพาะคนที่ผูก Google แล้ว, false เฉพาะคนที่ยังไม่ผูก, null ทุกคน
+-- google = true เฉพาะคนที่ผูก Google แล้ว, false เฉพาะคนที่ยังไม่ผูก (ไม่รวมผู้เล่น AI จาก ai.sql), null ทุกคน
 drop function if exists public.indiz_admin_list(text, text, int);
 create or replace function public.indiz_admin_list(q text, sort text, page int, google boolean default null) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare a text := indiz.admin(); f text := lower(btrim(coalesce($1, ''))); r jsonb; n bigint; g text[] := indiz.googled();
 begin
-  select count(*) into n from indiz.members m where (f = '' or strpos(m.email, f) > 0 or strpos(lower(coalesce(m.save->>'name', '')), f) > 0) and ($4 is null or (m.email = any(g)) = $4);
+  select count(*) into n from indiz.members m where (f = '' or strpos(m.email, f) > 0 or strpos(lower(coalesce(m.save->>'name', '')), f) > 0) and ($4 is null or (m.email = any(g)) = $4 and m.email not like '%@ai.indiz');
   select coalesce(jsonb_agg(to_jsonb(t) - 'o' order by t.o), '[]'::jsonb) into r from (
     select m.email, m.best, m.seen, m.created, m.banned, m.hidden, m.email = any(g) as google, m.save->>'name' as name, m.save->'gems' as gems, m.save->'gold' as gold, m.save->'kills' as kills,
       (select count(*) from jsonb_object_keys(case when jsonb_typeof(m.save->'heroes') = 'object' then m.save->'heroes' else '{}'::jsonb end)) as heroes,
       (select count(*) from indiz.mail x where x.email = m.email and x.done is null and (x.until is null or x.until > now())) as pending,
       row_number() over (order by case $2 when 'best' then m.best when 'gems' then indiz.num(m.save->'gems') when 'created' then extract(epoch from m.created) else extract(epoch from m.seen) end desc, m.email) as o
-    from indiz.members m where (f = '' or strpos(m.email, f) > 0 or strpos(lower(coalesce(m.save->>'name', '')), f) > 0) and ($4 is null or (m.email = any(g)) = $4)
+    from indiz.members m where (f = '' or strpos(m.email, f) > 0 or strpos(lower(coalesce(m.save->>'name', '')), f) > 0) and ($4 is null or (m.email = any(g)) = $4 and m.email not like '%@ai.indiz')
     order by o limit 50 offset greatest(coalesce($3, 0), 0) * 50) t;
   return jsonb_build_object('total', n, 'list', r);
 end $$;
