@@ -248,7 +248,7 @@ const nodeAt = ([x, y]) => `left:${(x / 8.96).toFixed(2)}%;top:${(y / 11.52).toF
 function nodesHtml(c) {
   const s = game.s, from = c * CH + 1, b = game.biome(from);
   return ROAD[b.id].map((p, i) => { const n = from + i, boss = game.isBossStage(n);
-    return `<button data-node="${n}" class="nd ${boss ? 'boss' : ''} ${n < s.best ? 'done' : n > s.best ? 'lock' : 'top'}" style="${nodeAt(p)}" aria-label="ด่าน ${stg(n)}${boss ? ' บอส' : ''}${n > s.best ? ' ยังไม่ปลดล็อก' : ''}"><i>${boss ? `<img src="assets/map_boss_${b.boss}.png" alt="">` : ''}</i>${n !== s.stage ? `<u>${stg(n)}</u>` : ''}</button>`; }).join('');
+    return `<button data-node="${n}" class="nd ${boss ? 'boss' : ''} ${n < s.best ? 'done' : n > s.best ? 'lock' : 'top'}" style="${nodeAt(p)}" aria-label="ด่าน ${stg(n)}${boss ? ' บอส' : ''}${n > s.best ? ' ยังไม่ปลดล็อก' : ''}"><i>${boss ? `<img src="assets/map_boss_${game.biome(n).boss}.png" alt="">` : ''}</i>${n !== s.stage ? `<u>${stg(n)}</u>` : ''}</button>`; }).join('');
 }
 // เปิดบทในหน้าแผนที่ แล้วเลื่อนให้เห็นทีม (หรือด่านล่าสุดของบท)
 function toPage(c) {

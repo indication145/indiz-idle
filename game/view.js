@@ -4,7 +4,9 @@
 const { DATA, fmt } = Core, W = 480, H = 270, GY = 228, FOOT = 159, CELL = 192;
 const names = [];
 names.push(...Scene.names);
-for (const m of Object.keys(DATA.monsters)) names.push('m_' + m);
+// มอนสเตอร์ที่ใช้ตั้งแต่บทที่ 2 และบอสกลางบท โหลดพร้อมกันแต่ไม่ให้หน้าเข้าเกมรอ
+const early = new Set([...DATA.biomes[0].mons, ...Object.values(DATA.dungeons).flatMap(d => d.mons)]), late = [...DATA.biomes.map(b => 'b_' + b.mid)];
+for (const m of Object.keys(DATA.monsters)) (early.has(m) ? names : late).push('m_' + m);
 for (const b of new Set([...DATA.biomes, ...Object.values(DATA.dungeons)].map(b => b.boss).filter(Boolean))) names.push('b_' + b);
 for (const h of Object.keys(DATA.heroes)) for (const f of ['', '_purple', '_red']) names.push('h_' + h + f);
 for (const h of Object.keys(DATA.heroes)) for (const s of ['normal', 'passive', 'ult']) names.push(`sk_${h}_${s}`);
@@ -12,6 +14,7 @@ for (const h of Object.keys(DATA.heroes)) names.push(`sk_${h}_passive_red`);
 for (const k in DATA.elves) names.push('h_elf_' + k);
 const img = {};
 const ready = Promise.all(names.map(n => new Promise(r => { const i = img[n] = new Image(); i.onload = i.onerror = () => r(); i.src = `assets/${n}.png`; })));
+for (const n of late) (img[n] = new Image()).src = `assets/${n}.png`;
 // ภาพเอฟเฟกต์อัลติ (sprites/fx/make_fx.py) โหลดตามหลัง ไม่ให้หน้าเข้าเกมรอนาน
 const FX = 'axe axe_s dragon dragon_s dragon_back bear sun sword trident hammer arrow scythe saber bow meteor lava horse hippocampus moon stag treant flower shark brazier lyre owl golem moonwing ram wolf phoenix phoenix_back slash wave flame vine blossom bomb burst claws sword_s trident_s hammer_s arrow_s scythe_s saber_s bow_s anchor anchor_s whale astrolabe astrolabe_s star star_s meteor_s moonwing_s ram_s lyre_s sun_s flower_s nscythe scales chain orb judge'.split(' ');
 ready.then(() => { for (const n of FX) (img['fx_' + n] = new Image()).src = `assets/fx_${n}.webp`; });
@@ -50,14 +53,37 @@ const SHEET = {
   phana_form:     { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 8, .08] },
 };
 // มอนสเตอร์ช่องละ 96 (เท้า y=86) บอสช่องละ 208 (เท้า y=196) หันซ้าย แถว 0 idle แถว 1 attack
-// idle [จำนวนเฟรม, วินาทีต่อเฟรม]  attack [จำนวนเฟรม, วินาทีต่อเฟรม, เฟรมที่โดนเป้า]  h ความสูงตัว (ใช้วางแถบเลือด)  บอสช่องใหญ่พิเศษ: c ขนาดช่อง, f เท้า, o เยื้องขวา
+// idle [จำนวนเฟรม, วินาทีต่อเฟรม]  attack [จำนวนเฟรม, วินาทีต่อเฟรม, เฟรมที่โดนเป้า]  h ความสูงตัว (ใช้วางแถบเลือด)  fly ลอยสูง bob ลอยขึ้นลง  บอสช่องใหญ่พิเศษ: c ขนาดช่อง, f เท้า, o เยื้องขวา
 const MON = (BIG => ({
   lotus:  { idle: [4, .16], attack: [9, .07, 6], h: 55 },
   shroom: { idle: [6, .16], attack: [8, .07, 4], h: 55 },
-  bat:    { idle: [9, .08], attack: [9, .07, 4], h: 60 },
+  bat:    { idle: [9, .08], attack: [9, .07, 4], h: 60, fly: 20 },
   slime:  { idle: [4, .16], attack: [8, .07, 5], h: 59 },
   crab:   { idle: [6, .16], attack: [9, .07, 6], h: 59 },
-  wisp:   { idle: [9, .1],  attack: [9, .07, 6], h: 60 },
+  wisp:   { idle: [9, .1],  attack: [9, .07, 6], h: 60, fly: 8, bob: 3 },
+  // ภาพ NovelAI (sprites/monsters/make_foes.py) บอสกลางบทเป็นภาพช่อง 208 เหมือนบอสด่าน
+  stump: { idle: [6, .17], attack: [9, .07, 5], h: 62 },
+  jelly: { idle: [6, .17], attack: [9, .07, 5], h: 62, fly: 8, bob: 3 },
+  skull: { idle: [6, .17], attack: [9, .07, 5], h: 64 },
+  scarab: { idle: [6, .17], attack: [9, .07, 5], h: 50 },
+  cobra: { idle: [6, .17], attack: [9, .07, 5], h: 52 },
+  urn: { idle: [6, .17], attack: [9, .07, 5], h: 68 },
+  icewolf: { idle: [6, .17], attack: [9, .07, 5], h: 56 },
+  snowowl: { idle: [6, .12], attack: [9, .07, 5], h: 52, fly: 18 },
+  yeti: { idle: [6, .17], attack: [9, .07, 5], h: 58 },
+  salam: { idle: [6, .17], attack: [9, .07, 5], h: 56 },
+  bird: { idle: [6, .12], attack: [9, .07, 5], h: 62, fly: 18 },
+  anvil: { idle: [6, .17], attack: [9, .07, 5], h: 45 },
+  lamb: { idle: [6, .17], attack: [9, .07, 5], h: 48 },
+  statue: { idle: [6, .17], attack: [9, .07, 5], h: 66 },
+  harpy: { idle: [6, .12], attack: [9, .07, 5], h: 60, fly: 16 },
+  boar: { idle: [6, .17], attack: [9, .1, 5], h: 156 },
+  charybdis: { idle: [6, .17], attack: [9, .1, 5], h: 162 },
+  charon: { idle: [6, .17], attack: [9, .1, 5], h: 168 },
+  scorpion: { idle: [6, .17], attack: [9, .1, 5], h: 166 },
+  griffin: { idle: [6, .17], attack: [9, .1, 5], h: 170 },
+  bronzebull: { idle: [6, .17], attack: [9, .1, 5], h: 158 },
+  argus: { idle: [6, .17], attack: [9, .1, 5], h: 160 },
   golem:    { idle: [8, .16], attack: [9, .1, 6], h: 175 },
   reef:     { idle: [8, .16], attack: [8, .1, 4], h: 177 },
   night:    { idle: [8, .16], attack: [9, .1, 7], h: 177 },
@@ -189,7 +215,7 @@ class View {
     const k = this.c, i = img[(m.boss ? 'b_' : 'm_') + m.kind], sh = MON[m.kind]; if (!i.width) return;
     if (m.hp <= 0 && (!m.die || m.die < .001)) return;
     const c = m.boss ? sh.c || 208 : 96, foot = m.boss ? sh.f || 196 : 86, y = GY + m.y;
-    const fly = m.kind === 'bat' ? 20 : m.kind === 'wisp' ? 8 + Math.sin(m.t * 3) * 3 : 0;
+    const fly = (sh.fly || 0) + Math.sin(m.t * 3) * (sh.bob || 0);
     // เริ่มท่าโจมตีก่อนดาเมจออก ให้เฟรมที่ฟาดตรงกับตอนฮีโร่เสียเลือดพอดี (ดาเมจออกเมื่อ m.cd ครบ)
     const [an, spd, hit] = sh.attack, wind = hit * spd, at = m.act > 0 ? wind + .35 - m.act : m.cd <= wind ? wind - m.cd : -1;
     const atk = m.hp > 0 && this.g.phase === 'fight' && at >= 0 && at < an * spd;

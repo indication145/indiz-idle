@@ -160,11 +160,15 @@ const DATA = {
     hourglass: { name: 'นาฬิกานิรันดร์', text: 'ทองที่ได้รับ', need: 300, mul: 1.05, cost: 5e7, grow: 1.6, max: 100 },
     crown:   { name: 'มงกุฎอินดิซ',    text: 'โจมตีและชีวิตทั้งทีม', need: 500, mul: 1.05, cost: 5e8, grow: 1.6, max: 100 },
   },
-  monsters: { lotus: 'สไลม์บัว', shroom: 'เห็ดหน้ามุ่ย', bat: 'ค้างคาวราตรี', crab: 'ปูหินแดง', slime: 'สไลม์น้ำ', wisp: 'ผีไฟฟ้า' },
+  monsters: { lotus: 'สไลม์บัว', shroom: 'เห็ดหน้ามุ่ย', bat: 'ค้างคาวราตรี', crab: 'ปูหินแดง', slime: 'สไลม์น้ำ', wisp: 'ผีไฟฟ้า',
+    stump: 'ตอไม้เฝ้าป่า', jelly: 'แมงกะพรุนเรืองแสง', skull: 'ทหารโครงกระดูก', scarab: 'ด้วงสุริยะ', cobra: 'งูเห่าทราย', urn: 'ไหผีสิง', icewolf: 'หมาป่าน้ำแข็ง', snowowl: 'นกฮูกหิมะ', yeti: 'เยติน้อย',
+    salam: 'ซาลาแมนเดอร์', bird: 'นกสำริด', anvil: 'ทั่งมีชีวิต', lamb: 'แกะเมฆ', statue: 'รูปปั้นทหาร', harpy: 'ฮาร์ปี้น้อย' },
   // ธาตุ: beats = ธาตุที่ชนะ (จันทร์เป็นกลาง)  adv = ตีธาตุที่ชนะแรงกี่เท่า, weak = ตีธาตุที่แพ้ ใช้ทั้งฮีโร่ตีมอนสเตอร์และมอนสเตอร์ตีฮีโร่
   elements: { fire: { name: 'ไฟ', beats: 'leaf' }, water: { name: 'น้ำ', beats: 'fire' }, leaf: { name: 'ไม้', beats: 'water' }, moon: { name: 'จันทร์', beats: '' } },
   elemMul: { adv: 1.25, weak: .8 },
-  monEl: { lotus: 'leaf', shroom: 'leaf', bat: 'moon', crab: 'fire', slime: 'water', wisp: 'fire', golem: 'leaf', reef: 'water', night: 'moon', cyclops: 'leaf', hydra: 'water', medusa: 'moon', cerberus: 'fire', kraken: 'water', ladon: 'leaf', sphinx: 'moon', typhon: 'moon', mimic: 'moon', chimera: 'fire', boreas: 'water', talos: 'fire', minotaur: 'leaf' },
+  monEl: { lotus: 'leaf', shroom: 'leaf', bat: 'moon', crab: 'fire', slime: 'water', wisp: 'fire', golem: 'leaf', reef: 'water', night: 'moon', cyclops: 'leaf', hydra: 'water', medusa: 'moon', cerberus: 'fire', kraken: 'water', ladon: 'leaf', sphinx: 'moon', typhon: 'moon', mimic: 'moon', chimera: 'fire', boreas: 'water', talos: 'fire', minotaur: 'leaf',
+    stump: 'leaf', jelly: 'water', skull: 'moon', scarab: 'fire', cobra: 'leaf', urn: 'moon', icewolf: 'water', snowowl: 'moon', yeti: 'water', salam: 'fire', bird: 'fire', anvil: 'moon', lamb: 'water', statue: 'moon', harpy: 'leaf',
+    boar: 'leaf', charybdis: 'water', charon: 'moon', scorpion: 'fire', griffin: 'water', bronzebull: 'fire', argus: 'leaf' },
   // โบนัสทีม: มีผลกับทุกคนที่ลงสนาม  cls = สายเดียวกัน, same = ธาตุเดียวกัน  v = [ครบ 2 คน, ครบ 3 คน]  allCls/allEl = ครบทั้ง 4 แบบ
   // stat: atk โจมตี, hp ชีวิต, crit โอกาสคริ, guard เจ็บน้อยลง, cd รออัลติสั้นลง
   bonds: {
@@ -172,15 +176,16 @@ const DATA = {
     same: { stat: 'atk', v: [.05, .1] },
     allCls: { atk: .1, hp: .1 }, allEl: { hp: .1 },
   },
+  // boss = บอสใหญ่ด่าน x-10, mid = บอสกลางบทด่าน x-5 (ธาตุเดียวกับบอสใหญ่ ความยากจึงเท่าเดิม) อ่านผ่าน game.biome(ด่าน) จะได้บอสของด่านนั้นเอง
   // scenes = ฉากหลังในโซน แบ่งจำนวนด่านเท่ากัน (แสงและอากาศรายด่านอยู่ใน scene.js)
   biomes: [
-    { id: 'day',   name: 'ทุ่งปรางค์ร้าง', mons: ['lotus', 'shroom', 'bat'],  boss: 'golem', bossName: 'ยักษ์ศิลาเฝ้าปรางค์', scenes: [{ id: 'meadow', name: 'ทุ่งปรางค์ร้าง' }, { id: 'forest', name: 'ป่าน้ำตกลืมเลือน' }] },
-    { id: 'coast', name: 'หาดอัสดง',      mons: ['crab', 'slime', 'bat'],    boss: 'reef',  bossName: 'ยักษ์ปะการัง', scenes: [{ id: 'beach', name: 'หาดอัสดง' }, { id: 'village', name: 'หมู่บ้านกลางน้ำ' }] },
-    { id: 'night', name: 'เมืองจันทร์ดับ', mons: ['wisp', 'bat', 'shroom'],  boss: 'night', bossName: 'ยักษ์รัตติกาล', scenes: [{ id: 'city', name: 'เมืองจันทร์ดับ' }, { id: 'eclipse', name: 'วังจันทรคราส' }] },
-    { id: 'desert', name: 'ทะเลทรายวิหารร้าง', mons: ['crab', 'wisp', 'lotus'], boss: 'chimera', bossName: 'คิเมร่า อสูรสองเศียร', scenes: [{ id: 'desert', name: 'ทะเลทรายวิหารร้าง' }, { id: 'desert', name: 'ลานเทวรูปทราย' }] },
-    { id: 'snow', name: 'ยอดเขาเหมันต์', mons: ['slime', 'bat', 'wisp'], boss: 'boreas', bossName: 'โบเรอัส เทพลมหนาว', scenes: [{ id: 'snow', name: 'ยอดเขาเหมันต์' }, { id: 'snow', name: 'วิหารน้ำแข็ง' }] },
-    { id: 'forge', name: 'โรงตีเหล็กลาวา', mons: ['wisp', 'crab', 'bat'], boss: 'talos', bossName: 'ทาลอส ยักษ์สำริด', scenes: [{ id: 'forge', name: 'โรงตีเหล็กลาวา' }, { id: 'forge', name: 'เตาหลอมทวยเทพ' }] },
-    { id: 'olympus', name: 'เกาะลอยฟ้าโอลิมปัส', mons: ['lotus', 'slime', 'shroom'], boss: 'minotaur', bossName: 'มิโนทอร์ เจ้าเขาวงกต', scenes: [{ id: 'olympus', name: 'เกาะลอยฟ้า' }, { id: 'olympus', name: 'วิหารโอลิมปัส' }] },
+    { id: 'day',   name: 'ทุ่งปรางค์ร้าง', mons: ['lotus', 'shroom', 'stump'], mid: 'boar', midName: 'หมูป่าเอรีมันทัส', boss: 'golem', bossName: 'ยักษ์ศิลาเฝ้าปรางค์', scenes: [{ id: 'meadow', name: 'ทุ่งปรางค์ร้าง' }, { id: 'forest', name: 'ป่าน้ำตกลืมเลือน' }] },
+    { id: 'coast', name: 'หาดอัสดง',      mons: ['crab', 'slime', 'jelly'], mid: 'charybdis', midName: 'คาริบดิส เจ้าน้ำวน', boss: 'reef',  bossName: 'ยักษ์ปะการัง', scenes: [{ id: 'beach', name: 'หาดอัสดง' }, { id: 'village', name: 'หมู่บ้านกลางน้ำ' }] },
+    { id: 'night', name: 'เมืองจันทร์ดับ', mons: ['wisp', 'bat', 'skull'], mid: 'charon', midName: 'คารอน คนแจวเรือ', boss: 'night', bossName: 'ยักษ์รัตติกาล', scenes: [{ id: 'city', name: 'เมืองจันทร์ดับ' }, { id: 'eclipse', name: 'วังจันทรคราส' }] },
+    { id: 'desert', name: 'ทะเลทรายวิหารร้าง', mons: ['scarab', 'cobra', 'urn'], mid: 'scorpion', midName: 'แมงป่องสกอร์ปิออส', boss: 'chimera', bossName: 'คิเมร่า อสูรสองเศียร', scenes: [{ id: 'desert', name: 'ทะเลทรายวิหารร้าง' }, { id: 'desert', name: 'ลานเทวรูปทราย' }] },
+    { id: 'snow', name: 'ยอดเขาเหมันต์', mons: ['icewolf', 'snowowl', 'yeti'], mid: 'griffin', midName: 'กริฟฟินเหมันต์', boss: 'boreas', bossName: 'โบเรอัส เทพลมหนาว', scenes: [{ id: 'snow', name: 'ยอดเขาเหมันต์' }, { id: 'snow', name: 'วิหารน้ำแข็ง' }] },
+    { id: 'forge', name: 'โรงตีเหล็กลาวา', mons: ['salam', 'bird', 'anvil'], mid: 'bronzebull', midName: 'กระทิงสำริดพ่นไฟ', boss: 'talos', bossName: 'ทาลอส ยักษ์สำริด', scenes: [{ id: 'forge', name: 'โรงตีเหล็กลาวา' }, { id: 'forge', name: 'เตาหลอมทวยเทพ' }] },
+    { id: 'olympus', name: 'เกาะลอยฟ้าโอลิมปัส', mons: ['lamb', 'statue', 'harpy'], mid: 'argus', midName: 'อาร์กัส ผู้พิทักษ์', boss: 'minotaur', bossName: 'มิโนทอร์ เจ้าเขาวงกต', scenes: [{ id: 'olympus', name: 'เกาะลอยฟ้า' }, { id: 'olympus', name: 'วิหารโอลิมปัส' }] },
   ],
   perBiome: 10, wavesPerStage: 3, bossEvery: 5, bossTime: 35,
   // ตัวเลขทั้งเกมโตแบบ [k, p] = (1 + n / k) ^ p อ่านผ่าน grow()  ช่วงแรกเร็วแล้วชะลอลงเอง ไม่คูณทบทุกด่านแบบเดิมที่พุ่งถึง 10^20 (ผู้ใช้ให้แก้ 2026-12-27)
@@ -481,6 +486,7 @@ const EFFECT = {
 
 // ชั้นของหอคอย: หน้าตาเหมือนข้อมูลใน DATA.dungeons (ฉาก บอส ลูกน้อง) บวก lv, rule และ prize
 const FOES = [...DATA.biomes.map((b, i) => ({ boss: b.boss, bossName: b.bossName, mons: b.mons, scene: (i + 1) * DATA.perBiome })), ...Object.values(DATA.dungeons).map(d => ({ boss: d.boss, bossName: d.bossName, mons: d.mons, scene: d.scene }))];
+const HALF = DATA.biomes.map(b => Object.assign({}, b, { boss: b.mid, bossName: b.midName })); // ครึ่งแรกของบท: เจอบอสกลางบท
 const duelTeam = f => {
   const D = DATA.tower.duel, r = D.rare.filter(r => f >= r.from).pop(), n = Math.floor((f - 1) / 10) * 2 + ((f - 1) % 10 > 5 ? 1 : 0), all = Object.keys(DATA.heroes).filter(id => r.l.includes(DATA.heroes[id].rare)), l = [];
   for (const c of ['defense', 'support', 'attack', 'hybrid']) { const by = all.filter(id => DATA.heroes[id].cls === c && !l.includes(id)); if (by.length) l.push(by[n % by.length]); }
@@ -877,7 +883,7 @@ class Game {
   place(dg = this.dg) { return dg.id === 'tower' ? towerFloor(dg.f) : DATA.dungeons[dg.id]; }
   level() { return !this.dg ? this.s.stage : this.dg.id === 'tower' ? this.place().lv : DATA.dungeon.floors[this.dg.f - 1].lv; }
   sceneStage() { return this.dg ? this.place().scene : this.s.stage; }
-  biome(st) { if (st === undefined) { if (this.dg) return this.place(); st = this.s.stage; } return DATA.biomes[Math.floor((st - 1) / DATA.perBiome) % DATA.biomes.length]; }
+  biome(st) { if (st === undefined) { if (this.dg) return this.place(); st = this.s.stage; } return ((st - 1) % DATA.perBiome < DATA.bossEvery ? HALF : DATA.biomes)[Math.floor((st - 1) / DATA.perBiome) % DATA.biomes.length]; }
   isBossStage(st) { if (st === undefined) { if (this.dg) return true; st = this.s.stage; } return st % DATA.bossEvery === 0; }
   goldMul() { return (1 + this.relic('purse') + (this.premium() ? DATA.premium.gold : 0)) * this.relicMul('hourglass'); }
   killGold(st = this.dg && this.dg.id === 'tower' ? Math.min(this.level(), this.s.best) : this.level()) { return DATA.gold * grow(DATA.goldGrow, st - 1) * this.goldMul(); }
