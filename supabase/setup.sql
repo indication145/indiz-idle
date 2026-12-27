@@ -79,7 +79,7 @@ end $$;
 create or replace function indiz.auth(token text) returns indiz.members language plpgsql set search_path = '' as $$
 declare u indiz.members;
 begin
-  select * into u from indiz.members m where m.token = encode(sha256(convert_to($1, 'UTF8')), 'hex') for update;
+  select * into u from indiz.members m where m.token = encode(sha256(convert_to($1, 'UTF8')), 'hex') for no key update; -- no key: ตารางอื่นอ้างถึงบัญชีนี้ได้โดยไม่ต้องรอ กันล็อกชนกัน
   if u.email is null then perform indiz.bad(401, 'บัญชีนี้ถูกเปิดที่เครื่องอื่น'); end if;
   if u.banned is not null then perform indiz.bad(403, 'บัญชีนี้ถูกระงับ: ' || u.banned); end if;
   return u;

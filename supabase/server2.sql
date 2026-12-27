@@ -82,7 +82,7 @@ end $$;
 create or replace function indiz2.auth(token text) returns indiz2.members language plpgsql set search_path = '' as $$
 declare u indiz2.members;
 begin
-  select * into u from indiz2.members m where m.token = encode(sha256(convert_to($1, 'UTF8')), 'hex') for update;
+  select * into u from indiz2.members m where m.token = encode(sha256(convert_to($1, 'UTF8')), 'hex') for no key update; -- no key: ตารางอื่นอ้างถึงบัญชีนี้ได้โดยไม่ต้องรอ กันล็อกชนกัน
   if u.email is null then perform indiz2.bad(401, 'บัญชีนี้ถูกเปิดที่เครื่องอื่น'); end if;
   if u.banned is not null then perform indiz2.bad(403, 'บัญชีนี้ถูกระงับ: ' || u.banned); end if;
   return u;
@@ -271,7 +271,8 @@ begin
   perform indiz2.limit_hits('arena:' || u.email, 120);
   if u.best <= 10 then perform indiz2.bad(400, 'ผ่านด่าน 1-10 ก่อน'); end if;
   a := indiz2.arena_row(u.email);
-  insert into indiz2.arena (email, week, day) select m.email, a.week, a.day from indiz2.members m where m.best > 10 and m.save is not null on conflict (email) do nothing; -- คนที่ยังไม่เคยเข้าอารีน่าก็เป็นคู่ได้
+  insert into indiz2.arena (email, week, day) select m.email, a.week, a.day from indiz2.members m where m.best > 10 and m.save is not null and not exists (select 1 from indiz2.arena x where x.email = m.email)
+    for no key update of m skip locked on conflict (email) do nothing; -- คนที่ยังไม่เคยเข้าอารีน่าก็เป็นคู่ได้ (ข้ามคนที่กำลังเล่นอยู่พอดี กันล็อกชนกัน)
   select coalesce(jsonb_agg(indiz2.arena_team(q.save) || jsonb_build_object('id', q.id, 'pts', q.p) order by q.p), '[]'::jsonb) into foes from (
     select m.save, x.id, indiz2.arena_pts(x, a.week) as p from indiz2.arena x join indiz2.members m on m.email = x.email
       where x.email <> u.email and m.save is not null and m.banned is null and not m.hidden and not exists (select 1 from indiz2.fights f where f.email = u.email and f.day = a.day and f.foe = x.email)
