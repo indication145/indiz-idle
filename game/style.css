@@ -354,7 +354,8 @@ button.dgb:active .art{filter:brightness(1.15)}button.dgb:focus-visible{outline:
 .gwall>div{display:flex;min-height:0}
 .gwall button{position:relative;flex:1 1 0;min-width:0;padding:0;overflow:hidden;container-type:size;clip-path:polygon(var(--sk) 0,100% 0,calc(100% - var(--sk)) 100%,0 100%)}
 .gwall button+button{margin-left:calc(4px - var(--sk))}.gwall button:first-child{clip-path:polygon(0 0,100% 0,calc(100% - var(--sk)) 100%,0 100%)}.gwall button:last-child{clip-path:polygon(var(--sk) 0,100% 0,100% 100%,0 100%)}.gwall button:only-child{clip-path:none}
-.gwall .pf{background:radial-gradient(circle at 50% 36%,#fff3d2,var(--el) 58%,var(--el2))}.gwall .pf img{--w:calc(var(--fz,1)*max(128cqw,88cqh));top:calc(44cqh - var(--fy)*var(--w)*1.463)}
+/* พื้นหลังช่อง = ฉากประจำตัว hbg_<id> สีธาตุรองไว้ระหว่างโหลด ขอบเรืองให้ตัวละครเด่นจากฉาก */
+.gwall button{background:var(--el) 50% 40%/cover}.gwall .pf{background:radial-gradient(circle at 50% 40%,#fff5d84d,#0000 60%)}.gwall .pf img{filter:drop-shadow(0 0 5px #fff8e0b0) drop-shadow(0 2px 6px #120a2299)}.gwall .pf img{--w:calc(var(--fz,1)*max(128cqw,88cqh));top:calc(44cqh - var(--fy)*var(--w)*1.463)}
 .gwall b{position:absolute;inset:auto 0 0;padding:16px 4px 3px;font-size:14px;line-height:1.4;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;background:linear-gradient(#0000,#120a22e0 55%)}
 .gwall em{position:absolute;right:14px;top:5px;padding:0 6px;font-style:normal;font-size:11px;line-height:17px;font-weight:600;color:#fff;background:#120a22d9;border-radius:9px}
 .gods{position:absolute;inset:0;overflow:hidden;animation:godsin .5s cubic-bezier(.2,.8,.3,1)}
