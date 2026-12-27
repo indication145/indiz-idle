@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import label, distance_transform_edt as edt, minimum_filter, gaussian_filter
 R = Path(__file__).resolve().parents[2]; A = R / 'game/assets'; sys.path.insert(0, str(R / 'sprites/forms')); sys.argv = sys.argv[:1]
-from make_forms import rays
+from clear_art import save_clear
 WHITE = {'base': [[(330, 280), (480, 280), (480, 420), (330, 420)], [(480, 330), (620, 420), (600, 480), (470, 420)], [(330, 120), (520, 120), (520, 290), (330, 290)], [(200, 240), (300, 260), (250, 350), (195, 320)]],
          'purple': [[(545, 640), (640, 640), (770, 655), (750, 960), (545, 770)], [(320, 330), (450, 330), (545, 690), (440, 690), (250, 600)], [(300, 150), (460, 150), (460, 330), (300, 330)], [(460, 850), (560, 850), (690, 1216), (580, 1216)], [(190, 710), (350, 710), (350, 880), (190, 880)], [(600, 150), (735, 300), (735, 400), (700, 400), (640, 230)], [(480, 690), (590, 620), (680, 560), (690, 600), (500, 760)]],
          'red': [[(350, 290), (480, 290), (480, 440), (350, 440)], [(340, 440), (500, 440), (480, 860), (330, 860)], [(145, 700), (420, 650), (400, 860), (240, 1020), (150, 1045)], [(190, 840), (400, 840), (400, 1216), (190, 1216)]]}
@@ -32,4 +32,4 @@ for form in ('base', 'purple', 'red'):
         p = fit(684, 1000); k = np.maximum(p[..., 3:], 1) / 255; Image.fromarray(np.dstack([np.clip(p[..., :3] / k, 0, 255), p[..., 3]]).astype(np.uint8), 'RGBA').save(A / 'cover_orion.webp', quality=90, method=6)
         q = fit(560, 818); Image.fromarray((q[..., :3] + 255 - q[..., 3:]).clip(0, 255).astype(np.uint8)).save(A / 'art_orion.webp', quality=88, method=6)
     else:
-        q = fit(560, 818); B = rays(560, 818, 280, 818 * .36, 818, form); Image.fromarray((q[..., :3] + B * (1 - q[..., 3:] / 255)).clip(0, 255).astype(np.uint8)).save(A / f'art_orion_{form}.webp', quality=88, method=6)
+        save_clear(fit(560, 818), A / f'art_orion_{form}.webp')

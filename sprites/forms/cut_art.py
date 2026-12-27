@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import label, distance_transform_edt as edt, minimum_filter
 R = Path(__file__).resolve().parents[2]; A = R / 'game/assets'; ids = sys.argv[1:] or ['eos', 'proteus', 'atalanta']; sys.argv = sys.argv[:1]
-from make_forms import rays
+from clear_art import save_clear
 KEEP = {('eos', 'purple'): [(626, 96), (628, 118)], ('eos', 'red'): [(228, 233), (766, 832), (723, 827), (330, 195, 560, 400), (225, 440, 335, 492), (552, 425, 612, 482)], ('proteus', 'base'): [(306, 224)], ('proteus', 'purple'): [(480, 165), (351, 202), (296, 231), (321, 593)],
         ('proteus', 'red'): [(550, 91), (515, 105), (563, 133), (130, 629), (558, 827), (807, 838), (800, 880), (763, 920), (121, 950), (769, 1068), (88, 1068), (663, 1111), (178, 1110)],
         ('atalanta', 'purple'): [(440, 62), (495, 425)], ('atalanta', 'red'): [(150, 583), (89, 613), (727, 631), (478, 655), (623, 748), (629, 896), (200, 90, 760, 460)]}
@@ -27,5 +27,7 @@ if __name__ == '__main__':
     for i in ids:
         for form in ('base', 'purple', 'red'):
             c, al = cut(i, form); pre = np.dstack([c * al[..., None], al * 255]); fit = lambda w, h: np.dstack([np.array(Image.fromarray(pre[..., j].astype(np.float32), 'F').resize((w, h), Image.LANCZOS)) for j in range(4)]).clip(0, 255)
-            q = fit(560, 818); B = 255 if form == 'base' else rays(560, 818, 280, 818 * .36, 818, form); Image.fromarray((q[..., :3] + B * (1 - q[..., 3:] / 255)).clip(0, 255).astype(np.uint8)).save(A / f'art_{i}{"" if form == "base" else "_" + form}.webp', quality=88, method=6)
+            q = fit(560, 818)
+            if form == 'base': Image.fromarray((q[..., :3] + 255 - q[..., 3:]).clip(0, 255).astype(np.uint8)).save(A / f'art_{i}.webp', quality=88, method=6)
+            else: save_clear(q, A / f'art_{i}_{form}.webp')
             if form == 'base': p = fit(684, 1000); k = np.maximum(p[..., 3:], 1) / 255; Image.fromarray(np.dstack([np.clip(p[..., :3] / k, 0, 255), p[..., 3]]).astype(np.uint8), 'RGBA').save(A / f'cover_{i}.webp', quality=90, method=6)
