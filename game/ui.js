@@ -362,7 +362,7 @@ const FACE = { glaucus: [.49, .15, 1.4], glaucus_purple: [.49, .1, 1.45], glaucu
 const portrait = (id, f = game.form(id)) => { const [x, y, z = 1] = f && (FACE[id + '_' + f] || FACE[id + '_form']) || FACE[id] || [.5, .28]; return `<span class="pf ${ELEM[id]}" style="--fx:${x};--fy:${y};--fz:${z}">${pic(id, f)}</span>`; };
 // แถบภาพตัวละครพุ่งเข้ามาตอนใช้อัลติ
 let cutT; const cutin = e => {
-  if (!View.level) return view.popup(e.x, 78 + (e.y || 0), e.name, '#ffe07a', 13); // เอฟเฟกต์ต่ำ: บอกแค่ชื่อท่าเหนือหัว
+  if (View.level < 2) return view.popup(e.x, 78 + (e.y || 0), e.name, '#ffe07a', 13); // เอฟเฟกต์กลางและต่ำ: บอกแค่ชื่อท่าเหนือหัว
   clearTimeout(cutT); $('cutin').innerHTML = `<div class="cut ${ELEM[e.id]}${e.awake ? ' awake' : ''}">${portrait(e.id)}<span><small>${e.awake ? '<i>อเวค</i> ' : ''}${H[e.id].name}</small><b>${e.name}</b></span></div>`; cutT = setTimeout(() => { $('cutin').innerHTML = ''; }, 1150);
 };
 // ไอคอนและคำอธิบายสกิลตามร่าง: อเวคแล้วใช้ไอคอนแดงทองและชื่อท่าใหม่ ยังไม่อเวคโชว์ของใหม่ให้เห็นก่อน
@@ -806,15 +806,16 @@ function info(id) { if (tab !== 'hero') { sub = 'stat'; steps = stepIds(id); doc
 // เว็บที่มีเซิร์ฟเวอร์ใช้บัญชีแทนรหัสเซฟ (รหัสเซฟใช้ย้อนกาชาได้) เปิดจากไฟล์ยังใช้รหัสได้
 const noCode = () => Member.strict || Member.open;
 // ระดับเอฟเฟกต์สกิล จำไว้ในเครื่อง (ไม่อยู่ในเซฟ เพราะแต่ละเครื่องแรงไม่เท่ากัน) มีผลทั้งสนามรบ อารีน่า และบอสโลก
-const FXKEY = 'indiz-idle-fx', FXL = [['ต่ำ', 'ปิดฉากสกิล เหลือวงแสงกับชื่อท่า ลื่นและประหยัดแบตที่สุด'], ['กลาง', 'มีภาพท่า แต่ลดฉากอเวค ประกาย และจอสั่น'], ['สูง', 'เต็มรูปแบบ ร่างอเวคอลังการที่สุด']];
+const FXKEY = 'indiz-idle-fx', FXL = [['ต่ำ', 'ปิดฉากสกิล เหลือวงแสงกับชื่อท่า ลื่นและประหยัดแบตที่สุด'], ['กลาง', 'ปิดภาพท่าและแถบภาพตัวละคร เหลือฉากมืด วงเวท และแสงระเบิด'], ['สูง', 'เต็มรูปแบบ ร่างอเวคอลังการที่สุด']];
 try { const v = localStorage.getItem(FXKEY); if (/^[012]$/.test(v)) View.level = +v; } catch (e) { /* ใช้แบบสูง */ }
+const fxRow = () => `<div class="row fxl"><span>เอฟเฟกต์สกิล</span><div class="seg" role="group" aria-label="เอฟเฟกต์สกิล">${[2, 1, 0].map(n => `<button data-act="fx${n}" aria-pressed="${View.level === n}">${FXL[n][0]}</button>`).join('')}</div></div><p class="note fxn" id="fxNote">${FXL[View.level][1]}</p>`; // ใช้ทั้งในตั้งค่าและในประกาศ
 function fxSet(n) {
-  View.level = n; try { localStorage.setItem(FXKEY, n); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } if (!n) { clearTimeout(cutT); $('cutin').innerHTML = ''; }
+  View.level = n; try { localStorage.setItem(FXKEY, n); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } if (n < 2) { clearTimeout(cutT); $('cutin').innerHTML = ''; }
   dlg.querySelectorAll('[data-act^=fx]').forEach(b => b.setAttribute('aria-pressed', b.dataset.act === 'fx' + n)); set('fxNote', FXL[n][1]);
 }
 function settings(msg = '') {
   show('ตั้งค่า', `${manySrv ? `<button class="plain" data-act="server">${esc(Member.srv.name)} · เปลี่ยนเซิร์ฟเวอร์</button>` : ''}${account()}<button class="plain" data-act="sound">เสียง: ${game.s.sound ? 'เปิด' : 'ปิด'}</button>
-    <div class="row fxl"><span>เอฟเฟกต์สกิล</span><div class="seg" role="group" aria-label="เอฟเฟกต์สกิล">${[2, 1, 0].map(n => `<button data-act="fx${n}" aria-pressed="${View.level === n}">${FXL[n][0]}</button>`).join('')}</div></div><p class="note fxn" id="fxNote">${FXL[View.level][1]}</p>
+    ${fxRow()}
     <p class="note">${Member.email ? 'เซฟเก็บทั้งในบัญชีและ' : 'เกมบันทึก'}ในเบราว์เซอร์เครื่องนี้${saveOk ? 'ให้อัตโนมัติ' : `ไม่ได้ กรุณา${noCode() ? 'เข้าบัญชี' : 'คัดลอกรหัสเซฟเก็บไว้'}`} ถ้าย้ายเครื่องให้ใช้${Member.email ? 'อีเมลเดิม' : noCode() ? 'บัญชีอีเมล' : 'รหัสเซฟ'}</p>
     ${noCode() ? '' : `    <label for="code" class="note">รหัสเซฟ</label><textarea id="code" spellcheck="false"></textarea>
     <button class="plain" data-act="export">สร้างและคัดลอกรหัสเซฟ</button><button class="plain" data-act="import">โหลดจากรหัสในช่อง</button>`}
@@ -850,6 +851,13 @@ function newsShow() {
     <h3 class="shead">อัตรา SSR เปลี่ยน</h3>
     <p class="warnt"><b>SSR รวมลดจาก 10% เหลือ ${P.rates.SSR}% ทุกตู้</b> SR จาก 36% เป็น ${P.rates.SR}% R จาก 27% เป็น ${P.rates.R}% N จาก 27% เป็น ${P.rates.N}% การันตี SSR ภายใน ${P.ssr} ครั้งเท่าเดิม และจำนวนที่นับไว้ไม่หาย</p>
     <p>กดปุ่มภารกิจในสนามรบเพื่อรับ</p>
+    <details ${game.s.news < 20 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ระดับเอฟเฟกต์สกิลและแถบรักษา</summary>
+    <h3 class="shead">เลือกระดับเอฟเฟกต์สกิลได้แล้ว</h3><p>เครื่องร้อน กระตุก หรือแสงเยอะเกินไป ลดได้เลย</p>
+    <table class="nlv fxt"><tbody>${[2, 1, 0].map(n => `<tr><td><b>${FXL[n][0]}</b></td><td>${FXL[n][1]}</td></tr>`).join('')}</tbody></table>
+    ${fxRow()}
+    <ul><li>เปลี่ยนทีหลังได้ในตั้งค่า จำแยกแต่ละเครื่อง</li><li>มีผลทั้งสนามรบ หอคอย อารีน่า และบอสโลก ดาเมจและผลแพ้ชนะเท่าเดิม</li></ul>
+    <h3 class="shead">สถิติการต่อสู้บอกการรักษา</h3><p>กดปุ่ม <b>DPS</b> ใต้สนามรบ จะเห็นแถบเขียวเพิ่มของฮีโร่แต่ละตัว</p>
+    <ul><li>สีเขียวเข้ม = รักษาทีม สีเขียวอ่อน = ดูดเลือดคืนตัวเองตอนตี</li><li>นับเฉพาะเลือดที่เพิ่มขึ้นจริง และมีช่องรวมทั้งทีมต่อวินาที</li></ul></details>
     <details ${game.s.news < 19 ? 'open' : ''}><summary>ประกาศก่อนหน้า: อัญเชิญถูกลงทุกตู้</summary>
     <h3 class="shead">อัญเชิญถูกลงทุกตู้</h3>
     <table class="nlv"><thead><tr><th>อัญเชิญ</th><th>เดิม</th><th>ใหม่</th></tr></thead><tbody><tr><td><b>10 ครั้ง</b></td><td>2,700</td><td><b>${P.cost10.toLocaleString('en')}</b></td></tr><tr><td><b>1 ครั้ง</b></td><td>300</td><td><b>${P.cost1}</b></td></tr></tbody></table>
