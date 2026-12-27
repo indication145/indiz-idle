@@ -148,17 +148,18 @@ const DATA = {
       ult:     { name: 'ฝนดาวอธิษฐาน', text: 'ดาวตกใส่ศัตรูทุกตัว แรง 1.9 เท่า และทั้งทีมโจมตีแรงขึ้น 20% นาน 6 วินาที', do: ['hitAll', 'buff'], look: 'starfall', mul: 1.9, buff: .2, buffT: 6, awake: { name: 'ทางช้างเผือก', text: 'แรงเป็น 3 เท่า โจมตีแรงขึ้น 32%', mul: 3, buff: .32 } },
     } },
   },
+  // max = เลเวลสูงสุด มีทุกชิ้น (ผู้ใช้กำหนด 2026-12-27) เต็มแล้วทองไหลไปตีบวกและสุ่มออปชันรูน
   // สมบัติ: พาสซีฟทั้งทีม อัปด้วยทองอย่างเดียว  per = ผลต่อเลเวล, cost = ราคาเลเวลแรก, grow = ราคาคูณต่อเลเวล
   relics: {
-    sword: { name: 'ดาบแก้ว',     text: 'พลังโจมตีทั้งทีม', per: .10, cost: 150, grow: 2 },
-    lotus: { name: 'โล่กลีบบัว',   text: 'พลังชีวิตทั้งทีม', per: .10, cost: 120, grow: 2 },
+    sword: { name: 'ดาบแก้ว',     text: 'พลังโจมตีทั้งทีม', per: .10, cost: 150, grow: 2, max: 20 },
+    lotus: { name: 'โล่กลีบบัว',   text: 'พลังชีวิตทั้งทีม', per: .10, cost: 120, grow: 2, max: 20 },
     bell:  { name: 'กระดิ่งลม',    text: 'อัลติฟื้นตัวเร็วขึ้น', per: .04, cost: 400, grow: 2.8, max: 12 },
-    purse: { name: 'ถุงเงินนำโชค', text: 'ทองที่ได้รับ', per: .12, cost: 200, grow: 2.2 },
+    purse: { name: 'ถุงเงินนำโชค', text: 'ทองที่ได้รับ', per: .12, cost: 200, grow: 2.2, max: 15 },
     // ปลดล็อกเมื่อฮีโร่ตัวใดก็ได้ถึงเลเวล need  mul = ผลคูณทบต่อเลเวล (แรงกว่า per ที่บวกเพิ่มทีละเท่ากัน ช่วยให้ช่วงหลังไม่ตัน)
-    fang:    { name: 'เขี้ยวมังกร', text: 'พลังโจมตีทั้งทีม', need: 50,   mul: 1.08, cost: 1500, grow: 1.5 },
-    phoenix: { name: 'ขนนกฟีนิกซ์',    text: 'พลังชีวิตทั้งทีม', need: 100,  mul: 1.06, cost: 3e5, grow: 1.5 },
-    hourglass: { name: 'นาฬิกานิรันดร์', text: 'ทองที่ได้รับ', need: 300, mul: 1.05, cost: 5e7, grow: 1.6, max: 100 },
-    crown:   { name: 'มงกุฎอินดิซ',    text: 'โจมตีและชีวิตทั้งทีม', need: 500, mul: 1.05, cost: 5e8, grow: 1.6, max: 100 },
+    fang:    { name: 'เขี้ยวมังกร', text: 'พลังโจมตีทั้งทีม', need: 50,   mul: 1.08, cost: 1500, grow: 1.5, max: 30 },
+    phoenix: { name: 'ขนนกฟีนิกซ์',    text: 'พลังชีวิตทั้งทีม', need: 100,  mul: 1.06, cost: 3e5, grow: 1.5, max: 25 },
+    hourglass: { name: 'นาฬิกานิรันดร์', text: 'ทองที่ได้รับ', need: 300, mul: 1.05, cost: 5e7, grow: 1.6, max: 15 },
+    crown:   { name: 'มงกุฎอินดิซ',    text: 'โจมตีและชีวิตทั้งทีม', need: 500, mul: 1.05, cost: 5e8, grow: 1.6, max: 15 },
   },
   monsters: { lotus: 'สไลม์บัว', shroom: 'เห็ดหน้ามุ่ย', bat: 'ค้างคาวราตรี', crab: 'ปูหินแดง', slime: 'สไลม์น้ำ', wisp: 'ผีไฟฟ้า',
     stump: 'ตอไม้เฝ้าป่า', jelly: 'แมงกะพรุนเรืองแสง', skull: 'ทหารโครงกระดูก', scarab: 'ด้วงสุริยะ', cobra: 'งูเห่าทราย', urn: 'ไหผีสิง', icewolf: 'หมาป่าน้ำแข็ง', snowowl: 'นกฮูกหิมะ', yeti: 'เยติน้อย',
@@ -223,6 +224,8 @@ const DATA = {
   // ถึงเพดานแล้วปลดขีดจำกัดได้ทีละ step เลเวล จ่ายทอง = gold เท่าของค่าอัป step เลเวลนั้น และหินธาตุของฮีโร่ stone ก้อนต่อทุก 100 เลเวล  ภูตธาตุปลดไม่ได้ (เป็นอาหาร)
   // แก้แล้วต้องรัน node tests/gems.js (ปิดเทียบด้วย LVCAP=0) กับ tests/red.js
   lvCap: { base: [300, 550, 900], step: 50, gold: 1, stone: 5 },
+  // stageGrow = ด่านยากขึ้นอีก [ชีวิต, โจมตี] เฉพาะด่านเนื้อเรื่อง (ยกกำลังเพิ่ม)  ดันเจี้ยน หอคอย ดันพิเศษไม่โดน
+  stageGrow: [.4, .3],
   monHp: 26, monHpGrow: [40, 6], monAtk: 5, monAtkGrow: [40, 4.7], bossHp: 9, bossAtk: 2.2,
   gold: 5, goldGrow: [40, 4.2], bossGold: 12,
   gemStage: 28, gemBoss: 180,
@@ -1007,12 +1010,14 @@ class Game {
   // บอสของด่านนี้ หรือด่านบอสถัดไป: เลือดรวม เวลา และดาเมจต่อวินาทีที่ต้องทำให้ทัน (ยังไม่คิดธาตุ)
   bossGate() {
     const st = this.dg ? this.level() : Math.ceil(this.s.stage / DATA.bossEvery) * DATA.bossEvery, b = this.dg ? this.biome() : this.biome(st), D = duelOf(b);
-    const n = b.heroes ? b.heroes.reduce((a, id) => a + D.hp * D.hpBy[DATA.heroes[id].cls], 0) : 1, hp = DATA.monHp * grow(DATA.monHpGrow, st - 1) * DATA.bossHp * n, time = b.heroes ? D.time : DATA.bossTime;
+    const n = b.heroes ? b.heroes.reduce((a, id) => a + D.hp * D.hpBy[DATA.heroes[id].cls], 0) : 1, hp = this.foe(st).hp * DATA.bossHp * n, time = b.heroes ? D.time : DATA.bossTime;
     return { st, hp, time, dps: hp / time };
   }
+  // ชีวิตและพลังโจมตีของมอนสเตอร์ธรรมดาที่เลขด่านนี้
+  foe(st) { const [h, a] = this.dg ? [0, 0] : DATA.stageGrow, up = (g, x) => grow([g[0], g[1] + x], st - 1); return { hp: DATA.monHp * up(DATA.monHpGrow, h), atk: DATA.monAtk * up(DATA.monAtkGrow, a) }; }
   spawn() {
     const st = this.level(), b = this.biome(), last = this.wave === DATA.wavesPerStage - 1;
-    const hp = DATA.monHp * grow(DATA.monHpGrow, st - 1), atk = DATA.monAtk * grow(DATA.monAtkGrow, st - 1);
+    const { hp, atk } = this.foe(st);
     this.mons = []; this.duel = false;
     for (const u of this.up()) { const v = this.sk(u.id, 'passive').waveShield; if (v) { this.passive(u); this.up().forEach(w => this.shield(w, v)); } }
     if (last && b.heroes) { // ทีมฮีโร่ในหอคอย: ยืนกลับด้านกับทีมเรา ใช้โจมตีปกติและอัลติของตัวเอง

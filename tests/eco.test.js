@@ -18,6 +18,7 @@ test('แปลงเซฟเก่า: ด่าน ดาว ตัวซ้�
   const o = newSave(); delete o.eco; Object.assign(o, { best: 330, stage: 329, gems: 858, gold: 3.9e23, rate: 1e20, heroes: { ...team(432, 9), nyx: { lv: 1, star: 3, dup: 4 } }, team: IDS, relics: { bell: 12, fang: 123, lotus: 49, purse: 44, sword: 58, phoenix: 100 } });
   const s = cleanSave(JSON.parse(JSON.stringify(o))), g = new Game(JSON.parse(JSON.stringify(o)), rnd(9)); A.deepEqual(g.s.heroes, s.heroes); A.deepEqual(g.s.relics, s.relics); A.equal(o.gold, 3.9e23);
   A.deepEqual([s.best, s.stage, s.gems, s.eco, s.heroes.eos.star, s.heroes.eos.dup, s.heroes.nyx.dup], [330, 329, 858, 2, 9, 2, 4]); A.ok(s.gold < 1e10 && s.rate < 1e6 && s.relics.fang < 50); A.deepEqual(cleanSave(s), s);
+  for (const id of IDS) { for (let i = 0; i < 30; i++) g.s.runes.list.push(g.newRune(6, 'rage')); g.autoEquip(id); g.s.runes.list = g.s.runes.list.filter(r => r.by); } // ด่าน 330 ต้องมีรูน (ใส่แบบ +0 ยังไม่ตีบวก)
   g.s.stage = 330; g.startStage(330); let won = false; for (let i = 0; i < 4000 && !won; i++) { g.tick(.05); won = g.s.kills > 0 && g.ev.some(e => e.type === 'kill' && e.boss); g.ev.length = 0; } A.ok(won);
   const n = newSave(); delete n.eco; const small = cleanSave({ ...n, best: 9, stage: 9, gold: 5e4, heroes: team(12, 1) }); A.deepEqual([small.heroes.eos.lv, small.gold], [12, 5e4]);
 });
