@@ -30,9 +30,9 @@
 
 ## 2. เปิดขายจริง
 **เว็บจริงใช้ Supabase แล้ว ไม่ต้องเช่าโฮสต์** (`supabase/pay.sql` และ `supabase/functions/pay/`)
-1. ใส่คีย์เองที่ Supabase Dashboard > Edge Functions > Secrets ชื่อ `STRIPE_SECRET_KEY` ห้ามส่งคีย์ในแชต
+1. ใส่คีย์เองที่ Supabase Dashboard > Edge Functions > Secrets ห้ามส่งคีย์ในแชต: `STRIPE_TEST_KEY` = sandbox สำหรับเซิร์ฟเวอร์ 1 (TEST), `STRIPE_SECRET_KEY` = คีย์จริงสำหรับเซิร์ฟเวอร์ 2 (CBT)
 2. คีย์ทดสอบ (`sk_test_`): ซื้อได้เฉพาะอีเมลในตาราง `indiz.pay_testers` คนอื่นเห็นว่าร้านยังไม่เปิด
-3. คีย์จริง (`sk_live_`): ต้องเพิ่ม Secret `SHOP_OPEN` = `1` ด้วยจึงขายได้ ทำหลังจบ CBT และล้างเซฟแล้วเท่านั้น
+3. คีย์จริง (`sk_live_` หรือ `rk_live_` ที่มีสิทธิ์ Checkout Sessions = Write): ต้องเพิ่ม Secret `SHOP_OPEN` = `1` ด้วยจึงขายได้ ช่วง CBT ขายได้ แต่ต้องชดเชยตามยอดเติมหลังล้างเซฟ (คำสั่งสรุปยอดอยู่ท้าย `supabase/pay.sql`)
 
 ส่วนด้านล่างใช้เมื่อโฮสต์เซิร์ฟเวอร์ Node เอง
 1. เช่าโฮสต์ที่รัน Node ได้ มี https และ**มีดิสก์ถาวร** อัปโหลดโฟลเดอร์ `game/` กับ `server/` ไว้ข้างกัน
