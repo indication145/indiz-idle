@@ -77,7 +77,17 @@ const opText = o => Object.entries({ set: (o || {}).set || {}, add: (o || {}).ad
 const pack = () => { const o = {}; for (const [k, h, v] of ops) (o[h] = o[h] || {})[k] = v; return o; };
 const opGroup = k => { const [a, id] = k.split('.'); return a === 'hero' ? 'ฮีโร่ ' + DATA.heroes[id].name : a === 'relic' ? 'สมบัติ' : a === 'mat' || a === 'card' ? 'หินและภูตธาตุ' : 'ทั่วไป'; };
 const opList = () => { const g = {}; for (const k in OPS) (g[opGroup(k)] = g[opGroup(k)] || []).push(k); return Object.entries(g).map(([t, l]) => `<optgroup label="${esc(t)}">${l.map(k => `<option value="${k}">${esc(OPS[k][0])}</option>`).join('')}</optgroup>`).join(''); };
-const builder = one => `<div class="compose"><div class="card"><h2>1. ของที่ส่ง</h2><form class="build" id="addOp"><select id="opK" aria-label="ช่อง">${opList()}</select>
+// ปุ่มลัด [ข้อความ, ช่อง, จำนวน] กดแล้วเข้ารายการทันที ไม่ต้องเลือกช่องเอง
+const QUICK = [['พรีเมียม+ 30 วัน', 'plus', 30], ['พรีเมียม+ 7 วัน', 'plus', 7], ['พรีเมียม 30 วัน', 'premium', 30], ['ตั๋วสุ่ม 10 ใบ', 'ticket', 10]];
+const putOp = (k, h, v) => { ops = ops.filter(o => o[0] !== k).concat([[k, h, v]]); };
+// อ่านช่องที่กรอกค้างไว้ คืนข้อความเตือนถ้ายังกรอกไม่ครบ ('' = เข้ารายการแล้วหรือไม่มีอะไรค้าง)
+function takeForm() {
+  const raw = $('opV').value.trim(), k = $('opK').value, h = $('opH').value, v = Number(raw);
+  if (!raw) return $('opK').selectedIndex > 0 ? `เลือก "${OPS[k][0]}" ไว้แต่ยังไม่ได้ใส่จำนวน` : '';
+  if (!Number.isFinite(v) || (h === 'add' && !v)) return 'จำนวนไม่ถูกต้อง';
+  putOp(k, h, v); $('opV').value = ''; $('opK').selectedIndex = 0; $('opH').selectedIndex = 0; showOps(); return '';
+}
+const builder = one => `<div class="compose"><div class="card"><h2>1. ของที่ส่ง</h2><div class="row quick">${QUICK.map(([t], i) => `<button type="button" data-quick="${i}">+ ${t}</button>`).join('')}</div><form class="build" id="addOp"><select id="opK" aria-label="ช่อง">${opList()}</select>
   <select id="opH" aria-label="วิธี"><option value="add">เพิ่ม / ลด</option>${one ? '<option value="set">ตั้งเป็น</option>' : ''}</select><input id="opV" type="number" step="1" placeholder="จำนวน" aria-label="จำนวน" required><button>ใส่รายการ</button></form>
   <div id="ops"></div>
   <h2>2. ข้อความ</h2><div class="mailf"><label>ประเภท<select id="kind">${Object.entries(MAILS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label><label>รับได้กี่วัน (0 = ตลอด)<input id="days" type="number" min="0" max="365" step="1" value="30"></label></div>
@@ -89,7 +99,7 @@ function peek(fix) {
   $('peek').innerHTML = fix ? `<div class="letter fix"><b>แก้ค่าในบัญชี</b><p>${o}</p></div>` : `<div class="letter"><small>${MAILS[k]}</small><b>${esc(t || MAILS[k] + 'จากทีมงาน')}</b>${n ? `<p class="pre">${esc(n)}</p>` : ''}${o ? `<p class="got">${o}</p>` : ''}<small>${d > 0 ? `รับได้ภายใน ${d} วัน` : 'ไม่หมดเวลา'}</small></div>`;
 }
 function showOps() {
-  const e = $('ops'); if (!e) return; const fix = mailFix(pack()); $('send').disabled = !ops.length && !$('note').value.trim() || !!(target && !target.save);
+  const e = $('ops'); if (!e) return; const fix = mailFix(pack()); $('send').disabled = !ops.length && !$('note').value.trim() && !$('opV').value.trim() || !!(target && !target.save);
   $('how').textContent = fix ? 'มีการตั้งค่าหรือลดค่า: มีผลทันที ไม่เข้ากล่องจดหมาย ผู้เล่นไม่ต้องกดรับ' : 'เข้ากล่องจดหมาย ผู้เล่นกดรับเอง ส่งข้อความอย่างเดียวได้'; peek(fix); if (!ops.length) return e.innerHTML = `<p class="dim">${target && !target.save ? 'ผู้เล่นนี้ยังไม่มีเซฟในบัญชี' : 'ยังไม่มีรายการ'}</p>`;
   const r = target && target.save && applyOps(target.save, pack()), at = k => r && r.list.find(x => x[0] === k);
   e.innerHTML = `<div class="scroll"><table><tbody>${ops.map(([k, h, v], i) => `<tr><td>${esc(OPS[k][0])}</td><td>${h === 'set' ? '=' : v > 0 ? '+' : ''}${esc(v.toLocaleString('en-US'))}</td><td>${!target ? '' : at(k) ? `${big(at(k)[1])} → <b>${big(at(k)[2])}</b>` : '<span class="bad">ไม่มีผล (เต็มหรือค่าเดิม)</span>'}</td><td><button data-del="${i}" aria-label="ลบรายการ">ลบ</button></td></tr>`).join('')}</tbody></table></div>`;
@@ -122,19 +132,20 @@ let act = null;
 function ask(title, body, yes, danger, f) { act = f; const d = $('ask'); d.innerHTML = `<form id="askF"><h1>${title}</h1>${body}<p class="bad" id="askE" role="alert"></p><div class="row"><button type="button" data-no>ไม่ทำ</button><button class="${danger ? 'danger' : 'main'}" id="yes">${yes}</button></div></form>`; if (!d.open) d.showModal(); }
 const done = m => { $('ask').close(); toast(m); return target ? run(player(target.email)) : tab(cur); };
 async function send() {
+  const miss = takeForm(); if (miss) throw new Error(miss); // กรอกไว้แต่ลืมกด "ใส่รายการ" ก็ต้องไม่หาย
   const o = pack(), note = $('note').value.trim(), title = $('title').value.trim(), kind = $('kind').value, days = Math.round(Number($('days').value)), fix = mailFix(o); if (!(days >= 0 && days <= 365)) throw new Error('จำนวนวันต้องอยู่ระหว่าง 0 ถึง 365');
   const key = crypto.randomUUID(), t = target, n = t ? 0 : num((await api('me')).members);
-  ask(t ? 'ส่งให้ผู้เล่นนี้?' : `ส่งทุกคนใน ${esc(srv.name)} (ประมาณ ${n} บัญชี)?`, `<p>${fix ? '<span class="tag">แก้ค่า</span> มีผลทันที' : `<span class="tag">${MAILS[kind]}</span> <b>${esc(title || MAILS[kind] + 'จากทีมงาน')}</b> · ${days ? `รับได้ ${days} วัน` : 'ไม่หมดเวลา'}`}</p><p>${opText(o) || 'ข้อความอย่างเดียว ไม่มีของ'}</p>${note ? `<p class="dim pre">${esc(note)}</p>` : ''}<p class="dim">${t ? esc(t.email) : 'ผู้เล่นรับไปแล้วจะเรียกคืนพร้อมกันไม่ได้'}</p>`, 'ส่งเลย', !t, async () => { const r = await api('send', { email: t && t.email, ops: o, note, key, title, kind, days }); if (t) pane = 'mail'; return done(r.again ? 'รายการนี้ส่งไปแล้ว' : `ส่งแล้ว ${r.count} บัญชี`); });
+  ask(t ? 'ส่งให้ผู้เล่นนี้?' : `ส่งทุกคนใน ${esc(srv.name)} (ประมาณ ${n} บัญชี)?`, `<p>${fix ? '<span class="tag">แก้ค่า</span> มีผลทันที' : `<span class="tag">${MAILS[kind]}</span> <b>${esc(title || MAILS[kind] + 'จากทีมงาน')}</b> · ${days ? `รับได้ ${days} วัน` : 'ไม่หมดเวลา'}`}</p><p>${opText(o) || '<b class="bad">ไม่มีของแนบ ผู้เล่นจะได้แค่ข้อความ</b>'}</p>${note ? `<p class="dim pre">${esc(note)}</p>` : ''}<p class="dim">${t ? esc(t.email) : 'ผู้เล่นรับไปแล้วจะเรียกคืนพร้อมกันไม่ได้'}</p>`, 'ส่งเลย', !t, async () => { const r = await api('send', { email: t && t.email, ops: o, note, key, title, kind, days }); if (t) pane = 'mail'; return done(r.again ? 'รายการนี้ส่งไปแล้ว' : `ส่งแล้ว ${r.count} บัญชี`); });
 }
 
 document.addEventListener('submit', async e => {
   e.preventDefault(); const id = e.target.id;
   if (id === 'login') { const b = e.target.querySelector('button'); b.disabled = true; try { session(await post('/auth/v1/token?grant_type=password', { email: $('em').value.trim(), password: $('pw').value })); await enter(); } catch (x) { login(x.status === 400 ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : x.message); } }
   else if (id === 'find') { st = { ...st, q: $('q').value.trim(), sort: $('sort').value, page: 0 }; tab('players'); }
-  else if (id === 'addOp') { const k = $('opK').value, h = $('opH').value, v = Number($('opV').value); if (!Number.isFinite(v) || (h === 'add' && !v)) return; ops = ops.filter(o => o[0] !== k).concat([[k, h, v]]); $('opV').value = ''; showOps(); }
+  else if (id === 'addOp') $('opMsg').textContent = takeForm();
   else if (id === 'askF') { const b = $('yes'); b.disabled = true; $('askE').textContent = ''; try { await act(); } catch (x) { if ($('askE')) { $('askE').textContent = x.message; b.disabled = false; } } }
 });
-document.addEventListener('input', e => { if (['note', 'title', 'kind', 'days'].includes(e.target.id)) showOps(); });
+document.addEventListener('input', e => { if (['note', 'title', 'kind', 'days', 'opV'].includes(e.target.id)) showOps(); });
 document.addEventListener('change', e => { if (e.target.id === 'srv') { try { sessionStorage.setItem(SKEY, e.target.value); } catch (x) { /* เปลี่ยนไม่ได้ */ } return location.reload(); } if (e.target.id === 'sort') $('find').requestSubmit(); });
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, t = target;
@@ -146,6 +157,7 @@ document.addEventListener('click', e => {
   else if (d.page) { st.page = +d.page; tab('players'); }
   else if (d.log) { logPage = +d.log; tab('log'); }
   else if ('retry' in d) again();
+  else if (d.quick) { const [, k, v] = QUICK[+d.quick]; putOp(k, 'add', v); $('opMsg').textContent = ''; showOps(); }
   else if (d.del) { ops.splice(+d.del, 1); showOps(); }
   else if (b.id === 'send') { $('opMsg').textContent = ''; b.disabled = true; send().catch(x => { if ($('opMsg')) $('opMsg').textContent = x.message; }).finally(() => { b.disabled = false; }); }
   else if (d.cancel) ask('ยกเลิกรายการนี้?', '<p>ผู้เล่นยังไม่ได้รับของนี้</p>', 'ยกเลิกรายการ', true, async () => { await api('cancel', { id: +d.cancel }); return done('ยกเลิกแล้ว'); });

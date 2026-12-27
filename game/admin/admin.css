@@ -69,7 +69,7 @@ section{display:grid;gap:14px}
 
 /* เขียนจดหมาย */
 .compose{display:grid;gap:14px;align-items:start}.mailf{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
-.build{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.1fr) minmax(0,1fr) auto;gap:8px}@media(max-width:700px){.build{grid-template-columns:1fr 1fr}.build>:first-child,.build>button{grid-column:1/-1}}
+.quick{margin-bottom:10px}.build{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.1fr) minmax(0,1fr) auto;gap:8px}@media(max-width:700px){.build{grid-template-columns:1fr 1fr}.build>:first-child,.build>button{grid-column:1/-1}}
 @media(min-width:1040px){.compose{grid-template-columns:minmax(0,1fr) 320px}.side{position:sticky;top:20px}}
 .letter{display:grid;gap:6px;padding:14px 16px;border-radius:10px;background:#e4e1f0;color:#2a2142;overflow-wrap:anywhere}.letter>b{font-size:17px}.letter small{color:#5d5280}.letter .got{padding:8px 10px;border-radius:8px;background:#cfc9e4;font-weight:600}.letter.fix{background:#4a2a22;color:#ffe3d6}
 
