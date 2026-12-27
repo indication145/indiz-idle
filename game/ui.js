@@ -349,10 +349,10 @@ new ResizeObserver(fit).observe($('field')); land.addEventListener('change', () 
 
 // แถบคลื่นใต้ชื่อด่าน: ผ่านแล้ว = ถูกทอง กำลังสู้ = ดาบไขว้ ยังไม่ถึง = ตัวเลข คลื่นบอส = หน้าบอส  เส้นเชื่อมเต็มขึ้นตามเลือดศัตรูที่ลดไป
 function drawWaves() {
-  const N = DATA.wavesPerStage, w = Math.min(game.wave, N - 1), b = game.isBossStage() ? game.biome() : null;
+  const solo = !!game.dg && game.dg.id === 'tower', N = solo ? 1 : DATA.wavesPerStage, w = solo ? 0 : Math.min(game.wave, N - 1), b = game.isBossStage() ? game.biome() : null;
   html('waves', Array.from({ length: N }, (_, i) => { const boss = b && i === N - 1;
     return `${i ? `<s><u ${i - 1 === w ? 'id="wvBar"' : ''} class="${i <= w ? 'full' : ''}"></u></s>` : ''}<i class="${i < w ? 'done' : i === w ? 'now' : ''} ${boss ? 'boss' : ''}">${boss && !b.heroes ? `<img src="assets/map_boss_${b.boss}.png" alt="">` : i < w ? '<b></b>' : i === w || boss ? ico('battle') : i + 1}</i>`; }).join(''));
-  const e = $('waves'), t = `คลื่นที่ ${w + 1} จาก ${N}${b ? ' มีบอส' : ''}`; if (e.getAttribute('aria-label') !== t) e.setAttribute('aria-label', t);
+  const e = $('waves'), t = solo ? 'สู้บอสทันที' : `คลื่นที่ ${w + 1} จาก ${N}${b ? ' มีบอส' : ''}`; if (e.getAttribute('aria-label') !== t) e.setAttribute('aria-label', t);
   const u = $('wvBar'), l = game.mons, max = l.reduce((a, m) => a + m.max, 0); if (u) u.style.transform = `scaleX(${max ? 1 - l.reduce((a, m) => a + Math.max(0, m.hp), 0) / max : 0})`;
 }
 const set = (id, v) => { const e = $(id); if (e && e.textContent !== v) e.textContent = v; };

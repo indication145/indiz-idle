@@ -239,7 +239,7 @@ const DATA = {
   // lv = ความยากเทียบเท่าด่าน, ease = ชั้นที่มีกติกาทีมยากเป็นกี่เท่าของปกติ (เพราะใช้ทีมหลักไม่ได้เต็มที่)
   // rule / prize เรียงตามเลขท้ายของชั้น 1-9 แล้ว 0  el, cls = ต้องมีธาตุหรือสายนั้นอย่างน้อย 2 คน (สลับไปทุก 10 ชั้น)  ssr = SSR ได้ไม่เกินกี่คน
   tower: {
-    name: 'หอคอยโอลิมปัส', max: 100, lv: f => Math.round(8 + 2.6 * f + .025 * f * f), ease: .8,
+    name: 'หอคอยโอลิมปัส', max: 100, lv: f => Math.round(8 + 2.6 * f + .025 * f * f), ease: .8, ready: 1.5, // ready = อัลติเหลืออีกกี่วินาทีตอนเริ่มสู้ (ไม่มีคลื่นมอนสเตอร์ก่อนบอส)
     rule: ['', '', 'el', '', '', 'cls', '', '', 'ssr', ''],
     // ชั้นที่ลงท้ายด้วย 5 และ 8 คู่ต่อสู้เป็นทีมฮีโร่ของเกมเอง 4 คน ครบ 4 สาย: rare = ระดับที่ออกได้ตั้งแต่ชั้น from, star = ดาว (มีผลกับร่างและภาพเท่านั้น)
     // hp atk = เทียบกับบอสด่านเดียวกันต่อคน, gap = เว้นระหว่างอัลติของทีมนี้ (วินาที), time = เวลาสู้
@@ -847,6 +847,7 @@ class Game {
     this.dg = dg; this.s.stage = st; this.wave = 0; this.mons = []; this.shots = []; this.jobs = [];
     this.stageT = 0; this.stageGold = 0; this.boss = null; this.duel = false;
     for (const u of this.units) { u.max = this.stat(u.id).hp; u.hp = u.max; this.clearFx(u); if (u.dead) { u.dead = false; u.x = -60; } }
+    if (dg && dg.id === 'tower') { this.wave = DATA.wavesPerStage - 1; this.units.forEach((u, i) => { u.sk = Math.min(u.sk, DATA.tower.ready + i * .7); }); } // หอคอยเข้าฉากบอสทันที อัลติเกือบพร้อมทุกคน
     this.phase = 'run'; this.phaseT = 1.5;
     this.meter.gate = this.bossGate();
     if (dg) this.emit('dungeon', { id: dg.id, f: dg.f }); else if (!quiet) this.emit('stage', { st });
