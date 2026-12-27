@@ -240,7 +240,7 @@ const DATA = {
   souls: { name: 'หฤโหด', lv: 300, daily: 3, days: 20, rate: .1, pity: 3, stone: 24, cap: .8,
     // ของที่บอสใส่ (ผู้ใช้กำหนด 2026-12-27): รูน 6 ดาว +15 ครบ 6 เม็ด ชุดตรงสาย ออปชันรองคิดค่าเฉลี่ย  duel ของแต่ละตู้คือพลังตัวเปล่าที่ดาวแดง 1 แล้วคูณดาวกับรูนเพิ่มใน soulGear
     gear: { star: 6, lv: 15, sets: { attack: ['rage', 'assault'], hybrid: ['rage', 'assault'], defense: ['protect', 'protect', 'life'], support: ['life', 'life', 'protect'] } }, list: {
-    s_circe: { name: 'วังแม่มดสุริยะ', hero: 'circe', start: { 1: '2026-12-27', 2: '2026-12-27' }, scene: 55, mons: ['salam', 'wisp'], star: 15, duel: { hp: 1.25, atk: .75, time: 45 }, raid: [
+    s_circe: { name: 'วังแม่มดสุริยะ', hero: 'circe', start: { 1: '2026-12-27', 2: '2026-12-27' }, scene: 55, mons: ['salam', 'wisp'], star: 15, duel: { hp: 1.25, atk: .75, time: Infinity /* ไม่จำกัดเวลา */ }, raid: [
       { id: 'tharawadi', stat: 'atk', el: 'water', v: .6 }, { id: 'proteus', stat: 'ult', v: .5 }, { id: 'triton', stat: 'atk', el: 'water', v: .3 },
       { id: 'thetis', stat: 'care', v: .5 }, { id: 'glaucus', stat: 'hp', el: 'water', v: .5 }, { id: 'hypnos', stat: 'hp', v: .3 }, { id: 'nyx', stat: 'atk', v: .3 },
       { id: 'orion', stat: 'atk', v: -.5 }, { id: 'atalanta', stat: 'hp', v: -.3 }] },

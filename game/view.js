@@ -302,7 +302,7 @@ class View {
     k.setTransform(1, 0, 0, 1, this.ox, this.top);
     const hy = this.hud; // เลื่อนแถบบอสลงเมื่อปุ่มด้านบนบัง
     if (g.boss && g.boss.hp > 0) { const [bx, bw] = MON[g.boss.kind].c ? this.land ? [140, 156] : [96, 180] : [120, 240]; /* บอสใหญ่: แถบสั้นลง ไม่พาดหน้าบอส */ this.bar(bx, 26 + hy, bw, g.boss.hp / g.boss.max, '#ff5f4c', 8); this.gem(bx - 10, 29 + hy, g.boss.el, 7); this.text(g.biome().bossName, bx, 20 + hy, 12, '#fff', 3, 'left'); this.text(Math.ceil(g.bossT) + ' วิ', bx + bw, 20 + hy, 12, g.bossT < 10 ? '#ff8d7a' : '#ffe07a', 3, 'right'); }
-    if (b && g.alive().length) { const l = g.mons, [bx, bw] = this.land ? [165, 190] : [130, 220]; this.bar(bx, 26 + hy, bw, l.reduce((a, m) => a + m.hp, 0) / l.reduce((a, m) => a + m.max, 0), '#ff5f4c', 8); this.text(g.biome().bossName, bx, 20 + hy, 12, '#fff', 3, 'left'); this.text(Math.ceil(g.bossT) + ' วิ', bx + bw, 20 + hy, 12, g.bossT < 10 ? '#ff8d7a' : '#ffe07a', 3, 'right'); }
+    if (b && g.alive().length) { const l = g.mons, [bx, bw] = this.land ? [165, 190] : [130, 220]; this.bar(bx, 26 + hy, bw, l.reduce((a, m) => a + m.hp, 0) / l.reduce((a, m) => a + m.max, 0), '#ff5f4c', 8); this.text(g.biome().bossName, bx, 20 + hy, 12, '#fff', 3, 'left'); if (g.bossT < Infinity) this.text(Math.ceil(g.bossT) + ' วิ', bx + bw, 20 + hy, 12, g.bossT < 10 ? '#ff8d7a' : '#ffe07a', 3, 'right'); }
     if (this.banner) { const q = this.banner; q.t += dt; if (q.t < 1.7) { k.globalAlpha = Math.min(1, q.t * 5, (1.7 - q.t) * 4); const by = this.land ? hy + 72 : hy ? 106 : g.boss || b ? 92 : 72; this.text(q.text, W / 2, by, 24, q.c, 5); this.text(q.sub, W / 2, by + 20, 12, '#fff', 3); k.globalAlpha = 1; } else this.banner = null; }
   }
 }

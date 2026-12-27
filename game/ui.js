@@ -353,7 +353,7 @@ function dpsDraw() {
   for (const r of o.rows) { bar('do-' + r.id, r.part / top); bar('di-' + r.id, r.hurt / hot); bar('dh-' + r.id, r.heal / cure); bar('dv-' + r.id, r.leech / cure); set('dot-' + r.id, `${fmt(r.dps)}/วิ · ${Math.round(r.part * 100)}%`); set('dit-' + r.id, fmt(r.in) + (r.block >= 1 ? ` · โล่กัน ${fmt(r.block)}` : '')); set('dht-' + r.id, fmt(r.heal) + (r.leech >= 1 ? ` · ดูดเลือด ${fmt(r.leech)}` : '')); }
   set('dpsTap', o.tap ? `แตะช่วยตี ${fmt(o.tap)}/วิ` : '');
   const have = o.bossDps || o.dps, ok = have >= g.dps; // เคยสู้บอสในรอบนี้แล้วใช้ค่าตอนตีบอสจริง
-  html('dpsGate', `<b>${m.dg ? m.dg.id === 'tower' ? 'ศัตรูชั้นนี้' : 'บอสดันเจี้ยนนี้' : 'บอสด่าน ' + stg(g.st)}</b><span>ต้องทำราว <b>${fmt(g.dps)}</b>/วิ ให้ทัน ${g.time} วินาที</span><span>${o.bossDps ? 'ทีมตีบอสได้' : 'ทีมทำได้'} <b>${fmt(have)}</b>/วิ ${o.t < 2 ? '' : `<em class="${ok ? 'ok' : 'no'}">${ok ? 'พอ' : 'ยังไม่พอ'}</em>`}</span>${o.bossDps ? '' : '<small>ตอนสู้หลายตัวพร้อมกัน ตัวเลขจะสูงกว่าตอนตีบอสตัวเดียว</small>'}`);
+  html('dpsGate', `<b>${m.dg ? m.dg.id === 'tower' ? 'ศัตรูชั้นนี้' : 'บอสดันเจี้ยนนี้' : 'บอสด่าน ' + stg(g.st)}</b><span>${g.time < Infinity ? `ต้องทำราว <b>${fmt(g.dps)}</b>/วิ ให้ทัน ${g.time} วินาที` : 'สู้ได้ไม่จำกัดเวลา'}</span><span>${o.bossDps ? 'ทีมตีบอสได้' : 'ทีมทำได้'} <b>${fmt(have)}</b>/วิ ${o.t < 2 || g.time === Infinity ? '' : `<em class="${ok ? 'ok' : 'no'}">${ok ? 'พอ' : 'ยังไม่พอ'}</em>`}</span>${o.bossDps ? '' : '<small>ตอนสู้หลายตัวพร้อมกัน ตัวเลขจะสูงกว่าตอนตีบอสตัวเดียว</small>'}`);
 }
 // แตะหมุด: ดูศัตรูและรางวัลก่อนไป
 function nodeInfo(n) {

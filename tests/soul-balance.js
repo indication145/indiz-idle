@@ -10,7 +10,7 @@ const relics = () => { let i = REL.findIndex(r => r[0] >= best); if (i < 1) i = 
 function fight(team, star, seed) {
   let x = seed * 7919 + 1; const g = new Game({ ...C.newSave(), eco: 2, best, stage: best, push: false, relics: relics(), heroes: Object.fromEntries(team.map(id => [id, { lv: LV, star, dup: 0 }])), team, teams: [team, [], []] }, () => (x = x * 16807 % 2147483647) / 2147483647);
   const rs = g.runeStat.bind(g); g.runeStat = id => ({ ...rs(id), atk: RUNE, hp: RUNE, crit: RUNE / 3, cdmg: RUNE }); if (!g.enterDungeon(ID, 1)) throw new Error('เข้าไม่ได้');
-  for (let i = 0; i < 6000; i++) { g.tick(.05); for (const e of g.ev) { if (e.type === 'loot') return [1, '']; if (e.type === 'fail') return [0, e.why + ' คลื่น ' + (g.wave + 1)]; } g.ev.length = 0; } return [0, 'ค้าง'];
+  for (let i = 0; i < 24000; i++) { g.tick(.05); for (const e of g.ev) { if (e.type === 'loot') return [1, '']; if (e.type === 'fail') return [0, e.why + ' คลื่น ' + (g.wave + 1)]; } g.ev.length = 0; } return [0, 'ค้าง'];
 }
 const TEAMS = { s_circe: [['น้ำเงินครบ', ['tharawadi', 'triton', 'proteus', 'thetis']], ['น้ำเงินครบ N R SR', ['hypnos', 'triton', 'glaucus', 'proteus']], ['ขาดตัวดาเมจ', ['tharawadi', 'hypnos', 'glaucus', 'thetis']], ['ไม่มีน้ำเงิน', ['hephaestus', 'suriyan', 'lycaon', 'selene']], ['ไม่มีน้ำเงิน ไม่มี SSR', ['pan', 'chandra', 'eos', 'chloris']], ['มีตัวแดง', ['pan', 'orion', 'atalanta', 'chloris']]] }[ID] || [];
 console.log(`เลเวล ${LV} รูน ${RUNE} บอส hp ${S.duel.hp} atk ${S.duel.atk}`);

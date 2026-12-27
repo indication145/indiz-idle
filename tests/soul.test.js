@@ -49,6 +49,10 @@ test('บอสดาวแดง 6 ใส่รูน 6 ดาว +15: เล�
   const g = make(); g.enterDungeon(ID, 1); g.wave = DATA.wavesPerStage - 1; g.spawn(); const m = g.mons[0]; assert.ok(Math.abs(g.bossGate().hp / m.max - 1) < 1e-9); assert.ok(m.crit > .1 && m.crit < .5 && m.cdmg > 0);
   const top = m.max, atk = m.atk; S.star = 10; g.spawn(); assert.ok(g.mons[0].max < top && g.mons[0].atk < atk); S.star = 15;
 });
+test('บอสสู้ได้ไม่จำกัดเวลา ออกเองได้ และไม่มี DPS ขั้นต่ำ', () => {
+  at(0); const g = make(); g.enterDungeon(ID, 1); g.wave = DATA.wavesPerStage - 1; g.phaseT = 0; for (let i = 0; i < 6000; i++) { g.tick(.05); for (const m of g.mons) m.hp = m.max; for (const u of g.units) { u.dead = false; u.hp = u.max; } assert.ok(!g.ev.some(e => e.type === 'fail')); g.ev.length = 0; }
+  assert.ok(g.duel && g.dg); assert.equal(g.bossGate().dps, 0); g.leaveDungeon(); assert.ok(!g.dg);
+});
 test('บอสคือฮีโร่ประจำตู้ ใช้ท่าปกติ พาสซีฟ และอัลติใส่ทีมเรา', () => {
   at(0); const g = make({ heroes: Object.fromEntries(T.map(id => [id, { lv: 1500, star: 6, dup: 0 }])) }); g.enterDungeon(ID, 1); g.wave = DATA.wavesPerStage - 1; g.phaseT = 0; const seen = new Set(); let ult = 0;
   for (let i = 0; i < 700 && g.phase !== 'fail'; i++) { g.tick(.05); for (const m of g.mons) { if (m.hero) { assert.equal(m.hero, S.hero); assert.ok(m.lord); m.hp = m.max; } } for (const u of g.units) { if (!u.dead) u.hp = u.max; if (u.vulnT > 0) seen.add('vuln'); if (u.weakT > 0) seen.add('weak'); } for (const e of g.ev) { if (e.type === 'foeult') ult++; if (e.type === 'ouch') seen.add('hit'); } g.ev.length = 0; }
