@@ -2,8 +2,9 @@
 // ทำภารกิจวัน สัปดาห์ เดือน และรับเพชรดาวฮีโร่ (ปิด: DEEDS=0) อารีน่าวันละ 5 ครั้ง ชนะ 60% (ปิด: ARENA=0)
 // ลงดันเจี้ยนทองครบทุกวัน (ปิด: GOLD=0) เช็คอินทุกวัน (ปิด: CHECK=0) ขึ้นหอคอยเมื่อด่านตันจนแพ้ (ปิด: TOWER=0) แต่ละรอบจำลองรันขนานกัน
 const Core = require('../game/core.js'), { Game, DATA, towerFloor, raidPrize, fmt } = Core, T0 = Date.parse('2027-01-04T05:00:00Z'), MIN = +process.argv[2] || 60, DAYS = +process.argv[3] || 30, DG = +process.argv[4] || 0, RUNS = 4, N = Object.keys(DATA.heroes).length, log = {}, done = [];
+if (process.env.LVCAP === '0') DATA.lvCap.base = [1e6, 1e6, 1e6]; else if (process.env.LVCAP) Object.assign(DATA.lvCap, JSON.parse(process.env.LVCAP)); // ลองเพดานเลเวลอื่น: LVCAP='{"gold":2}' ปิด: LVCAP=0
 function run(k) {
-  let x = k * 97 + 5, full = 0; const g = new Game(null, () => (x = x * 16807 % 2147483647) / 2147483647);
+  let x = k * 97 + 5, full = 0, caps = 0; const g = new Game(null, () => (x = x * 16807 % 2147483647) / 2147483647);
   g.pull(1, 'd1'); // ฮีโร่คนแรก SSR
   for (let d = 1; d <= DAYS; d++) {
     Core.clock = () => T0 + (d - 1) * 864e5; const t = Core.arenaDay(Core.clock()).day; let climb = 0, hit = 0; g.quest(t);
@@ -30,15 +31,15 @@ function run(k) {
       while (g.canPull(1, t)) g.pull(1, t); // สุ่มทันทีที่พอ
       if (process.env.DEEDS !== '0') g.claimDeeds(t); g.claimGuide(); g.claimBook(); g.claimBook();
       const best = g.owned().sort((a, b) => g.power([b]) - g.power([a])).slice(0, 4); if (!g.dg && best.some(i => !g.s.team.includes(i))) g.setTeam(g.lineUp(best));
-      for (let q = 0; q < 200; q++) { const c = [...g.s.team.map(i => [g.cost(i), () => g.levelUp(i, 1)]), ...Object.keys(DATA.relics).filter(r => g.relicOpen(r) && g.relicLeft(r)).map(r => [g.relicCost(r), () => g.relicUp(r)])].sort((a, b) => a[0] - b[0])[0]; if (!c[1]()) break; }
+      for (let q = 0; q < 200; q++) { const c = [...g.s.team.map(i => { const c = g.capCost(i); return c ? [c.have < c.n ? Infinity : c.gold, () => { const o = g.capUp(i); if (o) caps++; return o; }] : [g.cost(i), () => g.levelUp(i, 1)]; }), ...Object.keys(DATA.relics).filter(r => g.relicOpen(r) && g.relicLeft(r)).map(r => [g.relicCost(r), () => g.relicUp(r)])].sort((a, b) => a[0] - b[0])[0]; if (!c[1]()) break; }
     }
     if (!full && g.owned().filter(q => !DATA.heroes[q].elf).length === N) { full = d; done.push(`วันที่ ${d} (${g.s.pulls} ครั้ง)`); }
-    (log[d] = log[d] || []).push([g.s.best, g.s.pulls, g.owned().filter(q => !DATA.heroes[q].elf).length, Math.max(...Object.values(g.s.heroes).map(h => h.star)), g.playerExp().lv, g.s.tower, Math.max(...Object.values(g.s.heroes).map(h => h.lv)), Math.log10(hit), Math.log10(g.s.rate), g.s.relics.fang || 0, g.s.relics.sword || 0]);
+    (log[d] = log[d] || []).push([g.s.best, g.s.pulls, g.owned().filter(q => !DATA.heroes[q].elf).length, Math.max(...Object.values(g.s.heroes).map(h => h.star)), g.playerExp().lv, g.s.tower, Math.max(...Object.values(g.s.heroes).map(h => h.lv)), Math.log10(hit), Math.log10(g.s.rate), g.s.relics.fang || 0, g.s.relics.sword || 0, caps, g.s.team.filter(i => g.lvRoom(i) === 0).length]);
   }
 }
 if (process.argv[5]) { run(+process.argv[5] - 1); process.stdout.write(JSON.stringify({ log, done })); return; }
 Promise.all(Array.from({ length: RUNS }, (_, k) => new Promise((ok, no) => require('child_process').execFile(process.execPath, [__filename, MIN, DAYS, DG, k + 1], (e, o) => e ? no(e) : ok(JSON.parse(o)))))).then(l => {
 for (const r of l) { for (const d in r.log) (log[d] = log[d] || []).push(...r.log[d]); done.push(...r.done); }
-for (const d of [1, 2, 3, 5, 7, 10, 14, 21, 30, 60, 90]) if (log[d]) { const a = log[d][0].map((_, i) => (log[d].reduce((s, r) => s + r[i], 0) / RUNS).toFixed(i === 3 ? 1 : i === 7 || i === 8 ? 2 : 0)); console.log(`วัน ${d}: ด่าน ${a[0]} สุ่มรวม ${a[1]} ครั้ง ฮีโร่ ${a[2]}/${N} ดาวสูงสุด ${a[3]} เลเวลผู้เล่น ${a[4]} หอคอย ${a[5]} | เลเวลฮีโร่ ${a[6]} ตีแรงสุด ${fmt(10 ** a[7])} ทองต่อวินาที ${fmt(10 ** a[8])} เขี้ยว ${a[9]} ดาบ ${a[10]}`); }
+for (const d of [1, 2, 3, 5, 7, 10, 14, 21, 30, 60, 90]) if (log[d]) { const a = log[d][0].map((_, i) => (log[d].reduce((s, r) => s + r[i], 0) / RUNS).toFixed(i === 3 ? 1 : i === 7 || i === 8 ? 2 : 0)); console.log(`วัน ${d}: ด่าน ${a[0]} สุ่มรวม ${a[1]} ครั้ง ฮีโร่ ${a[2]}/${N} ดาวสูงสุด ${a[3]} เลเวลผู้เล่น ${a[4]} หอคอย ${a[5]} | เลเวลฮีโร่ ${a[6]} ตีแรงสุด ${fmt(10 ** a[7])} ทองต่อวินาที ${fmt(10 ** a[8])} เขี้ยว ${a[9]} ดาบ ${a[10]} ปลดเพดานรวม ${a[11]} ครั้ง ติดเพดาน ${a[12]}/4 คน`); }
 console.log('ครบทุกตัว:', done.join(', ') || 'ยังไม่ครบ');
 });

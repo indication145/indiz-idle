@@ -104,7 +104,7 @@ function coolers() {
 
 // ---------- หน้าเมนู
 let tab = 'battle', qty = 1, hid = 'suriyan', sub = 'stat', page = 0; // page = บทที่เปิดดูในหน้าแผนที่
-const need = id => qty === 'max' ? Math.max(1, game.maxBuy(id)) : qty;
+const need = id => qty === 'max' ? Math.max(1, game.maxBuy(id)) : Math.min(qty, game.lvRoom(id) || 1); // ไม่เกินเพดานเลเวล
 let heroNo = null; // ทีมที่กำลังดูในหน้าฮีโร่ (null = ทีมที่ลงด่านอยู่)
 const seeNo = () => heroNo ?? game.s.teamNo, inTeams = id => game.s.teams.map((t, i) => t.includes(id) ? i : -1).filter(i => i >= 0);
 let line = ''; // สายที่กรองอยู่ในหน้าฮีโร่ ('' = ทั้งหมด)
@@ -144,7 +144,7 @@ function starBox(id) {
   const h = game.s.heroes[id], c = game.starCost(id); if (!c) return `<div class="starup">${helpBtn('starHelp')}<p class="skt"><b>ดาวเต็มแล้ว</b> ${stars(h.star)}</p>${resetBtn(id)}</div>`;
   const a = game.stat(id), up = game.starGain(id), t = Core.starInfo(h.star + 1), tier = t.n === 1;
   return `<div class="starup">${helpBtn('starHelp')}<div class="next">${stars(h.star)}<b>→</b>${stars(h.star + 1)}</div><div class="gain"><span>${ico('atk')}${fmt(a.atk)} → <b>${fmt(a.atk * up)}</b></span><span>${ico('hp')}${fmt(a.hp)} → <b>${fmt(a.hp * up)}</b></span></div>
-    ${tier ? `<p class="skt"><b>${t.id === 'red' ? 'ได้ร่างแดง และสกิลทั้ง 3 อเวค' : 'ได้ร่างม่วง ชุดใหม่'}</b></p>` : ''}${upAt(id, h.star + 1)}
+    ${tier ? `<p class="skt"><b>${t.id === 'red' ? 'ได้ร่างแดง และสกิลทั้ง 3 อเวค' : 'ได้ร่างม่วง ชุดใหม่'} เลเวลสูงสุด ${DATA.lvCap.base[Core.starInfo(h.star + 1).tier]}</b></p>` : ''}${upAt(id, h.star + 1)}
     <p class="needs">${c.mat ? `<span class="${c.have < c.n ? 'low' : ''}">${matIco(c.mat)}${fmt(c.have)}/${fmt(c.n)}</span><b>+</b>` : ''}<span class="${game.feedHave(id) < c.slot ? 'low' : ''}">${ico('hero')}${c.mat ? 'ตัวละคร' : 'ตัวซ้ำ'} ${game.feedHave(id)}/${c.slot}</span>${c.mat && c.own ? `<span class="${h.dup < c.own ? 'low' : ''}">(ตัวซ้ำ ${h.dup || 0}/${c.own})</span>` : ''}</p>
     <div class="${resetBtn(id) ? 'two' : ''}">${resetBtn(id)}<button class="btn gold" data-star="open">อัพดาว</button></div></div>`;
 }
@@ -492,14 +492,16 @@ function refresh() {
   arenaUI.weekly(); const ar = game.arenaOpen() && game.arenaLeft() > 0; $('ribArena').classList.toggle('dot', ar); raidUI.weekly(); const rd = game.raidOpen() && (game.raidLeft() > 0 || game.raidReady() > 0); $('ribRaid').classList.toggle('dot', rd); $('ribTog').classList.toggle('dot', ar || rd || full('rune') || full('mat') || full('gold')); if ($('seg-arena')) $('seg-arena').classList.toggle('dot', ar); if ($('seg-raid')) $('seg-raid').classList.toggle('dot', rd);
   drawGuide();
   $('t-gacha').classList.toggle('dot', !!game.canPull(1, today()));
-  $('t-heroes').classList.toggle('dot', s.team.some(id => !game.isAlly(id) && game.cost(id, 10) <= s.gold) || ids.some(id => game.starReady(id))); $('ribBook').classList.toggle('dot', game.bookReady().length > 0); $('ribTogR').classList.toggle('dot', ['openQuest', 'openMail', 'ribPal', 'ribBook'].some(k => $(k).classList.contains('dot')));
+  $('t-heroes').classList.toggle('dot', s.team.some(id => !game.isAlly(id) && (game.cost(id, Math.min(10, game.lvRoom(id) || 1)) <= s.gold || game.capCost(id)?.ok)) || ids.some(id => game.starReady(id))); $('ribBook').classList.toggle('dot', game.bookReady().length > 0); $('ribTogR').classList.toggle('dot', ['openQuest', 'openMail', 'ribPal', 'ribBook'].some(k => $(k).classList.contains('dot')));
   if (tab === 'hero') { $('subForm').classList.toggle('dot', game.starReady(hid));}
   for (const id of ids) {
-    set('tl-' + id, String(s.heroes[id].lv)); set('lv-' + id, (tab === 'hero' ? 'เลเวล ' : '') + s.heroes[id].lv);
+    set('tl-' + id, String(s.heroes[id].lv)); set('lv-' + id, tab === 'hero' ? `เลเวล ${s.heroes[id].lv}${game.lvCap(id) < Infinity ? '/' + game.lvCap(id) : ''}` : s.heroes[id].lv);
     const us = $('us-' + id); if (us) us.hidden = !game.starReady(id);
     const n = need(id), c = game.cost(id, n), b = $('up-' + id); if (!b) continue;
+    if (!game.lvRoom(id)) { const elf = H[id].elf; html('up-' + id, elf ? `เลเวลเต็ม<small>${tab === 'heroes' ? 'ใช้อัพดาว' : 'ภูตธาตุมีไว้ใส่ช่องอัพดาว'}</small>` : tab === 'heroes' ? 'ปลด<small>เลเวลตัน</small>' : 'ปลดขีดจำกัด<small>ถึงเพดานเลเวลแล้ว</small>'); b.disabled = !!elf; continue; }
     html('up-' + id, `${tab === 'heroes' ? '+' + n : `เพิ่ม ${n} เลเวล`}<small><i class="coin"></i> ${fmt(c)}</small>`); b.disabled = c > s.gold;
   }
+  if ($('capBox')) html('capBox', capBody($('capBox').dataset.id));
   $('t-relics').classList.toggle('dot', Object.keys(R).some(id => game.relicOpen(id) && game.relicLeft(id) && game.relicCost(id) <= s.gold));
   // สมบัติที่เพิ่งปลดล็อก (รอบแรกหลังเปิดเกมหรือเปลี่ยนเซฟแค่จำไว้ ไม่แจ้ง)
   const open = Object.keys(R).filter(id => game.relicOpen(id)), fresh = openSeen.g === game ? open.filter(id => !openSeen.l.includes(id)) : [];
@@ -749,11 +751,18 @@ const cardPic = k => portrait('elf_' + k, '') + rim('elf_' + k, 1);
 const feedPic = id => cardKind(id) ? cardPic(cardKind(id)) : portrait(id, '') + rim(id, 1);
 // หน้าต่างรีเซ็ตดาวและรีเซ็ตเลเวล  k = 'star' | 'lv' (ยังไม่ถึงดาวม่วงมีแค่เลเวล)
 const resetTabs = (k, id) => `<div class="seg wide" role="group" aria-label="รีเซ็ตอะไร">${[['star', 'ดาว', game.resetGain(id)], ['lv', 'เลเวล', game.lvBack(id)]].map(([t, n, on]) => `<button data-act="reset_${t}" aria-pressed="${k === t}" ${on ? '' : 'disabled'}>${n}</button>`).join('')}</div>`;
+// ปลดขีดจำกัดเลเวล (DATA.lvCap): เปิดจากปุ่มอัปเลเวลเมื่อถึงเพดาน  ทองเพิ่มระหว่างเปิดค้างไว้ก็อัปเดตเอง
+const capBody = id => { const c = game.capCost(id), h = game.s.heroes[id]; if (!c) return ''; const t = Core.starInfo(h.star).tier, up = DATA.starTiers[t + 1], base = DATA.lvCap.base[t + 1];
+  return `<p class="capn"><span>เลเวลสูงสุด</span>${c.from.toLocaleString('en')} ➜ <b>${c.to.toLocaleString('en')}</b></p>
+    <div class="rgain"><div><span class="tile"><i class="coin"></i></span><b>ทอง</b><span class="${game.s.gold < c.gold ? 'low' : ''}">${fmt(game.s.gold)}/${fmt(c.gold)}</span></div><div><span class="tile">${matIco(c.mat)}</span><b>${DATA.mats[c.mat]}</b><span class="${c.have < c.n ? 'low' : ''}">${fmt(c.have)}/${fmt(c.n)}</span></div></div>
+    <p class="note">${up && base > c.from ? `อัพดาวถึง${up.name} 1 เลเวลสูงสุดขึ้นเป็น ${base} ให้ฟรี ` : ''}ดาวแดง ${DATA.starsPerTier} ไม่มีเพดาน</p>
+    <div class="go two"><button class="btn quiet" data-close>ปิด</button><button class="btn gold" data-act="capGo" data-id="${id}" ${c.ok ? '' : 'disabled'}>${c.ok ? 'ปลดขีดจำกัด' : 'ของยังไม่พอ'}</button></div>`; };
+const capShow = id => show('ปลดขีดจำกัด', `<div class="kc"><div class="kcv one">${card(id, game.s.heroes[id].star)}</div></div><div id="capBox" data-id="${id}">${capBody(id)}</div>`);
 function resetLvShow() {
   const id = hid, h = game.s.heroes[id], n = game.lvBack(id); if (!n) return dlg.close();
   show('รีเซ็ตเลเวล', `${resetTabs('lv', id)}<div class="kc"><div class="kcv rs">${card(id, h.star)}<b class="arr">➜</b><b class="lv1">เลเวล 1</b></div></div>
     <h3 class="shead">ได้คืน</h3><div class="rgain"><div><span class="tile"><i class="coin"></i></span><b>ทอง</b><span>${fmt(n)}</span></div></div>
-    <p class="note">ได้ทองที่ใช้อัปเลเวลคืน${DATA.reset.gold === 1 ? 'ครบ' : ` ${Math.round(DATA.reset.gold * 100)}%`} ไม่เสียเพชร ดาว รูน และตัวซ้ำเหมือนเดิม เพชรเลเวลที่รับไปแล้วรับซ้ำไม่ได้</p>
+    <p class="note">ได้ทองที่ใช้อัปเลเวลคืน${DATA.reset.gold === 1 ? 'ครบ' : ` ${Math.round(DATA.reset.gold * 100)}%`} ไม่เสียเพชร ดาว รูน และตัวซ้ำเหมือนเดิม เพดานเลเวลที่ปลดไว้ยังอยู่ เพชรเลเวลที่รับไปแล้วรับซ้ำไม่ได้</p>
     <p class="note warnt">เลเวล ${h.lv.toLocaleString('en')} กลับไปเป็น 1 พลังทีมจะลดลงจนกว่าจะอัปใหม่</p>
     <div class="go two"><button class="btn quiet" data-close>ยกเลิก</button><button class="btn red" data-act="resetLvGo">รีเซ็ต</button></div>`);
 }
@@ -1274,6 +1283,7 @@ const ACT = {
   rates, quest: () => questShow(), deeds() { const l = game.claimDeeds(today()); if (l.length) { got(l); questShow(); } }, clearGet() { const n = game.claimClear(); if (n) { got([{ ticket: n }]); questShow(); } }, firstGet() { const n = game.claimFirst(); if (n) { got([{ gems: n }]); if (dlg.querySelector('.quests')) questShow(); else arenaUI.act.arenaPrize(); } }, book: bookShow, runeBulk: () => runeBulk(), starAll, setInfo: () => setInfo(),
   melt: () => { melt = {}; meltShow(); }, meltAll: () => { melt = Object.keys(melt).length ? {} : Object.fromEntries(game.meltList().filter(x => x.spare).map(x => [x.id, x.spare])); meltShow(); },
   meltGo(b) { if (!game.meltGain(melt) || !twice(b, 'กดอีกครั้ง')) return; const o = game.meltHeroes(melt); melt = {}; after(); drawSkills(); meltShow(`ได้ ${Object.entries(o).map(([k, v]) => `${DATA.mats[k]} ${fmt(v)}`).join(' · ')}`); },
+  capGo(b) { const id = b.dataset.id, c = game.capUp(id); if (!c) return; SND.first(); after(); dlg.close(); refresh(); toast(`${H[id].name} อัปเลเวลได้ถึง ${c.to.toLocaleString('en')} แล้ว`); },
   reset1: () => resetShow(), reset_star: () => resetShow(), reset_lv: () => resetLvShow(),
   resetLvGo(b) { if (!twice(b, 'กดอีกครั้ง')) return; const n = game.resetLv(hid); if (!n) return; after(); drawSkills(); dlg.close(); openTab('hero'); toast(`รีเซ็ตเลเวลแล้ว ได้ทองคืน ${fmt(n)}`); },
   resetGo(b) { if (!twice(b, 'กดอีกครั้ง')) return; const o = game.resetStar(hid); if (!o) return; peek = null; after(); drawSkills(); dlg.close(); openTab('hero'); toast(`รีเซ็ตแล้ว ได้${[o.dup && `ตัวซ้ำ ${o.dup} ตัว`, o.n && `${DATA.cards[o.card]} ${o.n} ตัว`].filter(Boolean).join(' ')}`); },
@@ -1293,7 +1303,7 @@ const ACT = {
 };
 
 // ---------- กดปุ่มอัปเลเวลค้าง = อัปรัวจนปล่อยนิ้ว เร็วขึ้นเรื่อยๆ (แตะสั้น = 1 ครั้งตามเดิม) ทองไม่พอปุ่มจะปิดและหยุดเอง
-const levelBtn = id => { const ok = game.levelUp(id, need(id)); if (ok) { beep(520, .09, 'square', .03, 780); refresh(); } return ok; };
+const levelBtn = id => { if (!game.lvRoom(id)) { if (!holdT && game.capCost(id)) capShow(id); return false; } const ok = game.levelUp(id, need(id)); if (ok) { beep(520, .09, 'square', .03, 780); refresh(); } return ok; };
 let holdT = 0, held = false; // held = เพิ่งอัปรัวมา คลิกที่ตามมาตอนปล่อยนิ้วไม่นับ
 const holdEnd = () => { clearTimeout(holdT); holdT = 0; };
 document.addEventListener('pointerdown', e => {

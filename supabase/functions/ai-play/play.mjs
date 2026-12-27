@@ -40,7 +40,7 @@ export function play(Core, { save, mail = [], name, min, now, rnd, style }) {
   const stars = () => { for (let i = 0; i < 20 && next().some(id => g.starUp(id)); i++); for (const id of g.owned()) for (let i = 0; i < 3 && g.starCost(id) && !g.starCost(id).mat && g.starUp(id); i++); };
   const spend = () => { // อัปตัวที่ถูกที่สุดก่อน ทั้งเลเวลทีมและสมบัติ
     for (let q = 0; q < 200; q++) {
-      const m = main(), l = [...s().team.map(i => [g.cost(i) * (S.gold[i === m ? 'main' : 'hero'] ?? S.gold.hero ?? 1), () => g.levelUp(i, 1)]), ...Object.keys(DATA.relics).filter(r => g.relicOpen(r) && g.relicLeft(r)).map(r => [g.relicCost(r) * (S.gold.relic ?? 1), () => g.relicUp(r)])].sort((a, b) => a[0] - b[0]);
+      const m = main(), l = [...s().team.map(i => { const c = g.capCost?.(i), k = S.gold[i === m ? 'main' : 'hero'] ?? S.gold.hero ?? 1; return c ? [c.have < c.n ? Infinity : c.gold * k, () => g.capUp(i)] : [g.cost(i) * k, () => g.levelUp(i, 1)]; }), ...Object.keys(DATA.relics).filter(r => g.relicOpen(r) && g.relicLeft(r)).map(r => [g.relicCost(r) * (S.gold.relic ?? 1), () => g.relicUp(r)])].sort((a, b) => a[0] - b[0]);
       if (!l.some(x => x[1]())) break; // ตัวที่อยากอัปทองไม่พอ ลองตัวถัดไป
     }
   };

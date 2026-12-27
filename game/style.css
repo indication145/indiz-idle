@@ -740,3 +740,6 @@ dialog.full #dlgBody{flex:1}
 /* มีปุ่มเพื่อน = แถบขวา 6 แถว จอทั่วไปย่อแถวลง ไม่ให้ดันจนต้องซ่อนร้านค้า */
 @media (max-height:1000px){#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])) button:not(.ribt){min-height:40px}#battle:not(.norib) .rib.r .ribt{min-height:22px}#battle .rib.shut.shut .ribt{min-height:46px}}
 @media (max-height:900px){#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])){padding-top:2px}#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])) button:not(.ribt){min-height:35px}#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])) button>i{width:22px;height:22px}#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])) button>i .ico{width:21px;height:21px}}
+/* ปลดขีดจำกัดเลเวล */
+.kcv.one{display:flex;justify-content:center}.kcv.one .hc{width:96px;flex:none}
+.capn{margin:8px 0;text-align:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}.capn span{display:block;font-size:13px;font-weight:400}.capn b{color:#1f7a3a}.rgain .low{color:#b3261e}

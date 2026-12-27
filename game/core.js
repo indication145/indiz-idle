@@ -155,8 +155,8 @@ const DATA = {
     bell:  { name: 'กระดิ่งลม',    text: 'อัลติฟื้นตัวเร็วขึ้น', per: .04, cost: 400, grow: 2.8, max: 12 },
     purse: { name: 'ถุงเงินนำโชค', text: 'ทองที่ได้รับ', per: .12, cost: 200, grow: 2.2 },
     // ปลดล็อกเมื่อฮีโร่ตัวใดก็ได้ถึงเลเวล need  mul = ผลคูณทบต่อเลเวล (แรงกว่า per ที่บวกเพิ่มทีละเท่ากัน ช่วยให้ช่วงหลังไม่ตัน)
-    fang:    { name: 'เขี้ยวมังกร', text: 'พลังโจมตีทั้งทีม', need: 50,   mul: 1.08, cost: 1500, grow: 1.4 },
-    phoenix: { name: 'ขนนกฟีนิกซ์',    text: 'พลังชีวิตทั้งทีม', need: 100,  mul: 1.06, cost: 3e5, grow: 1.4 },
+    fang:    { name: 'เขี้ยวมังกร', text: 'พลังโจมตีทั้งทีม', need: 50,   mul: 1.08, cost: 1500, grow: 1.5 },
+    phoenix: { name: 'ขนนกฟีนิกซ์',    text: 'พลังชีวิตทั้งทีม', need: 100,  mul: 1.06, cost: 3e5, grow: 1.5 },
     hourglass: { name: 'นาฬิกานิรันดร์', text: 'ทองที่ได้รับ', need: 300, mul: 1.05, cost: 5e7, grow: 1.6, max: 100 },
     crown:   { name: 'มงกุฎอินดิซ',    text: 'โจมตีและชีวิตทั้งทีม', need: 500, mul: 1.05, cost: 5e8, grow: 1.6, max: 100 },
   },
@@ -219,6 +219,10 @@ const DATA = {
   },
   mats: { fire: 'หินธาตุไฟ', water: 'หินธาตุน้ำ', leaf: 'หินธาตุไม้', moon: 'หินธาตุจันทร์', soul: 'หินอเวค' },
   costBase: 9, costGrow: [40, 5.8],
+  // เพดานเลเวลตามดาว (ผู้ใช้เลือกแบบ Knights Chronicle 2026-12-27): base = เพดานของดาวเหลือง ม่วง แดง (แดง 6 ไม่มีเพดาน)
+  // ถึงเพดานแล้วปลดขีดจำกัดได้ทีละ step เลเวล จ่ายทอง = gold เท่าของค่าอัป step เลเวลนั้น และหินธาตุของฮีโร่ stone ก้อนต่อทุก 100 เลเวล  ภูตธาตุปลดไม่ได้ (เป็นอาหาร)
+  // แก้แล้วต้องรัน node tests/gems.js (ปิดเทียบด้วย LVCAP=0) กับ tests/red.js
+  lvCap: { base: [300, 550, 900], step: 50, gold: 1, stone: 5 },
   monHp: 26, monHpGrow: [40, 6], monAtk: 5, monAtkGrow: [40, 4.7], bossHp: 9, bossAtk: 2.2,
   gold: 5, goldGrow: [40, 4.2], bossGold: 12,
   gemStage: 28, gemBoss: 180,
@@ -623,7 +627,7 @@ function cleanSave(j) {
   const day = v => typeof v === 'string' && /^[\d-]{1,10}$/.test(v) ? v : '', pick = (v, D, f) => Object.fromEntries(Object.keys(obj(v)).filter(k => has(D, k)).map(k => [k, f(v[k], k)]));
   if (obj(j).v !== SAVE_VERSION) return null;
   const s = newSave(), hero = k => has(DATA.heroes, k), R = DATA.runes;
-  const heroes = pick(j.heroes, DATA.heroes, (h, h0) => { const o = { lv: int(obj(h).lv, 1, 1, 1e5), star: int(obj(h).star, 1, 1, DATA.maxStar), dup: int(obj(h).dup, 0, 0, 1e5) }, u = obj(obj(h).used);
+  const heroes = pick(j.heroes, DATA.heroes, (h, h0) => { const o = { lv: int(obj(h).lv, 1, 1, 1e5), star: int(obj(h).star, 1, 1, DATA.maxStar), dup: int(obj(h).dup, 0, 0, 1e5) }, u = obj(obj(h).used), lim = int(obj(h).lim, 0, 0, 1e5); if (lim && !DATA.heroes[h0].elf) o.lim = lim;
     if (DATA.heroes[h0].elf) { o.star = 1; o.dup = 0; } if (o.star > 1 && u.at === o.star) o.used = { at: o.star, own: int(u.own, 0, 0, 1e3), el: int(u.el, 0, 0, 1e3), seal: int(u.seal, 0, 0, 1e5), soul: int(u.soul, 0, 0, 1e5) }; return o; }); if (!Object.keys(heroes).length && (!j.heroes || Object.keys(j.heroes).length || int(j.pulls) || int(j.best) > 1)) return null; // ไม่มีฮีโร่ได้เฉพาะเซฟที่ยังไม่เคยอัญเชิญ
   s.heroes = heroes; s.team = arr(j.team).filter(k => has(heroes, k)); s.teams = s.teams.map((_, i) => arr(arr(j.teams)[i]).filter(k => has(heroes, k))); s.teamNo = int(j.teamNo, 0, 0, s.teams.length - 1); s.relics = pick(j.relics, DATA.relics, v => int(v, 0, 0, 1e5)); s.mats = pick(j.mats, DATA.mats, v => int(v, 0, 0, 1e9)); s.cards = pick(j.cards, DATA.cards, v => int(v, 0, 0, 1e6));
   for (const k of ['gold', 'rate', 'last']) s[k] = num(j[k], s[k]);
@@ -808,9 +812,19 @@ class Game {
   }
   sk(id, kind) { return skillAt(id, kind, this.who(id).star); }
   power(ids = this.s.team) { const bo = this.bondSum(ids); return ids.reduce((a, id) => { const t = this.stat(id, ids), r = this.runeStat(id); return a + t.atk / DATA.heroes[id].every * 8 * (1 + r.aspd) * (1 + r.multi) * (1 + Math.min(1, r.crit + bo.crit) * (1 + r.cdmg)) + t.hp * (1 + r.def) / (1 - bo.guard); }, 0); }
+  // เลเวลเกินเพดาน = Infinity (อัปไม่ได้จนกว่าจะปลดหรืออัพดาว)
   cost(id, n = 1) {
-    const lv = this.s.heroes[id].lv; return costTo(lv + n) - costTo(lv);
+    const lv = this.s.heroes[id].lv; return n > this.lvRoom(id) ? Infinity : costTo(lv + n) - costTo(lv);
   }
+  // เพดานเลเวลตอนนี้  h.lim = เพดานที่ปลดไว้ (เลขเลเวล ไม่บวกทบกับดาว)  คนที่เลเวลเกินอยู่ก่อนไม่โดนลด
+  lvCap(id) { const h = this.s.heroes[id], t = starInfo(h.star); return h.star >= DATA.maxStar ? Infinity : Math.max(DATA.lvCap.base[t.tier], h.lim || 0, h.lv); }
+  lvRoom(id) { return this.lvCap(id) - this.s.heroes[id].lv; }
+  // ปลดขีดจำกัด: null = ยังไม่ถึงเพดานหรือปลดไม่ได้
+  capCost(id) {
+    if (!this.s.heroes[id] || DATA.heroes[id].elf || this.lvRoom(id)) return null; const C = DATA.lvCap, from = this.lvCap(id), to = (Math.floor(from / C.step) + 1) * C.step, mat = DATA.heroes[id].kind;
+    const gold = Math.ceil((costTo(to) - costTo(to - C.step)) * C.gold), n = Math.ceil(to / 100) * C.stone; return { from, to, gold, mat, n, have: this.mat(mat), ok: this.s.gold >= gold && this.mat(mat) >= n };
+  }
+  capUp(id) { const c = this.capCost(id); if (!c || !c.ok) return null; this.s.gold -= c.gold; this.s.mats[c.mat] = c.have - c.n; this.s.heroes[id].lim = c.to; return c; }
   relicCost(id, n = 1) {
     const r = DATA.relics[id], lv = this.s.relics[id] || 0; let c = 0;
     for (let i = 0; i < n; i++) c += Math.ceil(r.cost * Math.pow(r.grow, lv + i));
@@ -824,10 +838,11 @@ class Game {
     this.s.gold -= c; this.s.relics[id] = (this.s.relics[id] || 0) + n; return true;
   }
   maxBuy(id) {
+    if (!this.lvRoom(id)) return 0;
     const lv = this.s.heroes[id].lv, top = this.s.gold + costTo(lv); if (!(costTo(lv + 1) <= top)) return 0;
     let a = 1, b = 2; while (b < 1e4 && costTo(lv + b) <= top) { a = b; b *= 2; }
     while (b - a > 1) { const m = a + b >> 1; if (costTo(lv + m) <= top) a = m; else b = m; }
-    return a;
+    return Math.min(a, this.lvRoom(id));
   }
   levelUp(id, n) {
     if (!this.s.heroes[id] || n < 1) return false;
