@@ -1,14 +1,14 @@
-# ภาพใหญ่ 3 ร่างจากภาพ NovelAI ที่พื้นใสมาแล้ว (กลอคัส แอสทีเรีย เปิด Transparent BG ตอนเจน): ใช้ช่องใสในไฟล์ตรงๆ ไม่ต้องเจาะเอง
+# ภาพใหญ่ 3 ร่างจากภาพ NovelAI ที่พื้นใสมาแล้ว (แอสทีเรีย เปิด Transparent BG ตอนเจน): ใช้ช่องใสในไฟล์ตรงๆ ไม่ต้องเจาะเอง
 # ใช้: py sprites/forms/cut_alpha.py [id]  อ่าน art/novelai/<id>_<ร่าง>.png ได้ cover_<id>.webp art_<id>[_<form>].webp แล้วรัน make_card.py ต่อ
 # SOLID = กรอบ (ซ้าย บน ขวา ล่าง) ที่ภาพจางเกินไป เช่นรองเท้าข้างหลัง ให้ทึบ  พิกัดภาพ 832x1216
 import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
-R = Path(__file__).resolve().parents[2]; A = R / 'game/assets'; ids = sys.argv[1:] or ['glaucus', 'asteria']; sys.argv = sys.argv[:1]
+R = Path(__file__).resolve().parents[2]; A = R / 'game/assets'; ids = sys.argv[1:] or ['asteria']; sys.argv = sys.argv[:1]
 from clear_art import save_clear
-SOLID = {('glaucus', 'base'): [(225, 850, 420, 1180)], ('asteria', 'base'): [(405, 1000, 480, 1170)]}
-TINT = {('glaucus', 'base'): [(225, 940, 420, 1180, (118, 84, 62))]}  # รองเท้าที่ออกมาสีเทา ให้เป็นหนังน้ำตาลเหมือนอีกข้าง
+SOLID = {('asteria', 'base'): [(405, 1000, 480, 1170)]}
+TINT = {}  # กรอบและสีที่ย้อมส่วนที่ออกมาเทา
 for i in ids:
     for form in ('base', 'purple', 'red'):
         a = np.array(Image.open(R / f'art/novelai/{i}_{form}.png').convert('RGBA')).astype(float); al = a[..., 3]; al[al < 8] = 0
