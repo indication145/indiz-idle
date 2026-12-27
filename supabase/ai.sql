@@ -4,15 +4,18 @@
 -- เพิ่มตัว: เพิ่มแถวใน insert ด้านล่าง  plays = ช่วงที่เล่นต่อวัน [[เริ่มนาทีที่เท่าไรของวันตามเวลาไทย, นานกี่นาที]] เลื่อนวันละไม่เกิน 40 นาทีเอง ห้ามข้ามเที่ยงคืน
 create table if not exists indiz.ai (email text primary key references indiz.members on delete cascade, name text not null check (name like 'AI %'), plays jsonb not null, ran timestamptz);
 create table if not exists indiz.ai_key (one boolean primary key default true check (one), key text not null);
+alter table indiz.ai add column if not exists style text not null default ''; -- สไตล์การเล่น ดู STYLES ใน functions/ai-play/play.mjs (ว่าง = แบบกลางๆ)
 alter table indiz.ai enable row level security;
 alter table indiz.ai_key enable row level security;
 insert into indiz.ai_key (key) values (replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')) on conflict do nothing;
+-- รายชื่อเริ่ม (เซิร์ฟเวอร์ 2 ใช้รายชื่อใน make_server2.js แทนช่วงนี้)
 insert into indiz.members (email) values ('ai1@ai.indiz'), ('ai2@ai.indiz'), ('ai3@ai.indiz') on conflict do nothing;
 insert into indiz.ai (email, name, plays) values
   ('ai1@ai.indiz', 'AI มะลิ', '[[1200,30]]'),                      -- เล่นน้อย วันละ 30 นาที
   ('ai2@ai.indiz', 'AI คิริน', '[[720,60],[1230,60]]'),             -- เล่นปกติ วันละ 2 ชั่วโมง
   ('ai3@ai.indiz', 'AI ธอร์น', '[[420,120],[780,120],[1200,120]]')  -- เล่นหนัก วันละ 6 ชั่วโมง
   on conflict (email) do update set name = excluded.name, plays = excluded.plays;
+-- รายชื่อจบ
 
 create or replace function indiz.ai_on(who text, plays jsonb, t timestamptz) returns boolean language sql stable set search_path = '' as $$
   select exists (select 1 from jsonb_array_elements(plays) p, (select t at time zone 'Asia/Bangkok' as l) x, lateral (select extract(epoch from x.l::time) / 60 - abs(hashtext(who || x.l::date::text) % 5) * 10 as m) y
@@ -28,7 +31,7 @@ begin
   update indiz.ai x set ran = now() from indiz.members q where x.email = $2 and q.email = x.email and q.banned is null and (x.ran is null or x.ran < now() - interval '8 minutes' and (q.save is null or indiz.ai_on(x.email, x.plays, now()))) returning x.* into a;
   if a.email is null then return null; end if;
   update indiz.members q set token = encode(sha256(convert_to(t, 'UTF8')), 'hex') where q.email = a.email returning q.* into m;
-  return jsonb_build_object('email', a.email, 'name', a.name, 'min', 10, 'now', floor(extract(epoch from now()) * 1000), 'save', m.save, 'token', t,
+  return jsonb_build_object('email', a.email, 'name', a.name, 'style', a.style, 'min', 10, 'now', floor(extract(epoch from now()) * 1000), 'save', m.save, 'token', t,
     'mail', (select coalesce(jsonb_agg(to_jsonb(x) - 'email' - 'by' - 'done' order by x.id), '[]'::jsonb) from indiz.mail x where x.email = a.email and x.done is null and (x.until is null or x.until > now())));
 end $$;
 create or replace function public.indiz_ai_put(key text, who text, save jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$

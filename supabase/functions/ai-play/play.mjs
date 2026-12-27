@@ -1,34 +1,61 @@
 // สมองของผู้เล่น AI: เล่นต่อจากเซฟเดิม min นาทีด้วยระบบเกมจริง (Core จาก game/core.js) ทุกอย่างได้มาตามกติกาเดียวกับผู้เล่น ห้ามเสกของ
 // save = เซฟล่าสุด (null = เริ่มใหม่), mail = จดหมายที่ยังไม่รับ, now = เวลาเซิร์ฟเวอร์ (มิลลิวินาที)  คืนเซฟใหม่ที่ผ่าน cleanSave แล้ว
-export function play(Core, { save, mail = [], name, min, now, rnd }) {
+// style = สไตล์การเล่น (ช่อง style ใน supabase/ai.sql) ต่างกันแค่ลำดับความสำคัญ ของและสิทธิ์ได้เท่าผู้เล่นทุกตัว  ไม่ใส่ = แบบกลางๆ
+// todo = ทำอะไรก่อนตอนว่าง, dg = ดันที่ลง, push = ทุกกี่วินาทีจึงลุยด่านใหม่, retry = ทุกกี่วินาทีจึงลองดันที่แพ้อีก, team star = วิธีจัดทีมและเลือกตัวอัพดาว, rune = [ตีบวกถึง, ใช้ทองไม่เกินกี่ส่วนต่อครั้ง]
+// fav = ฮีโร่ตัวโปรด เลือกลงทีมก่อนถ้าพลังไม่ห่างกันมาก ตัวแรกใช้เป็นรูปโปรไฟล์
+// gold = ตัวคูณราคาตอนเลือกอัป (น้อย = อัปก่อน), hold = เก็บเพชรถึงเท่านี้ก่อนค่อยสุ่ม, banner = ตู้, spend = ทุกกี่วินาทีจึงใช้ทอง, arena raid = ตีรอบละกี่ครั้ง, buy = ของในร้านอารีน่าที่ซื้อก่อน
+export const BASE = { todo: ['dungeon', 'tower'], dg: ['mat', 'rune', 'gold'], push: 120, retry: 0, team: 'power', star: 'main', rune: [9, .05], gold: {}, fav: [], hold: 0, banner: '', spend: 5, arena: 1, raid: 1, buy: ['soul', 'rune', 'keys'] };
+export const STYLES = {
+  stage: { fav: ['suriyan', 'eos', 'pan'], todo: ['dungeon'], push: 40, team: 'class', gold: { hero: .7 }, buy: ['gold', 'soul'] },                                  // ลุยด่านถี่ที่สุด ไม่ขึ้นหอคอย
+  tower: { fav: ['orion', 'selene', 'hephaestus'], todo: ['tower', 'dungeon'], push: 200, retry: 200, team: 'class', star: 'team' },                                                        // หอคอยก่อนเสมอ แพ้แล้วลองใหม่
+  arena: { fav: ['lycaon', 'thetis', 'triton'], team: 'class', star: 'team', push: 150, rune: [12, .1], arena: 3, buy: ['soul', 'rune', 'keys', 'stone'] },              // ทีมครบ 4 สาย อัพดาวเท่ากันทั้งทีม
+  raid: { fav: ['circe', 'nyx', 'chloris'], team: 'class', star: 'squad', push: 150, raid: 3, rune: [12, .08] },                                                                      // ปั้นทีมบุก (ทีม 3) ไว้ตีบอสโลก
+  rune: { fav: ['hephaestus', 'chandra', 'asteria'], team: 'class', dg: ['rune', 'gold', 'mat'], push: 180, rune: [15, .3], gold: { hero: 1.5, relic: 1.5 }, buy: ['rune', 'keys', 'stone'] }, // ทุ่มทองกับการตีบวก
+  solo: { fav: ['nyx', 'eos'], team: 'main', gold: { main: .2 }, rune: [12, .1], push: 100 },                                                             // ปั้นตัวเดียว
+  collect: { fav: ['proteus'], team: 'fresh', star: 'spread', push: 180, gold: { relic: .7 }, spend: 10 },                                            // อัพทุกตัว สลับตัวที่เลเวลน้อยลงสนาม
+  save: { fav: ['orion', 'atalanta'], team: 'class', hold: 27000, banner: 'up_orion', push: 120, gold: { relic: .5 } },                                                         // เก็บเพชรครบแล้วเทตู้เรทอัพทีเดียว เน้นสมบัติ
+  water: { fav: ['tharawadi'], team: 'water', star: 'water', banner: 'up_tharawadi', push: 120 },                                                        // ทีมน้ำล้วน
+  chill: { fav: ['hypnos', 'chloris', 'hestia'], todo: ['dungeon'], dg: ['gold'], push: 400, rune: [3, .02], spend: 120, arena: 1, raid: 0, buy: ['gold'] },               // เปิดทิ้งไว้ นานๆ กดที
+};
+export function play(Core, { save, mail = [], name, min, now, rnd, style }) {
+  const S = { ...BASE, ...STYLES[style] };
   const { DATA, Game } = Core, H = DATA.heroes, D = DATA.dungeon; Core.clock = () => now;
   const g = new Game(save && Core.cleanSave(save), rnd), s = () => g.s, day = Core.arenaDay(now).day;
   if (!s().name) g.setName(name);
   if (s().last && now - s().last > 6e4) g.offline((now - s().last) / 1000);
   g.claimGift(now); s().news = DATA.news;
-  const pulls = () => { for (let i = 0; i < 400; i++) { const n = s().ticket < 10 && s().gems >= DATA.pull.cost10 && !g.noHero() ? 10 : 1; if (!g.canPull(n, day)) break; g.pull(n, day); } };
-  const strong = () => g.owned().sort((a, b) => g.power([b]) - g.power([a]));
-  const main = () => g.owned().sort((a, b) => s().heroes[b].star - s().heroes[a].star || g.power([b]) - g.power([a]))[0];
-  const team = () => { const b = strong().slice(0, DATA.slots.length); if (!g.dg && b.some(i => !s().team.includes(i))) g.setTeam(g.lineUp(b)); };
-  const stars = () => { for (let i = 0; i < 20 && g.starUp(main()); i++); for (const id of g.owned()) for (let i = 0; i < 3 && g.starCost(id) && !g.starCost(id).mat && g.starUp(id); i++); };
+  const pulls = () => { if (style) g.claimBook(); if (S.banner && !g.noHero()) g.setBanner(S.banner); if (S.hold && s().gems < S.hold && !s().ticket && g.owned().length >= 4) { if (g.canPull(1, day) === 'free') g.pull(1, day); return; } for (let i = 0; i < 400; i++) { const n = s().ticket < 10 && s().gems >= DATA.pull.cost10 && !g.noHero() ? 10 : 1; if (!g.canPull(n, day)) break; g.pull(n, day); } };
+  const pow = id => g.power([id]) * (S.fav.includes(id) ? 1.6 : 1), strong = () => g.owned().sort((a, b) => pow(b) - pow(a));
+  const main = () => g.owned().sort((a, b) => s().heroes[b].star - s().heroes[a].star || pow(b) - pow(a))[0];
+  const pick = { // เลือก 4 คนลงสนามตามสไตล์ ไม่พอเติมด้วยตัวที่แรงสุด
+    power: () => [], main: () => [main(), ...pick.class().filter(i => i && H[i].cls !== H[main()].cls)], water: () => strong().filter(i => H[i].kind === 'water'),
+    class: () => Object.keys(DATA.classes).map(c => strong().find(i => H[i].cls === c)),
+    fresh: () => [...pick.class().filter(Boolean).slice(0, 3), ...strong().sort((a, b) => s().heroes[a].lv - s().heroes[b].lv)],
+    squad: () => [...strong().filter(i => H[i].cls === 'attack' || H[i].cls === 'hybrid').slice(0, 3), strong().find(i => H[i].cls === 'support')],
+  };
+  const four = k => [...new Set([...pick[k]().filter(Boolean), ...strong()])].slice(0, DATA.slots.length);
+  const team = () => { const b = four(S.team); if (S.star === 'squad' && !g.dg) { const ts = s().teams.slice(); ts[2] = g.lineUp(four('squad')); g.setTeams(ts, s().teamNo); } if (!g.dg && b.some(i => !s().team.includes(i))) g.setTeam(g.lineUp(b)); };
+  const grow = { main: () => [main()], team: () => s().team, squad: () => four('squad'), spread: () => g.owned(), water: () => g.owned().filter(i => H[i].kind === 'water') };
+  const next = () => grow[S.star]().slice().sort((a, b) => s().heroes[a].star - s().heroes[b].star); // ดาวน้อยก่อน
+  const stars = () => { for (let i = 0; i < 20 && next().some(id => g.starUp(id)); i++); for (const id of g.owned()) for (let i = 0; i < 3 && g.starCost(id) && !g.starCost(id).mat && g.starUp(id); i++); };
   const spend = () => { // อัปตัวที่ถูกที่สุดก่อน ทั้งเลเวลทีมและสมบัติ
     for (let q = 0; q < 200; q++) {
-      const l = [...s().team.map(i => [g.cost(i), () => g.levelUp(i, 1)]), ...Object.keys(DATA.relics).filter(r => g.relicOpen(r) && g.relicLeft(r)).map(r => [g.relicCost(r), () => g.relicUp(r)])].sort((a, b) => a[0] - b[0]);
-      if (!l.length || !l[0][1]()) break;
+      const m = main(), l = [...s().team.map(i => [g.cost(i) * (S.gold[i === m ? 'main' : 'hero'] ?? S.gold.hero ?? 1), () => g.levelUp(i, 1)]), ...Object.keys(DATA.relics).filter(r => g.relicOpen(r) && g.relicLeft(r)).map(r => [g.relicCost(r) * (S.gold.relic ?? 1), () => g.relicUp(r)])].sort((a, b) => a[0] - b[0]);
+      if (!l.some(x => x[1]())) break; // ตัวที่อยากอัปทองไม่พอ ลองตัวถัดไป
     }
   };
   const runes = () => {
     for (const id of s().team) g.autoEquip(id);
     const b = s().runes; if (b.list.length > DATA.runes.bag * .8) g.salvage(b.list.filter(r => !r.by && !r.lock && r.star < 6).sort((a, c) => a.star - c.star).slice(0, 80).map(r => r.id));
-    for (const r of b.list.filter(r => r.by && s().team.includes(r.by)).sort((a, c) => c.star - a.star)) for (let i = 0; i < 3 && r.lv < 9 && g.runeCost(r).gold < s().gold * .05 && g.enhance(r.id); i++);
+    for (const r of b.list.filter(r => r.by && s().team.includes(r.by)).sort((a, c) => c.star - a.star)) for (let i = 0; i < 3 && r.lv < S.rune[0] && g.runeCost(r).gold < s().gold * S.rune[1] && g.enhance(r.id); i++);
   };
   // ดันเจี้ยน: ระดับที่เคยผ่านเก็บของทันที ระดับใหม่ต้องสู้จริง  แพ้แล้วไม่ลองซ้ำในรอบนี้
   const lost = new Set();
   const dungeon = () => {
     if (!g.dungeonOpen() || g.dg) return false;
-    const h = main(), kind = H[h].kind, runeIds = Object.keys(DATA.dungeons).filter(id => g.dgType(id) === 'rune');
+    const h = next()[0] || main(), kind = H[h].kind, runeIds = Object.keys(DATA.dungeons).filter(id => g.dgType(id) === 'rune');
     const ids = { gold: 'g_gold', mat: 'm_' + (s().heroes[h].star >= 9 || g.mat(kind) >= 700 ? 'soul' : kind), rune: runeIds[Math.floor(g.rnd() * runeIds.length)] };
-    for (const type of ['mat', 'rune', 'gold']) {
+    for (const type of S.dg) {
       const id = ids[type]; if (!DATA.dungeons[id]) continue;
       for (let i = 0; i < 20 && g.keys(type) > 0; i++) {
         const done = s().runes.floor[id] || 0, f = Math.max(done, Math.min(g.floorTop(id), D.floors.filter(x => x.lv <= s().best * .8).length)); if (!f) break;
@@ -46,14 +73,15 @@ export function play(Core, { save, mail = [], name, min, now, rnd }) {
   };
   pulls(); if (g.noHero()) throw new Error('ไม่มีฮีโร่'); team();
   g.putMail(mail); g.claimAll(now); g.claimCheck(day); g.quest(day);
-  pulls(); team(); stars(); runes();
-  const end = Math.round(min * 60 / .05); s().auto = true; g.setPush(false);
+  pulls(); team(); stars(); runes(); if (g.owned().includes(S.fav[0])) s().icon = S.fav[0];
+  let pushed = -1e9; const end = Math.round(min * 60 / .05); s().auto = true; g.setPush(false);
   for (let i = 0; i < end || g.dg && i < end + 3600; i++) { // หมดเวลาแล้วยังสู้ดันค้างอยู่ รอให้จบก่อน (ไม่เกิน 3 นาที)
     g.tick(.05); for (const e of g.ev) if (e.type === 'fail' && e.dg) lost.add('tower'); g.ev.length = 0;
     if (i % 100 || i >= end) continue;
-    if (!g.dg && !s().push && !dungeon() && !tower() && i % 2400 === 0) g.setPush(true);
+    if (S.retry && i % (S.retry * 20) === 0) lost.clear();
+    if (!g.dg && !s().push && !S.todo.some(k => (k === 'tower' ? tower : dungeon)()) && i - pushed >= S.push * 20) { pushed = i; g.setPush(true); }
     if (i % 600 === 0) { pulls(); for (const q of Object.keys(DATA.quests)) g.claimQuest(q, day); g.claimGuide(); team(); stars(); runes(); }
-    spend();
+    if (i % (S.spend * 20) === 0) spend();
   }
   if (g.dg) g.leaveDungeon();
   g.setPush(false); s().last = now; return Core.cleanSave(JSON.parse(JSON.stringify(s())));

@@ -20,3 +20,12 @@ test('AI ใช้ token ของรอบบุกอารีน่าแล�
   const s = await versus({ Core, Arena: require('../game/arena.js'), Raid: require('../game/raid.js') }, { save: b.save, now: Date.now(), call, log: e => err.push(e) }); A.deepEqual(err, []); A.equal(s.arena.n, 1); A.equal(s.raid.n, 1); A.ok(s.raid.dmg > 0);
   A.equal(sql(`select (select n || ' ' || (win + lose) || ' ' || pts from indiz.arena where email = '${W}') || ' ' || (select dmg from indiz.raid_hits where email = '${W}')`), `1 1 ${s.arena.pts} ${s.raid.dmg}`);
 });
+test('เซิร์ฟเวอร์ 2 (รัน server2.sql กับ ai2.sql ก่อน): 10 ตัวแยกจากเซิร์ฟเวอร์ 1 รหัสและ token ใช้ข้ามไม่ได้', o, async () => {
+  const { play } = await import('./functions/ai-play/play.mjs'), { versus } = await import('./functions/ai-play/versus.mjs'), k1 = sql('select key from indiz.ai_key'), k2 = sql('select key from indiz2.ai_key'), svc = q => sql(`set role service_role; ${q}`), was = sql(`select md5(string_agg(m::text, '' order by email)) from indiz.members m`);
+  A.equal(sql('select count(*) from indiz2.ai'), '10'); A.throws(() => svc(`select public.indiz2_ai_take('${k1}', '${W}')`)); A.throws(() => sql(`set role anon; select public.indiz2_ai_take('${k2}', '${W}')`));
+  sql(`update indiz2.ai set ran = null; update indiz2.members set save = null, best = 0, banned = null where email like '%@ai.indiz'`); const w = 'ai4@ai.indiz', b = JSON.parse(svc(`select public.indiz2_ai_take('${k2}', '${w}')`)); A.equal(b.style, 'raid');
+  let s = play(Core, { ...b, min: 10 }); const put = () => svc(`select public.indiz2_ai_put('${k2}', '${w}', '${JSON.stringify(s)}')`); put();
+  const T = { foe: 'uuid', pts: 'int', match: 'uuid', win: 'boolean', dmg: 'bigint' }, call = async (fn, x) => JSON.parse(svc(`select public.indiz2_${fn}('${b.token}'${Object.entries(x).map(([k, v]) => `, ${k} => ${v === null ? 'null' : `'${v}'`}::${T[k]}`).join('')})`)), err = [];
+  s.best = Math.max(s.best, 40); s = await versus({ Core, Arena: require('../game/arena.js'), Raid: require('../game/raid.js') }, { save: s, now: Date.now(), call, style: b.style, log: e => err.push(e) }); put(); A.deepEqual(err, []); A.equal(s.raid.n, 3); A.equal(s.arena.n, 1);
+  A.throws(() => svc(`select public.indiz_raid('${b.token}')`)); A.equal(sql(`select md5(string_agg(m::text, '' order by email)) from indiz.members m`), was, 'เซิร์ฟเวอร์ 1 ไม่เปลี่ยน');
+});

@@ -15,3 +15,14 @@ test('AI บุกอารีน่าและตีบอสโลกรอ�
   for (let i = 0; i < 5; i++) await go(); A.deepEqual([n, rn], [5, 3], 'ไม่เกินสิทธิ์ต่อวัน'); down = true; seen.length = 0; await go(); A.ok(seen.includes('raid'));
   save.best = save.stage = 5; seen.length = 0; await go(); A.equal(seen.length, 0, 'ด่านไม่ถึงไม่เรียก');
 });
+test('AI เซิร์ฟเวอร์ 2: 10 ตัว ครบ 10 สไตล์ เล่นวันละ 4-6 ชั่วโมง ไม่ข้ามเที่ยงคืน และ ai2.sql ตรงกับต้นทาง', async () => {
+  const { STYLES, BASE } = await import('../supabase/functions/ai-play/play.mjs'), { AI, makeAi, read } = require('../supabase/make_server2.js'), H = Core.DATA.heroes, q = read('ai2.sql');
+  A.equal(q, makeAi(), 'รัน node supabase/make_server2.js ใหม่'); A.doesNotMatch(q, /\bindiz[._]|schema indiz\b/, 'ไม่แตะเซิร์ฟเวอร์ 1'); A.equal(new Set(AI.map(a => a[0])).size, 10); A.deepEqual(AI.map(a => a[1]).sort(), Object.keys(STYLES).sort());
+  for (const [n, , plays] of AI) { A.match(n, /^AI /); A.equal(Core.cleanName(n), n); const h = plays.reduce((a, p) => a + p[1], 0) / 60; A.ok(h >= 4 && h <= 6, n); A.ok(plays.every(p => p[0] + p[1] + 40 <= 1440), n); }
+  for (const s of Object.values(STYLES)) { A.ok(Object.keys(s).every(k => k in BASE)); A.ok((s.fav || []).every(id => H[id])); A.ok(!s.banner || Core.DATA.banners[s.banner]); A.ok((s.buy || []).every(k => Core.DATA.arena.shop[k])); }
+});
+test('ทุกสไตล์เล่นได้จริงและต่างกัน', async t => {
+  const was = Core.clock; t.after(() => { Core.clock = was; }); const { play, STYLES } = await import('../supabase/functions/ai-play/play.mjs'), r = {};
+  for (const style of Object.keys(STYLES)) { let x = 7, now = Date.parse('2026-12-27T05:00:00Z'), save = null; const rnd = () => (x = x * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 4; i++) { save = play(Core, { save, name: 'AI ทดสอบ', min: 5, now, rnd, style }); now += 3e5; } A.ok(save.best > 10, style); A.deepEqual(Core.cleanSave(JSON.parse(JSON.stringify(save))), save, style); r[style] = save; }
+  A.equal(r.stage.tower, 0); A.equal(r.chill.tower, 0); A.ok(r.tower.tower > 0); A.ok(r.water.team.every(id => Core.DATA.heroes[id].kind === 'water' || !Object.keys(r.water.heroes).some(k => Core.DATA.heroes[k].kind === 'water' && !r.water.team.includes(k)))); A.ok(r.raid.teams[2].length); A.ok(new Set(Object.values(r).map(s => s.team.join())).size >= 5, 'ทีมไม่ซ้ำกันหมด');
+});
