@@ -119,9 +119,22 @@ for x in range(2, 26):
         if 10 <= x < 18 and 4 <= y < 11 and STAR[y - 4][x - 10] == 'c': c = 'c' if x < 14 else 'g'
         rows[4 + up + y][x] = c
 grid([''.join(r) for r in rows], dict(g='#ffd84a', G='#e09a1c', o='#ffe9a8', p='#a35cf5', P='#7436cf', c='#fff6dc'), 'ticket')
-names = [*PICK, 'def', 'arena', 'mail', 'tower', 'check', 'team', 'ticket', *sorted(p.stem[3:] for p in (GAME / 'assets').glob('ic_s-*.png'))]
+# เพื่อน วาดเอง 28x28: สองคนยืนชิดกัน ชุดฟ้ากับชุดชมพู มีหัวใจเหนือหัว
+rows = [['.'] * 28 for _ in range(28)]
+for cx, hair, hs, suit, ss in ((8, 'h', 'H', 'b', 'B'), (19, 'y', 'Y', 'p', 'P')):
+    for y in range(28):
+        for x in range(28):
+            d, r = abs(x + .5 - cx - .5), y - 13
+            if d * d + r * r <= 27: dot(x, y, (hair if x < cx + 1 else hs) if y < 12 or d > 3.6 else 'e' if y in (13, 14) and round(d) == 2 else 's')
+            if y >= 19 and y < 27 and d <= min(6, 3 + (y - 19) * 1.3): dot(x, y, 'g' if y == 19 else suit if x < cx + 1 else ss)
+for y, r in enumerate(('.rr.rr.', 'rwrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...')):
+    for x, c in enumerate(r):
+        if c != '.': dot(10 + x, 1 + y, c)
+grid([''.join(r) for r in rows], dict(h='#8a5a34', H='#6b4226', y='#ffd84a', Y='#e09a1c', s='#ffe3c4', e='#2a1c4d', b='#4a9cff', B='#2468d8', p='#ff8ac0', P='#d9529a', g='#fff6dc', r='#ff4d5e', w='#ffd0d4'), 'friend')
+names = [*PICK, 'def', 'arena', 'raid', 'mail', 'tower', 'check', 'team', 'friend', 'ticket', *sorted(p.stem[3:] for p in (GAME / 'assets').glob('ic_s-*.png'))]
 out = ('<!-- ไอคอนทั้งเกม (ภาพ assets/ic_<ชื่อ>.png) เรียกใช้ด้วย <use href="#i-ชื่อ">  สร้างจาก sprites/ui/make_icons.py -->\n<svg width="0" height="0" style="position:absolute" aria-hidden="true">\n'
        + ''.join(f'  <symbol id="i-{n}" viewBox="0 0 64 64"><image href="assets/ic_{n}.png" width="64" height="64"/></symbol>\n' for n in names) + '</svg>\n')
 p = GAME / 'index.html'; b = p.read_bytes().decode(); crlf = '\r\n' in b; b = b.replace('\r\n', '\n')
+hand = [l for l in re.findall(r'  <symbol id="i-.*?</symbol>\n', b) if '<image' not in l]; out = out.replace('</svg>\n', ''.join(hand) + '</svg>\n') # ไอคอนที่เขียนมือใน index.html (stat qr card) เก็บไว้ตามเดิม
 b, k = re.subn(r'<!-- ไอคอนทั้งเกม.*?</svg>\n(?=\n<div id="cover">)', lambda m: out, b, flags=re.S); assert k == 1
 p.write_bytes((b.replace('\n', '\r\n') if crlf else b).encode())
