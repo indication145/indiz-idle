@@ -347,6 +347,14 @@ function fit() {
 }
 new ResizeObserver(fit).observe($('field')); land.addEventListener('change', () => { if (tab !== 'battle') redraw(); });
 
+// แถบคลื่นใต้ชื่อด่าน: ผ่านแล้ว = ถูกทอง กำลังสู้ = ดาบไขว้ ยังไม่ถึง = ตัวเลข คลื่นบอส = หน้าบอส  เส้นเชื่อมเต็มขึ้นตามเลือดศัตรูที่ลดไป
+function drawWaves() {
+  const N = DATA.wavesPerStage, w = Math.min(game.wave, N - 1), b = game.isBossStage() ? game.biome() : null;
+  html('waves', Array.from({ length: N }, (_, i) => { const boss = b && i === N - 1;
+    return `${i ? `<s><u ${i - 1 === w ? 'id="wvBar"' : ''} class="${i <= w ? 'full' : ''}"></u></s>` : ''}<i class="${i < w ? 'done' : i === w ? 'now' : ''} ${boss ? 'boss' : ''}">${boss && !b.heroes ? `<img src="assets/map_boss_${b.boss}.png" alt="">` : i < w ? '<b></b>' : i === w || boss ? ico('battle') : i + 1}</i>`; }).join(''));
+  const e = $('waves'), t = `คลื่นที่ ${w + 1} จาก ${N}${b ? ' มีบอส' : ''}`; if (e.getAttribute('aria-label') !== t) e.setAttribute('aria-label', t);
+  const u = $('wvBar'), l = game.mons, max = l.reduce((a, m) => a + m.max, 0); if (u) u.style.transform = `scaleX(${max ? 1 - l.reduce((a, m) => a + Math.max(0, m.hp), 0) / max : 0})`;
+}
 const set = (id, v) => { const e = $(id); if (e && e.textContent !== v) e.textContent = v; };
 const html = (id, v) => { const e = $(id); if (e && e._h !== v) { e._h = v; e.innerHTML = v; } };
 // ---------- รูปโปรไฟล์: เก็บใน s.icon ใช้ภาพร่างปัจจุบันของฮีโร่ตัวนั้น
@@ -375,7 +383,7 @@ function refresh() {
   const s = game.s; if (drawn !== s.team.join()) drawSkills(); set('gold', fmt(s.gold)); set('gems', fmt(s.gems)); set('pow', fmt(game.power())); html('avatarPic', portrait(iconId())); drawExp();
   const dg = game.dg; if (dgSeen !== !!dg) { dgSeen = !!dg; fit(); }
   set('stageName', dg ? dg.id === 'tower' ? 'ชั้น ' + dg.f : game.place().name : 'ด่าน ' + stg(s.stage)); set('biome', dg ? dg.id === 'tower' ? game.place().bossName : `${DNAME[game.dgType(dg.id)]} ${FL[dg.f - 1].name}` : Core.sceneOf(s.stage).name);
-  html('waves', Array.from({ length: DATA.wavesPerStage }, (_, i) => `<i class="${i <= game.wave ? 'on' : ''} ${i === DATA.wavesPerStage - 1 && game.isBossStage() ? 'boss' : ''}"></i>`).join(''));
+  drawWaves();
   $('prev').disabled = !!dg || s.stage <= 1; $('next').disabled = !!dg || s.stage >= s.best;
   $('auto').setAttribute('aria-pressed', s.auto); set('autoText', s.auto ? 'ออโต้ เปิด' : 'ออโต้ ปิด'); $('speed').setAttribute('aria-pressed', game.pace() > 1); $('speed').classList.toggle('x3', game.pace() > 2); set('speedText', 'เร็ว x' + game.pace());
   // ข้อความบนปุ่มบอกสถานะตอนนี้ บรรทัดล่างบอกว่าแตะแล้วเกิดอะไร
