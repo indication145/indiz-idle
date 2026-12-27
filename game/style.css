@@ -546,17 +546,18 @@ dialog.full #dlgBody{flex:1}
 .mk b{position:relative;display:inline-block;margin-top:-8px;padding:0 8px;border-radius:9px;background:var(--dark);color:#fff;font-size:13px;line-height:18px;box-shadow:0 0 0 1.5px var(--gold)}
 #battle:not(.norib) .stagebar{inset:6px 60px auto}#battle:not(.norib) .plaque{padding-block:3px 4px}#battle:not(.norib) .plaque strong{font-size:18px}
 /* ป้ายแขวนสองข้าง */
-.rib{position:absolute;top:0;width:58px;padding:8px 0 20px;display:grid;gap:4px;background:linear-gradient(#1a1130f2,#2a1c4de0);clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),50% 100%,0 calc(100% - 14px))}.rib.l{left:6px}.rib.r{right:6px}
+.rib{position:absolute;top:0;width:58px;padding:8px 0 0;display:grid;gap:4px;background:linear-gradient(#1a1130f2,#2a1c4de0);clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),50% 100%,0 calc(100% - 14px))}.rib.l{left:6px}.rib.r{right:6px}
 .rib button{position:relative;display:grid;justify-items:center;gap:3px;min-height:58px;align-content:center;font-size:12px;line-height:1.25;color:var(--ink);text-shadow:0 1px 2px #000}
 .rib button>i{position:relative;isolation:isolate;display:grid;place-items:center;width:34px;height:34px}.rib button>i::before{content:"";position:absolute;inset:4px;z-index:-1;rotate:45deg;background:#3f2d6e;box-shadow:0 0 0 1.5px var(--gold2),0 0 0 3px var(--dark)}
 .rib .ico{width:27px;height:27px}.rib .gem,.rib .coin{width:22px;height:22px}.rib .dot::after{top:2px;right:6px}.rib button:active>i{transform:scale(.92)}
 .norib .rib.r{background:none;clip-path:none;padding-top:10px}
-/* แถบซ้ายหุบได้: หุบแล้วเหลือปุ่มเมนูปุ่มเดียว จุดแดงรวมของทุกปุ่ม */
-#ribTog{min-height:30px;gap:0}#ribTog .ico{width:20px;height:20px;rotate:-90deg}#ribTog span{display:none}
-.rib.shut button:not(#ribTog){display:none}.rib.shut{padding-top:4px}.rib.shut #ribTog{min-height:46px}.rib.shut #ribTog .ico{rotate:90deg}.rib.shut #ribTog span{display:block}.rib:not(.shut) #ribTog::after{content:none}
+/* แถบสองข้างหุบได้ด้วยลูกศรที่ปลายแหลมของแถบ (.ribt) หุบแล้วเหลือปุ่มเมนูปุ่มเดียว จุดแดงรวมของทุกปุ่ม */
+.rib .ribt{min-height:26px;gap:0}.rib .ribt .ico{width:19px;height:19px;rotate:-90deg}.rib .ribt span{display:none}.rib .ribt:not(:active) .ico{filter:drop-shadow(0 1px 0 #0008)}
+.rib.shut button:not(.ribt){display:none}.rib.shut{padding:4px 0 0}#battle .rib.shut .ribt{min-height:46px}.rib.shut .ribt .ico{rotate:90deg}.rib.shut .ribt span{display:block}.rib:not(.shut) .ribt::after{content:none}
+.norib .rib.r.shut>#openQuest,.norib .rib.r.shut>#openMail{display:grid}
 .ndi{display:grid;gap:10px}.ndv{height:96px;border:2px solid var(--gold2);box-shadow:0 0 0 2px var(--dark);background-size:auto 150%;background-position:28% 58%;image-rendering:pixelated;display:grid;align-items:end}.ndv b{padding:3px 10px;color:#fff;background:linear-gradient(#0000,#150e28d0);text-shadow:0 1px 2px #000}
 @media (max-height:900px){.rib.l [data-tab=runes]{display:none}}
-@media (max-height:880px){.rib{width:52px;gap:0;padding-top:4px}.rib button{min-height:46px;font-size:11px;gap:1px}.rib button>i{width:28px;height:28px}.rib .ico{width:22px;height:22px}#battle:not(.norib) .rib.r button{min-height:41px;gap:0}#battle:not(.norib) .rib.r button>i{width:26px;height:26px}}
+@media (max-height:1000px){.rib{width:52px;gap:0;padding-top:4px}.rib button{min-height:46px;font-size:11px;gap:1px}.rib button>i{width:28px;height:28px}.rib .ico{width:22px;height:22px}#battle:not(.norib) .rib.r button{min-height:41px;gap:0}#battle:not(.norib) .rib.r button>i{width:26px;height:26px}}
 
 /* จอเล็ก: ปุ่มกลมซ้อนกันแทนที่ป้ายร้านค้า */
 .tight .rib.r [data-tab=shop]{display:none}.tight .actions{grid-template-columns:50px;gap:15px;margin-right:9px}.tight .actions .orb{width:42px;height:42px;margin:0 auto}.tight .actions small{top:41px;font-size:11px}.tight #push{top:92px;width:184px;height:50px;font-size:16px}
@@ -737,4 +738,5 @@ dialog.full #dlgBody{flex:1}
 #friendForm>div{display:flex;gap:8px;margin-top:4px}#fcode{flex:1;min-width:0;min-height:48px;padding:8px 12px;font:600 18px/1.3 monospace;color:#1c1230;background:#fff;border:2px solid var(--violet2);border-radius:6px}#fcode:focus{outline:3px solid var(--gold2)}#dlgBody .paper #friendForm .btn{width:auto;margin:0;padding-inline:20px;font-size:15px}
 .frow{gap:6px}.frow .frp{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:48px;color:inherit;font:inherit;text-align:left}.frow .frp>span:last-child{min-width:0}#dlgBody .paper .frow .fb{flex:none;width:auto;min-height:44px;margin:0;padding:4px 16px;font-size:14px}#dlgBody .paper .frbtn{margin:0 0 12px}#avatar.dot{overflow:visible}
 /* มีปุ่มเพื่อน = แถบขวา 6 แถว จอทั่วไปย่อแถวลง ไม่ให้ดันจนต้องซ่อนร้านค้า */
-@media (max-height:880px){#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])){padding-bottom:16px}#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])) button{min-height:36px}#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])) button>i{width:22px;height:22px}#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])) .ico{width:21px;height:21px}}
+@media (max-height:1000px){#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])) button:not(.ribt){min-height:40px}#battle:not(.norib) .rib.r .ribt{min-height:22px}#battle .rib.shut.shut .ribt{min-height:46px}}
+@media (max-height:900px){#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])){padding-top:2px}#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])) button:not(.ribt){min-height:35px}#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])) button>i{width:22px;height:22px}#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])) button>i .ico{width:21px;height:21px}}

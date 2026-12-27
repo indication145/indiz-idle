@@ -429,7 +429,7 @@ function fit() {
   view.hud = rib ? Math.max(0, (160 - h) / (cw / 480) + 262) : 0; // แถบบอสอยู่ใต้ปุ่มลุยด่านเสมอ
   view.resize(top); $('cv').style.width = cw + 'px'; $('cv').style.height = cw / 480 * (270 + top) + 'px'; f.style.setProperty('--px', cw / 480 + 'px');
   // ปุ่มออโต้กับความเร็ว: สูงพอ = ซ้อนกันใต้ป้ายขวา, ไม่พอ = วางข้างกันเหนือฉาก, จอเล็กที่จะทับป้าย (tight) = ซ่อนร้านค้า (กดที่เพชรด้านบนได้) แล้ววางแทนที่
-  const B = $('battle'), sky = h - cw / 480 * 262; B.classList.remove('tight'); const ribH = rib ? document.querySelector('.rib.r').offsetHeight : 100, tight = rib && sky < ribH + 76; B.classList.toggle('tight', tight); B.classList.toggle('stack', !tight && sky >= ribH + 130);
+  const B = $('battle'), sky = h - cw / 480 * 262; B.classList.remove('tight'); const ribH = rib ? document.querySelector('.rib.r').offsetHeight : 100, tight = rib && sky < ribH + 70; B.classList.toggle('tight', tight); B.classList.toggle('stack', !tight && sky >= ribH + 130);
   B.style.setProperty('--lift', (tight ? h - document.querySelector('.rib.r').offsetHeight - 118 : Math.min(cw / 480 * 262, h - 165)) + 'px');
 }
 new ResizeObserver(fit).observe($('field')); land.addEventListener('change', () => { if (tab !== 'battle') redraw(); });
@@ -492,7 +492,7 @@ function refresh() {
   arenaUI.weekly(); const ar = game.arenaOpen() && game.arenaLeft() > 0; $('ribArena').classList.toggle('dot', ar); raidUI.weekly(); const rd = game.raidOpen() && (game.raidLeft() > 0 || game.raidReady() > 0); $('ribRaid').classList.toggle('dot', rd); $('ribTog').classList.toggle('dot', ar || rd || full('rune') || full('mat') || full('gold')); if ($('seg-arena')) $('seg-arena').classList.toggle('dot', ar); if ($('seg-raid')) $('seg-raid').classList.toggle('dot', rd);
   drawGuide();
   $('t-gacha').classList.toggle('dot', !!game.canPull(1, today()));
-  $('t-heroes').classList.toggle('dot', s.team.some(id => !game.isAlly(id) && game.cost(id, 10) <= s.gold) || ids.some(id => game.starReady(id))); $('ribBook').classList.toggle('dot', game.bookReady().length > 0);
+  $('t-heroes').classList.toggle('dot', s.team.some(id => !game.isAlly(id) && game.cost(id, 10) <= s.gold) || ids.some(id => game.starReady(id))); $('ribBook').classList.toggle('dot', game.bookReady().length > 0); $('ribTogR').classList.toggle('dot', ['openQuest', 'openMail', 'ribPal', 'ribBook'].some(k => $(k).classList.contains('dot')));
   if (tab === 'hero') { $('subForm').classList.toggle('dot', game.starReady(hid));}
   for (const id of ids) {
     set('tl-' + id, String(s.heroes[id].lv)); set('lv-' + id, (tab === 'hero' ? 'เลเวล ' : '') + s.heroes[id].lv);
@@ -1280,7 +1280,8 @@ const ACT = {
   starHelp: () => starHelp(), starHelpIn: () => starHelp(true), feedBack: () => feedShow(),
   feedAuto: () => { feed = game.feedPlan(hid, true); feedDraw('[data-act=feedGo]'); }, feedGo: b => { const n = feedOver(hid); if (!n || twice(b, `ใช้ SSR ${n} ตัว?`)) starUp(feed); },
   slipSend,
-  rib() { ribShut(!document.querySelector('.rib.l').classList.contains('shut')); },
+  rib() { ribShut('l', !ribIsShut('l')); },
+  ribR() { ribShut('r', !ribIsShut('r')); },
   daily() { const n = game.claimDaily(calDay()); if (n) { store(); SND.first(); toast(giftText(n).replace('รับของวันนี้:', 'ได้')); } redraw(); refresh(); },
   sound(b) { game.s.sound = !game.s.sound; if (!game.s.sound) Sound.stop(); b.textContent = 'เสียง: ' + (game.s.sound ? 'เปิด' : 'ปิด'); SND.first(); store(); },
   export() { store(); const t = $('code'); t.value = btoa(unescape(encodeURIComponent(JSON.stringify(game.s)))); t.select(); const p = navigator.clipboard && navigator.clipboard.writeText(t.value); p ? p.then(() => set('setMsg', 'คัดลอกแล้ว'), () => set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย')) : set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย'); },
@@ -1519,13 +1520,13 @@ function tale(n) {
   if (n === 1 && matchMedia('(pointer:fine)').matches) $('name').focus(); // มือถือไม่เด้งแป้นพิมพ์บังบทพูด
 }
 // แถบภารกิจเริ่มต้นเหนือเมนู: แตะเพื่อไปหน้านั้นหรือรับรางวัล และทำให้ปุ่มที่ต้องกดเด่นขึ้น
-// แถบเมนูซ้ายในหน้าผจญภัย: หุบหรือกาง จำไว้ในเครื่อง (ไม่อยู่ในเซฟ)
-const RIBKEY = 'indiz-idle-rib';
-function ribShut(on) {
-  document.querySelector('.rib.l').classList.toggle('shut', on); $('ribTog').setAttribute('aria-expanded', !on); $('ribTog').setAttribute('aria-label', on ? 'กางเมนู' : 'หุบเมนู');
-  try { localStorage.setItem(RIBKEY, on ? '1' : ''); } catch (e) { /* จำได้เฉพาะรอบนี้ */ }
+// แถบเมนูสองข้างในหน้าผจญภัย: ปุ่มที่ปลายแถบหุบหรือกาง (side = l r) จำแยกข้างในเครื่อง ไม่อยู่ในเซฟ
+const RIBKEY = { l: 'indiz-idle-rib', r: 'indiz-idle-rib-r' }, ribIsShut = side => document.querySelector('.rib.' + side).classList.contains('shut');
+function ribShut(side, on) {
+  const e = document.querySelector('.rib.' + side), b = e.querySelector('.ribt'); e.classList.toggle('shut', on); b.setAttribute('aria-expanded', !on); b.setAttribute('aria-label', on ? 'กางเมนู' : 'หุบเมนู'); fit();
+  try { localStorage.setItem(RIBKEY[side], on ? '1' : ''); } catch (e) { /* จำได้เฉพาะรอบนี้ */ }
 }
-try { if (localStorage.getItem(RIBKEY)) ribShut(true); } catch (e) { /* กางไว้ตามปกติ */ }
+for (const side in RIBKEY) try { if (localStorage.getItem(RIBKEY[side])) ribShut(side, true); } catch (e) { /* กางไว้ตามปกติ */ }
 const HINT = { pull: '#p1', lv: '[data-up]:not(:disabled)', stage: '#push.off', relic: '[data-relic]:not(:disabled)', rune: '[data-dg]' };
 function drawGuide() {
   const g = game.guideNow(), ok = g && g.now >= g.n, t = g && !ok && tab === g.tab && !game.dg ? document.querySelector('main ' + HINT[g.id]) : null;

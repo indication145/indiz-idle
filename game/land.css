@@ -31,11 +31,11 @@ main{grid-area:2/2}
 .stagebar .arrow{width:40px}
 #battle .plaque,#battle:not(.norib) .plaque{padding:2px 24px 3px}#battle .plaque strong{font-size:16px!important;line-height:1.25;white-space:nowrap}.stagebar .plaque span{display:block;font-size:11px;line-height:1.25;white-space:nowrap}
 .waves{--w:16px;grid-column:4;margin:0 0 0 2px}.waves i{font-size:10px}.waves s{width:16px;height:7px}
-.rib{width:54px;padding:2px 0 12px;gap:0}.rib.l{left:6px;top:var(--top)}.rib.r{right:calc(6px + var(--sr));top:var(--top)}
+.rib{width:54px;padding:2px 0 0;gap:0}.rib.l{left:6px;top:var(--top)}.rib.r{right:calc(6px + var(--sr));top:var(--top)}
 .rib button{min-height:clamp(41px,11.8vh,50px);font-size:11px;gap:0}.rib button>i{width:27px;height:27px}.rib .ico{width:22px;height:22px}
-.rib.l:not(.shut) [data-tab=runes]{display:none}.rib.l:not(.shut){padding:0 0 10px}.rib.l:not(.shut) button{min-height:clamp(37px,calc((100vh - 142px) / var(--rows,6)),50px)}.rib.l:not(.shut) button>i{width:24px;height:24px}.rib.l:not(.shut) button .ico{width:20px;height:20px}.rib.l:not(.shut) #ribTog{min-height:24px}.rib.shut #ribTog{min-height:44px}
-/* มีปุ่มอันดับ = 7 แถว จอเตี้ยซ่อนคลังรูน ไม่ให้แถบชนปุ่มลุยด่าน */
-.rib.l:has(#ribRank:not([hidden])){--rows:7}@media (max-height:420px){.rib.l:has(#ribRank:not([hidden])){--rows:6}.rib.l:not(.shut):has(#ribRank:not([hidden])) [data-tab=runes]{display:none}}
+.rib.l [data-tab=runes]{display:none}.rib.l:not(.shut){padding:0}.rib.l:not(.shut) button:not(.ribt){min-height:clamp(31px,calc((100vh - 126px) / var(--rows,6)),50px)}.rib.l:not(.shut) button>i{width:24px;height:24px}.rib.l:not(.shut) button>i .ico{width:20px;height:20px}#battle .rib .ribt{min-height:22px}#battle .rib.shut.shut .ribt{min-height:42px}
+/* มีปุ่มอันดับ = 7 แถว แถบต้องจบเหนือปุ่มลุยด่าน จอเตี้ยย่อไอคอนและตัวหนังสือ */
+.rib.l:has(#ribRank:not([hidden])){--rows:7}@media (max-height:400px){.rib.l:not(.shut) button:not(.ribt){font-size:10.5px;line-height:1.15}.rib.l:not(.shut) button>i{width:19px;height:19px}.rib.l:not(.shut) button>i .ico{width:18px;height:18px}}
 .norib .rib.r{padding-top:2px}.norib .rib.r button{min-height:46px}
 .tray{position:absolute;z-index:2;right:calc(8px + var(--sr));bottom:calc(5px + var(--sb));padding:0;background:none;border:0;box-shadow:none}
 .strip{position:fixed;left:calc(var(--rail) + 68px);top:calc(var(--top) + 4px);padding:1px 10px;gap:12px;border-radius:10px;background:#120a22a8;font-size:12.5px;line-height:1.5;display:grid;max-width:150px;gap:0}.strip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -214,5 +214,5 @@ dialog:has(.aprep){width:min(800px,calc(100vw - 16px - var(--sl) - var(--sr)))}
 @media (max-width:820px){.lineup.five{grid-template-columns:repeat(5,43px);gap:7px}.lineup.five .hc,.lineup.five .hc:has(>.fr){width:43px;height:62px}}
 .prep .squad .picks.five>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* แถบขวา 6 แถว (มีปุ่มเพื่อน): ย่อให้จบเหนือการ์ดทีม จอเตี้ยมากซ่อนร้านค้า (กดที่เพชรด้านบนได้) */
-#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])) button{min-height:clamp(35px,calc((100vh - 154px) / 6),46px)}
+#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])) button:not(.ribt){min-height:clamp(35px,calc((100vh - 162px) / 6),46px)}
 @media (max-height:360px){.rib.r:has(#ribPal:not([hidden])) [data-tab=shop]{display:none}}
