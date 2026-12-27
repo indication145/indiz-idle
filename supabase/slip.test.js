@@ -14,7 +14,12 @@ test('ส่งสลิป ตรวจ รับของ แยกบัญ�
   // ปิดอยู่: ซื้อไม่ได้ เปิดร้านต้องมี QR กับชื่อ
   A.deepEqual(await p('slip_config', 2, 'A2'), { use: false, on: false, test: false, waiting: 0 }); await no(p('slip_open', 2, 'A2', 'gem1'), 'PT503'); await no(ad('admin_slip_box', 2, true, null, null), 'PT400'); await no(ad('admin_slip_box', 2, null, null, 'AAAA'), 'PT400');
   await ad('admin_slip_box', 2, true, 'ร้านทดสอบ', jpg(9)); await ad('admin_slip_box', 1, true, 'ร้านทดสอบ', jpg(9));
-  A.deepEqual(await p('slip_config', 2, 'A2'), { use: true, on: true, test: false, waiting: 0 }); A.equal((await p('slip_config', 2, 'zzz')).on, true); A.deepEqual(await p('slip_open', 2, 'A2', 'gem1'), { qr: jpg(9), name: 'ร้านทดสอบ', test: false, baht: 69 });
+  A.deepEqual(await p('slip_config', 2, 'A2'), { use: true, on: true, test: false, waiting: 0 }); A.equal((await p('slip_config', 2, 'zzz')).on, true); A.deepEqual(await p('slip_open', 2, 'A2', 'gem1'), { pp: '', qr: jpg(9), name: 'ร้านทดสอบ', test: false, baht: 69 });
+  // เลขพร้อมเพย์: ใช้แทนรูปได้ ผิดรูปแบบไม่รับ ลบเลขแล้วกลับไปใช้รูป
+  for (const v of ['123', '9812345678', 'x']) await no(ad('admin_slip_box', 2, null, null, null, v), 'PT400'); const box = await ad('admin_slip_box', 2, null, null, null, '081-234 5678'); A.equal(box.pp, '0812345678'); A.equal(box.open, true);
+  let o = await p('slip_open', 2, 'A2', 'gem1'); A.deepEqual([o.pp, o.qr], ['0812345678', null]); await ad('admin_slip_box', 2, true, 'ร้านทดสอบ', null); A.equal((await p('slip_open', 2, 'A2', 'gem1')).pp, '0812345678');
+  await db.exec('update indiz.pay_box set qr = null where srv = 2'); A.equal((await p('slip_config', 2, 'A2')).use, true); await no(ad('admin_slip_box', 2, null, null, null, ''), 'PT400'); await ad('admin_slip_box', 2, null, null, jpg(9), ''); A.equal((await p('slip_open', 2, 'A2', 'gem1')).qr, jpg(9));
+  A.ok(!JSON.stringify((await db.query('select data from indiz2.audit')).rows).includes('0812345678')); // บันทึกไม่เก็บเลขเต็ม
   A.equal((await p('slip_config', 1, 'A')).on, true); A.equal((await p('slip_config', 1, 'B')).on, false); await no(p('slip_open', 1, 'B', 'gem1'), 'PT503'); // TEST เฉพาะผู้ทดสอบ
   // ส่ง: ราคา รูป และบัญชีต้องถูก กดซ้ำได้รายการเดิม
   await no(p('slip_send', 2, 'zzz', 'gem1', 69, jpg(1)), 'PT401'); await no(p('slip_send', 2, 'A2', 'gem1', 1, jpg(1)), 'PT409'); await no(p('slip_send', 2, 'A2', 'nope', 69, jpg(1)), 'PT400'); await no(p('slip_send', 2, 'A2', 'gem1', 69, Buffer.alloc(400, 1).toString('base64')), 'PT400'); await no(p('slip_send', 2, 'A2', 'gem1', 69, '<svg>'.repeat(99)), 'PT400');

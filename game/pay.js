@@ -45,7 +45,7 @@ const Pay = window.Pay = {
   newPlayer: () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''),
   testReceipt: () => `test-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
   checkout: (player, item, way) => call('checkout', SB ? { item, way, baht: baht(item) } : { player, item }), // -> { url, old } หน้าจ่ายเงิน (old = หน้าเดิมที่ค้างอยู่)
-  slipOpen: item => slip('open', { item }),                                // -> { qr, name, baht, test } รูป QR ของผู้ขาย (JPEG base64)
+  slipOpen: item => slip('open', { item }),                                // -> { pp, qr, name, baht, test } เลขพร้อมเพย์ (สร้าง QR ใส่ยอดเองใน qr.js) หรือรูป QR ของผู้ขาย (JPEG base64)
   slipSend: (item, img) => slip('send', { item, baht: baht(item), img }),       // ส่งรูปสลิป (JPEG base64) รอแอดมินตรวจ
   slips: () => SB && who().token ? slip('list').then(r => { Pay.waiting = r.pending + r.orders.length; Pay.rows = r.slips; return r; }) : Promise.resolve({ orders: [], pending: 0, slips: [] }), // สถานะสลิป 5 รายการล่าสุด
   // -> { orders: [{ id, item }], pending }  รวมทั้งสองแบบ

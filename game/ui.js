@@ -1089,10 +1089,10 @@ async function pay(id, way = 'qr') {
 // ---------- สแกน QR ของผู้ขายแล้วแนบสลิป (supabase/slip.sql) แอดมินอนุมัติแล้วของเข้าผ่าน collect() เหมือนการซื้อแบบอื่น
 let slipImg = '', slipItem = '';
 function slipShow(p, r) {
-  slipImg = ''; slipItem = p.id; const src = 'data:image/jpeg;base64,' + (/^[\w+/=]+$/.test(r.qr) ? r.qr : '');
-  show('สแกนจ่าย', `<div class="slip"><div class="slipqr"><img src="${src}" alt="QR สำหรับโอนเงิน"><small>ชื่อบัญชี</small><b>${esc(r.name)}</b><a class="btn blue" href="${src}" download="indiz-qr.jpg">บันทึกรูป QR</a></div>
+  slipImg = ''; slipItem = p.id; const pp = PromptPay.clean(r.pp), src = pp ? PromptPay.image(pp, r.baht, r.name) : 'data:image/jpeg;base64,' + (/^[\w+/=]+$/.test(r.qr) ? r.qr : '');
+  show('สแกนจ่าย', `<div class="slip"><div class="slipqr"><img src="${src}" alt="QR สำหรับโอนเงิน"><small>ชื่อบัญชี</small><b>${esc(r.name)}</b><a class="btn blue" href="${src}" download="indiz-qr.${pp ? 'png' : 'jpg'}">บันทึกรูป QR</a></div>
     <div><p class="sliptop">${p.name}</p><div class="bigsum">฿${r.baht}</div>${r.test ? '<p class="shopnote">โหมดทดสอบ: ไม่ต้องโอนเงิน แนบรูปอะไรก็ได้</p>' : ''}
-    <ol><li>บันทึกรูป QR แล้วเปิดในแอปธนาคาร หรือสแกนจากอีกเครื่อง</li><li>ตรวจชื่อบัญชี แล้วโอน <b>${r.baht} บาท</b> ให้ตรงยอด</li><li>แนบรูปสลิปด้านล่างแล้วกดส่ง</li></ol>
+    <ol><li>บันทึกรูป QR แล้วเปิดในแอปธนาคาร หรือสแกนจากอีกเครื่อง</li><li>${pp ? `ยอด <b>${r.baht} บาท</b> ขึ้นให้เอง ตรวจชื่อบัญชีแล้วโอน ไม่ต้องแก้ยอด` : `ตรวจชื่อบัญชี แล้วโอน <b>${r.baht} บาท</b> ให้ตรงยอด`}</li><li>แนบรูปสลิปด้านล่างแล้วกดส่ง</li></ol>
     <label class="btn blue slippick"><input type="file" id="slipFile" accept="image/*"><span id="slipName">เลือกรูปสลิป</span></label><img id="slipPic" alt="สลิปที่เลือก" hidden><p id="slipMsg" class="note" role="alert">ปิดหน้านี้ไปโอนก่อนได้ แล้วกลับมากดซื้อแพ็กเดิมเพื่อแนบสลิป</p></div></div>
     <div class="go ways"><button class="btn gold" data-act="slipSend" id="slipGo" disabled>ส่งสลิป</button><button class="btn quiet" data-close>ปิด</button></div>`);
 }

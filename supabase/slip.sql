@@ -1,7 +1,7 @@
 -- ร้านค้าแบบสแกน QR ของผู้ขายแล้วแนบสลิป แอดมินตรวจและอนุมัติเอง (ผู้ใช้กำหนด 2026-12-27)
 -- รันหลัง setup.sql admin.sql server2.sql pay.sql (รันซ้ำได้ ข้อมูลเดิมไม่หาย)  ไฟล์เดียวใช้ทุกเซิร์ฟเวอร์ (srv = เลขเซิร์ฟเวอร์) ไม่ต้องอยู่ใน make_server2.js
 -- รายการซื้ออยู่ใน indiz.pay_orders ตารางเดิม (session = 'slip')  pending = รอตรวจ, paid = อนุมัติแล้วรอเกมรับ, done = เกมรับแล้ว, dead = ไม่อนุมัติ
--- เปิดร้าน: หน้าแอดมิน > สลิป > ใส่รูป QR แล้วกดเปิดร้าน (แยกตามเซิร์ฟเวอร์ ตั้งต้นปิดไว้)
+-- เปิดร้าน: หน้าแอดมิน > สลิป > ใส่เลขพร้อมเพย์ (เกมสร้าง QR ใส่ยอดให้เอง) หรือรูป QR แล้วกดเปิดร้าน (แยกตามเซิร์ฟเวอร์ ตั้งต้นปิดไว้)
 
 -- ราคาต้องตรงกับ DATA.shop ใน game/core.js (tests/slip.test.js เทียบให้)  แก้ราคาแล้วต้องรันไฟล์นี้ใหม่
 create table if not exists indiz.pay_items (id text primary key, name text not null, satang int not null check (satang > 0), once boolean not null default false);
@@ -16,6 +16,7 @@ insert into indiz.pay_items (id, name, satang, once) values
 
 -- ตั้งค่าร้านรายเซิร์ฟเวอร์  test = ซื้อได้เฉพาะ indiz.pay_testers และไม่นับเป็นเงินจริง (live = false)
 create table if not exists indiz.pay_box (srv int primary key, qr bytea, name text not null default '', open boolean not null default false, test boolean not null default false);
+alter table indiz.pay_box add column if not exists pp text not null default ''; -- เลขพร้อมเพย์ผู้ขาย มีเลข = ใช้แทนรูป QR
 insert into indiz.pay_box (srv, test) values (1, true), (2, false) on conflict do nothing;
 
 -- รูปสลิป: เห็นเฉพาะแอดมิน ลบรูปหลังตรวจ 90 วัน (บอกผู้เล่นไว้ใน game/privacy.html)  sha = กันใช้สลิปรูปเดิมซ้ำ
@@ -44,7 +45,7 @@ declare who text := indiz.pay_who($1, $2); x indiz.pay_box; p indiz.pay_items;
 begin
   select * into x from indiz.pay_box b where b.srv = $1; select * into p from indiz.pay_items i where i.id = $3;
   if p.id is null then perform indiz.bad(400, 'ไม่มีสินค้านี้'); end if;
-  if not coalesce(x.open and x.qr is not null, false) or (x.test and not exists (select 1 from indiz.pay_testers t where t.email = who)) then perform indiz.bad(503, 'ร้านค้ายังไม่เปิดขาย'); end if;
+  if not coalesce(x.open and (x.qr is not null or x.pp <> ''), false) or (x.test and not exists (select 1 from indiz.pay_testers t where t.email = who)) then perform indiz.bad(503, 'ร้านค้ายังไม่เปิดขาย'); end if;
   if p.once and exists (select 1 from indiz.pay_orders o where o.email = who and o.srv = $1 and o.item = $3 and o.live = not x.test and o.state in ('paid', 'done')) then perform indiz.bad(409, 'ซื้อแพ็กนี้ไปแล้ว'); end if;
   return who;
 end $$;
@@ -58,8 +59,8 @@ begin
     begin who := indiz.pay_who($1, $2); exception when others then who := null; end;
     select count(*) into n from indiz.pay_orders o where o.email = who and o.srv = $1 and o.session = 'slip' and o.state in ('pending', 'paid');
   end if;
-  return jsonb_build_object('use', coalesce(x.open and x.qr is not null, false), 'test', coalesce(x.test, false), 'waiting', n,
-    'on', coalesce(x.open and x.qr is not null and (not x.test or exists (select 1 from indiz.pay_testers t where t.email = who)), false));
+  return jsonb_build_object('use', coalesce(x.open and (x.qr is not null or x.pp <> ''), false), 'test', coalesce(x.test, false), 'waiting', n,
+    'on', coalesce(x.open and (x.qr is not null or x.pp <> '') and (not x.test or exists (select 1 from indiz.pay_testers t where t.email = who)), false));
 end $$;
 
 -- เปิดหน้าสแกนจ่าย
@@ -67,7 +68,7 @@ create or replace function public.indiz_slip_open(srv int, token text, item text
 declare who text := indiz.slip_who($1, $2, $3);
 begin
   perform indiz.limit_hits('slipqr:' || who, 60);
-  return (select jsonb_build_object('qr', indiz.b64(b.qr), 'name', b.name, 'test', b.test, 'baht', i.satang / 100) from indiz.pay_box b, indiz.pay_items i where b.srv = $1 and i.id = $3);
+  return (select jsonb_build_object('pp', b.pp, 'qr', case when b.pp = '' then indiz.b64(b.qr) end, 'name', b.name, 'test', b.test, 'baht', i.satang / 100) from indiz.pay_box b, indiz.pay_items i where b.srv = $1 and i.id = $3);
 end $$;
 
 -- ส่งสลิป  รูปเดิมของคนเดิมที่ยังรอตรวจ = รายการเดิม (กดซ้ำหรือเน็ตหลุดไม่เกิดรายการซ้ำ)
@@ -114,7 +115,7 @@ begin
     where o.srv = $1 and (o.state = 'pending') = ($2 = 'pending') order by case when $2 = 'pending' then o.created end, coalesce(s.done, o.created) desc limit 50 offset greatest(coalesce($3, 0), 0) * 50) t;
   return jsonb_build_object('list', r, 'pending', (select count(*) from indiz.pay_orders o where o.srv = $1 and o.session = 'slip' and o.state = 'pending'),
     'sum', (select coalesce(sum(o.satang), 0) / 100.0 from indiz.pay_orders o where o.srv = $1 and o.session = 'slip' and o.live and o.state in ('paid', 'done')),
-    'box', (select jsonb_build_object('open', b.open, 'test', b.test, 'name', b.name, 'qr', b.qr is not null) from indiz.pay_box b where b.srv = $1));
+    'box', (select jsonb_build_object('open', b.open, 'test', b.test, 'name', b.name, 'qr', b.qr is not null or b.pp <> '') from indiz.pay_box b where b.srv = $1));
 end $$;
 create or replace function public.indiz_admin_slip_img(id uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare a text := indiz.admin();
@@ -136,23 +137,25 @@ begin
   perform indiz.slip_audit(o.srv, a, case when $2 then 'slip_ok' else 'slip_no' end, o.email, jsonb_build_object('item', o.item, 'baht', o.satang / 100.0, 'why', w)); return '{}'::jsonb;
 end $$;
 
--- ตั้งค่าร้าน  ค่า null = ไม่เปลี่ยน  คืนค่าปัจจุบันพร้อมรูป QR
-create or replace function public.indiz_admin_slip_box(srv int, open boolean, name text, qr text) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare a text := indiz.admin(); x indiz.pay_box;
+-- ตั้งค่าร้าน  ค่า null = ไม่เปลี่ยน (pp ว่าง = เลิกใช้เลข กลับไปใช้รูป)  คืนค่าปัจจุบันพร้อมรูป QR
+drop function if exists public.indiz_admin_slip_box(int, boolean, text, text);
+create or replace function public.indiz_admin_slip_box(srv int, open boolean, name text, qr text, pp text default null) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz.admin(); x indiz.pay_box; d text := regexp_replace($5, '[\s-]', '', 'g');
 begin
-  update indiz.pay_box b set qr = case when $4 is null then b.qr else indiz.jpeg($4) end, name = coalesce(left(btrim($3), 80), b.name), open = coalesce($2, b.open) where b.srv = $1 returning * into x;
+  if d !~ '^(0\d{9}|\d{13}|\d{15})?$' then perform indiz.bad(400, 'เลขพร้อมเพย์ต้องเป็นเบอร์มือถือ 10 หลัก เลขประจำตัว 13 หลัก หรือ e-Wallet 15 หลัก'); end if;
+  update indiz.pay_box b set qr = case when $4 is null then b.qr else indiz.jpeg($4) end, pp = coalesce(d, b.pp), name = coalesce(left(btrim($3), 80), b.name), open = coalesce($2, b.open) where b.srv = $1 returning * into x;
   if x.srv is null then perform indiz.bad(400, 'ไม่มีเซิร์ฟเวอร์นี้'); end if;
-  if x.open and (x.qr is null or x.name = '') then perform indiz.bad(400, 'ใส่รูป QR และชื่อบัญชีก่อนเปิดร้าน'); end if;
-  if $2 is not null or $3 is not null or $4 is not null then perform indiz.slip_audit($1, a, 'slip_box', null, jsonb_build_object('open', x.open, 'name', x.name, 'qr', $4 is not null)); end if;
-  return jsonb_build_object('open', x.open, 'test', x.test, 'name', x.name, 'qr', indiz.b64(x.qr));
+  if x.open and ((x.qr is null and x.pp = '') or x.name = '') then perform indiz.bad(400, 'ใส่เลขพร้อมเพย์หรือรูป QR และชื่อบัญชีก่อนเปิดร้าน'); end if;
+  if $2 is not null or $3 is not null or $4 is not null or d is not null then perform indiz.slip_audit($1, a, 'slip_box', null, jsonb_build_object('open', x.open, 'name', x.name, 'qr', $4 is not null, 'pp', case when x.pp <> '' then 'ลงท้าย ' || right(x.pp, 4) end)); end if;
+  return jsonb_build_object('open', x.open, 'test', x.test, 'name', x.name, 'pp', x.pp, 'qr', indiz.b64(x.qr));
 end $$;
 
 -- ---------- สิทธิ์
 revoke all on function indiz.slip_clean(), indiz.jpeg(text), indiz.b64(bytea), indiz.slip_who(int, text, text), indiz.slip_audit(int, text, text, text, jsonb) from public, anon, authenticated;
 revoke all on function public.indiz_slip_config(int, text), public.indiz_slip_open(int, text, text), public.indiz_slip_send(int, text, text, int, text), public.indiz_slip_list(int, text), public.indiz_slip_ack(int, text, uuid[]) from public, anon, authenticated;
 grant execute on function public.indiz_slip_config(int, text), public.indiz_slip_open(int, text, text), public.indiz_slip_send(int, text, text, int, text), public.indiz_slip_list(int, text), public.indiz_slip_ack(int, text, uuid[]) to anon;
-revoke all on function public.indiz_admin_slips(int, text, int), public.indiz_admin_slip_img(uuid), public.indiz_admin_slip_do(uuid, boolean, text), public.indiz_admin_slip_box(int, boolean, text, text) from public, anon, authenticated;
-grant execute on function public.indiz_admin_slips(int, text, int), public.indiz_admin_slip_img(uuid), public.indiz_admin_slip_do(uuid, boolean, text), public.indiz_admin_slip_box(int, boolean, text, text) to authenticated;
+revoke all on function public.indiz_admin_slips(int, text, int), public.indiz_admin_slip_img(uuid), public.indiz_admin_slip_do(uuid, boolean, text), public.indiz_admin_slip_box(int, boolean, text, text, text) from public, anon, authenticated;
+grant execute on function public.indiz_admin_slips(int, text, int), public.indiz_admin_slip_img(uuid), public.indiz_admin_slip_do(uuid, boolean, text), public.indiz_admin_slip_box(int, boolean, text, text, text) to authenticated;
 -- ลบรูปเก่าทุกวัน 03:30 เวลาไทย แม้ไม่มีใครเปิดหน้าแอดมิน (ฐานทดลองที่ไม่มี pg_cron ข้ามส่วนนี้)
 do $$ begin if exists (select 1 from pg_extension where extname = 'pg_cron') then perform cron.schedule('indiz-slip', '30 20 * * *', 'select indiz.slip_clean()'); end if; end $$;
 notify pgrst, 'reload schema';

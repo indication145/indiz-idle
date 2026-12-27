@@ -27,3 +27,10 @@ test('หน้าแอดมิน: ต้องติ๊กว่าเห็
   const s = read('game/admin/admin.js'); A.match(s, /if \(!\$\('slipOk'\)\.checked\) throw/); A.match(s, /if \(!w\) \{ \$\('askE'\)\.textContent/); A.match(read('game/admin/index.html'), /img-src 'self' data:;/); A.match(read('game/admin/index.html'), /data-tab="slip"/);
   for (const f of ['game/terms.html', 'game/privacy.html']) A.doesNotMatch(read(f), /stripe/i, f); A.match(read('game/privacy.html'), /90 วัน/); A.match(read('supabase/slip.sql'), /interval '90 days'/);
 });
+test('QR พร้อมเพย์: ข้อความตรงมาตรฐาน ยอดตรงแพ็ก และไม่มีเลขจริงในโค้ด', () => {
+  const P = require('../game/qr.js'); // ค่าเทียบมาจากไลบรารี promptpay-qr
+  A.equal(P.text('081-234-5678', 69), '00020101021229370016A000000677010111011300668123456785802TH5303764540569.006304ED05');
+  for (const p of DATA.shop) for (const id of ['0812345678', '1234567890123', '123456789012345']) { const t = P.text(id, p.baht); A.ok(t.includes(`54${String(p.baht.toFixed(2).length).padStart(2, '0')}${p.baht.toFixed(2)}6304`)); const g = P.grid(t); A.equal(g.length, 41); A.ok(g.every(r => r.length === 41 && r.every(v => typeof v === 'boolean'))); }
+  for (const v of ['', null, '123', '9812345678', '08123456789']) { A.equal(P.clean(v), ''); A.throws(() => P.text(v, 69)); } A.throws(() => P.text('0812345678', 0));
+  for (const f of ['game/index.html', 'game/admin/index.html']) A.match(read(f), /qr\.js/); A.doesNotMatch(read('game/qr.js') + read('supabase/slip.sql'), /\b0[689]\d{8}\b/);
+});
