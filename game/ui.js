@@ -362,7 +362,7 @@ const FACE = { glaucus: [.49, .15, 1.4], glaucus_purple: [.49, .1, 1.45], glaucu
 const portrait = (id, f = game.form(id)) => { const [x, y, z = 1] = f && (FACE[id + '_' + f] || FACE[id + '_form']) || FACE[id] || [.5, .28]; return `<span class="pf ${ELEM[id]}" style="--fx:${x};--fy:${y};--fz:${z}">${pic(id, f)}</span>`; };
 // แถบภาพตัวละครพุ่งเข้ามาตอนใช้อัลติ
 let cutT; const cutin = e => {
-  if (!View.level) return view.popup(e.x, 78 + (e.y || 0), e.name, '#ffe07a', 13); // เอฟเฟกต์ต่ำ: บอกแค่ชื่อท่าเหนือหัว
+  if (View.level < 2) return view.popup(e.x, 78 + (e.y || 0), e.name, '#ffe07a', 13); // เอฟเฟกต์กลางและต่ำ: บอกแค่ชื่อท่าเหนือหัว
   clearTimeout(cutT); $('cutin').innerHTML = `<div class="cut ${ELEM[e.id]}${e.awake ? ' awake' : ''}">${portrait(e.id)}<span><small>${e.awake ? '<i>อเวค</i> ' : ''}${H[e.id].name}</small><b>${e.name}</b></span></div>`; cutT = setTimeout(() => { $('cutin').innerHTML = ''; }, 1150);
 };
 // ไอคอนและคำอธิบายสกิลตามร่าง: อเวคแล้วใช้ไอคอนแดงทองและชื่อท่าใหม่ ยังไม่อเวคโชว์ของใหม่ให้เห็นก่อน
@@ -777,10 +777,10 @@ function info(id) { if (tab !== 'hero') { sub = 'stat'; steps = stepIds(id); doc
 // เว็บที่มีเซิร์ฟเวอร์ใช้บัญชีแทนรหัสเซฟ (รหัสเซฟใช้ย้อนกาชาได้) เปิดจากไฟล์ยังใช้รหัสได้
 const noCode = () => Member.strict || Member.open;
 // ระดับเอฟเฟกต์สกิล จำไว้ในเครื่อง (ไม่อยู่ในเซฟ เพราะแต่ละเครื่องแรงไม่เท่ากัน) มีผลทั้งสนามรบ อารีน่า และบอสโลก
-const FXKEY = 'indiz-idle-fx', FXL = [['ต่ำ', 'ปิดฉากสกิล เหลือวงแสงกับชื่อท่า ลื่นและประหยัดแบตที่สุด'], ['กลาง', 'มีภาพท่า แต่ลดฉากอเวค ประกาย และจอสั่น'], ['สูง', 'เต็มรูปแบบ ร่างอเวคอลังการที่สุด']];
+const FXKEY = 'indiz-idle-fx', FXL = [['ต่ำ', 'ปิดฉากสกิล เหลือวงแสงกับชื่อท่า ลื่นและประหยัดแบตที่สุด'], ['กลาง', 'ปิดภาพท่าและแถบภาพตัวละคร เหลือฉากมืด วงเวท และแสงระเบิด'], ['สูง', 'เต็มรูปแบบ ร่างอเวคอลังการที่สุด']];
 try { const v = localStorage.getItem(FXKEY); if (/^[012]$/.test(v)) View.level = +v; } catch (e) { /* ใช้แบบสูง */ }
 function fxSet(n) {
-  View.level = n; try { localStorage.setItem(FXKEY, n); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } if (!n) { clearTimeout(cutT); $('cutin').innerHTML = ''; }
+  View.level = n; try { localStorage.setItem(FXKEY, n); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } if (n < 2) { clearTimeout(cutT); $('cutin').innerHTML = ''; }
   dlg.querySelectorAll('[data-act^=fx]').forEach(b => b.setAttribute('aria-pressed', b.dataset.act === 'fx' + n)); set('fxNote', FXL[n][1]);
 }
 function settings(msg = '') {

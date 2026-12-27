@@ -228,19 +228,21 @@ const ORB = { slash: 'sun', meteor: 'moon', eclipse: 'dark', moonbeam: 'moon', c
 
 View.fx = { DRAW, GY, glow, crescent, env, rnd, team, hitX, first, boomAt };
 
-// ต่ำ: ไม่มีฉากมืด วงเวท ภาพท่า ซูม หรือจอสั่น เหลือแค่วงแสงที่ตัวและจุดที่โดน
+// วงแสงที่ตัวและจุดที่โดน แทนภาพท่า ใช้ตอนตั้งต่ำ (มีแค่นี้) และกลาง (บวกแสงระเบิดกับประกาย)
 const plain = (v, e, kind) => {
   const y = GY + (e.y || 0), at = View.hitAt(e); v.add({ k: 'shock', x: e.x, y, r: 46, kind, life: .4 });
   if (CARE.includes(e.look)) for (const u of team(v)) v.add({ k: 'shock', x: u.x, y: GY + u.y, r: 30, delay: at, life: .4, kind }); else v.add({ k: 'shock', x: hitX(v), y: GY + 4, r: 70, delay: at, life: .4, kind });
+  if (!View.level) return; const c = KIND[kind], l = CARE.includes(e.look) ? team(v) : [{ x: hitX(v), y: 0 }];
+  for (const u of l) { const n = 16 / l.length; v.add({ k: 'glow', x: u.x, y: GY + u.y - 40, r: l.length > 1 ? 50 : 100, c: c[0], delay: at, life: .4 }); for (let i = 0; i < n; i++) v.add({ k: 'dot', x: u.x + rnd(-24, 24), y: GY + u.y - rnd(0, 50), vx: rnd(-90, 90), vy: rnd(-130, -40), g: 200, delay: at, life: rnd(.4, .7), c: c[i % 3], r: 3 }); }
 };
-// ระดับเอฟเฟกต์สกิล (View.level ตั้งใน ui.js): 2 สูง = เต็ม, 1 กลาง = ร่างอเวคใช้ภาพท่าแบบร่างปกติ จอสั่นครึ่งเดียว, 0 ต่ำ = plain
+// ระดับเอฟเฟกต์สกิล (View.level ตั้งใน ui.js): 2 สูง = เต็ม, 1 กลาง = ไม่มีภาพท่าและภาพคู่กาย (ผู้ใช้กำหนด) เหลือฉากมืด วงเวท แสงระเบิด จอสั่นครึ่งเดียว, 0 ต่ำ = plain อย่างเดียว
 P.ultStart = function (e) {
   if (!View.level) return plain(this, e, DATA.heroes[e.id].kind); if (View.level < 2) e = Object.assign({}, e, { awake: false });
   const kind = DATA.heroes[e.id].kind, c = KIND[kind], big = e.awake, y = GY + (e.y || 0);
   const q = this.ult = { t: 0, life: LIFE, x: e.x, y, kind, big, id: e.id, look: e.look, tx: hitX(this) };
   for (let i = 0; i < (big ? 26 : 18); i++) this.add({ k: 'suck', x: e.x, y: y - 48, a: rnd(0, 6.28), d: rnd(50, 95), delay: rnd(0, .14), life: rnd(.2, .32), c: c[i % 3] });
   this.add({ k: 'glow', x: e.x, y: y - 48, r: 78, c: c[0], delay: .32, life: .38 }); this.add({ k: 'shock', x: e.x, y, r: 74, kind, delay: .34, life: .45 }); if (big) this.add({ k: 'pillar', x: e.x, y, w: 26, delay: .06, life: .55, kind });
-  if (ULT[e.look]) ULT[e.look](this, e, kind, big);
+  if (View.level < 2) plain(this, e, kind); else if (ULT[e.look]) ULT[e.look](this, e, kind, big);
   // กล้องซูมเข้าหาตัวตอนรวมพลัง แล้วกระแทกไปที่ศัตรูตรงจังหวะดาเมจ (ท่าช่วยทีมซูมนุ่มๆ อยู่ที่ตัว)
   const care = CARE.includes(e.look), at = View.hitAt(e); this.cam = { t: 0, at, x: e.x, tx: care ? e.x : q.tx, z: big ? .13 : .07, care };
   if (!big && !care) this.add({ k: 'lines', x: q.tx, y: GY - 50, kind, delay: at, life: .24 });
@@ -254,9 +256,9 @@ P.ultBack = function (k, dt) {
   if (this.quakes) this.quakes = this.quakes.filter(s => { if ((s.t -= dt) > 0) return true; this.shake = Math.max(this.shake, s.v); });
   if (this.dim > .02) { k.fillStyle = `rgba(14,6,32,${(this.dim * .58).toFixed(3)})`; k.fillRect(-10 - this.ox, -this.top - 10, this.w + 20, 290 + this.top); }
   if (!q) return; q.t += dt; const f = q.t / q.life; if (f >= 1) { this.ult = null; return; }
-  const c = KIND[q.kind], a = env(f, .16, .3), spin = calm.matches ? 0 : q.t, orb = ORB[q.look];
+  const c = KIND[q.kind], a = env(f, .16, .3), spin = calm.matches ? 0 : q.t, orb = View.level > 1 && ORB[q.look];
   if (q.big) View.awakeBack(this, k, q, dt);
-  const m = !q.big && MINI[q.id]; if (m) { const g = Math.min(1, f * 5), y = q.y - m[1] + sin(q.t * 4) * 3; glow(k, c[0], q.x, y, 95 * g, a * .8); View.pic(k, m[0], q.x, y, 0, a, 0, .5, .5, g < 1 ? .4 + g * .6 : 1); }
+  const m = View.level > 1 && !q.big && MINI[q.id]; if (m) { const g = Math.min(1, f * 5), y = q.y - m[1] + sin(q.t * 4) * 3; glow(k, c[0], q.x, y, 95 * g, a * .8); View.pic(k, m[0], q.x, y, 0, a, 0, .5, .5, g < 1 ? .4 + g * .6 : 1); }
   if (orb && !q.solo && !m) this.orb(k, orb, orb === 'sun' ? q.x + 60 : 350, GY - 142 - Math.min(40, this.top * .15), (q.big ? 48 : 38) * Math.min(1, f * 5), a, c);
   if (q.top) q.top();
   k.save(); k.translate(q.x, q.y - 48); k.rotate(spin * .7); k.globalCompositeOperation = 'lighter'; k.globalAlpha = a * .3; const ray = k.createRadialGradient(0, 0, 20, 0, 0, 230); ray.addColorStop(0, c[0]); ray.addColorStop(1, c[1] + '00'); k.fillStyle = ray; for (let i = 0; i < 10; i++) { k.rotate(PI / 5); k.beginPath(); k.moveTo(0, 0); k.lineTo(230, -17 - i % 2 * 13); k.lineTo(230, 17 + i % 2 * 13); k.fill(); } k.restore();
