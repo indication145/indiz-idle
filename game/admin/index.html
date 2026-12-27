@@ -5,20 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'none'">
 <title>Indiz Idle แอดมิน</title>
 <link rel="stylesheet" href="admin.css">
 </head>
 <body>
 <header id="top" hidden>
   <b class="brand">Indiz แอดมิน</b>
-  <nav aria-label="เมนูหลัก"><button data-tab="players"><img src="../assets/ic_hero.png" alt="">ผู้เล่น</button><button data-tab="gift"><img src="../assets/ic_mail.png" alt="">ส่งจดหมาย</button><button data-tab="log"><img src="../assets/ic_time.png" alt="">บันทึก</button></nav>
+  <nav aria-label="เมนูหลัก"><button data-tab="players"><img src="../assets/ic_hero.png" alt="">ผู้เล่น</button><button data-tab="gift"><img src="../assets/ic_mail.png" alt="">ส่งจดหมาย</button><button data-tab="slip"><img src="../assets/ic_check.png" alt=""><span>สลิป <i id="slipN" hidden></i></span></button><button data-tab="meta"><img src="../assets/ic_arena.png" alt="">เมต้าฮีโร่</button><button data-tab="log"><img src="../assets/ic_time.png" alt="">บันทึก</button></nav>
   <div class="me"><select id="srv" aria-label="เซิร์ฟเวอร์"></select><span id="who"></span><button id="out" class="ghost">ออกจากระบบ</button></div>
 </header>
 <main id="main"></main>
 <dialog id="ask"></dialog>
 <div id="toast" role="status"></div>
 <script src="../core.js"></script>
+<script src="../arena.js"></script>
+<script src="../raid.js"></script>
+<script src="meta.js"></script>
+<script src="../qr.js"></script>
+<script src="jsqr.js" defer></script>
+<script src="slip.js"></script>
 <script src="admin.js"></script>
 </body>
 </html>

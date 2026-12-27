@@ -23,7 +23,7 @@ test('ยั่วยุดึงเป้า และอัลติไม่�
 });
 test('ปรับสมดุลรายตัว: มีค่าครบทุกฮีโร่ เปลี่ยนตามอเวค และไม่กระทบนอกอารีน่า', () => {
   A.deepEqual(Object.keys(D.tune).sort(), ids.slice().sort()); for (const v of Object.values(D.tune)) A.ok(v.length === 2 && v.every(k => k >= .5 && k <= 2));
-  for (const [star, z] of [[9, 0], [10, 1]]) { const f = new Arena(snap(T, star), snap(T, star), 1).me, g = new Game({ heroes: Object.fromEntries(T.map(id => [id, hero(star)])), team: T }); for (const id of T) { A.ok(Math.abs(f.stat(id).atk / g.stat(id).atk - D.tune[id][z]) < 1e-9); A.ok(Math.abs(f.stat(id).hp / g.stat(id).hp - D.hp * D.tune[id][z]) < 1e-9); } }
+  for (const [star, z] of [[9, 0], [10, 1]]) { const f = new Arena(snap(T, star), snap(T, star), 1).me, g = new Game({ heroes: Object.fromEntries(T.map(id => [id, hero(star)])), team: T }); for (const id of T) { A.ok(Math.abs(f.stat(id).atk / g.stat(id).atk * g.redMul(id) - D.tune[id][z]) < 1e-9); A.ok(Math.abs(f.stat(id).hp / g.stat(id).hp * g.redMul(id) - D.hp * D.tune[id][z]) < 1e-9); } }
 });
 test('ข้อมูลทีมจากคนอื่นถูกล้างก่อนใช้', () => {
   for (const o of [null, 5, {}, { team: 'x' }, { team: ['zzz', '__proto__'] }]) A.equal(cleanSnap(o), null);
@@ -34,7 +34,7 @@ test('คู่ซ้อม: ใช้ได้ทุกคะแนน แล�
 test('สิทธิ์ต่อวัน คะแนน เหรียญ และรางวัลจบสัปดาห์', () => {
   const g = player(); A.equal(new Game({ heroes: { pan: hero() }, best: 10 }).arenaOpen(), false); A.ok(g.arenaOpen()); A.equal(g.arenaLeft(NOW), D.daily);
   for (let i = 0; i < D.daily; i++) A.ok(g.arenaDone('ก', i < 3, 900, undefined, NOW)); A.equal(g.arenaDone('ก', true, 900, undefined, NOW), null); A.equal(g.s.arena.coin, 3 * D.win + 2 * D.lose); A.equal(g.s.arena.win, 3); A.ok(g.s.arena.pts > 900);
-  A.equal(g.arenaLeft(NOW + 864e5), D.daily); g.s.arena.pts = 1200; g.s.arena.coin = 0; g.arenaBox(NOW + 3 * 864e5); A.deepEqual(g.arenaWon, { coin: 300, tier: 'โกลด์' }); A.equal(g.s.arena.coin, 300); A.equal(g.s.arena.pts, 1050); A.equal(g.s.arena.win, 0);
+  A.equal(g.arenaLeft(NOW + 864e5), D.daily); g.s.arena.pts = 1200; g.s.arena.coin = 0; g.arenaBox(NOW + 3 * 864e5); A.deepEqual(g.arenaWon, { coin: D.tiers[2].coin, gems: D.tiers[2].gems, tier: 'โกลด์' }); A.equal(g.s.arena.coin, D.tiers[2].coin); A.equal(g.s.arena.pts, 1050); A.equal(g.s.arena.win, 0);
   g.arenaWon = null; g.arenaBox(NOW + 10 * 864e5); A.equal(g.arenaWon, null); // ไม่ได้สู้เลย ไม่ได้รางวัล
   const low = player(); for (let d = 0; d < 9; d++) for (let i = 0; i < 5; i++) low.arenaDone('ก', false, 800, undefined, NOW + d * 864e5); A.ok(low.s.arena.pts >= D.floor);
   A.deepEqual(Core.arenaDay(Date.parse('2026-12-27T16:00:00Z')), { day: '2026-12-28', week: '2026-12-28' }); A.equal(Core.arenaDay(Date.parse('2026-12-27T15:59:00Z')).week, '2026-12-21');

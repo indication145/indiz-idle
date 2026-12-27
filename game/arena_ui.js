@@ -45,11 +45,25 @@ window.ArenaUI = function (ui) {
     if (ui.tab() === 'arena') ui.redraw();
   }
   const faces = (s, own) => `<span class="afaces">${s.team.map(id => `<span class="af"><span class="tile">${portrait(id, ui.formOf(s.heroes[id].star))}${rim(id, 1)}${elem(id)}</span>${stars(s.heroes[id].star)}${own ? `<small>${H[id].name}</small>` : ''}</span>`).join('')}</span>`;
+  const left0 = () => { const t = Core.weekWait(Core.clock()), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600); return d ? `${d} วัน ${h} ชั่วโมง` : h ? `${h} ชั่วโมง` : 'ไม่ถึง 1 ชั่วโมง'; }; // เวลาที่เหลือของสัปดาห์
+  const gems = n => `<span><i class="gem"></i>${n}</span>`, coins = n => `<span>${coin}${n}</span>`, won1 = () => { const a = me().arenaBox(); return a.won === a.day; };
+  // รางวัลอารีน่า: จบสัปดาห์ ถึงขั้นครั้งแรก และชนะครั้งแรกของวัน
+  let pTab = 'week';
+  function prizeShow(t = pTab) {
+    pTab = t; const g = me(), a = g.arenaBox(), now = Core.arenaTier(a.pts), ready = g.firstReady(), desc = A.tiers.map((q, i) => [q, i]).reverse();
+    const row = (q, on, r) => `<div class="apz ${on ? 'on' : ''}"><div>${badge(q.from)}<small>${q.from ? fmt(q.from) + ' ขึ้นไป' : 'เริ่มต้น'}</small></div>${r}</div>`;
+    show('แนะนำรางวัล', `<div class="seg wide" role="group" aria-label="ประเภทรางวัล">${[['week', 'จบสัปดาห์'], ['first', 'ถึงขั้นครั้งแรก'], ['day', 'รายวัน']].map(([k, n]) => `<button data-aprize="${k}" class="${k === 'first' && ready.length ? 'dot' : ''}" aria-pressed="${k === t}">${n}</button>`).join('')}</div>
+      ${t === 'week' ? desc.map(([q]) => row(q, q === now, `<span class="qp">${gems(q.gems)}${coins(q.coin)}</span>`)).join('') + `<p class="note">นับขั้นตอนจบสัปดาห์ เหลืออีก ${left0()} ต้องสู้อย่างน้อย 1 ครั้ง</p>`
+      : t === 'first' ? desc.filter(([q]) => q.first).map(([q, i]) => row(q, ready.includes(q), `<span class="qp">${i < a.first ? 'รับแล้ว' : gems(q.first)}</span>`)).join('') + '<p class="note">รับได้ขั้นละครั้ง</p>'
+      : `<div class="apz ${won1() ? '' : 'on'}"><div><b>ชนะครั้งแรกของวัน</b><small>${won1() ? 'วันนี้รับแล้ว' : 'ได้ทันทีเมื่อชนะ'}</small></div><span class="qp">${ui.prizeRow(g.prize(A.win1))}</span></div><div class="apz"><div><b>ชนะทุกครั้ง</b></div><span class="qp">${coins(A.win)}</span></div><div class="apz"><div><b>แพ้</b></div><span class="qp">${coins(A.lose)}</span></div>`}
+      <div class="go">${t === 'first' && ready.length ? `<button class="btn gold" data-act="firstGet">รับ <i class="gem"></i> ${ready.reduce((s, q) => s + q.first, 0)}</button>` : ui.OK('ปิด')}</div>`);
+  }
   const gain = f => `+${Core.arenaDelta(me().s.arena.pts, f.pts, true)}`;
   function panel() {
     const g = me(); if (!g.arenaOpen()) return sheet('อารีน่า', `<div class="dglock">${ico('lock')}<p>ผ่านด่าน ${Core.stageName(A.need)} เพื่อเปิดอารีน่า<br>สู้กับทีมที่ผู้เล่นคนอื่นตั้งรับไว้</p></div>`, ui.mapSeg());
     const a = g.arenaBox(), left = g.arenaLeft(), next = A.tiers.find(t => t.from > a.pts);
     return sheet('อารีน่า', `<div class="ahead"><div>${badge(a.pts)}<b class="apts">${fmt(a.pts)} <small>คะแนน</small></b></div><p>${rank ? `อันดับ <b>${rank}</b> · ` : ''}ชนะ ${a.win} แพ้ ${a.lose} สัปดาห์นี้<br>${next ? `อีก ${next.from - a.pts} คะแนนถึง${next.name}` : 'อยู่ขั้นสูงสุดแล้ว'}</p></div>
+      <button class="asea ${g.firstReady().length ? 'dot' : ''}" data-act="arenaPrize"><span><b>รางวัลจบสัปดาห์</b><span class="qp">${gems(Core.arenaTier(a.pts).gems)}${coins(Core.arenaTier(a.pts).coin)}</span><small>เหลือ ${left0()}</small></span><span><b>ชนะครั้งแรกวันนี้</b><span class="qp">${ui.prizeRow(g.prize(A.win1))}</span><small>${won1() ? 'รับแล้ว' : 'ยังไม่ได้รับ'}</small></span></button>
       <div class="abtns"><button class="plain mini" data-act="arenaDef">${ico('def')}ทีมตั้งรับ</button><button class="plain mini" data-act="arenaRank">${ico('arena')}อันดับ</button><button class="plain mini" data-act="arenaShop">${coin}ร้าน</button><button class="plain mini" data-act="arenaHelp">${ico('info')}กติกา</button></div>
       <h3 class="ghead">เลือกคู่ต่อสู้<button class="plain mini" data-act="arenaNew" ${loading || !foes.length ? 'disabled' : ''}>${ico('auto')}เปลี่ยนคู่</button></h3>
       ${foes.length ? foes.map((f, i) => `<div class="afoe"><div class="row"><b>${esc(f.name || ui.NONAME)}${f.bot ? '<small class="abot">คู่ซ้อม</small>' : ''}</b><span>${badge(f.pts)}${fmt(f.pts)}</span></div>${faces(f)}<div class="row"><span class="pw">${ico('battle')}พลัง <b>${fmt(f.pow)}</b></span><button class="btn red" data-foe="${i}" ${left ? '' : 'disabled'}>สู้<small>ชนะ ${gain(f)} คะแนน</small></button></div></div>`).join('') : '<p class="note">กำลังหาคู่...</p>'}
@@ -97,12 +111,12 @@ window.ArenaUI = function (ui) {
   }
   function result() {
     if (!live) return; const { out, f, cv } = live, other = dlg.open && !cv.isConnected; live = null; const a = me().s.arena; load(true); ui.redraw(); if (other) return toast(`อารีน่า: ${out.win ? 'ชนะ' : 'แพ้'} ${f.name}`); // มีหน้าต่างอื่นขึ้นแทน ห้ามทับ
-    if (out.win) SND.first(); show(out.win ? 'ชนะ!' : 'แพ้', `<div class="ares ${out.win ? 'w' : ''}">${ico('arena')}<b>${out.delta >= 0 ? '+' : ''}${out.delta} คะแนน</b><p>${badge(a.pts)} ${fmt(a.pts)} คะแนน</p><p>${coin} เหรียญอารีน่า +${out.coin} (มี ${fmt(a.coin)})</p>${out.win ? '' : '<p class="note">ลองสลับธาตุให้ได้เปรียบ เปลี่ยนคนยืนหน้า หรือใส่รูนให้ครบชุด</p>'}</div>${ui.OK('ตกลง')}`);
+    if (out.win) SND.first(); show(out.win ? 'ชนะ!' : 'แพ้', `<div class="ares ${out.win ? 'w' : ''}">${ico('arena')}<b>${out.delta >= 0 ? '+' : ''}${out.delta} คะแนน</b><p>${badge(a.pts)} ${fmt(a.pts)} คะแนน</p><p>${coin} เหรียญอารีน่า +${out.coin} (มี ${fmt(a.coin)})</p>${out.first ? `<p>ชนะครั้งแรกของวัน <span class="qp">${ui.prizeRow(out.first)}</span></p>` : ''}${out.win ? '' : '<p class="note">ลองสลับธาตุให้ได้เปรียบ เปลี่ยนคนยืนหน้า หรือใส่รูนให้ครบชุด</p>'}</div>${ui.OK('ตกลง')}`);
   }
   function rankShow() {
     ui.peerList(rankShow);
     show('อันดับสัปดาห์นี้', `${top ? top.length ? '<p class="note">แตะชื่อเพื่อดูทีมตั้งรับ</p>' + top.map((p, i) => `<button class="prow ${p.me ? 'me1' : ''}" data-peer="${ui.peerAt(p)}"><em>${i + 1}</em><span class="ppic">${portrait(p.icon, p.form)}</span><div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>${p.arena.sub}</small></div><span class="pst">${p.arena.right}</span>${ico('next')}</button>`).join('') : '<p class="note">สัปดาห์นี้ยังไม่มีใครสู้ มาเป็นคนแรกกัน</p>' : '<p class="note">เข้าบัญชีก่อน จึงจะเห็นอันดับผู้เล่น ตอนนี้สู้กับคู่ซ้อมได้</p>'}
-      <h3 class="shead">รางวัลจบสัปดาห์</h3><table><tbody>${A.tiers.slice().reverse().map(t => `<tr><td>${badge(t.from)} ${t.from ? fmt(t.from) + ' ขึ้นไป' : ''}</td><td>${coin} ${t.coin}</td></tr>`).join('')}</tbody></table>${ui.OK('ปิด')}`);
+      <button class="btn blue" data-act="arenaPrize">ดูรางวัลจบสัปดาห์</button>${ui.OK('ปิด')}`);
   }
   function shop(msg = '') {
     const g = me(), a = g.arenaBox(), pic = { rune: `<img src="assets/rune_rage_red.png" alt="">`, soul: '<img src="assets/mat_soul.png" alt="">', keys: ico('key'), stone: ico('stone'), gold: '<i class="coin"></i>' };
@@ -120,9 +134,9 @@ window.ArenaUI = function (ui) {
   return {
     panel, load, frame, get on() { return !!live; },
     // รางวัลจบสัปดาห์: เรียกจาก refresh()
-    weekly() { const g = me(); if (!g.arenaOpen()) return; g.arenaBox(); const w = g.arenaWon; if (!w || dlg.open) return; g.arenaWon = null; ui.store(); SND.first(); at = 0; show('จบสัปดาห์อารีน่า', `<div class="ares w">${ico('arena')}<b>ขั้น${w.tier}</b><p>${coin} เหรียญอารีน่า +${w.coin}</p></div>${ui.OK('รับรางวัล')}`); },
-    act: { arenaGo: go, arenaRank: rankShow, arenaShop: () => shop(), arenaDef: defend, arenaHelp: help, arenaNew: () => { foes = []; load(true); ui.redraw(); }, arenaSkip: () => result(), arenaFast(b) { b.textContent = 'เร็ว x' + me().nextSpeed(); } },
-    click(d) { if (d.foe) prep(+d.foe); else if (d.ateam) { team = +d.ateam; prep(pick); } else if (d.abuy) buy(d.abuy); else if (d.adef) { if (me().setArenaTeam(me().s.teams[+d.adef])) { ui.store(); ui.sync(); SND.first(); defend(); } } else return false; return true; },
+    weekly() { const g = me(); if (!g.arenaOpen()) return; g.arenaBox(); const w = g.arenaWon; if (!w || dlg.open) return; g.arenaWon = null; ui.store(); SND.first(); at = 0; show('จบสัปดาห์อารีน่า', `<div class="ares w">${ico('arena')}<b>ขั้น${w.tier}</b><p><i class="gem"></i> เพชร +${w.gems}</p><p>${coin} เหรียญอารีน่า +${w.coin}</p></div>${ui.OK('รับรางวัล')}`); },
+    act: { arenaGo: go, arenaRank: rankShow, arenaPrize: () => prizeShow(), arenaShop: () => shop(), arenaDef: defend, arenaHelp: help, arenaNew: () => { foes = []; load(true); ui.redraw(); }, arenaSkip: () => result(), arenaFast(b) { b.textContent = 'เร็ว x' + me().nextSpeed(); } },
+    click(d) { if (d.foe) prep(+d.foe); else if (d.aprize) prizeShow(d.aprize); else if (d.ateam) { team = +d.ateam; prep(pick); } else if (d.abuy) buy(d.abuy); else if (d.adef) { if (me().setArenaTeam(me().s.teams[+d.adef])) { ui.store(); ui.sync(); SND.first(); defend(); } } else return false; return true; },
   };
 };
 })();

@@ -90,13 +90,21 @@ test('รีเซ็ตดาว SSR: กลับเหลือง 4 ได�
   const sum = (l, n = 6) => l.slice(0, n).reduce((a, x) => a + x, 0), g = make(1, { heroes: { suriyan: { lv: 9, star: 1, dup: 99 }, hestia: { lv: 1, star: 1, dup: 20 } }, mats: { ...ALL } }), hp = g.stat('suriyan').hp, was = { ...g.s.mats };
   while (g.s.heroes.suriyan.star < 11) assert.ok(g.starUp('suriyan')); const used = 99 - g.s.heroes.suriyan.dup, el = 20 - g.s.heroes.hestia.dup; // แดง 2 มีทั้งตัวซ้ำที่บังคับและที่ใส่เอง
   assert.equal(used + el, 2 + sum(U.purple.slot) + sum(U.red.slot, 2)); assert.ok(el === 20 && used > 8); const again = new Game(cleanSave(JSON.parse(JSON.stringify(g.s))), () => .5); assert.deepEqual(again.resetGain('suriyan'), g.resetGain('suriyan')); // จำผ่านเซฟ
-  const o = g.resetStar('suriyan'); assert.deepEqual([o.star, o.dup, o.n, o.card, g.s.cards.fire], [1, used, el, 'fire', el]); assert.equal(g.resetGain('suriyan'), null);
+  g.s.gems = DATA.reset.gems - 1; const kept = JSON.stringify(g.s); assert.equal(g.resetStar('suriyan'), null); assert.equal(JSON.stringify(g.s), kept, 'เพชรไม่พอ ไม่มีอะไรเปลี่ยน'); g.s.gems = DATA.reset.gems + 5;
+  const o = g.resetStar('suriyan'); assert.equal(g.s.gems, 5); assert.deepEqual([o.star, o.dup, o.n, o.card, g.s.cards.fire], [1, used, el, 'fire', el]); assert.equal(g.resetGain('suriyan'), null);
   assert.deepEqual(g.s.heroes.suriyan, { lv: 9, star: 1, dup: 99 }); assert.equal(g.stat('suriyan').hp, hp); assert.equal(g.awake('suriyan'), false);
   if (DATA.reset.mat === 1) assert.deepEqual(g.s.mats, was); // อัพแล้วรีเซ็ตต้องไม่ได้หินเกินที่จ่าย
 });
 test('รีเซ็ตดาว N R SR: กลับเหลือง 6 ทุกตัวเป็นภูตธาตุ', () => {
   const g = make(1, { heroes: { hestia: { lv: 9, star: 3, dup: 60 } }, mats: { ...ALL } }), was = { ...g.s.mats }; while (g.s.heroes.hestia.star < 12) assert.ok(g.starUp('hestia'));
-  const used = 60 - g.s.heroes.hestia.dup, o = g.resetStar('hestia'); assert.deepEqual([o.star, o.dup, o.n, g.s.heroes.hestia], [3, 0, used, { lv: 9, star: 3, dup: 60 - used }]); assert.deepEqual(g.s.mats, was);
+  const used = 60 - g.s.heroes.hestia.dup, o = (g.s.gems = 1000, g.resetStar('hestia')); assert.deepEqual([o.star, o.dup, o.n, g.s.heroes.hestia], [3, 0, used, { lv: 9, star: 3, dup: 60 - used }]); assert.deepEqual(g.s.mats, was);
+});
+test('รีเซ็ตดาวม่วงฟรี ดาวแดงเสียเพชร', () => { const g = make(9), r = make(10); g.s.gems = 0; assert.equal(DATA.reset.gems, 1000); assert.equal(g.resetGain('suriyan').gems, 0); assert.ok(g.resetStar('suriyan')); assert.equal(g.s.gems, 0); assert.equal(r.resetGain('suriyan').gems, 1000); });
+test('รีเซ็ตเลเวล: ทองคืนเท่าที่จ่าย ดาว รูน และเพชรเลเวลไม่ขยับ', () => {
+  const g = make(5, { heroes: { suriyan: { lv: 1, star: 5, dup: 3 } } }); g.s.gold = 1e9; assert.equal(g.lvBack('suriyan'), 0); assert.equal(g.resetLv('suriyan'), 0);
+  assert.ok(g.levelUp('suriyan', 1)); assert.ok(g.levelUp('suriyan', 59)); const paid = 1e9 - g.s.gold; assert.ok(paid > 0); g.claimLv('suriyan'); const gems = g.s.gems;
+  assert.equal(g.resetLv('suriyan'), paid); assert.equal(g.s.gold, 1e9); assert.deepEqual(g.s.heroes.suriyan, { lv: 1, star: 5, dup: 3 }); const u = g.units.find(u => u.id === 'suriyan'); assert.ok(u.hp <= u.max && Math.abs(u.max - g.stat('suriyan').hp) < 1);
+  g.levelUp('suriyan', 59); assert.equal(g.claimLv('suriyan'), 0, 'รับเพชรเลเวลซ้ำไม่ได้'); assert.equal(g.s.gems, gems); assert.equal(g.resetLv('nobody'), 0);
 });
 test('รีเซ็ตฮีโร่ที่อัพไว้ก่อนเริ่มจด: คืนตามราคาเดิม ไม่ใช่ราคาใหม่ และดาวที่แอดมินตั้งไม่พัง', () => {
   const O = DATA.reset.old, sum = l => l.reduce((a, x) => a + x, 0), g = make(15), o = g.resetGain('suriyan'), own = 2 + sum(U.purple.own.SSR);
@@ -131,4 +139,10 @@ test('ดาวแดง 2 4 6 บังคับตัวซ้ำของต�
   });
   // ตัวระดับต่ำ: เลือกให้และย่อยทั้งหมดต้องเหลือตัวซ้ำไว้ให้ดาวที่บังคับ
   const g = at('triton', 9, 10); assert.ok(!g.feedPlan('triton', true).slice(0, 9).includes('triton')); assert.equal(g.meltList()[0].spare, 2);
+});
+test('ดาวแดง: SSR แรงกว่าระดับอื่นตาม redMul เฉพาะร่างแดง พรีวิวตรงกับของจริง และไม่มีผลในอารีน่า', () => {
+  const M = DATA.redMul, at = (id, star, on = 1) => { const was = DATA.redMul; if (!on) DATA.redMul = {}; const g = new Game({ eco: 2, stage: 60, best: 60, heroes: { [id]: { lv: 20, star, dup: 0 } }, team: [id] }, () => .5), a = g.stat(id), up = star < 15 && g.starGain(id); DATA.redMul = was; return { ...a, up }; }, near = (a, b) => assert.ok(Math.abs(a / b - 1) < 1e-9, `${a} ${b}`);
+  assert.ok(M.SSR > M.SR && M.SR > 1 && !M.R && !M.N);
+  for (const id of Object.keys(DATA.heroes)) { const k = M[DATA.heroes[id].rare] || 1; for (const s of [1, 9, 10, 15]) for (const q of ['atk', 'hp']) near(at(id, s)[q] / at(id, s, 0)[q], s > 9 ? k : 1); for (const s of [8, 9, 10]) near(at(id, s + 1).atk / at(id, s).atk, at(id, s).up); }
+  const { Arena } = require('../game/arena.js'); { const n = { name: 'x', pts: 0, team: ['suriyan'], heroes: { suriyan: { star: 12 } }, runes: [] }, v = () => new Arena(n, n, 1).me.stat('suriyan').atk, a = v(); DATA.redMul = {}; near(a, v()); DATA.redMul = M; }
 });

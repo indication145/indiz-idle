@@ -22,7 +22,7 @@ class Side extends Game {
     super({ v: 1, guide: 0, best: 1, stage: 1, name: snap.name, auto: true, heroes: Object.fromEntries(snap.team.map(id => [id, { lv: 1, star: snap.heroes[id].star, dup: 0 }])), team: snap.team, teams: [snap.team, [], []], teamNo: 0, runes: { list: snap.runes, next: 1e9, stone: 0, keys: 0, keyT: 0, floor: {} } }, rnd);
     this.arena = arena; this.snap = snap; this.phase = 'run'; this.ev = []; this.mons = [];
   }
-  stat(id, team) { const o = super.stat(id, team), k = (A.tune[id] || [1, 1])[+this.awake(id)]; o.atk *= k; o.hp *= A.hp * k; return o; }
+  stat(id, team) { const o = super.stat(id, team), k = (A.tune[id] || [1, 1])[+this.awake(id)] / this.redMul(id); o.atk *= k; o.hp *= A.hp * k; return o; }
   meet(foe) { this.foe = foe; this.mons = foe.units.map(mirror); }
   begin() { this.phase = 'fight'; for (const u of this.up()) { const v = this.sk(u.id, 'passive').waveShield; if (v) { this.passive(u); this.up().forEach(w => this.shield(w, v)); } } }
   // เป้าหมาย: คนที่ยั่วยุ ไม่งั้นคนแรกตามลำดับทีมที่ยังไม่ล้ม

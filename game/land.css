@@ -42,7 +42,7 @@ main{grid-area:2/2}
 #app:has(#guide:not([hidden])) .strip{padding:0;background:none;top:calc(var(--top) + 46px)}#app:has(#guide:not([hidden])) .strip>span{display:none}
 #dps{justify-self:start;min-height:28px;margin:2px 0;padding:0 8px;font-size:12.5px}
 .dps{grid-template-columns:minmax(0,.85fr) minmax(0,1fr);gap:16px;align-items:start}.dpst{margin:5px 0}.dpss b{font-size:20px}.dpsr>div{padding:4px 0}.dpsr>div:first-child{padding-top:0}.dpsr .tile{width:46px;height:46px}
-#app:has(#battle:not([hidden])) #guide{grid-area:2/2;align-self:start;margin:4px 0 0 66px;width:min(320px,42%);padding-right:8px;border:1px solid var(--gold2);border-radius:19px}
+#app:has(#battle:not([hidden])) #guide{grid-area:2/2;align-self:start;margin:4px 0 0 66px;width:min(360px,56%);padding-right:8px;border:1px solid var(--gold2);border-radius:19px}#app:has(#battle:not([hidden])) .gtext{display:grid;gap:0;line-height:1.2}#app:has(#battle:not([hidden])) .gtext small{display:none}#app:has(#battle:not([hidden])) .gtext b{font-size:13px;white-space:normal}#app:has(#battle:not([hidden])) .gget{padding:3px 8px;font-size:13px}
 .lineup{grid-template-columns:repeat(4,64px);gap:9px;padding:0}
 .lineup .hc,.lineup .hc:has(>.fr){width:64px;height:80px}
 .lineup .hc>img{height:118%}.lineup .elf>img{height:90%}.lineup .hc:has(>.fr)>img{clip-path:inset(0 0 15% 0)}
@@ -81,7 +81,11 @@ main{grid-area:2/2}
 .side .dgfil{flex:none;grid-template-columns:1fr 1fr;gap:5px;margin:0}.side .dgfil button{min-height:40px}.side .dgfil b{font-size:13px}.side .dgfil .dot::after{right:-2px}@media (max-height:360px){.side .dgfil~.row .keys{display:none}}@media (max-height:400px){.side .dgfil button{min-height:36px;padding-block:0}}
 .dgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:16px}.dgs>.dgb{margin:12px 0 8px}.dgs>.dgb:only-child{grid-column:1/-1;max-width:520px}
 .sheet:has(.tws) .scroll{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);column-gap:12px;align-content:start}.tws{grid-column:2;grid-row:1/span 6}.sheet:has(.tws) .scroll>:not(.tws){grid-column:1}.tban .ban{aspect-ratio:2.4}
-.chk{grid-template-columns:repeat(8,minmax(0,1fr))}
+#dlgBody>.paper:is(:has(>.chk),:has(>.quests)){display:grid;grid-template-columns:minmax(150px,.8fr) 2fr;grid-template-rows:auto auto minmax(0,1fr);gap:6px 12px;padding-bottom:12px}.paper:is(:has(>.chk),:has(>.quests))>*{margin:0}
+.paper:is(:has(>.chk),:has(>.quests))>.go{position:static;grid-column:1;grid-row:3;align-self:end;margin:0;padding:0;box-shadow:none;background:none}.paper:is(:has(>.chk),:has(>.quests))>.go .btn{padding-inline:8px;font-size:15px}
+.paper>.chk{grid-column:2;grid-row:1/4}.paper:has(>.chk)>:is(.cktop,.note){grid-column:1}.chk .pz{max-width:32px;margin-top:1px}.chk{gap:3px}.chk b{padding:0}.cktop{gap:3px;padding:5px}.cktop>b{font-size:14px}.ckp{flex-wrap:wrap;justify-content:center;gap:5px}.ckp .pz{width:48px;height:48px}.ckp .pz :is(.ico,.mat,.gem,.coin){width:34px;height:34px}.ckp .m4 .mat{width:18px;height:18px}
+dialog:has(.chk),dialog:has(.quests){width:min(780px,calc(100vw - 16px - var(--sl) - var(--sr)))}
+#dlgBody>.paper:has(>.quests){grid-template-columns:190px minmax(0,1fr);overflow:hidden}.quests{display:contents}.quests>:is(.qchk,.seg){grid-column:1;margin:0}.quests>.seg{position:static;display:grid;grid-template-columns:1fr 1fr;align-self:start}.quests .qchk{padding:4px 8px}#dlgBody .paper .qchk .btn{width:72px;min-height:40px}.qlist{grid-column:2;grid-row:1/4;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:0 14px;align-content:start;padding-right:6px}.qlist>:not(.mq){grid-column:1/-1;margin-top:0}.qlist .btn{width:80px}
 .matbar{display:flex!important;justify-content:space-between;gap:6px;padding:2px 0!important}.matbar>span{display:flex!important;align-items:center;gap:4px}.matbar small{display:none}.matbar .mat{width:24px;height:24px}
 /* คลังรูน */
 .sheet .bag{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}
@@ -90,10 +94,10 @@ main{grid-area:2/2}
 .cland{max-width:640px;margin-inline:auto}.cttl{top:4px;margin-top:4px}
 /* อารีน่า */
 .scroll:has(>.ahead){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-content:start}.scroll:has(>.ahead)>*{grid-column:1/-1;margin:0}
-.scroll>.ahead{grid-column:span 3!important}.scroll>.abtns{grid-column:span 3!important;gap:5px}.scroll>.afoe{grid-column:span 2!important;padding:7px 8px}
+.scroll>.ahead{grid-column:span 3!important}.scroll>.asea{grid-column:span 3!important}.scroll>.abtns{gap:5px}.scroll>.abtns .plain{flex-direction:row;gap:5px;min-height:38px;padding:2px}.scroll>.afoe{grid-column:span 2!important;padding:7px 8px}
 .afoe .afaces{gap:9px;margin-block:7px 6px}.afoe .row{flex-wrap:wrap;gap:2px 6px;font-size:13px}.afoe .af .stars{font-size:7px}.afoe .btn{width:100%;min-width:0;min-height:44px}
 /* ร้านค้า */
-.scroll:has(>.pack){display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}.scroll:has(>.pack)>:is(.shopnote,.warnt,.gems,.start,.terms){grid-column:1/-1;margin:0}.scroll>.pack{margin:0;display:flex;flex-direction:column}.scroll>.pack ul{margin-bottom:auto}.scroll>.pack>.btn{margin-top:8px}
+.scroll:has(>.pack){display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}.scroll:has(>.pack)>:is(#slips,.shopnote,.warnt,.gems,.start,.terms){grid-column:1/-1;margin:0}.scroll>.pack{margin:0;display:flex;flex-direction:column}.scroll>.pack ul{margin-bottom:auto}.scroll>.pack>.btn{margin-top:8px}
 .gems{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
 
 /* ---------- ข้อมูลฮีโร่ ---------- */
@@ -125,6 +129,7 @@ dialog.full{width:100vw}
 #dlgBody>.plaque{margin-bottom:-12px;padding-block:3px 4px}#dlgBody>.plaque h2{font-size:18px}
 #dlgBody>.paper{padding:18px 16px 14px;overscroll-behavior:contain}
 .go{bottom:-14px;margin:0 -16px -14px;padding:0 16px 8px}#dlgBody .paper .go .btn{margin-top:8px;min-height:44px}
+.slip{grid-template-columns:minmax(150px,.7fr) 1.3fr}.slipqr{align-content:start}.slipqr img{max-height:150px;width:auto}.go.ways{display:flex;gap:8px}.go.ways .btn{flex:1 1 0;width:auto;padding-inline:16px}.go.ways .btn.quiet{flex:0 1 130px}
 #dlgBody .paper>.btn.gold:last-child{max-width:320px;margin:12px auto 0}
 .picks{grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}
 .faces{justify-content:safe center;min-height:56px}
@@ -195,10 +200,12 @@ dialog:has(.aprep){width:min(800px,calc(100vw - 16px - var(--sl) - var(--sr)))}
   .lineup{grid-template-columns:repeat(4,56px);gap:8px}.lineup .hc,.lineup .hc:has(>.fr){width:56px;height:70px}.actions,.stack .actions,.tight .actions{right:calc(8px + var(--sr) + 4*56px + 3*8px + 10px);gap:4px}
   #push,.norib #push,.tight #push{width:166px;height:48px;font-size:15px}
   .sheet>.paper:has(>.side){grid-template-columns:138px minmax(0,1fr);column-gap:12px}.sheet>.plaque{width:156px}
-  .scroll>.ahead,.scroll>.abtns{grid-column:1/-1!important}.scroll>.afoe{grid-column:span 3!important}
+  .scroll>.ahead,.scroll>.asea{grid-column:1/-1!important}.scroll>.afoe{grid-column:span 3!important}
   .altar,.summon .head{--aw:250px}.altar{width:calc(250px + var(--sr))}.summon .head{right:calc(250px + var(--sr))}.altar .odds{font-size:12px}.pulls{grid-template-columns:1fr}.pulls .btn{min-height:46px;gap:0;line-height:1.25}.pulls small .ico{width:18px;height:18px}
   .stand .head .stars{font-size:15px}.stand .head>span{gap:5px;padding-inline:8px;font-size:13px}
   .dgb.head{width:27%}.dgb.head .drops{display:none}.dgb.head .dgbar{font-size:10.5px;white-space:nowrap}.dgb.head .dgbar>b{padding-left:5px}.dgb.head .tag{font-size:12px;max-width:100%;padding-right:18px}.prep .squad .picks small{display:none}.prep .squad .row{white-space:nowrap;font-size:13px}
 }
 @media(max-width:760px){.sheet:has(.tws) .scroll{display:block}.tws{margin-bottom:8px}.tban .ban{aspect-ratio:3.4}}
 .prep>.squad.enemy{grid-column:2;grid-row:auto;padding:4px 10px 8px}.prep>.squad.enemy .picks{margin-top:0}
+.tedit .picks .stars{font-size:min(11px,1.45vw);margin:6px 0 2px}.tedit .tr{overflow-x:hidden;padding-top:0}.seg.lines.tlines{position:sticky;top:0;z-index:2;margin-bottom:12px;box-shadow:0 0 0 5px #e9e7f2}.tlines button{min-height:38px}
+.strip.strip{max-width:none}#goal .ico{width:15px;height:15px;vertical-align:-3px}

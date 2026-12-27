@@ -14,9 +14,9 @@ test('ผลสุ่มจริงตรงกับอัตราที่�
   for (let i = 0; i < N; i++) { g.s.ssr = 0; const r = g.grantHero(); n[r.id] = (n[r.id] || 0) + 1; }
   for (const id of g.pullIds()) assert.ok(Math.abs(n[id] / N * 100 - o[id]) < .6, `${id} ${n[id] / N * 100} ควรเป็น ${o[id]}`);
 });
-test('ตู้รวม: SSR ทุกองค์แบ่งกันเท่าๆ กันใน 10% เดิม', () => {
-  const S = IDS.filter(i => rare(i) === 'SSR'), g = new Game({ heroes: full(), gems: 1e9 }, rng(77)), o = g.odds(); assert.equal(DATA.pull.rates.SSR, 10); assert.deepEqual(g.pullIds(), IDS); assert.ok(require('fs').existsSync(__dirname + '/../game/assets/bg_gacha.webp'));
-  for (const id of S) assert.ok(Math.abs(o[id] - 10 / S.length) < 1e-9, id);
+test('ตู้รวม: SSR ทุกองค์แบ่งกันเท่าๆ กันใน 6%', () => {
+  const S = IDS.filter(i => rare(i) === 'SSR'), g = new Game({ heroes: full(), gems: 1e9 }, rng(77)), o = g.odds(); assert.equal(DATA.pull.rates.SSR, 6); assert.deepEqual(g.pullIds(), IDS); assert.ok(require('fs').existsSync(__dirname + '/../game/assets/bg_gacha.webp'));
+  for (const id of S) assert.ok(Math.abs(o[id] - 6 / S.length) < 1e-9, id);
   const n = {}; for (let i = 0; i < 30000; i++) { g.s.ssr = 19; const r = g.grantHero(); assert.equal(rare(r.id), 'SSR'); n[r.id] = (n[r.id] || 0) + 1; } // ครั้งที่การันตีก็แบ่งเท่ากัน
   for (const id of S) assert.ok(Math.abs(n[id] / 30000 - 1 / S.length) < .012, id + n[id]);
 });
@@ -24,13 +24,13 @@ test('เซฟเก่าที่เคยเลือกตู้ไว้�
   const { cleanSave } = require('../game/core.js'), j = JSON.parse(JSON.stringify(new Game({ heroes: { suriyan: { lv: 5, star: 1, dup: 0 } }, banner: 'selene', pulls: 30, ssr: 12, pity: 3 }).s)), s = cleanSave(j);
   assert.equal(s.banner, 'all'); j.banner = 'tharawadi'; assert.equal(cleanSave(j).banner, 'all'); const g = new Game(s); assert.equal(g.ssrLeft(), 8); assert.equal(g.pityLeft(), 2);
 });
-test('ตู้เรทอัพ: ตัวเรทอัพได้ 2 เท่าของตู้รวมพอดี SSR รวมยัง 10% ระดับอื่นไม่เปลี่ยน และผลสุ่มจริงตรง', () => {
+test('ตู้เรทอัพ: ตัวเรทอัพได้ 2 เท่าของตู้รวมพอดี SSR รวมยัง 6% ระดับอื่นไม่เปลี่ยน และผลสุ่มจริงตรง', () => {
   const { cleanSave } = require('../game/core.js'), S = IDS.filter(i => rare(i) === 'SSR'), base = new Game().odds();
   for (const [b, q] of Object.entries(DATA.banners)) { if (!q.up) continue; assert.ok(!DATA.heroes[b] && rare(q.up) === 'SSR'); assert.ok(require('fs').existsSync(`${__dirname}/../game/assets/bg_gacha_${q.up}.webp`));
     const g = new Game({ heroes: full(), gems: 1e9 }, rng(91)); g.setBanner(b); g.setBanner('pan'); g.setBanner('toString'); assert.equal(g.s.banner, b); assert.equal(cleanSave(JSON.parse(JSON.stringify(g.s))).banner, b);
-    const o = g.odds(), n = {}, N = 80000; assert.ok(Math.abs(o[q.up] - base[q.up] * q.mul) < 1e-9); assert.ok(Math.abs(S.reduce((a, i) => a + o[i], 0) - 10) < 1e-9); for (const id of IDS) { if (rare(id) !== 'SSR') assert.ok(Math.abs(o[id] - base[id]) < 1e-9); else if (id !== q.up) assert.ok(Math.abs(o[id] - (10 - o[q.up]) / (S.length - 1)) < 1e-9); }
+    const o = g.odds(), n = {}, N = 80000; assert.ok(Math.abs(o[q.up] - base[q.up] * q.mul) < 1e-9); assert.ok(Math.abs(S.reduce((a, i) => a + o[i], 0) - 6) < 1e-9); for (const id of IDS) { if (rare(id) !== 'SSR') assert.ok(Math.abs(o[id] - base[id]) < 1e-9); else if (id !== q.up) assert.ok(Math.abs(o[id] - (6 - o[q.up]) / (S.length - 1)) < 1e-9); }
     for (let i = 0; i < N; i++) { g.s.ssr = 0; const r = g.grantHero(); n[r.id] = (n[r.id] || 0) + 1; } for (const id of IDS) assert.ok(Math.abs(n[id] / N * 100 - o[id]) < .5, id);
-    let up = 0; for (let i = 0; i < 20000; i++) { g.s.ssr = DATA.pull.ssr - 1; const r = g.grantHero(); assert.equal(rare(r.id), 'SSR'); up += r.id === q.up; } assert.ok(Math.abs(up / 20000 - o[q.up] / 10) < .015);
+    let up = 0; for (let i = 0; i < 20000; i++) { g.s.ssr = DATA.pull.ssr - 1; const r = g.grantHero(); assert.equal(rare(r.id), 'SSR'); up += r.id === q.up; } assert.ok(Math.abs(up / 20000 - o[q.up] / 6) < .015);
   }
 });
 test('เกมใหม่ไม่มีฮีโร่ ครั้งแรกได้ SSR แน่นอน สุ่มจากทุกองค์ แล้วจึงเริ่มสู้', () => {
@@ -62,16 +62,16 @@ test('เซฟเก่าเล่นต่อได้ และได้เ�
   assert.ok(g.pull(1, 'x')[0].isNew);
 });
 test('ภารกิจรายวัน: นับ รับได้ครั้งเดียว และเริ่มใหม่ทุกวัน', () => {
-  const g = new Game(null, rng(5)), K = DATA.quests; const id = g.pull(1, 'x')[0].id; g.quest('a'); assert.equal(g.claimQuest('kill', 'a'), 0);
+  const g = new Game(null, rng(5)), K = DATA.quests; const id = g.pull(1, 'x')[0].id; g.quest('a'); assert.equal(g.claimQuest('kill', 'a'), null);
   for (let i = 0; i < 20 * 60 * 20; i++) { g.tick(.05); g.ev.length = 0; if (i % 20 === 0) g.levelUp(id, 1); }
   assert.ok(g.s.quest.kill > 0 && g.s.quest.ult > 0); g.s.quest.kill = K.kill.n; const b = g.s.gems;
-  assert.equal(g.claimQuest('kill', 'a'), K.kill.gems); assert.equal(g.claimQuest('kill', 'a'), 0); assert.equal(g.s.gems, b + K.kill.gems);
-  assert.equal(g.quest('b').kill, 0); assert.equal(g.claimQuest('kill', 'b'), 0);
+  assert.equal(g.claimQuest('kill', 'a').gems, K.kill.gems); assert.equal(g.claimQuest('kill', 'a'), null); assert.equal(g.s.gems, b + K.kill.gems);
+  assert.ok(!g.quest('b').kill); assert.equal(g.claimQuest('kill', 'b'), null);
 });
 test('ของขวัญสมัคร CBT: ได้ครบ ครั้งเดียว และจำได้หลังโหลดจากบัญชี', () => {
   const { cleanSave } = require('../game/core.js'), g = new Game(), now = Date.now(), b = g.s.gems, p = DATA.shop.find(p => p.id === 'premium');
-  assert.equal(DATA.cbt.gems, 30000); const o = g.claimGift(now); assert.equal(g.s.gems, b + 30000 + p.gems); assert.equal(o.days, 30); assert.ok(g.premium(now + 29 * 864e5) && !g.premium(now + 31 * 864e5));
-  assert.equal(g.claimGift(now), null); assert.equal(new Game(cleanSave(JSON.parse(JSON.stringify(g.s)))).claimGift(now), null); assert.equal(g.s.gems, b + 30000 + p.gems);
+  assert.equal(DATA.cbt.gems, 6000); const o = g.claimGift(now); assert.equal(g.s.gems, b + 6000 + p.gems); assert.equal(o.days, 30); assert.ok(g.premium(now + 29 * 864e5) && !g.premium(now + 31 * 864e5));
+  assert.equal(g.claimGift(now), null); assert.equal(new Game(cleanSave(JSON.parse(JSON.stringify(g.s)))).claimGift(now), null); assert.equal(g.s.gems, b + 6000 + p.gems);
 });
 test('ฮีโร่ใหม่เริ่มเลเวล 1 เสมอ แม้มีตัวเลเวลสูงอยู่แล้ว', () => {
   const g = new Game({ heroes: { suriyan: { lv: 300, star: 1, dup: 0 } }, team: ['suriyan'] }); g.pullPool = () => ['hypnos'];

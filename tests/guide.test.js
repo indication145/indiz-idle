@@ -1,12 +1,12 @@
 // ชื่อผู้เล่นและภารกิจเริ่มต้น: node --test tests/guide.test.js
 const { test } = require('node:test'), assert = require('node:assert'), { Game, DATA, cleanSave } = require('../game/core.js');
 const copy = o => JSON.parse(JSON.stringify(o));
-test('ภารกิจเริ่มต้นทำได้ครบทุกข้อตามลำดับ และรับเพชรข้อละครั้ง', () => {
+test('ภารกิจเริ่มต้นทำได้ครบทุกข้อตามลำดับ และรับของข้อละครั้ง', () => {
   const g = new Game(null, () => .5), act = {
     pull: n => { g.s.gems += 1e5; while (g.s.pulls < n) g.pull(1, 'x'); }, lv: n => { g.s.gold = 1e9; g.levelUp(g.owned()[0], n - 1); },
     stage: n => { g.s.best = n + 1; }, relic: () => { g.s.gold = 1e9; g.relicUp('sword' in DATA.relics ? 'sword' : Object.keys(DATA.relics)[0], 1); }, rune: () => { g.s.runes.floor[Object.keys(DATA.dungeons).find(id => g.dgType(id) === 'rune')] = 1; } };
-  for (const d of DATA.guide) { assert.equal(g.claimGuide(), 0, d.text); act[d.id](d.n); const was = g.s.gems; assert.equal(g.claimGuide(), d.gems, d.text); assert.equal(g.s.gems, was + d.gems); }
-  assert.equal(g.guideNow(), null); assert.equal(g.claimGuide(), 0);
+  for (const d of DATA.guide) { assert.equal(g.claimGuide(), null, d.text); act[d.id](d.n); const was = [g.s.gems, g.s.ticket], o = g.claimGuide(); assert.ok(o && (d.gems || d.ticket), d.text); assert.deepEqual([o.gems, o.ticket], [d.gems || 0, d.ticket || 0]); assert.deepEqual([g.s.gems, g.s.ticket], [was[0] + o.gems, was[1] + o.ticket]); }
+  assert.equal(g.guideNow(), null); assert.equal(g.claimGuide(), null);
 });
 test('ดันเจี้ยนวัตถุดิบและทองไม่นับเป็นดันเจี้ยนรูน', () => {
   const g = new Game({ guide: DATA.guide.length - 1, best: 20, stage: 20 }); for (const id in DATA.dungeons) if (g.dgType(id) !== 'rune') g.s.runes.floor[id] = 1;
