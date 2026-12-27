@@ -6,7 +6,7 @@ const sess = {}; let made = 0, fail = false;
 const fake = http.createServer((q, r) => { let b = ''; q.on('data', d => b += d).on('end', () => {
   const out = (c, j) => { r.writeHead(c, { 'Content-Type': 'application/json' }); r.end(JSON.stringify(j)); };
   if (fail) return out(500, { error: { message: 'down' } });
-  if (q.method === 'POST') { const f = new URLSearchParams(b), id = 'cs_' + ++made; A.equal(q.headers.authorization, 'Bearer sk_test_x'); A.equal(f.get('payment_method_types[0]'), 'promptpay');
+  if (q.method === 'POST') { const f = new URLSearchParams(b), id = 'cs_' + ++made; A.equal(q.headers.authorization, 'Bearer sk_test_x'); A.equal(f.get('allowed_payment_method_types[0]'), 'promptpay'); A.ok(q.headers['stripe-version']);
     sess[id] = { id, url: 'https://pay.test/' + id, status: 'open', payment_status: 'unpaid', currency: 'thb', amount_total: +f.get('line_items[0][price_data][unit_amount]'), client_reference_id: f.get('client_reference_id') }; return out(200, sess[id]); }
   out(200, sess[q.url.split('/').pop()]); }); });
 const P = 'a'.repeat(32), P2 = 'b'.repeat(32);

@@ -83,7 +83,7 @@ function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.str
   async function api(route, form, idem) {
     const r = await fetch(stripe + route, {
       method: form ? 'POST' : 'GET', signal: AbortSignal.timeout(15000), body: form && new URLSearchParams(form),
-      headers: Object.assign({ Authorization: 'Bearer ' + key }, idem && { 'Idempotency-Key': idem }),
+      headers: Object.assign({ Authorization: 'Bearer ' + key, 'Stripe-Version': '2026-09-30.endive' }, idem && { 'Idempotency-Key': idem }),
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(`Stripe ${r.status}: ${(j.error && j.error.message) || 'ไม่ทราบสาเหตุ'}`);
@@ -115,7 +115,7 @@ function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.str
       const id = 'ord_' + crypto.randomUUID(); q.add.run(id, player, p.id, p.baht * 100, Date.now());
       try {
         const s = await api('/v1/checkout/sessions', {
-          mode: 'payment', 'payment_method_types[0]': 'promptpay', locale: 'th', client_reference_id: id,
+          mode: 'payment', 'allowed_payment_method_types[0]': 'promptpay', locale: 'th', client_reference_id: id,
           'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'thb',
           'line_items[0][price_data][unit_amount]': String(p.baht * 100), 'line_items[0][price_data][product_data][name]': `Indiz Idle: ${p.name}`,
           success_url: publicUrl + '/?paid=1', cancel_url: publicUrl + '/?paid=0',
