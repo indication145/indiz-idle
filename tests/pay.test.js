@@ -85,3 +85,11 @@ test('ChillPay: ใช้เฉพาะเซิร์ฟเวอร์ TEST �
   A.deepEqual(await urls({}, 'orders', [{ id: UID, item: 'gem1', satang: 6900, session: 'cs_1' }]), ['api.stripe.com']); A.deepEqual(await urls({ testKey: '' }), ['sandbox-appsrv2.chillpay.co']);
 });
 test('ChillPay: ในโค้ดมีแต่ที่อยู่ Sandbox', () => { const src = fs.readFileSync(path.join(__dirname, '../supabase/functions/pay/chillpay.mjs'), 'utf8'); A.deepEqual([...new Set(src.match(/https:\/\/[a-z0-9.-]+/g))], ['https://sandbox-appsrv2.chillpay.co']); });
+
+test('ChillPay: ยังไม่มีผลจ่าย ได้รายการว่าง = รอจ่าย ส่วนคำตอบที่มีรหัสผิดพลาดหรือไม่ครบ = เช็กไม่สำเร็จ', async () => {
+  const { chillpay } = await import('../supabase/functions/pay/chillpay.mjs'), empty = { TransactionId: 0, Amount: 0, OrderNo: null, PaymentStatus: 9, PaymentDescription: '', Currency: null, RouteNo: 0 };
+  const look = (j, end = Date.now() + 6e4) => chillpay({ merchant: 'M1', apiKey: 'a', md5Key: 'b' }, async () => new Response(JSON.stringify(j))).look({ id: '11111111-1111-4111-8111-111111111111', satang: 6900, session: `cp|77|${end}|https://x.chillpay.co/q` });
+  A.deepEqual(await look(empty), { state: 'open', url: 'https://x.chillpay.co/q' });
+  A.deepEqual(await look(empty, Date.now() - 6e4), { state: 'open' });
+  for (const j of [{ ...empty, ReturnCode: 1001 }, { ...empty, PaymentStatus: 0 }, { ...empty, OrderNo: 'x' }, { ...empty, TransactionId: 78 }, {}]) await A.rejects(look(j));
+});

@@ -30,7 +30,9 @@ export function chillpay({ merchant, apiKey, md5Key, route = '1' }, http = fetch
     async look(o) {
       const [, tx, end, ...rest] = o.session.split('|'), url = rest.join('|');
       const j = await post('PaymentStatus/', { MerchantCode: merchant, TransactionId: tx, ApiKey: apiKey, CheckSum: md5(merchant + tx + apiKey + md5Key) });
-      if (String(j.TransactionId) !== tx) throw new Error(`ChillPay ${j.ReturnCode}: ${j.ReturnMessage}`); // เรียกไม่สำเร็จก็ยังส่ง PaymentStatus 9 กลับมา จึงต้องเช็กเลขรายการก่อน
+      // ยังไม่มีผลจ่าย ChillPay ตอบรายการว่าง (เลข 0 สถานะ 9 ไม่มี ReturnCode) ไม่ตรงคู่มือ พบจริง 2026-12-27  ถ้าคีย์ผิดจะมี ReturnCode มาด้วย
+      const none = !j.ReturnCode && j.TransactionId === 0 && j.PaymentStatus === 9 && j.OrderNo == null;
+      if (!none && String(j.TransactionId) !== tx) throw new Error(`ChillPay ${j.ReturnCode}: ${j.ReturnMessage} (เลข ${j.TransactionId} สถานะ ${j.PaymentStatus})`); // เรียกไม่สำเร็จก็ยังส่ง PaymentStatus 9 กลับมา จึงต้องเช็กเลขรายการก่อน
       if (j.PaymentStatus === 0 || j.PaymentStatus === 23) return { state: j.OrderNo === orderNo(o.id) && j.Amount === o.satang && (j.Currency == null || j.Currency === '764') ? 'paid' : 'odd' }; // 23 = จ่ายแล้วและโอนให้ร้านแล้ว
       if ([1, 2, 3].includes(j.PaymentStatus)) return { state: 'dead' };
       if (j.PaymentStatus !== 9) return { state: 'odd' }; // 20-26 = ยกเลิกหรือคืนเงิน
