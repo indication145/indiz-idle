@@ -42,3 +42,16 @@ test('game/pay.js: เว็บจริงถาม Supabase พร้อมบ
   await s.Pay.checkout('player-secret', 'gem1'); A.deepEqual(s.calls[1], ['https://s/functions/v1/pay/checkout', { item: 'gem1', baht: 69, srv: 2, token: 'T2' }]);
   const l = await boot('localhost'); A.equal(l.calls[0][0], '/api/shop/config'); A.equal(l.Pay.account, false);
 });
+test('แยกคีย์ตามเซิร์ฟเวอร์: TEST ใช้ sandbox, CBT ใช้คีย์จริง ใส่สลับกันร้านปิด', async () => {
+  const { shops, MODE } = await load(); A.deepEqual(Object.keys(MODE).sort(), DATA.servers.map(x => String(x.id)).sort()); A.deepEqual(MODE, { 1: 'test', 2: 'live' });
+  const mk2 = o => { const h = http(), f = fake(); return { h, f, run: shops({ testKey: 'sk_test_T', liveKey: 'rk_live_L', open: true, site: 'https://g/', log: () => {}, http: h, rpc: f.rpc, ...o }) }; }, buy = (s, srv) => s.run('checkout', { srv, token: 't', item: 'gem1', baht: 69 });
+  const s = mk2(); await buy(s, 1); await buy(s, 2); A.deepEqual(s.h.calls.map(c => c.q.headers.Authorization), ['Bearer sk_test_T', 'Bearer rk_live_L']);
+  A.equal((await s.run('config', { srv: 1, token: 't' })).test, true); A.deepEqual(await s.run('config', { srv: 2, token: 'other' }), { enabled: true, test: false, owed: true });
+  const x = mk2({ testKey: 'sk_live_L', liveKey: 'sk_test_T' }); for (const srv of [1, 2]) await A.rejects(buy(x, srv), { code: 503 }); A.equal(x.h.calls.length, 0);
+  const c = mk2({ open: false }); await buy(c, 1); await A.rejects(buy(c, 2), { code: 503 }); for (const srv of [3, 'constructor', '__proto__']) await A.rejects(buy(c, srv), { code: 400 });
+});
+
+test('กลับมาจากหน้าจ่ายเงินแล้วเข้าเกมเอง ไม่ค้างที่หน้าเข้าเกม', () => {
+  const ui = require('fs').readFileSync(require('path').join(__dirname, '../game/ui.js'), 'utf8');
+  A.match(ui, /const paidBack = new URLSearchParams\(location\.search\)\.has\('paid'\)/); A.match(ui, /viewReady\.then\(.*if \(paidBack && srvOk && old && !game\.noHero\(\)\) start\(\);/);
+});

@@ -8,6 +8,8 @@ export const ITEMS = {
   gem2: { name: 'เพชรถุงใหญ่', baht: 179 },
   gem3: { name: 'เพชรหีบสมบัติ', baht: 349 },
 };
+// เซิร์ฟเวอร์ไหนใช้คีย์แบบไหน (ผู้ใช้กำหนด 2026-12-27): 1 TEST = sandbox ไม่ตัดเงินจริง, 2 CBT = เงินจริง  เพิ่มเซิร์ฟเวอร์ใน DATA.servers ต้องเพิ่มที่นี่ด้วย
+export const MODE = { 1: 'test', 2: 'live' };
 const bad = (code, msg) => Object.assign(new Error(msg), { code });
 
 // key = คีย์ Stripe, open = เปิดขายจริงแล้ว (ใช้กับคีย์จริงเท่านั้น), rpc(ชื่อ, ค่า) = ฟังก์ชัน indiz_pay_* ใน supabase/pay.sql, site = ที่อยู่เกม
@@ -60,4 +62,10 @@ export function shop({ key, open, rpc, site, http = fetch, log = console.error }
     if (name !== 'config' && !who.token) throw bad(401, 'เข้าบัญชีก่อนซื้อ ของจะได้ไม่หาย');
     return API[name](who, body);
   };
+}
+// ร้านของทุกเซิร์ฟเวอร์: เลือกคีย์จากเลขเซิร์ฟเวอร์  คีย์ผิดแบบ (เช่นใส่คีย์จริงให้ TEST) = ถือว่าไม่มีคีย์ ร้านนั้นปิด
+export function shops({ testKey, liveKey, ...o }) {
+  const fit = { test: /_test_/.test(testKey || '') ? testKey : '', live: /_live_/.test(liveKey || '') ? liveKey : '' };
+  const run = Object.fromEntries(Object.entries(MODE).map(([srv, m]) => [srv, shop({ ...o, key: fit[m] })]));
+  return async (name, body) => { const srv = body.srv ?? 1; if (!Object.hasOwn(run, srv)) throw bad(400, 'ไม่มีเซิร์ฟเวอร์นี้'); return run[srv](name, { ...body, srv: +srv }); };
 }
