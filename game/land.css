@@ -209,3 +209,7 @@ dialog:has(.aprep){width:min(800px,calc(100vw - 16px - var(--sl) - var(--sr)))}
 .prep>.squad.enemy{grid-column:2;grid-row:auto;padding:4px 10px 8px}.prep>.squad.enemy .picks{margin-top:0}
 .tedit .picks .stars{font-size:min(11px,1.45vw);margin:6px 0 2px}.tedit .tr{overflow-x:hidden;padding-top:0}.seg.lines.tlines{position:sticky;top:0;z-index:2;margin-bottom:12px;box-shadow:0 0 0 5px #e9e7f2}.tlines button{min-height:38px}
 .strip.strip{max-width:none}#goal .ico{width:15px;height:15px;vertical-align:-3px}
+/* การ์ด 5 ใบตอนยืมฮีโร่เพื่อน: กว้างรวมไม่เกิน 4 ใบเดิม ปุ่มออโต้จึงอยู่ที่เดิม */
+.lineup.five{grid-template-columns:repeat(5,50px);gap:8px}.lineup.five .hc,.lineup.five .hc:has(>.fr){width:50px;height:70px}.lineup .pal .paln{top:18px;font-size:9px}.prep .squad .picks.picks.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+@media (max-width:820px){.lineup.five{grid-template-columns:repeat(5,43px);gap:7px}.lineup.five .hc,.lineup.five .hc:has(>.fr){width:43px;height:62px}}
+.prep .squad .picks.five>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

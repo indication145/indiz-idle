@@ -82,6 +82,8 @@ const Member = window.Member = {
   async arena(name, body, sys = 'arena') { if (!me || !me.token) return null; try { return await call(sys + (name ? '_' + name : ''), { token: me.token, ...body }); } catch (e) { return e.code && e.code !== 401 && e.code !== 403 && SB ? { error: e.message } : null; } },
   // บอสโลก (supabase/raid.sql): กติกาคำตอบเหมือน arena
   async raid(name, body) { return Member.arena(name, body, 'raid'); },
+  // เพื่อน (supabase/friend.sql): '' = รายชื่อ, 'ask' { code }, 'set' { code, ok }  กติกาคำตอบเหมือน arena
+  async friend(name, body) { return Member.arena(name, body, 'friend'); },
   async leave(token) { const t = token || me && me.token; keep(null); Member.hold = false; if (t) await call('leave', { token: t }).catch(() => {}); },
 };
 })();

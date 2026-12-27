@@ -35,7 +35,7 @@ test('โอกาสและการันตี: ไม่เกิน pity 
   at(0); const g = make(); g.soulWin(ID); assert.equal(g.soulSure(ID), D.pity); S.start[1] = '2027-01-25'; assert.equal(g.soulSure(ID), 1); S.start[1] = '2027-02-01';
 });
 test('เซฟ: ค่าปลอมถูกตัด เซฟเก่าไม่มีช่องนี้เล่นต่อได้', () => {
-  at(0); const s = copy(make().s); s.soul = { id: 'toString', start: '<b>', day: 5, n: -4, win: 'x', miss: 99 }; assert.deepEqual(cleanSave(s).soul, { id: '', start: '', day: '', n: 0, win: 0, miss: D.pity - 1 }); delete s.soul; assert.equal(new Game(cleanSave(s)).soulLeft(ID), D.daily);
+  at(0); const s = copy(make().s); s.soul = { id: 'toString', start: '<b>', day: 5, n: -4, win: 'x', miss: 99, help: ['a@x', 5] }; assert.deepEqual(cleanSave(s).soul, { id: '', start: '', day: '', n: 0, win: 0, miss: D.pity - 1, help: [] }); delete s.soul; assert.equal(new Game(cleanSave(s)).soulLeft(ID), D.daily);
 });
 test('บุกยึด: มีผลเฉพาะในดันเจี้ยนนี้ เฉพาะคนในทีม และธาตุที่กำหนด', () => {
   at(0); const g = make(), a = g.stat('triton'); assert.equal(g.raidSum('atk', 'water'), 0); g.enterDungeon(ID, 1); const b = g.stat('triton'), sum = k => S.raid.filter(r => T.includes(r.id) && r.stat === k).reduce((x, r) => x + r.v, 0);
@@ -57,4 +57,25 @@ test('บอสคือฮีโร่ประจำตู้ ใช้ท่�
   at(0); const g = make({ heroes: Object.fromEntries(T.map(id => [id, { lv: 1500, star: 6, dup: 0 }])) }); g.enterDungeon(ID, 1); g.wave = DATA.wavesPerStage - 1; g.phaseT = 0; const seen = new Set(); let ult = 0;
   for (let i = 0; i < 700 && g.phase !== 'fail'; i++) { g.tick(.05); for (const m of g.mons) { if (m.hero) { assert.equal(m.hero, S.hero); assert.ok(m.lord); m.hp = m.max; } } for (const u of g.units) { if (!u.dead) u.hp = u.max; if (u.vulnT > 0) seen.add('vuln'); if (u.weakT > 0) seen.add('weak'); } for (const e of g.ev) { if (e.type === 'foeult') ult++; if (e.type === 'ouch') seen.add('hit'); } g.ev.length = 0; }
   assert.ok(ult >= 2, 'อัลติ ' + ult); assert.deepEqual([...seen].sort(), ['hit', 'vuln', 'weak']); g.leaveDungeon(); assert.ok(g.units.every(u => !(u.vulnT > 0) && !(u.weakT > 0)));
+});
+// ---------- ฮีโร่ตัวที่ 5 ที่ยืมเพื่อนมา
+const W = 'abcdefgh', PAL = { who: W, name: 'เพื่อน', id: 'glaucus', lv: 700, star: 15 };
+test('ยืมฮีโร่เพื่อน: ลงเป็นตัวที่ 5 แรงเท่าเจ้าของ ไม่มีรูน ได้บุกยึด และหายไปเมื่อจบรอบ', () => {
+  at(0); const own = { ...Object.fromEntries(T.map(id => [id, { lv: 2000, star: 12, dup: 0 }])), glaucus: { lv: 3, star: 1, dup: 0 } }, g = make({ heroes: own }), mine = g.stat('glaucus').atk; g.rb.glaucus = { ...g.runeSum([]), atk: 9 };
+  assert.ok(g.enterDungeon(ID, 1, 0, { ...PAL, email: 'x@x' })); assert.equal(g.units.length, 5); assert.equal(g.units[4].id, 'glaucus'); assert.equal(g.spot('glaucus'), DATA.allySlot); assert.ok(!('email' in g.ally));
+  const a = g.stat('glaucus'), solo = make({ team: ['glaucus'], heroes: { glaucus: { lv: 700, star: 15, dup: 0 } } }); assert.ok(a.atk > mine * 50); assert.equal(g.runeStat('glaucus').atk, 0); assert.equal(g.form('glaucus'), 'red'); assert.ok(a.atk > solo.stat('glaucus').atk); // บุกยึดและโบนัสทีมบวกเพิ่ม
+  g.rb = {}; assert.equal(g.withAlly(null, () => g.form('glaucus')), ''); assert.deepEqual(g.s.heroes.glaucus, own.glaucus); assert.ok(g.power() > 0);
+  const mid = new Game(cleanSave(copy(g.s)), rng(3)); assert.deepEqual(mid.s.team, T); assert.equal(mid.units.length, 4); assert.equal(mid.ally, null); // ปิดเกมกลางคัน
+  g.leaveDungeon(); assert.equal(g.ally, null); assert.equal(g.units.length, 4); assert.deepEqual(g.s.team, T); assert.deepEqual(g.s.soul.help, []);
+});
+test('ยืมฮีโร่เพื่อน: ตัวที่เราไม่มีก็สู้จบได้ ชนะแล้วซ้ำคนเดิมไม่ได้จนขึ้นวันใหม่ แพ้ไม่นับ', () => {
+  at(0); const g = make(), go = p => { if (!g.enterDungeon(ID, 1, 0, p)) return ''; g.ev.length = 0; for (let i = 0; i < 8000; i++) { g.tick(.05); const e = g.ev.find(e => e.type === 'loot' || e.type === 'fail'); if (e) { for (let j = 0; j < 80 && g.dg; j++) g.tick(.05); return e.type; } g.ev.length = 0; } };
+  const weak = make({ heroes: Object.fromEntries(T.map(id => [id, { lv: 1, star: 1, dup: 0 }])) }); weak.enterDungeon(ID, 1, 0, { ...PAL, lv: 1 }); weak.ev.length = 0; for (let i = 0; i < 4000 && !weak.ev.some(e => e.type === 'fail'); i++) weak.tick(.05); assert.deepEqual(weak.s.soul.help, []); assert.equal(weak.allyWhy(ID, PAL, T), '');
+  assert.equal(go(PAL), 'loot'); assert.equal(g.dg, null); assert.deepEqual(g.s.soul.help, [W]); assert.ok(!g.s.heroes.glaucus); assert.equal(g.allyWhy(ID, { ...PAL, id: 'hypnos' }, T), 'used'); assert.ok(!g.enterDungeon(ID, 1, 0, PAL)); assert.deepEqual(cleanSave(copy(g.s)).soul.help, [W]);
+  assert.equal(go({ ...PAL, who: 'hgfedcba' }), 'loot'); at(1); assert.equal(g.allyWhy(ID, PAL, T), '');
+});
+test('ยืมฮีโร่เพื่อน: ข้อมูลปลอม ตัวซ้ำในทีม ภูตธาตุ และดันอื่นใช้ไม่ได้', () => {
+  at(0); const g = make(); for (const p of [{ ...PAL, who: 'x@x' }, { ...PAL, id: 'elf_fire' }, { ...PAL, id: '__proto__' }, { ...PAL, id: T[0] }, 'x']) { assert.ok(!g.enterDungeon(ID, 1, 0, p)); assert.equal(g.dg, null); }
+  assert.ok(!g.enterDungeon('tower', 1, 0, PAL)); assert.ok(!g.enterDungeon('g_gold', 1, 0, PAL)); const c = Core.cleanAlly({ ...PAL, star: 99, lv: 1e9, name: '<b>'.repeat(99) }); assert.equal(c.star, DATA.maxStar); assert.equal(c.lv, 1e5); assert.ok(c.name.length <= 16);
+  for (const id in DATA.heroes) if (!T.includes(id) && !DATA.heroes[id].elf) { const h = make({}, 7); assert.ok(h.enterDungeon(ID, 1, 0, { ...PAL, id })); for (let i = 0; i < 900 && h.dg; i++) h.tick(.05); } // ทุกตัวยืมได้ไม่พัง
 });

@@ -87,8 +87,9 @@ const KINDS = { normal: 'โจมตีปกติ', passive: 'พาสซี
 let drawn = '';
 function drawSkills() {
   drawn = game.s.team.join();
-  $('skills').innerHTML = DATA.slots.map((_, i) => game.s.team[i]).map(id => id
-    ? `<div class="hc ${ELEM[id]} ${H[id].elf ? 'elf' : game.form(id)}" data-unit="${id}">${card3(id)}<i class="cool"></i>${rim(id)}${elem(id)}<b class="lv" id="tl-${id}"></b><span class="foot"><img class="ultic" src="${skImg(id, H[id].elf ? 'normal' : 'ult')}" alt="">${stars(game.s.heroes[id].star)}<span class="hpb"><i></i></span></span><button class="hi" data-info="${id}" aria-label="ดูข้อมูล ${H[id].name}"></button>${H[id].elf ? '' : `<button class="hu" data-skill="${id}" aria-label="ใช้อัลติ ${game.sk(id, 'ult').name} ของ${H[id].name}"></button>`}</div>`
+  $('skills').classList.toggle('five', game.s.team.length > DATA.slots.length);
+  $('skills').innerHTML = Array.from({ length: Math.max(DATA.slots.length, game.s.team.length) }, (_, i) => game.s.team[i]).map(id => id
+    ? `<div class="hc ${ELEM[id]} ${H[id].elf ? 'elf' : game.form(id)} ${game.isAlly(id) ? 'pal' : ''}" data-unit="${id}">${card3(id)}<i class="cool"></i>${rim(id)}${elem(id)}${game.isAlly(id) ? `<b class="lv">${game.ally.lv}</b><i class="paln">${esc(game.ally.name || NONAME)}</i>` : `<b class="lv" id="tl-${id}"></b>`}<span class="foot"><img class="ultic" src="${skImg(id, H[id].elf ? 'normal' : 'ult')}" alt="">${stars(game.who(id).star)}<span class="hpb"><i></i></span></span><button class="hi" ${game.isAlly(id) ? 'data-pal' : 'data-info'}="${id}" aria-label="ดูข้อมูล ${H[id].name}"></button>${H[id].elf ? '' : `<button class="hu" data-skill="${id}" aria-label="ใช้อัลติ ${game.sk(id, 'ult').name} ของ${H[id].name}"></button>`}</div>`
     : game.bench().length ? `<button class="hc empty" data-act="team">${ico('team')}จัดทีม</button>`
     : `<button class="hc empty" data-go="gacha">${ico('summon')}หาฮีโร่<br>เพิ่ม</button>`).join('');
 }
@@ -167,8 +168,23 @@ function raidShow(id) {
     <h3 class="shead">แรงขึ้น</h3><div class="rds">${l.filter(r => r.v > 0).map(row).join('')}</div><h3 class="shead">อ่อนลง</h3><div class="rds">${l.filter(r => r.v < 0).map(row).join('')}</div>
     <div class="go"><button class="btn gold" data-floor="${id}:1">กลับไปเตรียมสู้</button></div>`);
 }
+// ฮีโร่ตัวที่ 5 ที่ยืมเพื่อนมา: pals[id ดัน] = ตัวที่เลือกไว้ (อยู่ในเครื่องรอบนี้ ไม่อยู่ในเซฟ) ใช้ไม่ได้แล้ว = ว่าง
+const pals = {}, palOf = id => pals[id] && !game.allyWhy(id, pals[id], game.s.teams[dgTeam(id)]) ? pals[id] : null;
+const palSlot = (id, p) => `<button class="palslot" data-help="${id}" aria-label="${p ? `ฮีโร่ที่ยืม ${H[p.id].name} แตะเพื่อเปลี่ยน` : 'ยืมฮีโร่เพื่อน'}">${p ? `<div class="tile">${portrait(p.id, formOf(p.star))}${rim(p.id, 1)}${elem(p.id)}${raidTag(raidOf(id, p.id)) || '<i class="adv pal">ยืมมา</i>'}</div>${H[p.id].name}<small>เลเวล ${p.lv}</small>` : '<div class="tile">+</div>ยืมเพื่อน<small>ตัวที่ 5</small>'}</button>`;
+async function helpShow(id) {
+  if (!Member.email) return signup('เข้าบัญชีก่อน จึงจะยืมฮีโร่ของเพื่อนได้');
+  show('ยืมฮีโร่เพื่อน', '<p class="note" id="frMsg">กำลังโหลด...</p>'); const f = await getFriends(); if (!dlg.open || !$('frMsg')) return;
+  const team = game.s.teams[dgTeam(id)], cur = palOf(id), used = game.soulBox(id).help;
+  if (!f || f.error) return show('ยืมฮีโร่เพื่อน', `<p class="note">${esc(f && f.error || 'ดึงรายชื่อเพื่อนไม่ได้ ลองใหม่อีกครั้ง')}</p><button class="btn gold" data-floor="${id}:1">กลับ</button>`);
+  const l = f.friends.slice().sort((a, b) => used.includes(a.code) - used.includes(b.code));
+  show('ยืมฮีโร่เพื่อน', `<p class="note">เลือกได้ 1 ตัวจากทีมลงด่านของเพื่อน เลเวลและดาวเท่าเจ้าของ แต่ไม่มีรูน ชนะแล้วยืมคนเดิมซ้ำได้หลัง ${DATA.resetHour}:00 น. แพ้ไม่นับ</p>
+    ${l.map(p => { const no = used.includes(p.code); return `<div class="palrow ${no ? 'off' : ''}"><div class="prow"><span class="ppic">${portrait(p.icon, p.form)}</span><div><b>${esc(p.name)}</b><small>เลเวล ${p.lv}</small></div>${no ? '<span class="pst">วันนี้ยืมแล้ว</span>' : ''}</div>
+      <div class="picks">${p.team.filter(u => !H[u.id].elf).map(u => { const own = team.includes(u.id), on = cur && cur.who === p.code && cur.id === u.id; return `<button data-palpick="${id}:${p.code}:${u.id}" aria-pressed="${!!on}" ${no || own ? 'disabled' : ''}><div class="tile">${portrait(u.id, formOf(u.star))}${rim(u.id, 1)}${elem(u.id)}${raidTag(raidOf(id, u.id))}</div>${H[u.id].name}<small>${own ? 'อยู่ในทีมแล้ว' : 'เลเวล ' + u.lv}</small>${stars(u.star)}</button>`; }).join('')}</div></div>`; }).join('') || '<p class="note"><b>ยังไม่มีเพื่อน</b> เพิ่มเพื่อนก่อน แล้วกลับมายืมได้ทันทีที่เพื่อนกดรับ</p>'}
+    <div class="go two"><button class="btn blue" data-act="friends">เพื่อน</button>${cur ? `<button class="btn quiet" data-palpick="${id}">ไม่ยืมแล้ว</button>` : `<button class="btn quiet" data-floor="${id}:1">กลับ</button>`}</div>`);
+}
+function palPick(v) { const [id, code, hero] = v.split(':'), p = code && friends && friends.friends.find(p => p.code === code), u = p && p.team.find(u => u.id === hero); pals[id] = u ? Core.cleanAlly({ who: code, name: p.name, ...u }) : null; soulInfo(id); }
 function soulInfo(id) {
-  const d = SOUL[id], a = game.soulAt(id), left = game.soulLeft(id), sure = game.soulSure(id), box = game.soulBox(id), team = game.s.teams[dgTeam(id)], on = d.raid.filter(r => team.includes(r.id)), h = H[d.hero], ok = game.canEnter(id, 1);
+  const d = SOUL[id], a = game.soulAt(id), left = game.soulLeft(id), sure = game.soulSure(id), box = game.soulBox(id), team = game.s.teams[dgTeam(id)], pal = palOf(id), on = d.raid.filter(r => team.includes(r.id) || pal && pal.id === r.id), h = H[d.hero], ok = game.canEnter(id, 1);
   open(`<div class="dgb head">${soulBan(id)}</div><button class="orb x" data-close aria-label="ปิด">${ico('close')}</button><div class="paper prep"><div class="row"><h2>ระดับ<span class="h4">${SO.name}</span></h2><button class="plain mini" data-raidinfo="${id}">${ico('info')}ข้อมูลบุกยึด</button></div>
     ${squad(id, 1, d.el)}
     <div class="rdon">${on.length ? on.map(r => `<p class="${raidCls(r)}"><b>${H[r.id].name}</b>${raidText(r)}</p>`).join('') : '<p>ทีมนี้ยังไม่มีฮีโร่บุกยึด พาไปด้วยจะผ่านง่ายขึ้นมาก</p>'}</div>
@@ -265,10 +281,10 @@ function openTab(t) {
 }
 const redraw = () => {
   const p = $('panel'), y = (p.querySelector('.scroll') || p).scrollTop;
-  if (PANEL[tab]) { p.innerHTML = PANEL[tab](); sprites(p); (p.querySelector('.scroll') || p).scrollTop = y; }
+  if (PANEL[tab]) { p.innerHTML = game.withAlly(null, () => PANEL[tab]()); sprites(p); (p.querySelector('.scroll') || p).scrollTop = y; }
   document.querySelectorAll('#subnav [data-sub]').forEach(b => b.setAttribute('aria-selected', b.dataset.sub === sub)); refresh();
 };
-const showSub = () => { const e = document.querySelector('.sub'); e.innerHTML = SUB[sub](hid); sprites(e); document.querySelectorAll('#subnav [data-sub]').forEach(b => b.setAttribute('aria-selected', b.dataset.sub === sub)); refresh(); };
+const showSub = () => { const e = document.querySelector('.sub'); e.innerHTML = game.withAlly(null, () => SUB[sub](hid)); sprites(e); document.querySelectorAll('#subnav [data-sub]').forEach(b => b.setAttribute('aria-selected', b.dataset.sub === sub)); refresh(); };
 
 // ---------- แผนที่ด่านบนหน้าผจญภัย: บทละ 10 ด่าน ภาพและจุดบนทางเดินวนตามโซน (พิกเซลในภาพ 896x1152 ด่าน 1 ถึง 10 จากล่างขึ้นบน)
 const ROAD = {
@@ -328,10 +344,41 @@ function peerShow(p) {
     ${p.team.length ? `<span class="afaces">${p.team.map(u => `<span class="af"><span class="tile">${portrait(u.id, formOf(u.star))}${rim(u.id, 1)}${elem(u.id)}</span>${stars(u.star)}<small>${H[u.id].name}</small>${a ? '' : `<small>Lv.${u.lv}</small>`}</span>`).join('')}</span><p class="note">เรียงจากแถวหน้าไปแถวหลัง${a ? ' ในอารีน่าทุกคนเลเวลเท่ากัน' : ''}</p>` : '<p class="note">ยังไม่มีข้อมูลทีมของผู้เล่นคนนี้</p>'}<div class="go"><button class="btn gold" data-peer="back">กลับ</button></div>`);
   dlg.querySelector('.paper').scrollTop = 0; rowsBack = () => { back(); dlg.querySelector('.paper').scrollTop = y; };
 }
+// ---------- เพื่อน (Supabase เท่านั้น): รหัสเพื่อนใช้แทนอีเมล  รายชื่อเก็บไว้ 60 วินาที ดึงเองทุก 10 นาทีเพื่อขึ้นจุดแดงเมื่อมีคำขอ
+let friends = null, friendAt = -1e9, friendWho = '', friendTry = -1e9;
+const cleanFriends = o => { const l = k => (Array.isArray(o[k]) ? o[k] : []).filter(p => p && Core.palCode(p.code)).slice(0, 60).map(p => ({ ...cleanPeer(p), code: p.code })); return { code: Core.palCode(o.code) ? o.code : '', friends: l('friends'), asks: l('asks'), sent: l('sent'), more: l('more') }; };
+function keepFriends(o) { friends = cleanFriends(o); friendAt = performance.now(); friendWho = Member.email; return friends; }
+async function getFriends(age = PEER_MS) {
+  if (friends && friendWho === Member.email && performance.now() - friendAt < age) return friends;
+  const o = await Member.friend(''); return !o || o.error ? o : keepFriends(o);
+}
+async function friendPoll() { if (!Member.google || !Member.email || performance.now() - friendTry < 6e5) return; friendTry = performance.now(); await getFriends(); refresh(); }
+const friendRow = (p, btn) => `<div class="prow frow"><button class="frp" data-peer="${peerAt(p)}" aria-label="ดูทีมของ ${esc(p.name)}"><span class="ppic">${portrait(p.icon, p.form)}</span><span><b>${esc(p.name)}</b><small>เลเวล ${p.lv} · ด่าน ${stg(p.best)}</small></span></button>${btn}</div>`;
+async function friendShow(msg = '') {
+  if (!Member.email) return signup('เข้าบัญชีก่อน จึงจะเพิ่มเพื่อนได้');
+  if (!msg) show('เพื่อน', '<p class="note" id="frMsg">กำลังโหลด...</p>'); const f = await getFriends(msg ? Infinity : 0); if (!msg && (!dlg.open || !$('frMsg'))) return;
+  if (!f || f.error) return show('เพื่อน', `<p class="note">${esc(f && f.error || 'เซิร์ฟเวอร์นี้ยังไม่มีระบบเพื่อน หรือดึงรายชื่อไม่ได้ ลองใหม่อีกครั้ง')}</p>${OK('ปิด')}`);
+  const draw = (m = '') => { const y = dlg.querySelector('.friends') ? dlg.querySelector('.paper').scrollTop : 0; peerList(draw); const b = (p, ok, t, c = 'gold') => `<button class="btn ${c} fb" data-fr="${ok}:${p.code}">${t}</button>`, sec = (t, l, f) => l.length ? `<h3 class="shead">${t}</h3>${l.map(f).join('')}` : '';
+    show('เพื่อน', `<div class="friends"><div class="mycode"><span>รหัสเพื่อนของคุณ<b>${friends.code}</b></span><button class="plain mini" data-act="copyCode">คัดลอก</button></div>
+      <form id="friendForm" novalidate><label for="fcode" class="note">ใส่รหัสของเพื่อน</label><div><input id="fcode" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="รหัส 8 ตัว"><button class="btn gold">ขอเป็นเพื่อน</button></div></form><p class="rmsg" role="status" id="frNote">${esc(m)}</p>
+      ${sec(`คำขอเป็นเพื่อน ${friends.asks.length}`, friends.asks, p => friendRow(p, b(p, 'yes', 'รับ') + b(p, 'no', 'ไม่รับ', 'quiet')))}
+      <h3 class="shead">เพื่อน ${friends.friends.length}/30</h3>${friends.friends.map(p => friendRow(p, b(p, 'del', 'ลบ', 'quiet'))).join('') || '<p class="note">ยังไม่มีเพื่อน เป็นเพื่อนกันแล้วยืมฮีโร่ของกันลงดันเจี้ยนพิเศษเป็นตัวที่ 5 ได้ เจ้าของไม่เสียอะไร</p>'}
+      ${sec('รอเพื่อนกดรับ', friends.sent, p => friendRow(p, b(p, 'no', 'ยกเลิก', 'quiet')))}
+      ${sec('ผู้เล่นที่เล่นอยู่ช่วงนี้', friends.more, p => friendRow(p, b(p, 'ask', 'ขอเป็นเพื่อน')))}</div>`); dlg.querySelector('.paper').scrollTop = y; };
+  draw(msg);
+}
+let friendBusy = false, friendDel = '';
+async function friendDo(how, code) {
+  if (friendBusy) return; const note = t => { if ($('frNote')) $('frNote').textContent = t; };
+  if (how === 'del' && friendDel !== code) { friendDel = code; const b = dlg.querySelector(`[data-fr="del:${code}"]`); if (b) b.textContent = 'ยืนยันลบ'; return; } friendDel = '';
+  friendBusy = true; const o = await (how === 'ask' ? Member.friend('ask', { code }) : Member.friend('set', { code, ok: how === 'yes' })); friendBusy = false;
+  if (!o || o.error) return note(o && o.error || 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง'); const was = friends ? friends.friends.length : 0; keepFriends(o); refresh();
+  if (dlg.open && dlg.querySelector('.friends')) friendShow(how === 'ask' ? friends.friends.length > was ? 'เป็นเพื่อนกันแล้ว' : 'ส่งคำขอแล้ว รอเพื่อนกดรับ' : how === 'yes' ? 'เป็นเพื่อนกันแล้ว' : 'เรียบร้อยแล้ว');
+}
 async function rankShow() {
   if (!Member.email) return signup('เข้าบัญชีก่อน จึงจะเห็นผู้เล่นคนอื่น');
   show('อันดับผู้เล่น', '<p class="note" id="rankMsg">กำลังโหลด...</p>'); const l = await getPeers(null); if (!dlg.open || !$('rankMsg')) return;
-  const draw = () => { peerList(draw); show('อันดับผู้เล่น', l ? `<p class="note">เรียงตามด่านไกลสุด 50 คนแรก แตะชื่อเพื่อดูทีม</p>${l.map((p, i) => peerRow(p, i + 1)).join('')}` : `<p class="note">ดึงรายชื่อไม่ได้ ลองใหม่อีกครั้ง</p>${OK('ปิด')}`); }; draw();
+  const draw = () => { peerList(draw); show('อันดับผู้เล่น', l ? `${friendBtn()}<p class="note">เรียงตามด่านไกลสุด 50 คนแรก แตะชื่อเพื่อดูทีม</p>${l.map((p, i) => peerRow(p, i + 1)).join('')}` : `<p class="note">ดึงรายชื่อไม่ได้ ลองใหม่อีกครั้ง</p>${OK('ปิด')}`); }; draw();
 }
 // ---------- สถิติการต่อสู้: ปุ่ม DPS ใต้สนามรบ  ตัวเลขทั้งหมดมาจาก game.meterSum()  วาดโครงครั้งเดียวแล้วอัปเดตเฉพาะตัวเลข รูปจะได้ไม่กะพริบ
 let dpsOld = false, dpsIds = '';
@@ -414,7 +461,8 @@ const skUps = (id, k) => { const s = (game.s.heroes[id] || {}).star || 0; return
 // ดาวดวงนี้ทำให้สกิลไหนแรงขึ้น (ว่าง = ไม่มี)
 const upAt = (id, star) => Core.skillUps(id).filter(u => u.star === star).map(u => `<span class="upat"><img src="${skImg(id, u.kind)}" alt=""><span><b>${game.sk(id, u.kind).name}</b> ${u.text}</span></span>`).join('');
 const iconId = () => game.s.heroes[game.s.icon] ? game.s.icon : Object.keys(game.s.heroes).find(id => !H[id].elf) || GUIDE;
-const pickIcon = () => show('โปรไฟล์', `<div class="namerow"><b>${esc(game.s.name || NONAME)}</b><button class="plain mini" data-act="rename">เปลี่ยนชื่อ</button></div><div class="picks">${Object.keys(H).map(id => { const own = !!game.s.heroes[id], on = own && id === iconId(); return `<button data-icon="${id}" aria-pressed="${on}" ${own ? '' : 'disabled'}><div class="tile">${portrait(id)}</div>${H[id].name}<small>${on ? 'ใช้อยู่' : own ? 'เลือก' : 'ยังไม่มี'}</small></button>`; }).join('')}</div><p class="note">เลือกได้จากฮีโร่ที่มี รูปจะเปลี่ยนตามร่างดาวของฮีโร่</p>`);
+const friendBtn = () => { const n = friends && friendWho === Member.email ? friends.asks.length : 0; return Member.google ? `<button class="btn blue frbtn" data-act="friends">เพื่อน${n ? `<small>มีคำขอ ${n} คน</small>` : ''}</button>` : ''; };
+const pickIcon = () => show('โปรไฟล์', `<div class="namerow"><b>${esc(game.s.name || NONAME)}</b><button class="plain mini" data-act="rename">เปลี่ยนชื่อ</button></div>${friendBtn()}<div class="picks">${Object.keys(H).map(id => { const own = !!game.s.heroes[id], on = own && id === iconId(); return `<button data-icon="${id}" aria-pressed="${on}" ${own ? '' : 'disabled'}><div class="tile">${portrait(id)}</div>${H[id].name}<small>${on ? 'ใช้อยู่' : own ? 'เลือก' : 'ยังไม่มี'}</small></button>`; }).join('')}</div><p class="note">เลือกได้จากฮีโร่ที่มี รูปจะเปลี่ยนตามร่างดาวของฮีโร่</p>`);
 let bestSeen = 0, dgSeen = null;
 function drawExp() {
   const e = game.playerExp(), b = $('exp'); set('plv', String(e.lv)); set('expName', game.s.name); set('expText', `เลเวล ${e.lv} · EXP ${fmt(e.now)}/${fmt(e.need)}`);
@@ -437,14 +485,14 @@ function refresh() {
   $('openQuest').classList.toggle('dot', game.canCheck(today()) || Object.values(game.deeds(today())).some(Boolean)); const mn = game.mails().length; $('openMail').classList.toggle('dot', mn > 0); $('openMail').setAttribute('aria-label', mn ? `กล่องจดหมาย ${mn} ฉบับ` : 'กล่องจดหมาย');
   questTick(); if ($('lvg')) html('lvg', sgBox(hid));
   const soulOn = game.dungeonOpen() && game.soulList().some(id => game.soulLeft(id) > 0), full = t => game.dungeonOpen() && (t === 'gold' ? game.keys(t) > 0 : game.keys(t) >= game.keyMax(t));
-  $('t-map').classList.toggle('dot', soulOn || full('rune') || full('mat') || full('gold')); $('ribGold').classList.toggle('dot', full('gold')); $('ribRank').hidden = !(Member.open || Member.email); $('ribRune').classList.toggle('dot', full('rune')); $('ribMat').classList.toggle('dot', full('mat'));
+  $('t-map').classList.toggle('dot', soulOn || full('rune') || full('mat') || full('gold')); $('ribGold').classList.toggle('dot', full('gold')); $('ribRank').hidden = !(Member.open || Member.email); { const ask = !!friends && friendWho === Member.email && friends.asks.length > 0; $('ribRank').classList.toggle('dot', ask); $('avatar').classList.toggle('dot', ask); } $('ribRune').classList.toggle('dot', full('rune')); $('ribMat').classList.toggle('dot', full('mat'));
   for (const [t, k] of Object.entries(DTYPE)) { const b = $('seg-' + t); if (b) b.classList.toggle('dot', full(k)); set('fk-' + k, `${game.keys(k)}/${game.keyMax(k)}`); }
   if ($('seg-dgall')) $('seg-dgall').classList.toggle('dot', soulOn || full('rune') || full('mat') || full('gold'));
   if (DTYPE[tab]) { const k = DTYPE[tab], wait = game.keyWait(k); set('keyN', `${game.keys(k)}/${game.keyMax(k)}`); set('keyT', wait ? `เต็มใน ${wait >= 3600 ? `${Math.floor(wait / 3600)}:${String(Math.floor(wait % 3600 / 60)).padStart(2, '0')} ชม.` : Math.ceil(wait / 60) + ' นาที'}` : 'เต็มแล้ว'); }
   arenaUI.weekly(); const ar = game.arenaOpen() && game.arenaLeft() > 0; $('ribArena').classList.toggle('dot', ar); raidUI.weekly(); const rd = game.raidOpen() && (game.raidLeft() > 0 || game.raidReady() > 0); $('ribRaid').classList.toggle('dot', rd); $('ribTog').classList.toggle('dot', ar || rd || full('rune') || full('mat') || full('gold')); if ($('seg-arena')) $('seg-arena').classList.toggle('dot', ar); if ($('seg-raid')) $('seg-raid').classList.toggle('dot', rd);
   drawGuide();
   $('t-gacha').classList.toggle('dot', !!game.canPull(1, today()));
-  $('t-heroes').classList.toggle('dot', s.team.some(id => game.cost(id, 10) <= s.gold) || ids.some(id => game.starReady(id))); $('ribBook').classList.toggle('dot', game.bookReady().length > 0);
+  $('t-heroes').classList.toggle('dot', s.team.some(id => !game.isAlly(id) && game.cost(id, 10) <= s.gold) || ids.some(id => game.starReady(id))); $('ribBook').classList.toggle('dot', game.bookReady().length > 0);
   if (tab === 'hero') { $('subForm').classList.toggle('dot', game.starReady(hid));}
   for (const id of ids) {
     set('tl-' + id, String(s.heroes[id].lv)); set('lv-' + id, (tab === 'hero' ? 'เลเวล ' : '') + s.heroes[id].lv);
@@ -464,7 +512,7 @@ function refresh() {
     html('rv-' + id, `${v(lv)}${n ? ` → <b>${v(lv + n)}</b>` : ''}`);
     html('rup-' + id, n ? `เพิ่ม ${n}<small><i class="coin"></i> ${fmt(c)}</small>` : 'เต็มแล้ว'); b.disabled = !n || c > s.gold;
   }
-  if (tab === 'hero') { const a = game.stat(hid); set('d-atk', fmt(a.atk)); set('d-hp', fmt(a.hp)); }
+  if (tab === 'hero') { const a = game.withAlly(null, () => game.stat(hid)); set('d-atk', fmt(a.atk)); set('d-hp', fmt(a.hp)); }
   if (tab === 'map' && bestSeen !== s.best * 1e6 + s.stage) { const first = !bestSeen; bestSeen = s.best * 1e6 + s.stage; if (!first) redraw(); }
   if (tab === 'gacha') {
     const free = game.canPull(1, today()) === 'free', first = game.noHero();
@@ -610,10 +658,10 @@ function dgInfo(id) {
 }
 // กล่องเลือกทีมในหน้าเตรียมสู้ (ดันเจี้ยนและหอคอย)  el = ธาตุบอส
 function squad(id, f, el) {
-  const no3 = dgTeam(id), team = game.s.teams[no3], good = t => el && EL[H[t].kind].beats === el, bad = t => el && EL[el].beats === H[t].kind;
-  return `<div class="squad"><div class="row"><span class="pw">${ico('battle')}พลังทีม <b>${fmt(game.power(team))}</b></span><button class="plain mini" data-teamfrom="${id}:${f}">${ico('hero')}จัดทีม</button></div>
+  const no3 = dgTeam(id), team = game.s.teams[no3], pal = palOf(id), good = t => el && EL[H[t].kind].beats === el, bad = t => el && EL[el].beats === H[t].kind;
+  return `<div class="squad"><div class="row"><span class="pw">${ico('battle')}พลังทีม <b>${fmt(pal ? game.withAlly(pal, () => game.power([...team, pal.id])) : game.power(team))}</b></span><button class="plain mini" data-teamfrom="${id}:${f}">${ico('hero')}จัดทีม</button></div>
       <div class="seg wide tnos" role="group" aria-label="เลือกทีมลงดันเจี้ยน">${game.s.teams.map((t, i) => `<button data-dgteam="${id}:${f}:${i}" aria-pressed="${i === no3}" ${t.length ? '' : 'disabled'}>ทีม ${i + 1}${t.length ? '' : '<small>ว่าง</small>'}</button>`).join('')}</div>
-      <div class="picks">${team.map(t => `<div><div class="tile">${portrait(t)}${rim(t, 1)}${elem(t)}${raidOf(id, t) ? raidTag(raidOf(id, t)) : good(t) ? '<i class="adv">ได้เปรียบ</i>' : bad(t) ? '<i class="adv no">เสียเปรียบ</i>' : ''}</div>${H[t].name}<small>เลเวล ${game.s.heroes[t].lv}</small></div>`).join('')}</div></div>`;
+      <div class="picks ${SOUL[id] ? 'five' : ''}">${team.map(t => `<div><div class="tile">${portrait(t)}${rim(t, 1)}${elem(t)}${raidOf(id, t) ? raidTag(raidOf(id, t)) : good(t) ? '<i class="adv">ได้เปรียบ</i>' : bad(t) ? '<i class="adv no">เสียเปรียบ</i>' : ''}</div>${H[t].name}<small>เลเวล ${game.s.heroes[t].lv}</small></div>`).join('')}${SOUL[id] ? palSlot(id, pal) : ''}</div></div>`;
 }
 // ---------- หอคอย
 const RUN = { el: k => `ต้องมีธาตุ${EL[k].name} 2 คน`, cls: k => `ต้องมีสาย${DATA.classes[k].name} 2 คน`, ssr: n => `SSR ไม่เกิน ${n} คน` };
@@ -1215,6 +1263,8 @@ const arenaUI = ArenaUI({ $, ico, show, open, sheet, toast, portrait, rim, elem,
 const raidUI = RaidUI({ $, ico, show, open, sheet, toast, portrait, rim, elem, stars, esc, SND, dlg, OK, formOf, cleanPeer, peerList, peerAt, mapSeg, store, redraw, refresh, after, land, wide, prizes, prizeBox, elk, game: () => game, tab: () => tab });
 let armed = 0, speedTip = false; // speedTip = บอกเรื่อง x3 ไปแล้ว (ครั้งเดียวต่อการเปิดเกม)
 const ACT = {
+  friends() { friendShow(); },
+  copyCode() { const t = friends && friends.code, ok = () => { $('frNote').textContent = 'คัดลอกแล้ว ส่งให้เพื่อนได้เลย'; }, no = () => { $('frNote').textContent = 'คัดลอกไม่ได้ จดรหัสแล้วส่งให้เพื่อนแทน'; }; if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, no); else no(); },
   team() { teamOpen(tab === 'heroes' ? seeNo() : game.s.teamNo); },
   teamSort() { draft = game.lineUp(draft); teamDraw(); }, bondInfo: () => bondInfo(), teamBack: () => teamEdit(),
   teamUse() { if (teamSave(dno)) { dlg.close(); toast(`ใช้ทีม ${dno + 1} ลงด่านแล้ว`); } },
@@ -1265,6 +1315,10 @@ document.addEventListener('click', e => {
   else if (d.sub) { sub = d.sub; if (peek !== null) setPeek(null); showSub(); document.querySelector('.sub').scrollTop = 0; }
   else if ('peek' in d) setPeek(d.peek);
   else if (d.step) { const l = steps.includes(hid) ? steps : stepIds(hid); info(l[(l.indexOf(hid) + +d.step + l.length) % l.length]); }
+  else if (d.fr) { const [how, code] = d.fr.split(':'); friendDo(how, code); }
+  else if (d.help) helpShow(d.help);
+  else if (d.palpick) palPick(d.palpick);
+  else if (d.pal) toast(`${H[d.pal].name} ของ ${game.ally ? game.ally.name || NONAME : 'เพื่อน'} ยืมมาเฉพาะรอบนี้`);
   else if (d.peer) { if (d.peer === 'back') rowsBack(); else peerShow(rows[d.peer]); }
   else if (d.banner) { if (d.banner !== game.s.banner) { game.setBanner(d.banner); beep(520, .09, 'triangle', .04, 780); store(); redraw(); refresh(); document.querySelector(`[data-banner=${d.banner}]`).focus({ preventScroll: true }); } }
   else if (d.node) nodeInfo(+d.node);
@@ -1298,7 +1352,7 @@ document.addEventListener('click', e => {
   else if (d.raidinfo) raidShow(d.raidinfo);
   else if (d.dg) dgInfo(d.dg);
   else if (d.floor) { const [id, f] = d.floor.split(':'); floorInfo(id, +f); }
-  else if (d.enter) { const [id, f] = d.enter.split(':'); if (game.enterDungeon(id, +f, dgTeam(id))) { dlg.close(); openTab('battle'); } }
+  else if (d.enter) { const [id, f] = d.enter.split(':'); if (game.enterDungeon(id, +f, dgTeam(id), SOUL[id] ? palOf(id) : null)) { dlg.close(); openTab('battle'); } }
   else if (d.sweep) { const [id, f] = d.sweep.split(':'), o = game.sweep(id, +f); if (o) { SND.first(); after(); lootShow(o); } }
   else if (d.page) toPage(+d.page);
   else if (d.qty) { qty = d.qty === 'max' ? 'max' : +d.qty; redraw(); }
@@ -1337,7 +1391,7 @@ document.addEventListener('click', e => {
   else if (b.id === 'speed') { if (!speedTip && !game.plus() && game.pace() === DATA.speed.free && Pay.mode !== 'off') { speedTip = true; toast(`เร็ว x${DATA.speed.plus} ใช้ได้เมื่อมีพรีเมียม+ ดูที่ร้านค้า`); } game.nextSpeed(); refresh(); }
   else if (b.id === 'push') { if (game.dg) game.leaveDungeon(); else { game.setPush(!game.s.push); beep(game.s.push ? 440 : 520, .14, 'triangle', .05, game.s.push ? 880 : 260); const r = b.getBoundingClientRect(); toast(game.s.push ? 'ชนะแล้วไปด่านถัดไปเอง' : 'วนสู้เก็บทองที่ด่านนี้', r.bottom + 70 < innerHeight ? r.bottom + 10 : r.top - 60); } refresh(); }
 });
-document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'joinForm') join(); if (e.target.id === 'nameForm') nameSave(); });
+document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'joinForm') join(); if (e.target.id === 'nameForm') nameSave(); if (e.target.id === 'friendForm') { const c = $('fcode').value.trim().toLowerCase(); if (Core.palCode(c)) friendDo('ask', c); else $('frNote').textContent = 'รหัสเพื่อนมี 8 ตัว เป็นตัวอักษรอังกฤษและตัวเลข'; } });
 $('cv').addEventListener('pointerdown', () => { if (game.tap()) beep(900, .04, 'square', .02); });
 $('nav').addEventListener('keydown', e => { const l = ['heroes', 'relics', 'battle', 'map', 'gacha'], i = l.indexOf(tab), n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -9; if (n > -9) { openTab(l[(n + 5) % 5]); $('t-' + tab).focus(); } });
 
@@ -1362,7 +1416,7 @@ function step(now, seen) {
     let dt = Math.min(left, 1) * game.pace(); while (dt > 0) { const s = Math.min(dt, 1 / 30); game.tick(s); dt -= s; } events(quiet || arenaUI.on || raidUI.on); }
   if (seen) { arenaUI.frame(real); raidUI.frame(real); }
   if (seen && tab === 'battle') { view.draw(Math.min(real, .1) * anim()); coolers(); }
-  if ((ui += real) > .2) { ui = 0; if (seen) { refresh(); nextShout(); } } if ((sv += real) > 5) { sv = 0; store(); } if ((cl += real) > 60) { cl = 0; sync(); if (!Member.timed) Member.time(); }
+  if ((ui += real) > .2) { ui = 0; if (seen) { refresh(); nextShout(); } } if ((sv += real) > 5) { sv = 0; store(); } if ((cl += real) > 60) { cl = 0; sync(); friendPoll(); if (!Member.timed) Member.time(); }
 }
 function events(quiet) {
   for (const e of game.ev) {
@@ -1411,7 +1465,7 @@ function start() {
   Member.ready.then(() => { payOff(); if (!Member.timed) toast('ต่อเซิร์ฟเวอร์ไม่ได้ ของรายวันและทองออฟไลน์จะเข้าเมื่อต่อได้'); whenFree(() => { const r = Member.back; Member.back = null; if (r) { closed = intro; return r.error ? signup(r.error) : joined(r); }
     if (Member.open && !Member.email) { closed = intro; signup(); } else if (Member.email && game.canGift()) sync().then(() => whenFree(() => { // สมาชิกที่สมัครก่อนเริ่มแจก
     if (Member.email && game.claimGift()) { store(); sync(); redraw(); closed = intro; giftShow(); } else intro(); }));
-  else { sync(); intro(); } }); });
+  else { sync(); friendPoll(); intro(); } }); });
 }
 // ให้ทองออฟไลน์ทันทีที่รู้เวลาเซิร์ฟเวอร์ ไม่รอหน้าต่างที่เปิดอยู่  ยังไม่รู้เวลา = ค้างไว้ในเซฟ (owed) ปิดเกมก่อนก็ไม่หาย
 function payOff() { if (!owed || !Member.timed) return; const sec = Math.max(0, (now() - owed - (performance.now() - t1)) / 1000); owed = 0; due = { sec, o: game.offline(sec) }; store(); }

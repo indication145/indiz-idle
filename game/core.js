@@ -33,7 +33,7 @@ const DATA = {
     },
   },
   // ทีมลงสนาม: จุดยืนเรียงจากหน้าสุดไปหลังสุด จำนวนจุด = จำนวนคนในทีม
-  slots: [{ x: 172, y: 10 }, { x: 128, y: 0 }, { x: 88, y: -8 }, { x: 46, y: 6 }],
+  slots: [{ x: 172, y: 10 }, { x: 128, y: 0 }, { x: 88, y: -8 }, { x: 46, y: 6 }], allySlot: { x: 66, y: 16 }, // allySlot = จุดยืนของฮีโร่ที่ยืมเพื่อนมา (ตัวที่ 5)
   // สายฮีโร่: สายป้องกันยืนหน้าสุดและโดนตีก่อน (แผนฮีโร่ 13 ตัวอยู่ใน ROADMAP.md)
   classes: {
     attack:  { name: 'โจมตี', text: 'เน้นทำดาเมจ' },
@@ -571,7 +571,7 @@ const newSave = () => ({
   tower: 0, // ชั้นสูงสุดของหอคอยที่ผ่านแล้ว
   ticket: 0, // ตั๋วสุ่ม 1 ใบ = อัญเชิญ 1 ครั้ง ใช้ได้ทุกตู้ เรทและการันตีเหมือนใช้เพชร
   goldRun: { day: '', n: 0 }, // ดันเจี้ยนทอง: วันนี้ใช้สิทธิ์ไปแล้วกี่ครั้ง
-  soul: { id: '', start: '', day: '', n: 0, win: 0, miss: 0 }, // ดันเจี้ยนพิเศษ: ตู้และวันเปิดที่กำลังนับ, n = วันนี้ชนะไปแล้ว, win = ชนะทั้งหมดของตู้, miss = ชนะติดกันที่ยังไม่ได้ฮีโร่
+  soul: { id: '', start: '', day: '', n: 0, win: 0, miss: 0, help: [] }, // ดันเจี้ยนพิเศษ: help = รหัสเพื่อนที่ยืมฮีโร่แล้วชนะวันนี้, ตู้และวันเปิดที่กำลังนับ, n = วันนี้ชนะไปแล้ว, win = ชนะทั้งหมดของตู้, miss = ชนะติดกันที่ยังไม่ได้ฮีโร่
   cards: {}, // การ์ดธาตุจากการรีเซ็ตดาว (ชื่อใน DATA.cards)
   mats: {}, // วัตถุดิบอัพดาว (ชื่อใน DATA.mats)  ตัวซ้ำที่ยังไม่ใช้อยู่ใน heroes.<id>.dup
   runes: { list: [], next: 1, stone: 0, keys: DATA.dungeon.keyCap, keyT: 0, floor: {}, tiers: 4 }, // floor = ระดับสูงสุดที่ผ่านแล้วของแต่ละดันเจี้ยน (1-4), tiers = แปลงจาก 10 ชั้นแล้ว
@@ -611,6 +611,12 @@ function toEco(s) {
   s.relics = Object.fromEntries(Object.entries(s.relics).map(([k, n]) => { const r = DATA.relics[k]; return [k, r ? Math.min(n, r.max || 1e5, Math.max(0, Math.floor(Math.log(pay / r.cost) / Math.log(r.grow)) + 1)) : n]; }));
   s.gold = Math.min(s.gold, pay * 30); s.rate = Math.min(s.rate, DATA.gold * grow(DATA.goldGrow, s.best - 1) * .6); return s;
 }
+// ฮีโร่ที่ยืมเพื่อนมา (ตัวที่ 5 ในดันเจี้ยนพิเศษ): { who: รหัสเพื่อน, name, id, lv, star }  แรงเท่าเจ้าของแต่ไม่มีรูน เพราะเซิร์ฟเวอร์ไม่ส่งรูน  ข้อมูลมาจากคนอื่น ต้องล้างก่อนใช้เสมอ
+const palCode = v => typeof v === 'string' && /^[a-z0-9]{8}$/.test(v);
+function cleanAlly(o) {
+  if (!o || typeof o !== 'object' || !palCode(o.who) || typeof o.id !== 'string' || !Object.hasOwn(DATA.heroes, o.id) || DATA.heroes[o.id].elf) return null;
+  const int = (v, max) => Math.min(max, Math.max(1, Math.floor(+v) || 1)); return { who: o.who, name: cleanName(o.name), id: o.id, lv: int(o.lv, 1e5), star: int(o.star, DATA.maxStar) };
+}
 function cleanSave(j) {
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, arr = v => Array.isArray(v) ? v : [], has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
   const num = (v, d = 0, min = 0, max = Number.MAX_VALUE) => typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d, int = (...a) => Math.floor(num(...a));
@@ -639,7 +645,7 @@ function cleanSave(j) {
   s.runes = { list, next: Math.max(int(r.next, 1, 1, 1e12), ...list.map(x => x.id + 1)), stone: int(r.stone), keys: int(r.keys, 0, 0, DATA.dungeon.keyCap + DATA.plus.keys), keyT: num(r.keyT), floor: pick(oldFloors(r), DATA.dungeons, v => int(v, 0, 0, DATA.dungeon.floors.length)), tiers: DATA.dungeon.floors.length };
   const mk = obj(j.matKeys); s.matKeys = { keys: int(mk.keys, DATA.dungeon.keyCap, 0, DATA.dungeon.keyHold), keyT: num(mk.keyT) }; // เกิน keyCap ได้ (เซฟเดิมและของแจก) แต่ไม่เติมเพิ่มจนกว่าจะใช้ไป
   const gr = obj(j.goldRun); s.goldRun = { day: day(gr.day), n: int(gr.n, 0, 0, DATA.dungeon.goldDaily + DATA.plus.gold) };
-  const so = obj(j.soul); s.soul = { id: has(SOUL, so.id) ? so.id : '', start: day(so.start), day: day(so.day), n: int(so.n, 0, 0, DATA.souls.daily), win: int(so.win, 0, 0, 1e4), miss: int(so.miss, 0, 0, DATA.souls.pity - 1) };
+  const so = obj(j.soul); s.soul = { id: has(SOUL, so.id) ? so.id : '', start: day(so.start), day: day(so.day), n: int(so.n, 0, 0, DATA.souls.daily), win: int(so.win, 0, 0, 1e4), miss: int(so.miss, 0, 0, DATA.souls.pity - 1), help: [...new Set(arr(so.help).filter(palCode))].slice(0, DATA.souls.daily) };
   const ci = obj(j.checkin); s.checkin = oldCheck({ day: day(ci.day), n: int(ci.n, 0, 0, 1e6), r: int(ci.r) }); s.tower = int(j.tower, 0, 0, DATA.tower.max);
   const ar = obj(j.arena); s.arena = { day: day(ar.day), n: int(ar.n, 0, 0, DATA.arena.daily), week: day(ar.week), pts: int(ar.pts, DATA.arena.pts, DATA.arena.floor, 1e5), win: int(ar.win, 0, 0, 1e6), lose: int(ar.lose, 0, 0, 1e6), coin: int(ar.coin, 0, 0, 1e9),
     def: [...new Set(arr(ar.def).filter(k => has(heroes, k)))].slice(0, DATA.slots.length), buy: pick(ar.buy, DATA.arena.shop, v => int(v, 0, 0, 99)), log: arr(ar.log).filter(Array.isArray).slice(0, 10).map(l => [cleanName(l[0]), l[1] === true, int(l[2], 0, -999, 999)]),
@@ -684,6 +690,7 @@ class Game {
     this.scroll = 0;
     this.units = [];
     this.dg = null;          // ดันเจี้ยนที่กำลังสู้ { id, f }
+    this.ally = null;        // ฮีโร่ที่ยืมเพื่อนมา อยู่ใน s.team ต่อท้ายเฉพาะรอบนั้น ค่าอ่านผ่าน who(id)
     this.rb = {};            // ผลรวมรูนของฮีโร่แต่ละตัว (คำนวณครั้งเดียวจนกว่าจะเปลี่ยนรูน)
     this.joinElves(); this.fixTeam(); this.syncUnits();
     this.startStage(this.s.stage);
@@ -712,9 +719,12 @@ class Game {
     this.bondKey = k; return this.bondVal = o;
   }
   // team = ทีมที่ใช้คิดโบนัส (ฮีโร่ที่ไม่อยู่ในทีมไม่ได้โบนัส)
+  isAlly(id) { return !!this.ally && this.ally.id === id; }
+  who(id) { return this.isAlly(id) ? this.ally : this.s.heroes[id]; } // เลเวลและดาวของคนในสนาม (ตัวที่ยืมมาอาจเป็นฮีโร่ที่เรามีเองด้วย)
+  withAlly(ally, fn) { const was = this.ally; this.ally = ally; try { return fn(); } finally { this.ally = was; } } // null = คิดเฉพาะของเราเอง ใช้ตอนวาดหน้าเมนู
   stat(id, team = this.s.team) {
     const bo = this.bondSum(team.includes(id) ? team : []);
-    const d = DATA.heroes[id], h = this.s.heroes[id] || { lv: 1, star: 1 };
+    const d = DATA.heroes[id], h = this.who(id) || { lv: 1, star: 1 };
     const st = (1 + (h.star - 1) * DATA.starMul) * this.redMul(id) * this.relicMul('crown'), ru = this.runeStat(id), inn = this.dg && team.includes(id);
     return {
       atk: (inn ? 1 + this.raidSum('atk', d.kind) : 1) * d.atk * grow(DATA.lvUp, h.lv - 1) * st * (1 + this.relic('sword')) * this.relicMul('fang') * (1 + ru.atk) * (1 + bo.atk),
@@ -723,9 +733,9 @@ class Game {
     };
   }
   // ร่างตามขั้นดาว: '' ปกติ, 'purple', 'red' (ใช้ต่อท้ายชื่อไฟล์ภาพ)
-  form(id) { const h = this.s.heroes[id], i = starInfo(h ? h.star : 1); return i.tier ? i.id : ''; }
+  form(id) { const h = this.who(id), i = starInfo(h ? h.star : 1); return i.tier ? i.id : ''; }
   awake(id) { return this.form(id) === 'red'; }
-  redMul(id, star = this.s.heroes[id]?.star || 1) { return starInfo(star).tier && starInfo(star).id === 'red' && DATA.redMul[DATA.heroes[id].rare] || 1; }
+  redMul(id, star = this.who(id)?.star || 1) { return starInfo(star).tier && starInfo(star).id === 'red' && DATA.redMul[DATA.heroes[id].rare] || 1; }
   starGain(id) { const n = this.s.heroes[id].star; return (1 + n * DATA.starMul) / (1 + (n - 1) * DATA.starMul) * this.redMul(id, n + 1) / this.redMul(id, n); } // ดาวถัดไปแรงขึ้นกี่เท่า
 
   // ---------- อัพดาว
@@ -796,7 +806,7 @@ class Game {
     const o = this.meltGain(pick); if (!o) return null;
     for (const id in pick) this.s.heroes[id].dup -= pick[id]; for (const k in o) this.s.mats[k] = this.mat(k) + o[k]; return o;
   }
-  sk(id, kind) { return skillAt(id, kind, this.s.heroes[id].star); }
+  sk(id, kind) { return skillAt(id, kind, this.who(id).star); }
   power(ids = this.s.team) { const bo = this.bondSum(ids); return ids.reduce((a, id) => { const t = this.stat(id, ids), r = this.runeStat(id); return a + t.atk / DATA.heroes[id].every * 8 * (1 + r.aspd) * (1 + r.multi) * (1 + Math.min(1, r.crit + bo.crit) * (1 + r.cdmg)) + t.hp * (1 + r.def) / (1 - bo.guard); }, 0); }
   cost(id, n = 1) {
     const lv = this.s.heroes[id].lv; return costTo(lv + n) - costTo(lv);
@@ -942,7 +952,7 @@ class Game {
     if (!this.dg && l[no].join() !== this.s.team.join()) this.startStage(this.s.stage, true);
     return true;
   }
-  spot(id) { return DATA.slots[this.s.team.indexOf(id)]; }
+  spot(id) { return this.isAlly(id) ? DATA.allySlot : DATA.slots[this.s.team.indexOf(id)]; }
   syncUnits() {
     this.units = this.units.filter(u => this.s.team.includes(u.id));
     for (const u of this.units) u.y = this.spot(u.id).y;
@@ -954,7 +964,7 @@ class Game {
     this.units.sort((a, b) => this.s.team.indexOf(a.id) - this.s.team.indexOf(b.id));
   }
   startStage(st, quiet, dg = null) {
-    const t = this.s.teams[dg ? dg.team : this.s.teamNo]; if (t !== this.s.team) { this.s.team = t; this.syncUnits(); } // เข้าออกดันเจี้ยนสลับทีมให้เอง
+    this.ally = dg && dg.ally || null; const own = this.s.teams[dg ? dg.team : this.s.teamNo], t = this.ally ? [...own, this.ally.id] : own; if (t !== this.s.team) { this.s.team = t; this.syncUnits(); } // เข้าออกดันเจี้ยนสลับทีมให้เอง
     this.meterNew(st, dg);
     this.dg = dg; this.s.stage = st; this.wave = 0; this.mons = []; this.shots = []; this.jobs = [];
     this.stageT = 0; this.stageGold = 0; this.boss = null; this.duel = false;
@@ -1255,13 +1265,15 @@ class Game {
   }
   // ตู้ที่ต้องแสดง: เปิดอยู่ หรือกำหนดวันเปิดแล้ว
   soulList(now = api.clock()) { return Object.keys(SOUL).filter(id => { const a = this.soulAt(id, now); return a.open || a.wait > 0; }); }
-  soulBox(id, now = api.clock()) { const { start } = this.soulAt(id, now), { day } = arenaDay(now); let s = this.s.soul; if (s.id !== id || s.start !== start) s = this.s.soul = { id, start, day, n: 0, win: 0, miss: 0 }; if (s.day !== day) { s.day = day; s.n = 0; } return s; }
+  soulBox(id, now = api.clock()) { const { start } = this.soulAt(id, now), { day } = arenaDay(now); let s = this.s.soul; if (s.id !== id || s.start !== start) s = this.s.soul = { id, start, day, n: 0, win: 0, miss: 0, help: [] }; s.help = s.help || []; if (s.day !== day) { s.day = day; s.n = 0; s.help = []; } return s; }
+  // ยืมตัวนี้ลงดันกับทีมนี้ได้ไหม: '' = ได้, 'team' = มีตัวนี้ในทีมแล้ว, 'used' = วันนี้ชนะกับเพื่อนคนนี้ไปแล้ว, 'bad' = ใช้ไม่ได้ (แพ้ไม่นับ)
+  allyWhy(id, ally, team) { return !SOUL[id] || !cleanAlly(ally) ? 'bad' : team.includes(ally.id) ? 'team' : this.soulBox(id).help.includes(ally.who) ? 'used' : ''; }
   soulLeft(id, now = api.clock()) { return this.soulAt(id, now).open ? Math.max(0, DATA.souls.daily - this.soulBox(id, now).n) : 0; }
   soulSure(id) { const s = this.soulBox(id); return s.win ? DATA.souls.pity - s.miss : 1; } // ชนะอีกกี่ครั้งได้ฮีโร่แน่นอน
   // ผลบุกยึดรวมของทีมที่กำลังสู้
   raidSum(stat, el) { const d = this.dg && SOUL[this.dg.id]; return d ? Math.max(-DATA.souls.cap, d.raid.reduce((a, r) => a + (r.stat === stat && (!r.el || r.el === el) && this.s.team.includes(r.id) ? r.v : 0), 0)) : 0; }
   soulWin(id) {
-    const D = DATA.souls, d = SOUL[id], sure = this.soulSure(id) === 1, s = this.soulBox(id), o = { id, f: 1, soul: true, first: !s.win }; this.count('dungeon'); s.n++; s.win++;
+    const D = DATA.souls, d = SOUL[id], sure = this.soulSure(id) === 1, s = this.soulBox(id), o = { id, f: 1, soul: true, first: !s.win }; this.count('dungeon'); s.n++; s.win++; if (this.ally && this.dg) s.help.push(this.ally.who);
     if (sure || this.rnd() < D.rate) { s.miss = 0; o.hero = this.takeHero(d.hero); } else { s.miss++; o.mat = d.el; o.n = D.stone; this.s.mats[d.el] = this.mat(d.el) + D.stone; }
     return o;
   }
@@ -1281,7 +1293,7 @@ class Game {
   keyWait(type, now = api.clock()) { return this.keys(type, now) >= this.keyMax(type, now) ? 0 : resetWait(now); }
   // no = ทีมสำเร็จรูปที่ส่งไป ไม่ระบุ = ทีมที่ใช้ลงด่าน จบแล้วกลับเป็นทีมลงด่านเอง
   canEnter(id, f) { if (id === 'tower') return this.dungeonOpen() && !this.dg && f > 0 && f === this.towerNext(); if (SOUL[id]) return this.dungeonOpen() && !this.dg && f === 1 && this.soulLeft(id) > 0; return !!DATA.dungeons[id] && this.dungeonOpen() && !this.dg && f >= 1 && f <= this.floorTop(id) && this.keys(this.dgType(id)) > 0; }
-  enterDungeon(id, f, no = this.s.teamNo) { if (!this.canEnter(id, f) || !(this.s.teams[no] || []).length || id === 'tower' && !this.towerOk(f, this.s.teams[no])) return false; this.startStage(this.s.stage, true, { id, f, team: no }); return true; }
+  enterDungeon(id, f, no = this.s.teamNo, ally = null) { if (ally && this.allyWhy(id, ally, this.s.teams[no] || [])) return false; if (!this.canEnter(id, f) || !(this.s.teams[no] || []).length || id === 'tower' && !this.towerOk(f, this.s.teams[no])) return false; this.startStage(this.s.stage, true, { id, f, team: no, ally: cleanAlly(ally) }); return true; }
   leaveDungeon() { if (this.dg) this.startStage(this.s.stage); }
   // เก็บของทันทีจากชั้นที่เคยผ่านแล้ว
   sweep(id, f) { return id !== 'tower' && !SOUL[id] && this.canEnter(id, f) && f <= (this.s.runes.floor[id] || 0) ? this.loot(id, f, false) : null; }
@@ -1319,6 +1331,7 @@ class Game {
   // จำนวนเม็ดและจำนวนครั้งที่ครบชุด ของฮีโร่ 1 ตัว
   runeSets(hid, l = this.worn(hid)) { const n = {}; l.forEach(r => { n[r.set] = (n[r.set] || 0) + 1; }); return Object.keys(n).map(id => ({ id, n: n[id], on: Math.floor(n[id] / DATA.runes.sets[id].n) })); }
   runeStat(hid) {
+    if (this.isAlly(hid)) return this.runeSum([]);
     return this.rb[hid] || (this.rb[hid] = this.runeSum(this.worn(hid)));
   }
   runeSum(l) {
@@ -1617,6 +1630,6 @@ function fmt(n) {
 }
 
 // clock = เวลาที่ใช้คิดของรายวัน กุญแจ พรีเมียม  หน้าเกมเปลี่ยนเป็นเวลาเซิร์ฟเวอร์ (Member.clock) ห้ามเรียก Date.now() ตรงๆ ในระบบเกม
-const api = { clock: () => Date.now(), server: 1 /* เซิร์ฟเวอร์ที่เล่นอยู่ (ui.js ตั้งให้) */, soulOnly, soulGear, grow, costTo, skillUps, skillAt, towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, weekWait, arenaSoft, arenaDelta, raidEl, raidPrize };
+const api = { clock: () => Date.now(), server: 1 /* เซิร์ฟเวอร์ที่เล่นอยู่ (ui.js ตั้งให้) */, soulOnly, soulGear, cleanAlly, palCode, grow, costTo, skillUps, skillAt, towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, weekWait, arenaSoft, arenaDelta, raidEl, raidPrize };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : globalThis);
