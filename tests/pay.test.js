@@ -55,3 +55,33 @@ test('กลับมาจากหน้าจ่ายเงินแล้�
   const ui = require('fs').readFileSync(require('path').join(__dirname, '../game/ui.js'), 'utf8');
   A.match(ui, /const paidBack = new URLSearchParams\(location\.search\)\.has\('paid'\)/); A.match(ui, /viewReady\.then\(.*if \(paidBack && srvOk && old && !game\.noHero\(\)\) start\(\);/);
 });
+
+// ---------- ChillPay (Sandbox เซิร์ฟเวอร์ 1 TEST) ----------
+const UID = '0123abcd-4567-89ab-cdef-0123456789ab', NO = '0123abcd456789abcdef', CP = { merchant: 'M000001', apiKey: 'K+/=', md5Key: 'SECRET', route: '1' }, md5 = s => require('crypto').createHash('md5').update(s).digest('hex');
+const cpFake = (status = {}, pay = {}) => { const calls = [], f = async (url, q) => { calls.push({ url, f: q.body }); return { ok: true, status: 200, json: async () => /PaymentStatus/.test(url) ? { TransactionId: 77, Amount: 6900, OrderNo: NO, PaymentStatus: 0, Currency: '764', ...status }
+  : { Status: 0, Code: 200, Message: 'Success', TransactionId: 77, PaymentUrl: 'https://sandbox-cdnv3.chillpay.co/x', ExpiredDate: '20300101000000', ...pay } }; }; f.calls = calls; return f; };
+const cpRpc = (due = []) => { const log = []; return { log, rpc: async (fn, b) => { log.push([fn, b]); return fn === 'me' ? { tester: b.token === 't' } : fn === 'due' ? due : fn === 'new' ? UID : fn === 'list' ? { orders: [], pending: 0 } : null; } }; };
+const cpShops = async (h, f, o) => (await load()).shops({ testKey: 'sk_test_T', liveKey: 'sk_live_L', chill: CP, site: 'https://g/', log: () => {}, http: h, rpc: f.rpc, ...o });
+const ses = (end = Date.now() + 6e4) => `cp|77|${end}|https://sandbox-cdnv3.chillpay.co/x`, buy1 = { srv: 1, token: 't', item: 'gem1', baht: 69 };
+test('ChillPay: เปิดรายการพร้อมเพย์ที่ Sandbox CheckSum ต่อค่าตามลำดับในคู่มือ', async () => {
+  const h = cpFake(), f = cpRpc(), run = await cpShops(h, f); A.deepEqual(await run('checkout', buy1, '203.0.113.9'), { url: 'https://sandbox-cdnv3.chillpay.co/x' });
+  A.equal(h.calls[0].url, 'https://sandbox-appsrv2.chillpay.co/api/v2/Payment/'); const b = Object.fromEntries(h.calls[0].f);
+  A.equal(b.CheckSum, md5(`M000001${NO}${NO}6900Indiz Idle gem1bank_qrcode764TH1203.0.113.9K+/=SECRET`)); A.match(b.OrderNo, /^[0-9a-z]{1,20}$/i); A.ok(!JSON.stringify(b).includes('SECRET'));
+  const s = f.log.find(x => x[0] === 'session')[1]; A.equal(s.id, UID); A.match(s.session, /^cp\|77\|\d+\|https:/); A.equal(f.log.find(x => x[0] === 'new')[1].live, false);
+  await run('checkout', buy1, '2001:db8::1'); A.equal(h.calls.at(-1).f.get('IPAddress'), '127.0.0.1');
+});
+test('ChillPay: ตอบผิดปกติ = ไม่พาไปจ่าย', async () => {
+  for (const pay of [{ Status: 1, Code: 2009 }, { PaymentUrl: 'https://evil.example/x' }, { PaymentUrl: 'http://a.chillpay.co/x' }, { TransactionId: 0 }]) { const f = cpRpc(), run = await cpShops(cpFake({}, pay), f); await A.rejects(run('checkout', buy1), { code: 502 }); A.deepEqual(f.log.at(-1), ['mark', { id: UID, ok: false }]); }
+});
+test('ChillPay: ให้ของเฉพาะที่ถามสถานะแล้วจ่ายจริง ยอดและเลขตรง', async () => {
+  const marks = async (st, session = ses()) => { const f = cpRpc([{ id: UID, item: 'gem1', satang: 6900, session }]), h = cpFake(st), run = await cpShops(h, f); await run('orders', buy1); A.equal(h.calls[0].f.get('CheckSum'), md5('M00000177K+/=SECRET')); return f.log.filter(x => x[0] === 'mark').map(x => x[1].ok); };
+  A.deepEqual(await marks({}), [true]); A.deepEqual(await marks({ PaymentStatus: 23 }), [true]); for (const s of [1, 2, 3]) A.deepEqual(await marks({ PaymentStatus: s }), [false]);
+  for (const st of [{ Amount: 100 }, { OrderNo: 'x' }, { Currency: '840' }, { PaymentStatus: 9 }, { PaymentStatus: 21 }, { PaymentStatus: '0' }, { TransactionId: 0, OrderNo: null, PaymentStatus: 9, ReturnCode: 1001 }, { TransactionId: 0 }]) A.deepEqual(await marks(st), [], JSON.stringify(st));
+  A.deepEqual(await marks({ PaymentStatus: 9 }, ses(Date.now() - 6e4)), []); A.deepEqual(await marks({ PaymentStatus: 9 }, ses(Date.now() - 2 * 864e5)), [false]); // หมดอายุแล้วรอผลที่มาช้าอีก 1 วัน
+});
+test('ChillPay: ใช้เฉพาะเซิร์ฟเวอร์ TEST กับผู้ทดสอบ คีย์ไม่ครบกลับไปใช้ Stripe และรายการ Stripe ที่ค้างยังเช็กได้', async () => {
+  const urls = async (o, w = buy1, due = []) => { const h = cpFake(), run = await cpShops(h, cpRpc(due), o); await run(w === 'orders' ? 'orders' : 'checkout', w === 'orders' ? buy1 : w).catch(() => {}); return h.calls.map(c => new URL(c.url).hostname); };
+  A.deepEqual(await urls({ open: true }, { ...buy1, srv: 2 }), ['api.stripe.com']); A.deepEqual(await urls({}, { ...buy1, token: 'other' }), []); A.deepEqual(await urls({ chill: { ...CP, md5Key: '' } }), ['api.stripe.com']);
+  A.deepEqual(await urls({}, 'orders', [{ id: UID, item: 'gem1', satang: 6900, session: 'cs_1' }]), ['api.stripe.com']); A.deepEqual(await urls({ testKey: '' }), ['sandbox-appsrv2.chillpay.co']);
+});
+test('ChillPay: ในโค้ดมีแต่ที่อยู่ Sandbox', () => { const src = fs.readFileSync(path.join(__dirname, '../supabase/functions/pay/chillpay.mjs'), 'utf8'); A.deepEqual([...new Set(src.match(/https:\/\/[a-z0-9.-]+/g))], ['https://sandbox-appsrv2.chillpay.co']); });
