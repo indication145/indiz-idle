@@ -473,6 +473,7 @@ dialog.full #dlgBody{flex:1}
 #cover .logo{position:absolute;z-index:1;left:0;right:0;top:3%;text-align:center;pointer-events:none}
 #cover h2{margin:0;line-height:0}#cover h2 img{width:min(26vw,56vh);height:auto;filter:drop-shadow(0 0 3px #1d0f3a) drop-shadow(0 0 3px #1d0f3a) drop-shadow(0 3px 12px #150c2c)}
 #cover p{display:flex;align-items:center;justify-content:center;gap:12px;margin:4px 0 0;font:400 clamp(17px,3.6vmin,30px)/1.4 Chonburi,serif;color:#fff3cf;text-shadow:0 0 4px #1d1238,0 2px 6px #1d1238,0 0 8px #1d1238}
+#legal{position:absolute;z-index:2;left:0;right:0;bottom:calc(4px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:18px;font-size:12px}#legal a{color:#e6dcff;text-shadow:0 1px 3px #150c2c,0 0 4px #150c2c}.terms a{color:inherit}
 #cover p::before,#cover p::after{content:"";width:clamp(44px,12vmin,110px);height:2px;background:linear-gradient(90deg,#0000,var(--gold))}#cover p::after{rotate:180deg}
 #start{position:absolute;z-index:2;inset:0;width:100%;background:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:max(5vh,24px)}
 /* ปุ่มเลือกเซิร์ฟเวอร์บนหน้าเข้าเกม อยู่เหนือปุ่มเริ่ม */

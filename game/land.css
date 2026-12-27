@@ -93,7 +93,7 @@ main{grid-area:2/2}
 .scroll>.ahead{grid-column:span 3!important}.scroll>.abtns{grid-column:span 3!important;gap:5px}.scroll>.afoe{grid-column:span 2!important;padding:7px 8px}
 .afoe .afaces{gap:9px;margin-block:7px 6px}.afoe .row{flex-wrap:wrap;gap:2px 6px;font-size:13px}.afoe .af .stars{font-size:7px}.afoe .btn{width:100%;min-width:0;min-height:44px}
 /* ร้านค้า */
-.scroll:has(>.pack){display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}.scroll:has(>.pack)>:is(.shopnote,.warnt,.gems,.start){grid-column:1/-1;margin:0}.scroll>.pack{margin:0;display:flex;flex-direction:column}.scroll>.pack ul{margin-bottom:auto}.scroll>.pack>.btn{margin-top:8px}
+.scroll:has(>.pack){display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}.scroll:has(>.pack)>:is(.shopnote,.warnt,.gems,.start,.terms){grid-column:1/-1;margin:0}.scroll>.pack{margin:0;display:flex;flex-direction:column}.scroll>.pack ul{margin-bottom:auto}.scroll>.pack>.btn{margin-top:8px}
 .gems{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
 
 /* ---------- ข้อมูลฮีโร่ ---------- */
@@ -169,7 +169,7 @@ dialog:has(.aprep){width:min(800px,calc(100vw - 16px - var(--sl) - var(--sr)))}
 .paper:has(>#code){display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.paper:has(>#code)>*{margin:0}.paper:has(>#code)>:not(.plain){grid-column:1/-1}#code{min-height:44px;height:44px}#setMsg:empty{display:none}
 
 /* ---------- หน้าเข้าเกมและเล่าเรื่อง ---------- */
-#cover p{margin:0}#start{padding-bottom:14px}#srv{bottom:64px}#startText{padding-block:8px}
+#cover p{margin:0}#start{padding-bottom:26px}#srv{bottom:76px}#startText{padding-block:8px}
 .tale{background-image:linear-gradient(90deg,#120a2200,#120a22c0),url(assets/bg_login_wide.webp)}.tale>img{left:24%;top:2%;height:98%}.say{margin:0 calc(16px + var(--sr)) max(14px,var(--sb)) 44%}.say p{font-size:15px;margin-bottom:6px}
 
 /* ---------- ฉากสู้อารีน่า: ฉากเต็มจอ แถบชื่อทับด้านบน ปุ่มมุมล่าง ---------- */
