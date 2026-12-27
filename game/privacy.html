@@ -20,6 +20,7 @@ ul{padding-left:22px;margin:6px 0}a{color:#b9a8ff}small{color:#b3adcf}
 <li>เมื่อเข้าบัญชีด้วย Google: อีเมล ชื่อ และรูปโปรไฟล์ที่ Google ส่งให้ เราไม่ได้รับรหัสผ่าน และไม่ขอสิทธิ์อ่านอีเมล ไฟล์ หรือรายชื่อติดต่อ</li>
 <li>ข้อมูลการเล่น: ชื่อในเกม ความคืบหน้า ทีม เวลาเข้าเล่นล่าสุด และจำนวนวันที่เข้าเล่น</li>
 <li>เซฟสำรองของบัญชี เพื่อกู้คืนเมื่อเซฟเสียหาย</li>
+<li>เมื่อซื้อของในเกม: อีเมลบัญชี ชื่อแพ็ก ราคา เวลา และเลขรายการของ Stripe การจ่ายเงินทำบนหน้าของ Stripe เราไม่เห็นและไม่เก็บข้อมูลบัญชีธนาคาร</li>
 </ul>
 <h2>เราใช้ทำอะไร</h2>
 <ul>
@@ -32,16 +33,16 @@ ul{padding-left:22px;margin:6px 0}a{color:#b9a8ff}small{color:#b3adcf}
 <li>ผู้เล่นคนอื่นเห็นชื่อในเกม รูปฮีโร่ เลเวล ด่าน ทีม และดาเมจบอสโลกของคุณ แต่ไม่เห็นอีเมล</li>
 <li>ถ้าอัญเชิญ 10 ครั้งได้ SSR หลายตัว เกมจะประกาศชื่อในเกมและฮีโร่ที่ได้ให้ผู้เล่นคนอื่นเห็น</li>
 <li>เมื่อฮีโร่ตัวแรกของคุณถึงดาวแดง 1 หรือดาวแดง 6 เกมจะประกาศชื่อในเกมและฮีโร่ตัวนั้นให้ผู้เล่นคนอื่นเห็น</li>
-<li>ข้อมูลบัญชีเก็บบน Supabase หน้าเว็บอยู่บน GitHub Pages และใช้ฟอนต์จาก Google Fonts ผู้ให้บริการเหล่านี้อาจบันทึกข้อมูลการเชื่อมต่อ เช่น หมายเลข IP</li>
+<li>ข้อมูลบัญชีเก็บบน Supabase การจ่ายเงินทำผ่าน Stripe หน้าเว็บอยู่บน GitHub Pages และใช้ฟอนต์จาก Google Fonts ผู้ให้บริการเหล่านี้อาจบันทึกข้อมูลการเชื่อมต่อ เช่น หมายเลข IP</li>
 </ul>
 <h2>ข้อมูลในเครื่องของคุณ</h2>
 <p>เกมเก็บเซฟ การตั้งค่า และสถานะการเข้าบัญชีไว้ในเบราว์เซอร์ ลบได้โดยล้างข้อมูลของเว็บไซต์นี้ เซฟที่ยังไม่ได้เก็บในบัญชีจะหายไปด้วย</p>
 <h2>การลบข้อมูล</h2>
-<p>ขอดูหรือลบบัญชี เซฟ และเซฟสำรองได้ที่ <a href="mailto:devindizsupport@gmail.com">devindizsupport@gmail.com</a> โดยส่งจากอีเมลที่ใช้เข้าเกม เราเก็บข้อมูลไว้จนกว่าคุณจะขอลบหรือเกมปิดให้บริการ</p>
+<p>ขอดูหรือลบบัญชี เซฟ และเซฟสำรองได้ที่ <a href="mailto:devindizsupport@gmail.com">devindizsupport@gmail.com</a> โดยส่งจากอีเมลที่ใช้เข้าเกม เราเก็บข้อมูลไว้จนกว่าคุณจะขอลบหรือเกมปิดให้บริการ ยกเว้นรายการซื้อที่ต้องเก็บไว้ตรวจบัญชี</p>
 <p><a href="./">กลับไปหน้าเกม</a></p>
 <hr>
 <h2>In English</h2>
-<p>When you sign in with Google, Indiz Idle receives your email address, name and profile picture. We use the email only to identify your account, save your game and contact you about the game. The game does not display or use your Google name or picture. We do not sell your data or use it for advertising. Other players can see your in-game name, hero picture, level, stage and team, never your email. If a 10-pull gives you several SSR heroes, your in-game name and those heroes are announced to other players. Account data is stored on Supabase; the site is hosted on GitHub Pages and uses Google Fonts. To see or delete your data, write to devindizsupport@gmail.com from the email you use to sign in.</p>
+<p>When you sign in with Google, Indiz Idle receives your email address, name and profile picture. We use the email only to identify your account, save your game and contact you about the game. The game does not display or use your Google name or picture. We do not sell your data or use it for advertising. Other players can see your in-game name, hero picture, level, stage and team, never your email. If a 10-pull gives you several SSR heroes, your in-game name and those heroes are announced to other players. If you buy something, we store your account email, the item, price, time and Stripe order number; payment itself happens on Stripe's page and we never see your bank details. Purchase records are kept for accounting even if you delete your account. Account data is stored on Supabase; the site is hosted on GitHub Pages and uses Google Fonts. To see or delete your data, write to devindizsupport@gmail.com from the email you use to sign in.</p>
 </main>
 </body>
 </html>

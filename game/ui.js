@@ -903,7 +903,7 @@ async function join() {
 // เข้าบัญชีได้แล้ว: เลือกเซฟ รับของขวัญ แล้วเล่นต่อ (ใช้ทั้งอีเมลและ Google)
 function joined(r) {
   const cloud = r.save && Core.cleanSave(r.save), mine = game.s, fresh = mine.best === 1 && !mine.pulls;
-  const done = (s, m) => { Member.use(r); Member.hold = false; if (s) { const l = useCloud(s).last; if (closed) back = s; else if (l) away = l; } const gift = game.claimGift(); store(); sync(); toast(m); const l = away, late = () => { if (l) welcome((now() - l) / 1000); }; away = 0;
+  const done = (s, m) => { Member.use(r); Member.hold = false; if (s) { const l = useCloud(s).last; if (closed) back = s; else if (l) away = l; } const gift = game.claimGift(); store(); sync().then(() => Pay.refresh()).then(() => { if (tab === 'shop') redraw(); collect(); }); toast(m); const l = away, late = () => { if (l) welcome((now() - l) / 1000); }; away = 0;
     if (gift) { redraw(); if (!closed) closed = late; giftShow(); } else if (dlg.open) { dlg.close(); late(); } else { const f = closed; closed = null; if (f) f(); late(); } };
   if (!cloud) return done(null, r.isNew ? 'สมัครสำเร็จ ยินดีต้อนรับ' : 'เข้าบัญชีแล้ว');
   if (fresh) return done(cloud, 'เข้าบัญชีแล้ว เล่นต่อจากเซฟเดิม');
@@ -973,7 +973,7 @@ async function pay(id) {
   const w = game.s.shop; w.player = w.player || Pay.newPlayer(); store();
   if (!saveOk) return fail('เบราว์เซอร์นี้ไม่ยอมให้เกมบันทึก ถ้าซื้อตอนนี้ของอาจหาย ลองปิดโหมดไม่ระบุตัวตนก่อน');
   paying = true; const b = document.querySelector('[data-pay]'); if (b) { b.disabled = true; b.textContent = 'กำลังเปิดหน้าสแกนจ่าย...'; }
-  try { location.assign((await Pay.checkout(w.player, id)).url); } catch (e) { paying = false; fail('เปิดหน้าชำระเงินไม่ได้ ยังไม่มีการตัดเงิน ลองใหม่อีกครั้ง'); }
+  try { location.assign((await Pay.checkout(w.player, id)).url); } catch (e) { paying = false; fail(`${e.code ? esc(e.message) : 'เปิดหน้าชำระเงินไม่ได้ ลองใหม่อีกครั้ง'}<br>ยังไม่มีการตัดเงิน`); }
 }
 function thanks(l) {
   l = l.filter(Boolean); if (!l.length) return; store(); SND.first(); redraw();
@@ -983,15 +983,16 @@ function thanks(l) {
 // รับของที่จ่ายแล้วจากเซิร์ฟเวอร์: ให้ของ -> บันทึก -> ค่อยแจ้งว่ารับแล้ว ถ้าหลุดกลางทาง รอบหน้าได้ของต่อโดยไม่ซ้ำ
 let collecting = false;
 async function collect(tries = 1) {
-  const player = game.s.shop.player; if (collecting || !player || Pay.mode !== 'live') return; collecting = true;
+  const me = () => Pay.account ? Pay.who() : game.s.shop.player, player = me(); if (collecting || !player || Pay.mode !== 'live' && !Pay.owed) return; collecting = true; // เว็บจริง: ของผูกกับบัญชี เปิดเครื่องไหนก็ได้รับ
   try {
     for (let i = 0; i < tries; i++) {
       if (i) await new Promise(r => setTimeout(r, 3000));
       let r; try { r = await Pay.orders(player); } catch (e) { continue; }
-      if (game.s.shop.player !== player) break; // เปลี่ยนเซฟระหว่างรอ
+      if (me() !== player) break; // เปลี่ยนเซฟระหว่างรอ
       if (r.orders.length) {
         const got = r.orders.map(o => game.deliver(o.item, o.id)); store(); if (!saveOk) break;
-        thanks(got); await Pay.ack(player, r.orders.map(o => o.id)).catch(() => {}); return;
+        thanks(got); if (Pay.account) { const t = Member.savedAt; await sync(); if (Member.savedAt === t) return; } // เซฟยังไม่ขึ้นบัญชี = ยังไม่แจ้งว่ารับแล้ว รอบหน้าได้ใหม่โดยไม่ซ้ำ
+        await Pay.ack(player, r.orders.map(o => o.id)).catch(() => {}); return;
       }
       if (!r.pending) return;
     }
