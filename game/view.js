@@ -161,9 +161,10 @@ class View {
       case 'boss': this.banner = { text: e.name, sub: e.duel ? 'ขอท้าประลอง!' : 'บอสปรากฏตัว!', t: 0, c: '#ff8d7a' }; this.shake = 5; break;
       case 'stage': this.banner = { text: 'ด่าน ' + Core.stageName(e.st), sub: (s => s.name + ' · ' + s.mood.name)(Scene.info(e.st)), t: 0, c: '#ffe07a' }; break;
       case 'dungeon': if (e.id === 'tower') { const F = Core.towerFloor(e.f); this.banner = { text: 'หอคอย ชั้น ' + e.f, sub: F.bossName + ' รออยู่', t: 0, c: '#ffe07a' }; break; }
+        if (DATA.souls.list[e.id]) { this.banner = { text: DATA.souls.list[e.id].name, sub: 'ดันเจี้ยนพิเศษ ระดับ' + DATA.souls.name, t: 0, c: '#ffb691' }; break; }
         this.banner = { text: DATA.dungeons[e.id].name, sub: (DATA.dungeons[e.id].gold ? 'ดันเจี้ยนทอง ระดับ' : DATA.dungeons[e.id].mat ? 'ดันเจี้ยนวัตถุดิบ ระดับ' : 'ดันเจี้ยนรูน ระดับ') + DATA.dungeon.floors[e.f - 1].name, t: 0, c: '#d6b4ff' }; break;
       case 'proc': this.popup(e.x, y - 118, e.text, '#9beeff', 12); break;
-      case 'fail': this.banner = { text: e.why, sub: e.dg ? e.dg.id === 'tower' ? 'ไม่เสียอะไร อัปทีมแล้วลองใหม่' : DATA.dungeons[e.dg.id].gold ? 'ไม่เสียสิทธิ์ อัปทีมแล้วลองใหม่' : 'ไม่เสียกุญแจ อัปทีมแล้วลองใหม่' : 'ถอยไปเก็บทองก่อน แล้วค่อยลุยใหม่', t: 0, c: '#ffb3a4' }; break;
+      case 'fail': this.banner = { text: e.why, sub: e.dg ? e.dg.id === 'tower' ? 'ไม่เสียอะไร อัปทีมแล้วลองใหม่' : DATA.souls.list[e.dg.id] ? 'ไม่เสียรอบ จัดทีมตามข้อมูลบุกยึดแล้วลองใหม่' : DATA.dungeons[e.dg.id].gold ? 'ไม่เสียสิทธิ์ อัปทีมแล้วลองใหม่' : 'ไม่เสียกุญแจ อัปทีมแล้วลองใหม่' : 'ถอยไปเก็บทองก่อน แล้วค่อยลุยใหม่', t: 0, c: '#ffb3a4' }; break;
     }
   }
 
@@ -194,12 +195,13 @@ class View {
     if (!sh.run && u.moving) oy = -Math.abs(Math.sin(this.t * 11)) * 5;
     if (!sh.attack && u.act === 'attack') { const p = Math.min(1, u.t / .4); ox = p < .5 ? -8 * p : -4 + 14 * (p - .5); oy = -Math.sin(p * Math.PI) * 6; }
     this.shadow(x, y - 1, 26);
-    k.save(); k.translate(x + ox, Math.round(y + oy));
+    const big = this.foe && u.m && u.m.lord ? 1.35 : 1; // บอสดันเจี้ยนพิเศษตัวใหญ่กว่าฮีโร่
+    k.save(); k.translate(x + ox, Math.round(y + oy)); k.scale(big, big);
     if (u.dead) { k.globalAlpha = .45; k.rotate(-Math.PI / 2); k.translate(0, 24); }
     if (u.back) k.scale(-1, 1);
     if (u.hurt > 0 && !u.dead) k.drawImage(this.white(i, sx, sy, CELL, CELL), -CELL / 2, -FOOT); else k.drawImage(i, sx, sy, CELL, CELL, -CELL / 2, -FOOT, CELL, CELL);
     k.restore();
-    if (u.dead) return; const tall = sh.h || 136, by = y - tall + (u.y < 0 ? 4 : 0);
+    if (u.dead) return; const tall = (sh.h || 136) * big, by = y - tall + (u.y < 0 ? 4 : 0);
     this.bar(x - 20, by, 40, u.hp / u.max, this.foe ? '#ff6f5c' : u.hp / u.max > .35 ? '#7be07a' : '#ff7a5c'); if (this.foe) this.gem(x + 24, by + 2, DATA.heroes[u.id].kind);
     if (u.shield > 0) { k.fillStyle = '#9beeff'; k.fillRect(x - 20, by - 4, Math.max(1, Math.round(40 * Math.min(1, u.shield / u.max))), 3); k.globalAlpha = .65 + Math.sin(this.t * 5) * .15; k.strokeStyle = '#9beeff'; k.lineWidth = 2; k.beginPath(); k.ellipse(x, y - tall * .43, 46, tall * .47, 0, 0, 7); k.stroke(); k.globalAlpha = .16; k.fillStyle = '#9beeff'; k.fill(); k.globalAlpha = 1; }
     this.marks(x, by - 12, [u.tauntT > 0 && 'taunt', u.buffT > 0 && 'up', u.regenT > 0 && 'regen', u.vulnT > 0 && 'vuln', u.weakT > 0 && 'down']);

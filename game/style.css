@@ -314,7 +314,13 @@ button.dgb:active .art{filter:brightness(1.15)}button.dgb:focus-visible{outline:
 /* เตรียมสู้ */
 .prep h2{margin:0;font:400 20px/1.35 Chonburi,serif}.prep h2 span{color:#7a3d10}.prep h2 .h1{color:#24683a}.prep h2 .h4{color:#a01434}
 .squad{margin:8px 0;padding:6px 10px 10px;color:var(--ink);background:linear-gradient(#33245a,#1a1230);border:2px solid var(--gold2);box-shadow:0 0 0 1px var(--dark)}.squad .picks{gap:10px;margin:14px -2px 0;font-size:13px}.squad .picks .tile{position:relative}.squad .plain{color:var(--pink)}
-.adv{position:absolute;inset:auto 0 0;font-style:normal;font-size:12px;line-height:1.5;color:#fff;background:#24683ae6}.adv.no{background:#97202ae6}
+.adv{position:absolute;inset:auto 0 0;font-style:normal;font-size:12px;line-height:1.5;color:#fff;background:#24683ae6}.adv.no{background:#97202ae6}.adv.blue{background:#1c4fa8ee}
+/* ดันเจี้ยนพิเศษ */
+.ban.soul .art{background-position:0 18%}
+.ban .drops .rar{position:static;font-style:normal}
+.rdon{display:grid;gap:4px;margin:8px 0;font-size:14px;line-height:1.4}.rdon p{margin:0;padding:4px 10px;color:#4d3f22;background:#efe2bd;border-left:4px solid #a87f35}.rdon b{margin-right:8px}.rdon .up{color:#123a7a;background:#dbe8ff;border-color:#2f68c8}.rdon .dn{color:#7c1620;background:#ffdcd4;border-color:#c4605a}
+.rds{display:grid;gap:6px;margin:6px 0 10px}.rdr{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;padding:5px 10px 5px 5px;font-size:14px;line-height:1.4;border-radius:4px;color:#123a7a;background:#dbe8ff;border:1px solid #6f97d8}.rdr.dn{color:#7c1620;background:#ffdcd4;border-color:#c4605a}.rdr .tile{position:relative;width:52px;height:52px}.rdr .el{position:absolute;left:-4px;top:-4px;right:auto;bottom:auto;width:20px;height:20px}.rdr b{display:block;font-size:15px}.rdr .rar{position:static;display:inline-block}
+.soulwon{display:grid;justify-items:center;gap:8px;margin:4px 0 12px;font-size:17px}.soulwon .hc{width:150px;aspect-ratio:3/4;border:0}
 .go{position:sticky;bottom:-18px;margin:0 -18px -18px;padding:0 18px 12px;background:var(--paper)}.go.two .btn{padding-inline:18px}a.btn{text-decoration:none}
 .go{z-index:2;box-shadow:0 -8px 12px -8px #1a123066}.go .note{margin:8px 0 -6px;text-align:center}#dlgBody .paper .go .btn{margin-top:10px}
 /* หน้าจัดทีม: ทีมค้างด้านบน ปุ่มใช้ทีมค้างด้านล่าง เลื่อนเฉพาะรายชื่อ */
@@ -343,9 +349,15 @@ button.dgb:active .art{filter:brightness(1.15)}button.dgb:focus-visible{outline:
 .sky{position:absolute;inset:0;background:radial-gradient(1.5px 1.5px at 20px 30px,#fff,#0000),radial-gradient(1.5px 1.5px at 90px 110px,#ffe9b0,#0000),radial-gradient(2px 2px at 60px 160px,#e3b8ff,#0000);background-size:170px 190px;animation:drift 14s linear infinite,twinkle 2.6s ease-in-out infinite alternate}
 @keyframes drift{to{background-position:0 -190px}}@keyframes twinkle{from{opacity:.35}}
 .stagebox{position:relative;flex:1;min-height:0;container-type:size}
-/* ตู้รวม: ภาพจัตุรัสวาดรวมทุกองค์ --w คิดจากความสูงด้วย ให้หน้าแถวล่าง (ราว 52% ของภาพ) อยู่เหนือแถวรูปเล็ก ขอบภาพจางเข้าพื้น */
+/* ตู้รวม: ช่องเฉียงสีตามธาตุ (godWall ใน ui.js) --sk = ความเอียง เส้นขาวระหว่างช่องคือพื้นของกล่อง */
+.gwall{--sk:22px;position:absolute;inset:54px 14px 66px 72px;max-width:620px;margin:auto;display:grid;grid-auto-rows:minmax(0,1fr);gap:4px;border:4px solid var(--gold2);border-radius:4px;overflow:hidden;background:linear-gradient(#fff,#ffeec0);box-shadow:0 0 0 2px var(--dark),0 0 26px #ffcf5a80;animation:godsin .5s cubic-bezier(.2,.8,.3,1)}
+.gwall>div{display:flex;min-height:0}
+.gwall button{position:relative;flex:1 1 0;min-width:0;padding:0;overflow:hidden;container-type:size;clip-path:polygon(var(--sk) 0,100% 0,calc(100% - var(--sk)) 100%,0 100%)}
+.gwall button+button{margin-left:calc(4px - var(--sk))}.gwall button:first-child{clip-path:polygon(0 0,100% 0,calc(100% - var(--sk)) 100%,0 100%)}.gwall button:last-child{clip-path:polygon(var(--sk) 0,100% 0,100% 100%,0 100%)}.gwall button:only-child{clip-path:none}
+.gwall .pf{background:radial-gradient(circle at 50% 36%,#fff3d2,var(--el) 58%,var(--el2))}.gwall .pf img{--w:calc(var(--fz,1)*max(128cqw,88cqh));top:calc(44cqh - var(--fy)*var(--w)*1.463)}
+.gwall b{position:absolute;inset:auto 0 0;padding:16px 4px 3px;font-size:14px;line-height:1.4;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;background:linear-gradient(#0000,#120a22e0 55%)}
+.gwall em{position:absolute;right:14px;top:5px;padding:0 6px;font-style:normal;font-size:11px;line-height:17px;font-weight:600;color:#fff;background:#120a22d9;border-radius:9px}
 .gods{position:absolute;inset:0;overflow:hidden;animation:godsin .5s cubic-bezier(.2,.8,.3,1)}
-.gods:not(.solo) img{--w:min(104cqw,max(230px,(100cqh - 158px)/.55),100cqh);position:absolute;left:50%;top:max(28px,min(46px,(100cqh - var(--w))*.6));width:var(--w);translate:-50% 0;-webkit-mask:linear-gradient(90deg,#0000,#000 9% 91%,#0000),linear-gradient(#0000,#000 7% 80%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 9% 91%,#0000) intersect,linear-gradient(#0000,#000 7% 80%,#0000)}
 .gods.solo{-webkit-mask:linear-gradient(#000 70%,#0000 98%);mask:linear-gradient(#000 70%,#0000 98%)}
 /* ตู้เรทอัพ: องค์เดียวตัวใหญ่ */
 .gods.solo img{position:absolute;left:50%;translate:-50% 0;bottom:-4cqh;height:min(calc(100cqh - 60px),140cqw);filter:drop-shadow(0 0 16px #ffdf9acc)}

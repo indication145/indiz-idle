@@ -1,0 +1,17 @@
+"""แบนเนอร์ดันเจี้ยนพิเศษ dg_soul_<ฮีโร่>.webp 960x384: ฉากประจำตัวฮีโร่ + ภาพร่างแดงจริงในเกม (ฮีโร่อยู่ซ้าย ขวาเว้นให้ชื่อ)
+รัน: py sprites/dungeon/make_soul_banner.py [ฮีโร่]
+"""
+import sys
+from pathlib import Path
+from PIL import Image, ImageEnhance, ImageFilter, ImageDraw
+A = Path(__file__).resolve().parents[2] / 'game' / 'assets'
+# กว้างของตัวละครในแบนเนอร์, กลางตัว x, ขยับขึ้น (ส่วนของภาพที่ตัดหัวทิ้ง)
+AT = {'circe': (560, 235, .05)}
+for h in sys.argv[1:] or AT:
+    w, cx, cut = AT[h]
+    bg = Image.open(A / f'hbg_{h}.webp').convert('RGB').resize((960, 960), Image.LANCZOS).crop((0, 170, 960, 554))
+    bg = ImageEnhance.Brightness(bg.filter(ImageFilter.GaussianBlur(2))).enhance(.72).convert('RGBA')
+    glow = Image.new('RGBA', bg.size); ImageDraw.Draw(glow).ellipse((cx - 230, -40, cx + 230, 420), fill=(255, 170, 70, 130)); bg.alpha_composite(glow.filter(ImageFilter.GaussianBlur(60)))
+    im = Image.open(A / f'art_{h}_red.webp').convert('RGBA'); im = im.crop(im.getbbox()); im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS); y = round(im.height * cut)
+    im = im.crop((0, y, w, min(im.height, y + 384))); bg.alpha_composite(im, (max(0, cx - w // 2), 0))
+    bg.convert('RGB').save(A / f'dg_soul_{h}.webp', quality=88, method=6); print(h)

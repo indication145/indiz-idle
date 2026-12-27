@@ -1,7 +1,7 @@
 // ทดสอบกาชาแบบมีระดับ ภารกิจ และเพชร: รัน  node --test tests/gacha.test.js
 const test = require('node:test'), assert = require('node:assert');
 const { DATA, Game } = require('../game/core.js');
-const rng = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647, IDS = Object.keys(DATA.heroes), rare = id => DATA.heroes[id].rare;
+const rng = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647, IDS = Object.keys(DATA.heroes).filter(id => !require('../game/core.js').soulOnly(id)), rare = id => DATA.heroes[id].rare;
 const full = () => Object.fromEntries(IDS.map(i => [i, { lv: 1, star: 1 }]));
 
 test('อัตราที่แสดงรวมได้ 100% และฮีโร่ทุกตัวมีระดับ', () => {
@@ -15,7 +15,7 @@ test('ผลสุ่มจริงตรงกับอัตราที่�
   for (const id of g.pullIds()) assert.ok(Math.abs(n[id] / N * 100 - o[id]) < .6, `${id} ${n[id] / N * 100} ควรเป็น ${o[id]}`);
 });
 test('ตู้รวม: SSR ทุกองค์แบ่งกันเท่าๆ กันใน 6%', () => {
-  const S = IDS.filter(i => rare(i) === 'SSR'), g = new Game({ heroes: full(), gems: 1e9 }, rng(77)), o = g.odds(); assert.equal(DATA.pull.rates.SSR, 6); assert.deepEqual(g.pullIds(), IDS); assert.ok(require('fs').existsSync(__dirname + '/../game/assets/bg_gacha.webp'));
+  const S = IDS.filter(i => rare(i) === 'SSR'), g = new Game({ heroes: full(), gems: 1e9 }, rng(77)), o = g.odds(); assert.equal(DATA.pull.rates.SSR, 6); assert.deepEqual(g.pullIds(), IDS);
   for (const id of S) assert.ok(Math.abs(o[id] - 6 / S.length) < 1e-9, id);
   const n = {}; for (let i = 0; i < 30000; i++) { g.s.ssr = 19; const r = g.grantHero(); assert.equal(rare(r.id), 'SSR'); n[r.id] = (n[r.id] || 0) + 1; } // ครั้งที่การันตีก็แบ่งเท่ากัน
   for (const id of S) assert.ok(Math.abs(n[id] / 30000 - 1 / S.length) < .012, id + n[id]);

@@ -2,7 +2,7 @@
 {
 const { DATA, Game, fmt } = Core, $ = id => document.getElementById(id), KEY = Member.slot('indiz-idle-save'); // เซฟแยกตามเซิร์ฟเวอร์ที่เลือก
 const H = DATA.heroes, R = DATA.relics;
-Core.clock = Member.clock; const now = Member.clock; // เวลาเซิร์ฟเวอร์ ของที่ได้ตามเวลาห้ามใช้ Date.now()
+Core.clock = Member.clock; Core.server = Member.srv.id; const now = Member.clock; // เวลาเซิร์ฟเวอร์ ของที่ได้ตามเวลาห้ามใช้ Date.now()
 const today = () => Core.arenaDay(now()).day; // วันของภารกิจ เช็คอิน และสุ่มฟรี ขึ้นวันใหม่ตอน DATA.resetHour
 const calDay = () => { const d = new Date(now() + 252e5); return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`; }; // เที่ยงคืนเวลาไทย ไม่ตามโซนเวลาเครื่อง
 const pct = v => Math.round(v * 100) + '%';
@@ -63,7 +63,7 @@ const stars = (n, fresh) => { const i = Core.starInfo(n), T = DATA.starTiers, re
   return `<span class="stars" role="img" aria-label="${starName(n)}">${row(i.id, i.n - (fresh ? 1 : 0))}${fresh ? row(i.id + ' fresh', 1) : ''}${row(i.tier ? T[i.tier - 1].id : 'dim', rest)}</span>`; };
 
 // ---------- รูน
-const RU = DATA.runes, DG = DATA.dungeons, FL = DATA.dungeon.floors;
+const RU = DATA.runes, DG = DATA.dungeons, FL = DATA.dungeon.floors, SO = DATA.souls, SOUL = SO.list, dgOf = id => SOUL[id] || DG[id], dgLv = (id, f) => SOUL[id] ? SO.name : FL[f - 1].name;
 const p1 = v => (v * 100).toFixed(v < .1 ? 1 : 0).replace('.0', '') + '%';
 const statUp = (k, v) => `${RU.stats[k].name} +${p1(v)}`;
 const setText = id => { const s = RU.sets[id]; return `ครบ ${s.n} เม็ด: ${statUp(s.stat, s.v)}`; };
@@ -145,13 +145,45 @@ function starBox(id) {
     <p class="needs">${c.mat ? `<span class="${c.have < c.n ? 'low' : ''}">${matIco(c.mat)}${fmt(c.have)}/${fmt(c.n)}</span><b>+</b>` : ''}<span class="${game.feedHave(id) < c.slot ? 'low' : ''}">${ico('hero')}${c.mat ? 'ตัวละคร' : 'ตัวซ้ำ'} ${game.feedHave(id)}/${c.slot}</span>${c.mat && c.own ? `<span class="${h.dup < c.own ? 'low' : ''}">(ตัวซ้ำ ${h.dup || 0}/${c.own})</span>` : ''}</p>
     <div class="${resetBtn(id) ? 'two' : ''}">${resetBtn(id)}<button class="btn gold" data-star="open">อัพดาว</button></div></div>`;
 }
-const DTYPE = { dungeon: 'rune', mats: 'mat', golds: 'gold' }, DNAME = { tower: 'หอคอย', rune: 'ดันเจี้ยนรูน', mat: 'ดันเจี้ยนวัตถุดิบ', gold: 'ดันเจี้ยนทอง' }, keyIco = t => t === 'gold' ? '<i class="coin"></i>' : `<span class="k-${t}">${ico('key')}</span>`, keyCost = t => t === 'gold' ? 'ใช้ 1 ครั้ง' : keyIco(t) + '1';
+const DTYPE = { dungeon: 'rune', mats: 'mat', golds: 'gold' }, DNAME = { tower: 'หอคอย', rune: 'ดันเจี้ยนรูน', mat: 'ดันเจี้ยนวัตถุดิบ', gold: 'ดันเจี้ยนทอง', soul: 'ดันเจี้ยนพิเศษ' }, keyIco = t => t === 'gold' ? '<i class="coin"></i>' : `<span class="k-${t}">${ico('key')}</span>`, keyCost = t => t === 'gold' ? 'ใช้ 1 ครั้ง' : keyIco(t) + '1';
 const mapSeg = () => `<div class="mtab" role="group" aria-label="ประเภทแผนที่">${[['map', 'ด่าน', 'map'], ['dgall', 'ดันเจี้ยน', 'key'], ['tower', 'หอคอย', 'tower'], ['raid', 'บอสโลก', 'raid'], ['arena', 'อารีน่า', 'arena']].map(([t, n, i]) => `<button data-tab="${t}" aria-pressed="${tab === t || t === 'dgall' && !!DTYPE[tab]}" id="seg-${t}">${ico(i)}<b>${n}</b><i></i></button>`).join('')}</div>`;
 // ดันเจี้ยน 3 แบบรวมในแท็บเดียว: ปุ่มกรอง ทั้งหมด (dgall) รูน (dungeon) วัตถุดิบ (mats) ทอง (golds) มีจำนวนรอบที่เหลือบนปุ่ม
 const dgFil = () => `<div class="dgfil" role="group" aria-label="เลือกประเภทดันเจี้ยน">${[['dgall', 'ทั้งหมด'], ['dungeon', 'รูน'], ['mats', 'วัตถุดิบ'], ['golds', 'ทอง']].map(([t, n]) => `<button data-tab="${t}" aria-pressed="${tab === t}"${DTYPE[t] ? ` id="seg-${t}"` : ''}><b>${n}</b>${DTYPE[t] ? `<small>${keyIco(DTYPE[t])}<span id="fk-${DTYPE[t]}"></span></small>` : `<small>${Object.keys(DG).length} แห่ง</small>`}</button>`).join('')}</div>`;
 const dgList = type => `<div class="dgs">${Object.keys(DG).filter(id => game.dgType(id) === type).map(dgZone).join('')}</div>`;
+// ---------- ดันเจี้ยนพิเศษ (DATA.souls): แบนเนอร์ในแท็บทั้งหมด > หน้าเตรียมสู้ soulInfo > ข้อมูลบุกยึด raidShow  ตัวเลขทั้งหมดอ่านจากระบบ
+const soulEnd = id => { const a = game.soulAt(id); return a.open ? a.left > 1 ? `เหลือ ${a.left} วัน` : 'วันสุดท้าย' : a.wait ? `เปิดในอีก ${a.wait} วัน` : 'ปิดแล้ว'; };
+const soulBan = id => { const d = SOUL[id], a = game.soulAt(id), n = game.soulLeft(id); return `<span class="ban soul ${d.el}"><span class="art" style="background-image:url(assets/dg_soul_${d.hero}.webp)"></span><span class="tag">${soulEnd(id)}</span><span class="ttl"><b>${d.name}</b><small>${elk(d.el)}${DNAME.soul}</small><span class="drops"><span><i class="rar SSR">SSR</i>${H[d.hero].name}</span></span></span></span>
+    <span class="dgbar"><b>${SO.name}</b><span><i style="transform:scaleX(${n / SO.daily})"></i><em>${a.open ? `วันนี้เหลือ ${n}/${SO.daily} รอบ` : 'ยังไม่เปิด'}</em></span></span>`; };
+const soulZone = () => { const l = game.soulList(); return l.length ? `<h3 class="ghead">${DNAME.soul}</h3><div class="dgs">${l.map(id => `<button class="dgb" data-floor="${id}:1">${soulBan(id)}</button>`).join('')}</div>` : ''; };
+const RSTAT = { atk: 'พลังโจมตี', hp: 'ชีวิต', ult: 'ดาเมจอัลติ', care: 'โล่และการฟื้นเลือด' };
+const raidText = r => `${RSTAT[r.stat]}ของ${r.el ? `พวกธาตุ${EL[r.el].name}` : 'ทั้งทีม'} ${r.v > 0 ? '+' : '-'}${Math.round(Math.abs(r.v) * 100)}%`;
+const raidOf = (id, t) => SOUL[id] && SOUL[id].raid.find(r => r.id === t), raidCls = r => r ? r.v > 0 ? 'up' : 'dn' : '';
+const raidTag = r => r ? `<i class="adv ${r.v > 0 ? 'blue' : 'no'}">${r.v > 0 ? 'บุกยึด' : 'อ่อนลง'}</i>` : '';
+function raidShow(id) {
+  const row = r => `<div class="rdr ${raidCls(r)}"><span class="tile">${portrait(r.id)}${rim(r.id, 1)}${elem(r.id)}</span><span><b>${H[r.id].name} ${rar(r.id)}</b>${raidText(r)}</span>${game.s.heroes[r.id] ? '' : '<small>ยังไม่มี</small>'}</div>`, l = SOUL[id].raid;
+  show('ข้อมูลบุกยึด', `<p class="note" style="margin-top:0">พาฮีโร่เหล่านี้ลงทีม ผลจะเกิดขึ้นเฉพาะใน${SOUL[id].name} ถึงฮีโร่คนนั้นล้มก็ยังได้ผลอยู่</p>
+    <h3 class="shead">แรงขึ้น</h3><div class="rds">${l.filter(r => r.v > 0).map(row).join('')}</div><h3 class="shead">อ่อนลง</h3><div class="rds">${l.filter(r => r.v < 0).map(row).join('')}</div>
+    <div class="go"><button class="btn gold" data-floor="${id}:1">กลับไปเตรียมสู้</button></div>`);
+}
+function soulInfo(id) {
+  const d = SOUL[id], a = game.soulAt(id), left = game.soulLeft(id), sure = game.soulSure(id), box = game.soulBox(id), team = game.s.teams[dgTeam(id)], on = d.raid.filter(r => team.includes(r.id)), h = H[d.hero], ok = game.canEnter(id, 1);
+  open(`<div class="dgb head">${soulBan(id)}</div><button class="orb x" data-close aria-label="ปิด">${ico('close')}</button><div class="paper prep"><div class="row"><h2>ระดับ<span class="h4">${SO.name}</span></h2><button class="plain mini" data-raidinfo="${id}">${ico('info')}ข้อมูลบุกยึด</button></div>
+    ${squad(id, 1, d.el)}
+    <div class="rdon">${on.length ? on.map(r => `<p class="${raidCls(r)}"><b>${H[r.id].name}</b>${raidText(r)}</p>`).join('') : '<p>ทีมนี้ยังไม่มีฮีโร่บุกยึด พาไปด้วยจะผ่านง่ายขึ้นมาก</p>'}</div>
+    <table><tbody><tr><td>บอส</td><td>${h.name} ใช้สกิลได้ครบ</td></tr><tr><td>ความยาก</td><td>เท่ากับด่าน ${stg(SO.lv)}</td></tr><tr><td>ธาตุบอส</td><td>${EL[d.el].name}${loses(d.el) ? ` (แพ้ธาตุ${EL[loses(d.el)].name})` : ''}</td></tr>
+      <tr><td>โอกาสได้${h.name}</td><td>${sure === 1 ? '100%' : pct(SO.rate)}</td></tr><tr><td>ได้แน่นอนภายใน</td><td>ชนะอีก ${sure} ครั้ง</td></tr><tr><td>ครั้งที่ไม่ได้ฮีโร่</td><td>${matIco(d.el)}${DATA.mats[d.el]} ${SO.stone}</td></tr></tbody></table>
+    <p class="note">${box.win ? '' : `ชนะครั้งแรกได้${h.name}แน่นอน หลังจากนั้นโอกาส ${pct(SO.rate)} ต่อครั้ง และได้แน่นอนทุก ${SO.pity} ครั้งที่ชนะ `}แพ้ไม่เสียรอบ กวาดล้างไม่ได้ ชนะได้วันละ ${SO.daily} ครั้ง เริ่มใหม่ทุกวันเวลา ${DATA.resetHour}:00 น. ${h.name}ไม่ออกจากตู้อัญเชิญ</p>
+    ${ok ? '' : `<p class="note"><b>${game.dg ? 'กำลังสู้ในดันเจี้ยนอยู่' : a.open ? `วันนี้ครบแล้ว กลับมาใหม่หลัง ${DATA.resetHour}:00 น.` : soulEnd(id)}</b></p>`}
+    <div class="go"><button class="btn red" data-enter="${id}:1" ${ok ? '' : 'disabled'}>เข้าสู้<small>เหลือ ${left} รอบ</small></button></div></div>`);
+}
+function soulWon(o) {
+  const d = SOUL[o.id], left = game.soulLeft(o.id), more = game.soulSure(o.id); at = null;
+  show(o.hero ? `ได้รับ ${H[o.hero.id].name}!` : 'ชนะแล้ว!', `${o.hero ? `<div class="soulwon"><span class="hc ${ELEM[o.hero.id]}">${card3(o.hero.id, '')}${rim(o.hero.id)}${elem(o.hero.id)}<span class="foot"><b>${H[o.hero.id].name}</b></span></span><b>${o.hero.isNew ? 'ฮีโร่ใหม่!' : `ตัวซ้ำ +1 (มี ${game.s.heroes[o.hero.id].dup} ตัว)`}</b></div>` : `<div class="matwon"><img src="assets/mat_${o.mat}.png" alt=""><b>${DATA.mats[o.mat]} +${o.n}</b></div>`}
+    <p class="note">${more === 1 ? `ชนะครั้งหน้าได้${H[d.hero].name}แน่นอน` : `ได้${H[d.hero].name}แน่นอนภายใน ${more} ครั้งที่ชนะ`} วันนี้เหลือ ${left} รอบ</p>
+    ${game.canEnter(o.id, 1) ? `<button class="btn red" data-enter="${o.id}:1">สู้อีกครั้ง<small>เหลือ ${left} รอบ</small></button>` : ''}<button class="btn gold" data-close>ตกลง</button>`);
+}
 const dgLock = name => `<div class="dglock">${ico('lock')}<p>ผ่านด่าน ${stg(DATA.dungeon.need)} เพื่อเปิด${name}<br>${game.s.best > 1 ? `ตอนนี้ผ่านถึงด่าน ${stg(game.s.best - 1)}` : ''}</p></div>`;
-const dgAll = () => game.dungeonOpen() ? sheet('ดันเจี้ยน', Object.values(DTYPE).map(t => `<h3 class="ghead">${DNAME[t]}</h3>${dgList(t)}`).join('') + `<p class="note">กุญแจรูนกับกุญแจวัตถุดิบแยกกัน ใช้เมื่อชนะเท่านั้น ทุกแบบกลับมาเต็มทุกวันเวลา ${DATA.resetHour}:00 น.</p>`, mapSeg() + dgFil()) : sheet('ดันเจี้ยน', dgLock('ดันเจี้ยน'), mapSeg());
+const dgAll = () => game.dungeonOpen() ? sheet('ดันเจี้ยน', soulZone() + Object.values(DTYPE).map(t => `<h3 class="ghead">${DNAME[t]}</h3>${dgList(t)}`).join('') + `<p class="note">กุญแจรูนกับกุญแจวัตถุดิบแยกกัน ใช้เมื่อชนะเท่านั้น ทุกแบบกลับมาเต็มทุกวันเวลา ${DATA.resetHour}:00 น.</p>`, mapSeg() + dgFil()) : sheet('ดันเจี้ยน', dgLock('ดันเจี้ยน'), mapSeg());
 // หน้าดันเจี้ยนแต่ละแบบ: type = 'rune' | 'mat' | 'gold'
 // แบนเนอร์ดันเจี้ยน: ภาพบอส dg_<บอส>.webp ป้ายม่วงมุมบน แถบล่างบอกระดับที่ผ่าน ใช้ทั้งหน้ารายชื่อและหัวหน้าต่าง
 const dgBoss = id => DG[id].boss || id, dgDone = id => game.s.runes.floor[id] || 0;
@@ -164,13 +196,16 @@ const dgPanel = (type, top, note, side) => sheet(DNAME[type], game.dungeonOpen()
   : dgLock(DNAME[type]),
   mapSeg() + (game.dungeonOpen() ? dgFil() : '') + `<div class="row"><span class="keys">${keyIco(type)}<b id="keyN"></b> <small id="keyT"></small></span>${side}</div>`);
 let bagC = '';
-// หน้าอัญเชิญ: เลือกตู้ที่แถบซ้าย (DATA.banners) ตู้เรทอัพ = ฉากหลังเต็มหน้ากับภาพองค์เดียว  ตู้รวม = ภาพรวมทุกองค์ (bg_gacha) แตะรูปเล็กดูสกิล
-const gachaBg = b => `assets/bg_gacha${b.up ? '_' + b.up : ''}.webp`; let bgReady = 0; // โหลดฉากของตู้อื่นรอไว้ครั้งเดียว
-const SSRS = Object.keys(H).filter(id => H[id].rare === 'SSR');
+// หน้าอัญเชิญ: เลือกตู้ที่แถบซ้าย (DATA.banners) ตู้เรทอัพ = ฉากหลังเต็มหน้ากับภาพองค์เดียว  ตู้รวม = ช่องเฉียง godWall แตะช่องดูสกิล
+// ช่องเฉียงของตู้รวม จัดเองจากรายชื่อที่ออกในตู้จริง เพิ่ม ลด หรือสลับฮีโร่แล้วไม่ต้องทำภาพใหม่  แถวละไม่เกิน 3 ช่อง แถวบนน้อยกว่าหรือเท่ากับแถวล่าง
+const godRows = l => { const n = Math.ceil(l.length / 3), out = []; let i = 0; for (let k = 0; k < n; k++) { const c = Math.floor((l.length - i) / (n - k)); out.push(l.slice(i, i += c)); } return out; };
+const godWall = l => `<div class="gwall" role="group" aria-label="ฮีโร่ SSR ในตู้ แตะดูสกิล">${godRows(l).map(r => `<div>${r.map(id => `<button class="${ELEM[id]}" data-skills="${id}" aria-label="ดูสกิล ${H[id].name}${game.s.heroes[id] ? ' มีแล้ว' : ''}">${portrait(id, '')}<b>${H[id].name}</b>${game.s.heroes[id] ? '<em>มีแล้ว</em>' : ''}</button>`).join('')}</div>`).join('')}</div>`;
+const gachaBg = b => `assets/bg_gacha_${b.up}.webp`; let bgReady = 0; // โหลดฉากของตู้อื่นรอไว้ครั้งเดียว
+const SSRS = Object.keys(H).filter(id => H[id].rare === 'SSR' && !Core.soulOnly(id)); // ไม่รวมฮีโร่ประจำดันเจี้ยนพิเศษ ซึ่งไม่ออกจากตู้
 // หน้าฮีโร่: การ์ดเล็กแถวละ 4 แยกหมวด ทีมลงสนาม > สำรอง (หายากก่อน > ดาว > เลเวล) > ยังไม่มี
 const heroCard = id => { const d = H[id], h = game.s.heroes[id]; return h
   ? `<div><button class="hc ${ELEM[id]} ${game.form(id)}" data-info="${id}" aria-label="ดูข้อมูล ${d.name}">${card3(id)}${rim(id)}<span class="foot"><b>${d.name}</b><span class="cls">${ico(CLS[d.cls])}${stars(h.star)}</span></span>${elem(id)}${rar(id)}${d.elf ? `<b class="cnt">x${fmt(game.s.cards[d.kind] || 0)}</b>` : ''}<b class="lv" id="lv-${id}"></b><span class="upstar" id="us-${id}" role="img" aria-label="อัพดาวได้" hidden>★</span></button><button class="btn gold" data-up="${id}" id="up-${id}"></button></div>`
-  : `<button class="hc locked" data-go="gacha" aria-label="${d.name} ยังไม่มี ไปอัญเชิญ">${card3(id, '')}${rim(id)}<span class="foot"><b>${d.name}</b><span class="cls">${ico(CLS[d.cls])}${DATA.classes[d.cls].name}</span></span>${elem(id)}${rar(id)}</button>`; };
+  : `<button class="hc locked" data-go="${Core.soulOnly(id) ? 'dgall' : 'gacha'}" aria-label="${d.name} ยังไม่มี ${Core.soulOnly(id) ? 'ได้จากดันเจี้ยนพิเศษ' : 'ไปอัญเชิญ'}">${card3(id, '')}${rim(id)}<span class="foot"><b>${d.name}</b><span class="cls">${ico(CLS[d.cls])}${DATA.classes[d.cls].name}</span></span>${elem(id)}${rar(id)}</button>`; };
 // ลำดับในหน้าฮีโร่ ลูกศรซ้ายขวาในหน้าตัวละครใช้ลำดับเดียวกัน (stepIds)
 const heroSort = by => {
   const ids = Object.keys(H).filter(id => !by || H[id].cls === by), r = id => RARE.indexOf(H[id].rare);
@@ -213,10 +248,10 @@ const PANEL = {
   // แผนที่ทั้งบท: หมุดวาดด้วย nodesHtml แตะหมุดดูข้อมูลด่าน
   map: () => { const s = game.s, top = chapOf(s.best); page = Math.max(0, Math.min(page, top)); const from = page * CH + 1, b = game.biome(from), done = Math.max(0, Math.min(CH, s.best - from));
     return sheet('แผนที่', `<div class="cland" style="background-image:url(assets/map_${b.id}.webp)">${foes(b)}<div class="chud"><div class="cttl"><b>บทที่ ${page + 1} ${b.name}</b><small>ผ่านแล้ว ${done}/${CH} ด่าน</small></div><div class="carr"><button class="arrow" data-page="${page - 1}" aria-label="บทก่อนหน้า" ${page ? '' : 'disabled'}>${ico('prev')}</button><button class="arrow" data-page="${page + 1}" aria-label="บทถัดไป" ${page < top ? '' : 'disabled'}>${ico('next')}</button></div></div>${nodesHtml(page)}${peersHtml(page)}${page === chapOf(s.stage) ? `<div class="mk" style="${nodeAt(ROAD[b.id][(s.stage - 1) % CH])}" aria-hidden="true"><span class="mkPic">${portrait(s.team[0] || iconId())}</span><b>${stg(s.stage)}</b></div>` : ''}</div>`, mapSeg()); },
-  gacha: () => { const o = game.odds(), B = DATA.banners, cur = B[game.s.banner], up = cur.up, other = SSRS.find(id => id !== up); if (!bgReady++) setTimeout(() => { for (const id in B) new Image().src = gachaBg(B[id]); }, 600);
+  gacha: () => { const o = game.odds(), B = DATA.banners, cur = B[game.s.banner], up = cur.up, other = SSRS.find(id => id !== up); if (!bgReady++) setTimeout(() => { for (const id in B) if (B[id].up) new Image().src = gachaBg(B[id]); }, 600);
     return `<div class="summon"${up ? ` style="background-image:url(${gachaBg(cur)})"` : ''}><div class="sky"></div><div class="head"><div class="plaque"><h2>${cur.name}</h2></div></div>${homeX}<button class="orb rate" data-act="rates" aria-label="ดูอัตราสุ่ม">${ico('info')}</button>
     <div class="gtabs" role="group" aria-label="เลือกตู้">${Object.keys(B).map(id => `<button data-banner="${id}" aria-pressed="${id === game.s.banner}" aria-label="ตู้${B[id].name}${B[id].up ? ` ${H[B[id].up].name} เรท ${B[id].mul} เท่า` : ' รวมทุกองค์'}">${B[id].up ? portrait(B[id].up, '') : ico('summon')}<em>${B[id].up ? 'เรท x' + B[id].mul : 'ตู้รวม'}</em></button>`).join('')}</div>
-    <div class="stagebox"><div class="gods ${up ? 'solo' : ''}" role="img" aria-label="${up ? `ฮีโร่เรทอัพ ${H[up].name}` : `ฮีโร่ SSR ในตู้: ${SSRS.map(id => H[id].name).join(' ')}`}">${up ? `<img src="assets/cover_${up}.webp" alt="">` : `<img src="${gachaBg(cur)}" alt="">`}</div><div class="godp"><p><span class="rar SSR">SSR</span> ${up ? `${H[up].name} <b>${p4(o[up])}</b> องค์อื่น ${p4(o[other])}` : `${SSRS.length} องค์ องค์ละ <b>${p4(o[other])}</b> แตะดูสกิล`}</p><div role="group" aria-label="ดูสกิลฮีโร่ SSR">${SSRS.map(id => `<button data-skills="${id}" class="${id === up ? 'up' : ''}" aria-label="ดูสกิล ${H[id].name}${game.s.heroes[id] ? ' มีแล้ว' : ''}">${portrait(id, '')}${id === up ? `<i>x${cur.mul}</i>` : ''}${game.s.heroes[id] ? '<em>มีแล้ว</em>' : ''}</button>`).join('')}</div></div></div>
+    <div class="stagebox">${up ? `<div class="gods solo" role="img" aria-label="ฮีโร่เรทอัพ ${H[up].name}"><img src="assets/cover_${up}.webp" alt=""></div>` : godWall(SSRS)}<div class="godp"><p><span class="rar SSR">SSR</span> ${up ? `${H[up].name} <b>${p4(o[up])}</b> องค์อื่น ${p4(o[other])}` : `${SSRS.length} องค์ องค์ละ <b>${p4(o[other])}</b> แตะดูสกิล`}</p>${!up ? '' : `<div role="group" aria-label="ดูสกิลฮีโร่ SSR">${SSRS.map(id => `<button data-skills="${id}" class="${id === up ? 'up' : ''}" aria-label="ดูสกิล ${H[id].name}${game.s.heroes[id] ? ' มีแล้ว' : ''}">${portrait(id, '')}${id === up ? `<i>x${cur.mul}</i>` : ''}${game.s.heroes[id] ? '<em>มีแล้ว</em>' : ''}</button>`).join('')}</div>`}</div></div>
     <div class="altar"><button class="odds" data-act="rates" aria-label="ดูอัตราออกทั้งหมด">${RARE.map(k => `<span class="rar ${k}">${k}</span>${DATA.pull.rates[k]}%`).join(' ')}</button><p id="ssrT"></p><p id="pityT"></p><div class="pity" id="pity"><i id="pityB"></i></div><p id="tkT" class="tk" hidden></p><div class="pulls"><button class="btn blue" data-pull="1" id="p1"></button><button class="btn red" data-pull="10" id="p10"></button></div></div></div>`; },
 };
 function openTab(t) {
@@ -311,7 +346,7 @@ function dpsDraw() {
   if (!dlg.open || !$('dpsGate')) return; const m = dpsRec(); if (Object.keys(m.who).join() !== dpsIds) return dpsShow(dpsOld);
   const o = game.meterSum(m), g = m.gate, bar = (id, v) => { $(id).style.transform = `scaleX(${v})`; }, top = Math.max(1e-9, ...o.rows.map(r => r.part)), hot = Math.max(1e-9, ...o.rows.map(r => r.hurt)), cure = Math.max(1e-9, ...o.rows.map(r => r.heal));
   const pb = dlg.querySelector('[data-act=dpsPrev]'); pb.disabled = !game.meterOld;
-  set('dpsAt', m.dg ? m.dg.id === 'tower' ? 'หอคอยชั้น ' + m.dg.f : `${DG[m.dg.id].name} ${FL[m.dg.f - 1].name}` : 'ด่าน ' + stg(m.st));
+  set('dpsAt', m.dg ? m.dg.id === 'tower' ? 'หอคอยชั้น ' + m.dg.f : `${dgOf(m.dg.id).name} ${dgLv(m.dg.id, m.dg.f)}` : 'ด่าน ' + stg(m.st));
   set('dpsEnd', `สู้ ${Math.floor(o.t)} วินาที${m.end ? m.end === 'win' ? ' · ชนะ' : ' · แพ้' : m === game.meter ? '' : ' · ออกก่อนจบ'}`); set('dpsOut', fmt(o.dps)); set('dpsIn', fmt(o.hurt)); set('dpsHeal', fmt(o.hps));
   for (const r of o.rows) { bar('do-' + r.id, r.part / top); bar('di-' + r.id, r.hurt / hot); bar('dh-' + r.id, r.heal / cure); bar('dv-' + r.id, r.leech / cure); set('dot-' + r.id, `${fmt(r.dps)}/วิ · ${Math.round(r.part * 100)}%`); set('dit-' + r.id, fmt(r.in) + (r.block >= 1 ? ` · โล่กัน ${fmt(r.block)}` : '')); set('dht-' + r.id, fmt(r.heal) + (r.leech >= 1 ? ` · ดูดเลือด ${fmt(r.leech)}` : '')); }
   set('dpsTap', o.tap ? `แตะช่วยตี ${fmt(o.tap)}/วิ` : '');
@@ -386,7 +421,7 @@ function drawExp() {
 function refresh() {
   const s = game.s; if (drawn !== s.team.join()) drawSkills(); set('gold', fmt(s.gold)); set('gems', fmt(s.gems)); set('pow', fmt(game.power())); html('avatarPic', portrait(iconId())); drawExp();
   const dg = game.dg; if (dgSeen !== !!dg) { dgSeen = !!dg; fit(); }
-  set('stageName', dg ? dg.id === 'tower' ? 'ชั้น ' + dg.f : game.place().name : 'ด่าน ' + stg(s.stage)); set('biome', dg ? dg.id === 'tower' ? game.place().bossName : `${DNAME[game.dgType(dg.id)]} ${FL[dg.f - 1].name}` : Core.sceneOf(s.stage).name);
+  set('stageName', dg ? dg.id === 'tower' ? 'ชั้น ' + dg.f : game.place().name : 'ด่าน ' + stg(s.stage)); set('biome', dg ? dg.id === 'tower' ? game.place().bossName : `${DNAME[game.dgType(dg.id)]} ${dgLv(dg.id, dg.f)}` : Core.sceneOf(s.stage).name);
   drawWaves();
   $('prev').disabled = !!dg || s.stage <= 1; $('next').disabled = !!dg || s.stage >= s.best;
   $('auto').setAttribute('aria-pressed', s.auto); set('autoText', s.auto ? 'ออโต้ เปิด' : 'ออโต้ ปิด'); $('speed').setAttribute('aria-pressed', game.pace() > 1); $('speed').classList.toggle('x3', game.pace() > 2); set('speedText', 'เร็ว x' + game.pace());
@@ -394,15 +429,15 @@ function refresh() {
   set('pushText', dg ? dg.id === 'tower' ? 'ออกจากหอคอย' : 'ออกจากดัน' : s.push ? 'กำลังลุยด่าน' : 'วนด่านเดิม'); set('pushSub', dg ? '' : s.push ? 'แตะเพื่อหยุด' : 'แตะเพื่อลุยต่อ'); const pc = dg ? 'leave' : s.push ? 'on' : 'off'; if (!$('push').classList.contains(pc)) $('push').className = pc;
   set('rate', fmt(s.rate || game.killGold() / 3)); set('dpsN', fmt(game.meterSum(game.meter.t < 3 && game.meterOld || game.meter).dps)); dpsDraw();
   const left = (DATA.bossEvery - s.stage % DATA.bossEvery) % DATA.bossEvery;
-  html('goal', dg && dg.id === 'tower' ? `ชนะแล้วรับ <span class="pr">${prizeRow(game.prize(game.place().prize))}</span>` : dg ? `ชนะบอสรับ${DG[dg.id].gold ? 'ทอง' : DG[dg.id].mat ? DATA.mats[DG[dg.id].mat] : 'รูน'}` : s.stage < s.best ? 'ผ่านด่านนี้แล้ว' : goalRow(s.stage, left));
+  html('goal', dg && dg.id === 'tower' ? `ชนะแล้วรับ <span class="pr">${prizeRow(game.prize(game.place().prize))}</span>` : dg && SOUL[dg.id] ? `ชนะแล้วมีโอกาสได้${H[SOUL[dg.id].hero].name}` : dg ? `ชนะบอสรับ${DG[dg.id].gold ? 'ทอง' : DG[dg.id].mat ? DATA.mats[DG[dg.id].mat] : 'รูน'}` : s.stage < s.best ? 'ผ่านด่านนี้แล้ว' : goalRow(s.stage, left));
   const ids = Object.keys(s.heroes);
   $('openShop').classList.toggle('dot', game.canDaily(calDay()));
   $('openQuest').classList.toggle('dot', game.canCheck(today()) || Object.values(game.deeds(today())).some(Boolean)); const mn = game.mails().length; $('openMail').classList.toggle('dot', mn > 0); $('openMail').setAttribute('aria-label', mn ? `กล่องจดหมาย ${mn} ฉบับ` : 'กล่องจดหมาย');
   questTick(); if ($('lvg')) html('lvg', lvBox(hid));
-  const full = t => game.dungeonOpen() && (t === 'gold' ? game.keys(t) > 0 : game.keys(t) >= game.keyMax(t));
-  $('t-map').classList.toggle('dot', full('rune') || full('mat') || full('gold')); $('ribGold').classList.toggle('dot', full('gold')); $('ribRank').hidden = !(Member.open || Member.email); $('ribRune').classList.toggle('dot', full('rune')); $('ribMat').classList.toggle('dot', full('mat'));
+  const soulOn = game.dungeonOpen() && game.soulList().some(id => game.soulLeft(id) > 0), full = t => game.dungeonOpen() && (t === 'gold' ? game.keys(t) > 0 : game.keys(t) >= game.keyMax(t));
+  $('t-map').classList.toggle('dot', soulOn || full('rune') || full('mat') || full('gold')); $('ribGold').classList.toggle('dot', full('gold')); $('ribRank').hidden = !(Member.open || Member.email); $('ribRune').classList.toggle('dot', full('rune')); $('ribMat').classList.toggle('dot', full('mat'));
   for (const [t, k] of Object.entries(DTYPE)) { const b = $('seg-' + t); if (b) b.classList.toggle('dot', full(k)); set('fk-' + k, `${game.keys(k)}/${game.keyMax(k)}`); }
-  if ($('seg-dgall')) $('seg-dgall').classList.toggle('dot', full('rune') || full('mat') || full('gold'));
+  if ($('seg-dgall')) $('seg-dgall').classList.toggle('dot', soulOn || full('rune') || full('mat') || full('gold'));
   if (DTYPE[tab]) { const k = DTYPE[tab], wait = game.keyWait(k); set('keyN', `${game.keys(k)}/${game.keyMax(k)}`); set('keyT', wait ? `เต็มใน ${wait >= 3600 ? `${Math.floor(wait / 3600)}:${String(Math.floor(wait % 3600 / 60)).padStart(2, '0')} ชม.` : Math.ceil(wait / 60) + ' นาที'}` : 'เต็มแล้ว'); }
   arenaUI.weekly(); const ar = game.arenaOpen() && game.arenaLeft() > 0; $('ribArena').classList.toggle('dot', ar); raidUI.weekly(); const rd = game.raidOpen() && (game.raidLeft() > 0 || game.raidReady() > 0); $('ribRaid').classList.toggle('dot', rd); $('ribTog').classList.toggle('dot', ar || rd || full('rune') || full('mat') || full('gold')); if ($('seg-arena')) $('seg-arena').classList.toggle('dot', ar); if ($('seg-raid')) $('seg-raid').classList.toggle('dot', rd);
   drawGuide();
@@ -454,12 +489,12 @@ function teamSave(no) {
 function teamEdit(msg = '') {
   const n = DATA.slots.length, l = draft, best = game.lineUp(l).join() === l.join(), now = game.s.teamNo, dirty = game.s.teams.some((t, i) => t.join() !== (i === dno ? l : drafts[i]).join()), from = teamFrom.split(':')[0], hint = msg || (game.dg ? 'กำลังสู้ดันเจี้ยนอยู่ ทีมใหม่จะลงสนามเมื่อจบ' : '');
   show('จัดทีม', `<div class="tedit"><div class="tl"><div class="thead"><div class="seg wide tnos" role="group" aria-label="ทีมสำเร็จรูป">${drafts.map((_, i) => `<button data-tno="${i}" aria-pressed="${i === dno}">ทีม ${i + 1}${i === now ? '<small>ลงด่าน</small>' : ''}</button>`).join('')}</div><div class="picks tslots">${DATA.slots.map((_, i) => { const id = l[i], at = i ? i === n - 1 ? 'หลังสุด' : 'ลำดับ ' + (i + 1) : 'หน้าสุด'; return id
-    ? `<button data-pick="${id}" data-pos="${i}" aria-label="${H[id].name} ${at} กดเพื่อเอาออกจากทีม ปุ่มลูกศรซ้ายขวาเพื่อย้ายตำแหน่ง"><div class="tile">${portrait(id)}${rim(id, 1)}${elem(id)}${rar(id)}</div>${tstar(id)}${H[id].name}<small>${at}</small></button>`
+    ? `<button data-pick="${id}" data-pos="${i}" aria-label="${H[id].name} ${at} กดเพื่อเอาออกจากทีม ปุ่มลูกศรซ้ายขวาเพื่อย้ายตำแหน่ง"><div class="tile">${portrait(id)}${rim(id, 1)}${elem(id)}${rar(id)}${raidTag(raidOf(from, id))}</div>${tstar(id)}${H[id].name}<small>${at}</small></button>`
     : `<div class="none"><div class="tile">+</div>ว่าง<small>${at}</small></div>`; }).join('')}</div>
     <div class="row"><span>${l.length}/${n} <small>ลากรูปเพื่อสลับที่</small></span>${best ? '' : '<button class="plain mini" data-act="teamSort">เรียงให้</button>'}<span class="pw">${ico('battle')}พลัง <b>${fmt(game.power(l))}</b></span></div></div>
     <div class="bonds">${bondList(l)}</div>
-    <div class="row foerow"><span>${from ? 'ศัตรูในดัน' : 'ศัตรูด่านนี้'} ${foes(from ? from === 'tower' ? Core.towerFloor(+teamFrom.split(':')[1]) : DG[from] : DATA.biomes[Math.floor((game.s.stage - 1) / DATA.perBiome) % DATA.biomes.length])}</span><button class="plain mini" data-act="bondInfo">${ico('info')}ธาตุและโบนัส</button></div></div>
-    <div class="tr"><div class="seg wide lines tlines" role="group" aria-label="กรองตามสาย">${[['', 'ทั้งหมด', 'hero'], ...Object.keys(DATA.classes).map(k => [k, DATA.classes[k].name, CLS[k]])].map(([k, t, i]) => `<button data-tline="${k}" aria-pressed="${tline === k}">${ico(i)}${t}</button>`).join('')}</div><div class="picks">${game.owned().filter(id => !tline || H[id].cls === tline).map(id => `<button data-pick="${id}" aria-pressed="${l.includes(id)}"><div class="tile">${portrait(id)}${rim(id, 1)}${elem(id)}${rar(id)}</div>${tstar(id)}${H[id].name}<small>เลเวล ${game.s.heroes[id].lv}</small>${cls(id).replace('สาย', '')}</button>`).join('') || '<p class="note nohero">ยังไม่มีฮีโร่สายนี้</p>'}</div>
+    <div class="row foerow"><span>${from ? 'ศัตรูในดัน' : 'ศัตรูด่านนี้'} ${foes(from ? from === 'tower' ? Core.towerFloor(+teamFrom.split(':')[1]) : dgOf(from) : DATA.biomes[Math.floor((game.s.stage - 1) / DATA.perBiome) % DATA.biomes.length])}</span><button class="plain mini" data-act="bondInfo">${ico('info')}ธาตุและโบนัส</button></div></div>
+    <div class="tr"><div class="seg wide lines tlines" role="group" aria-label="กรองตามสาย">${[['', 'ทั้งหมด', 'hero'], ...Object.keys(DATA.classes).map(k => [k, DATA.classes[k].name, CLS[k]])].map(([k, t, i]) => `<button data-tline="${k}" aria-pressed="${tline === k}">${ico(i)}${t}</button>`).join('')}</div><div class="picks">${game.owned().filter(id => !tline || H[id].cls === tline).map(id => `<button data-pick="${id}" aria-pressed="${l.includes(id)}"><div class="tile">${portrait(id)}${rim(id, 1)}${elem(id)}${rar(id)}${raidTag(raidOf(from, id))}</div>${tstar(id)}${H[id].name}<small>เลเวล ${game.s.heroes[id].lv}</small>${cls(id).replace('สาย', '')}</button>`).join('') || '<p class="note nohero">ยังไม่มีฮีโร่สายนี้</p>'}</div>
     <p class="note">ลากรูปในทีมเพื่อสลับตำแหน่ง แตะเพื่อเอาออก คนหน้าสุดโดนตีก่อน เปลี่ยนทีมหรือตำแหน่งแล้วจะเริ่มด่านนี้ใหม่</p></div></div>
     <div class="go ${from || dno === now ? '' : 'two'}">${hint ? `<p class="note" role="status"><b>${hint}</b></p>` : ''}${from ? `<button class="btn gold" data-act="teamSave" ${l.length ? '' : 'disabled'}>เลือกทีม ${dno + 1}</button>`
       : dno === now ? `<button class="btn gold" data-act="teamUse" ${dirty && l.length ? '' : 'disabled'}>${dirty || !l.length ? 'บันทึกทีม' : 'ใช้ทีมนี้อยู่'}</button>`
@@ -576,7 +611,7 @@ function squad(id, f, el) {
   const no3 = dgTeam(id), team = game.s.teams[no3], good = t => el && EL[H[t].kind].beats === el, bad = t => el && EL[el].beats === H[t].kind;
   return `<div class="squad"><div class="row"><span class="pw">${ico('battle')}พลังทีม <b>${fmt(game.power(team))}</b></span><button class="plain mini" data-teamfrom="${id}:${f}">${ico('hero')}จัดทีม</button></div>
       <div class="seg wide tnos" role="group" aria-label="เลือกทีมลงดันเจี้ยน">${game.s.teams.map((t, i) => `<button data-dgteam="${id}:${f}:${i}" aria-pressed="${i === no3}" ${t.length ? '' : 'disabled'}>ทีม ${i + 1}${t.length ? '' : '<small>ว่าง</small>'}</button>`).join('')}</div>
-      <div class="picks">${team.map(t => `<div><div class="tile">${portrait(t)}${rim(t, 1)}${elem(t)}${good(t) ? '<i class="adv">ได้เปรียบ</i>' : bad(t) ? '<i class="adv no">เสียเปรียบ</i>' : ''}</div>${H[t].name}<small>เลเวล ${game.s.heroes[t].lv}</small></div>`).join('')}</div></div>`;
+      <div class="picks">${team.map(t => `<div><div class="tile">${portrait(t)}${rim(t, 1)}${elem(t)}${raidOf(id, t) ? raidTag(raidOf(id, t)) : good(t) ? '<i class="adv">ได้เปรียบ</i>' : bad(t) ? '<i class="adv no">เสียเปรียบ</i>' : ''}</div>${H[t].name}<small>เลเวล ${game.s.heroes[t].lv}</small></div>`).join('')}</div></div>`;
 }
 // ---------- หอคอย
 const RUN = { el: k => `ต้องมีธาตุ${EL[k].name} 2 คน`, cls: k => `ต้องมีสาย${DATA.classes[k].name} 2 คน`, ssr: n => `SSR ไม่เกิน ${n} คน` };
@@ -627,7 +662,7 @@ function checkShow(got, at) {
 }
 // หน้าเตรียมสู้: ทีม ของที่ได้ และปุ่มเข้าสู้
 function floorInfo(id, f) {
-  if (id === 'tower') return towerInfo(f);
+  if (id === 'tower') return towerInfo(f); if (SOUL[id]) return soulInfo(id);
   const d = DG[id], F = FL[f - 1], type = game.dgType(id), el = DATA.monEl[dgBoss(id)], done = f <= dgDone(id), no = !game.canEnter(id, f);
   const drop = d.gold ? `<tr><td><i class="coin"></i> ทอง</td><td>${fmt(game.goldDrop(f))}</td></tr><tr><td>โอกาสได้ 2 เท่า</td><td>${pct(DATA.dungeon.bonus)}</td></tr>` : d.mat ? `<tr><td>${matIco(d.mat)}${DATA.mats[d.mat]}</td><td>${game.matDrop(id, f)}</td></tr><tr><td>โอกาสได้ 2 เท่า</td><td>${pct(DATA.dungeon.bonus)}</td></tr>`
     : `${Object.entries(F.stars).map(([s, p]) => `<tr><td>รูน ${s} ดาว</td><td>${p}%</td></tr>`).join('')}<tr><td>จำนวนรูน</td><td>${DATA.dungeon.runeN} เม็ด</td></tr><tr><td>หินเสริมรูน</td><td>${DATA.dungeon.runeStone(f)}</td></tr><tr><td>โอกาสได้รูน 2 เท่า</td><td>${pct(DATA.dungeon.bonus)}</td></tr>`;
@@ -639,7 +674,7 @@ function floorInfo(id, f) {
     <div class="${done ? 'two' : ''} go">${done ? `<button class="btn blue" data-sweep="${id}:${f}" ${no ? 'disabled' : ''}>เก็บทันที<small>${keyCost(type)}</small></button>` : ''}<button class="btn red" data-enter="${id}:${f}" ${no ? 'disabled' : ''}>เข้าสู้<small>${keyCost(type)}</small></button></div></div>`);
 }
 function lootShow(o) {
-  if (o.id === 'tower') return towerWon(o);
+  if (o.id === 'tower') return towerWon(o); if (o.soul) return soulWon(o);
   const f = o.f, next = o.first && f < FL.length ? f + 1 : f, type = game.dgType(o.id); at = null;
   show(o.first ? 'ผ่านครั้งแรก!' : o.gold ? 'ได้รับทอง' : o.mat ? 'ได้รับวัตถุดิบ' : 'ได้รับรูน', (o.gold ? `<div class="matwon"><i class="coin big"></i><b>ทอง +${fmt(o.gold)}</b>${o.lucky ? '<em>โชคดี ได้ 2 เท่า!</em>' : ''}<small>วันนี้เหลืออีก ${game.keys('gold')} ครั้ง</small></div>` : o.mat ? `<div class="matwon"><img src="assets/mat_${o.mat}.png" alt=""><b>${DATA.mats[o.mat]} +${o.n}</b>${o.lucky ? '<em>โชคดี ได้ 2 เท่า!</em>' : ''}<small>มีทั้งหมด ${fmt(game.mat(o.mat))}</small></div>`
     : `${o.lucky ? '<p class="rmsg">โชคดี ได้รูน 2 เท่า!</p>' : ''}<div class="bag won many">${o.runes.map(r => `<div>${tile(r, r.melted ? 'disabled' : undefined)}<b>${RU.sets[r.set].name}</b>${r.melted ? '<small>คลังเต็ม แยกแล้ว</small>' : ''}</div>`).join('')}</div><p class="rmsg">${ico('stone')} หินเสริมรูน +${o.stone}</p>`) + `
@@ -808,7 +843,7 @@ function doPull(n) {
 }
 // สกิลของฮีโร่ในตู้ ดูได้ก่อนสุ่ม แถวรูปด้านบน = ทุกตัวที่ออกได้
 function skillShow(id) {
-  const back = dlg.open && !!dlg.querySelector('.book,[data-act=book]'), d = H[id], on = !!game.s.heroes[id] && game.awake(id), l = game.pullIds().slice().sort((a, b) => RARE.indexOf(H[a].rare) - RARE.indexOf(H[b].rare));
+  const back = dlg.open && !!dlg.querySelector('.book,[data-act=book]'), d = H[id], on = !!game.s.heroes[id] && game.awake(id), l = [...new Set([...game.pullIds(), id])].sort((a, b) => RARE.indexOf(H[a].rare) - RARE.indexOf(H[b].rare));
   show('สกิลฮีโร่', `<div class="faces" role="group" aria-label="ฮีโร่ในตู้">${l.map(k => `<button data-skills="${k}" aria-pressed="${k === id}" aria-label="${H[k].name}">${portrait(k)}</button>`).join('')}</div>
     <h3 class="skh">${rar(id)} ${d.name} ${elk(d.kind)}</h3><p class="note">${d.role} · สาย${DATA.classes[d.cls].name} ${DATA.classes[d.cls].text}</p>
     ${Object.keys(KINDS).map(k => { const s = d.skills[k]; return `<div class="skrow"><img src="${skImg(id, k)}" alt=""><div><small>${KINDS[k]}${k === 'ult' ? ` · ใช้ได้ทุก ${d.cd} วินาที` : ''}</small><b>${on ? s.awake.name : s.name}</b><p>${s.text}</p><p class="aw">${skAw(id, k, false)}</p>${skUps(id, k)}</div></div>`; }).join('')}
@@ -816,7 +851,8 @@ function skillShow(id) {
   const e = document.querySelector('.faces [aria-pressed=true]'); e.parentNode.scrollLeft = e.offsetLeft - e.parentNode.clientWidth / 2 + e.offsetWidth / 2;
 }
 const upNote = () => { const b = DATA.banners[game.s.banner], o = game.odds(); return b.up ? `ตู้ <b>${b.name}</b> เพิ่มเรท <b>${H[b.up].name}</b> เป็น ${b.mul} เท่าของตู้รวม SSR ที่ได้จากการันตีมีโอกาสเป็น${H[b.up].name} ${p4(o[b.up] / DATA.pull.rates.SSR * 100)} ไม่ได้แน่นอนทุกครั้ง` : ''; };
-const rates = () => show('อัตราอัญเชิญ', `<p class="note">${upNote() || `ตู้ <b>${DATA.banners[game.s.banner].name}</b> ฮีโร่ทุกตัวออกได้ ตัวที่ระดับเดียวกันมีโอกาสออกเท่ากัน`}</p>${RARE.map(k => { const o = game.odds(), l = Object.keys(o).filter(id => H[id].rare === k); return `<h3 class="shead"><span class="rar ${k}">${k}</span> รวม ${p4(l.reduce((a, id) => a + o[id], 0))}</h3><table><tbody>${l.map(id => `<tr><td><button class="link" data-skills="${id}" aria-label="ดูสกิล ${H[id].name}">${H[id].name}<small>ดูสกิล</small></button></td><td>${p4(o[id])}</td></tr>`).join('')}</tbody></table>`; }).join('')}
+const rates = () => show('อัตราอัญเชิญ', `<p class="note">${upNote() || `ตู้ <b>${DATA.banners[game.s.banner].name}</b> ฮีโร่ทุกตัวในตารางออกได้ ตัวที่ระดับเดียวกันมีโอกาสออกเท่ากัน`}</p>${RARE.map(k => { const o = game.odds(), l = Object.keys(o).filter(id => H[id].rare === k); return `<h3 class="shead"><span class="rar ${k}">${k}</span> รวม ${p4(l.reduce((a, id) => a + o[id], 0))}</h3><table><tbody>${l.map(id => `<tr><td><button class="link" data-skills="${id}" aria-label="ดูสกิล ${H[id].name}">${H[id].name}<small>ดูสกิล</small></button></td><td>${p4(o[id])}</td></tr>`).join('')}</tbody></table>`; }).join('')}
+    <p class="note"><b>${Object.values(SOUL).map(d => H[d.hero].name).join(' ')}</b> ไม่ออกจากตู้อัญเชิญทุกตู้ ได้จาก${DNAME.soul}เท่านั้น</p>
     <p class="note"><b>ครั้งแรกของเกมใหม่</b> ผู้เล่นที่ยังไม่มีฮีโร่เลย อัญเชิญครั้งแรกได้ SSR แน่นอน 1 ตัว ตามสัดส่วนของตู้ที่เลือก</p>
     <p class="note"><b>การันตี SSR</b> ไม่ได้ SSR ติดกัน ${DATA.pull.ssr - 1} ครั้ง ครั้งที่ ${DATA.pull.ssr} ได้ SSR แน่นอนตามสัดส่วนของตู้ที่สุ่ม ตอนนี้เหลืออีก ${game.ssrLeft()} ครั้ง นับรวมทุกตู้ เปลี่ยนตู้แล้วไม่หาย</p>
     <p class="note"><b>การันตีตัวใหม่</b> ครั้งที่การันตีจะออกเฉพาะตัวที่ยังไม่มี ตามสัดส่วนของระดับที่เหลือ อัตราในตารางคือครั้งที่ไม่ได้การันตี</p>
@@ -853,8 +889,8 @@ function newsShow() {
     return `<div class="nz"><img src="assets/map_boss_${b.boss}.png" alt=""><div><b>บทที่ ${from + i + 1} ${b.name}</b><span>${b.bossName}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div></div>`; }).join('');
   const team = [...new Set([...game.s.team, ...Object.keys(game.s.heroes)])].filter(id => !H[id].elf).slice(0, 4).map(id => { const u = H[id].skills.ult; return `<div class="nz"><img src="${skImg(id, 'ult', true)}" alt=""><div><small>${H[id].name}${game.awake(id) ? ' · อเวคแล้ว' : ''}</small><b>${u.awake.name}</b><span>เดิม ${u.name}</span></div></div>`; }).join('');
   const nid = DATA.swaps[0].get, N = H[nid], O = H[DATA.swaps[0].had], W = DATA.swaps[1], N2 = H[W.get], O2 = H[W.had];
-  const heroNew = i => { const n = H[i]; return `<h3 class="shead">ฮีโร่ใหม่ ${n.name}</h3><div class="swapd"><span class="hc ${ELEM[i]}">${card3(i, '')}${rim(i)}${elem(i)}<span class="foot"><b>${n.name}</b></span></span><div><p>${rar(i)} ${n.role} ${n.element} สาย${DATA.classes[n.cls].name}</p><p>${['normal', 'passive', 'ult'].map(k => `<b>${n.skills[k].name}</b> ${n.skills[k].text}`).join('<br>')}</p></div></div>
-    <ul><li>ตู้ <b>${B['up_' + i].name}</b> เรทอัพ ${n.name} ${p4(game.odds(ids, 'up_' + i)[i])}</li><li>ตู้รวมก็ออกได้ SSR ${SSRS.length} องค์ องค์ละ ${p4(game.odds(ids, 'all')[i])}</li></ul>`; };
+  const heroNew = i => { const n = H[i]; const inB = ids.includes(i); return `<h3 class="shead">ฮีโร่ใหม่ ${n.name}</h3><div class="swapd"><span class="hc ${ELEM[i]}">${card3(i, '')}${rim(i)}${elem(i)}<span class="foot"><b>${n.name}</b></span></span><div><p>${rar(i)} ${n.role} ${n.element} สาย${DATA.classes[n.cls].name}</p><p>${['normal', 'passive', 'ult'].map(k => `<b>${n.skills[k].name}</b> ${n.skills[k].text}`).join('<br>')}</p></div></div>
+    ${!inB ? `<p class="note">ตอนนี้${n.name}ได้จากดันเจี้ยนพิเศษเท่านั้น ไม่ออกจากตู้อัญเชิญแล้ว</p>` : `<ul><li>ตู้ <b>${B['up_' + i].name}</b> เรทอัพ ${n.name} ${p4(game.odds(ids, 'up_' + i)[i])}</li><li>ตู้รวมก็ออกได้ SSR ${SSRS.length} องค์ องค์ละ ${p4(game.odds(ids, 'all')[i])}</li></ul>`}`; };
   const D = DATA.dungeon, lvls = FL.map((F, i) => `<tr><td><b>${F.name}</b></td><td>${stg(F.lv)}</td><td>${Object.keys(F.stars).join('-')}</td><td>${D.seal(i + 1)}</td><td>${D.soul(i + 1)}</td></tr>`).join('');
   const plus = [1, 5, 10, 13, 15], st4 = [3, 4, 5, 6], cost = (star, n) => fmt(game.runeCost({ star, lv: n - 1 }).gold), roll = star => game.rerollCost({ star });
   const intros = l => l.map(i => { const n = H[i]; return `<div class="swapd"><span class="hc ${ELEM[i]}">${card3(i, '')}${rim(i)}${elem(i)}<span class="foot"><b>${n.name}</b></span></span><div><p>${rar(i)} ${n.role} ${n.element} สาย${DATA.classes[n.cls].name}</p><p>${['passive', 'ult'].map(k => `<b>${n.skills[k].name}</b> ${n.skills[k].text}`).join('<br>')}</p></div></div>`; }).join('');
@@ -865,8 +901,13 @@ function newsShow() {
   const oldM = new Set(Object.values(DG).flatMap(d => d.mons)), newM = DATA.biomes.map(b => b.mons.filter(m => !oldM.has(m))); // มอนสเตอร์ใหม่ = ตัวที่ดันเจี้ยนไม่ได้ใช้
   const foeNew = DATA.biomes.map((b, i) => { const el = DATA.monEl[b.mid], win = Object.keys(EL).find(k => EL[k].beats === el); return `<div class="nz"><img src="assets/map_boss_${b.mid}.png" alt=""><div><b>${b.midName}</b><span>ด่าน ${stg(i * CH + DATA.bossEvery)} ${b.name}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div><span class="nms">${newM[i].map(m => `<i style="background-image:url(assets/m_${m}.png)" role="img" aria-label="${DATA.monsters[m]}"></i>`).join('')}</span></div>`; }).join('');
   show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 27 ธ.ค. 2026</p>
+    <h3 class="shead">${DNAME.soul} ${SOUL.s_circe.name}</h3><div class="dgb">${soulBan('s_circe')}</div>
+    <p>ชนะ${H.circe.name}แล้วรับฮีโร่${H.circe.name} ${rar('circe')} ชนะครั้งแรกได้แน่นอน หลังจากนั้นโอกาส ${pct(SO.rate)} ต่อครั้ง และได้แน่นอนทุก ${SO.pity} ครั้งที่ชนะ</p>
+    <ul><li>ระดับ${SO.name} ยากเท่าด่าน ${stg(SO.lv)} ชนะได้วันละ ${SO.daily} ครั้ง เปิด ${SO.days} วัน แพ้ไม่เสียรอบ</li><li>พาฮีโร่ตาม<b>ข้อมูลบุกยึด</b>ไปด้วย ทีมจะแรงขึ้นมาก</li>${game.soulAt('s_circe').start ? '<li>เข้าได้ที่หน้าแผนที่ แท็บดันเจี้ยน</li>' : '<li>เซิร์ฟเวอร์นี้ยังไม่เปิด จะแจ้งวันเปิดอีกครั้ง</li>'}</ul>
+    <p class="warnt"><b>อัตราที่เปลี่ยน:</b> ${H.circe.name}ไม่ออกจากตู้อัญเชิญทุกตู้แล้ว และตู้เรทอัพ${H.circe.name}ปิดแล้ว SSR รวมยัง ${DATA.pull.rates.SSR}% เท่าเดิม ตู้รวมจึงเหลือ ${SSRS.length} องค์ องค์ละ ${p4(oddR[SSRS[0]])} ${H.circe.name}ที่มีอยู่แล้วไม่หาย</p>
+    <details ${game.s.news < 23 ? 'open' : ''}><summary>ประกาศก่อนหน้า: บอสและมอนสเตอร์ใหม่</summary>
     <h3 class="shead">บอสใหม่ ${DATA.biomes.length} ตัว มอนสเตอร์ใหม่ ${newM.flat().length} ตัว</h3><p>ด่านที่ ${DATA.bossEvery} ของทุกบทมีบอสกลางบทเฝ้าอยู่ ส่วนบอสเดิมรออยู่ท้ายบท</p>${foeNew}
-    <ul><li>มอนสเตอร์แต่ละบทไม่ซ้ำกันแล้ว</li><li>บอสกลางบทใช้ธาตุเดียวกับบอสท้ายบท พลังและรางวัลของด่านเท่าเดิม</li><li>ด่านที่ผ่านแล้วกลับไปเจอตัวใหม่ได้ เปิดหน้าแผนที่ แตะด่าน แล้วกดไปด่านนี้</li></ul>
+    <ul><li>มอนสเตอร์แต่ละบทไม่ซ้ำกันแล้ว</li><li>บอสกลางบทใช้ธาตุเดียวกับบอสท้ายบท พลังและรางวัลของด่านเท่าเดิม</li><li>ด่านที่ผ่านแล้วกลับไปเจอตัวใหม่ได้ เปิดหน้าแผนที่ แตะด่าน แล้วกดไปด่านนี้</li></ul></details>
     <details ${game.s.news < 22 ? 'open' : ''}><summary>ประกาศก่อนหน้า: เช็คชื่อใหม่และรางวัล 5 เท่า</summary>
     <h3 class="shead">เช็คชื่อ ${C.length} วันของดีขึ้นทุกช่อง</h3><p>ครบรอบได้ <i class="gem"></i> ${sumG(C).toLocaleString('en')} ตั๋วสุ่ม ${C.reduce((a, p) => a + (p.ticket || 0), 0)} ใบ ฮีโร่ SR วันที่ ${C.flatMap((p, i) => p.hero === 'SR' ? i + 1 : []).join(' และ ')} ฮีโร่ SSR วันที่ ${C.flatMap((p, i) => p.hero === 'SSR' ? i + 1 : []).join(' และ ')} วันที่รับไปแล้วไม่ได้รับซ้ำ</p>
     <h3 class="shead">รางวัลเพิ่มเป็น 5 เท่า</h3><ul><li><b>ภารกิจ</b> รายวัน <i class="gem"></i> ${sumG(DATA.quests).toLocaleString('en')} รายสัปดาห์ <i class="gem"></i> ${sumG(DATA.missions.week).toLocaleString('en')} รายเดือน <i class="gem"></i> ${sumG(DATA.missions.month).toLocaleString('en')} เมื่อทำครบทุกข้อ</li><li><b>หอคอย</b> ทุกชั้นที่ยังไม่ผ่าน เช่น ชั้นลงท้าย 5 ได้ <i class="gem"></i> ${T.prize(5).gems} ลงท้าย 0 ได้ <i class="gem"></i> ${T.prize(10).gems}</li><li><b>อารีน่า</b> เพชรและเหรียญจบสัปดาห์ รางวัลถึงขั้นใหม่ เหรียญทุกครั้งที่สู้ และของชนะครั้งแรกของวัน</li></ul>
@@ -915,7 +956,7 @@ function newsShow() {
     <details ${game.s.news < 16 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ภูตธาตุและหน้าเข้าเกมใหม่</summary>
     <h3 class="shead">ใหม่ ภูตธาตุ ${ELVES.length} ตัว</h3><p>การ์ดธาตุที่ได้จากการรีเซ็ตดาว กลายเป็น<b>ภูตธาตุ</b> ตัวละครระดับ N ที่ลงสนามได้จริง</p>${ELVES.map(i => `<div class="nz"><span class="tile">${feedPic(i)}</span><div><b>${H[i].name}</b><span>${H[i].skills.normal.text}</span><small>${elk(H[i].kind)} ${H[i].element} สาย${DATA.classes[H[i].cls].name}</small></div></div>`).join('')}
     <ul><li>การ์ดธาตุที่มีอยู่เปลี่ยนเป็นภูตให้เอง จำนวนเท่าเดิม</li><li>ได้ภูตธาตุไหนครั้งแรก ภูตตัวนั้นเข้าร่วมถาวร ใช้อัพดาวจนหมดก็ไม่หาย</li><li>อัปเลเวล ใส่รูน และลงทีมได้ทุกโหมด นับโบนัสธาตุและสาย</li><li>ใส่ช่องอัพดาวม่วงและแดงของฮีโร่ธาตุเดียวกันได้เหมือนเดิม</li><li>มีแค่โจมตีปกติ อยู่ที่เหลือง ${DATA.starStart} ดาว อัพดาวและย่อยไม่ได้</li><li>ไม่ออกในตู้อัญเชิญ อัตราทุกตู้เท่าเดิม</li></ul>
-    <h3 class="shead">หน้าเข้าเกมใหม่</h3><p>ภาพใหม่รวม SSR ครบ ${SSRS.length} องค์ พร้อมโลโก้ใหม่ และการ์ดตอนอัญเชิญดูง่ายขึ้น แสดงแค่ชื่อ ระดับ และธาตุ</p></details>
+    <h3 class="shead">หน้าเข้าเกมใหม่</h3><p>ภาพใหม่รวม SSR ครบ 6 องค์ พร้อมโลโก้ใหม่ และการ์ดตอนอัญเชิญดูง่ายขึ้น แสดงแค่ชื่อ ระดับ และธาตุ</p></details>
     <details ${game.s.news < 15 ? 'open' : ''}><summary>ประกาศก่อนหน้า: เปลี่ยนระดับฮีโร่ 2 องค์</summary>
     <h3 class="shead">เปลี่ยนระดับฮีโร่ 2 องค์</h3>${moved([['eos', 'R'], ['hephaestus', 'SR']])}
     <ul><li>ดาว เลเวล ตัวซ้ำ รูน และสกิลเท่าเดิม</li><li>ในอารีน่าและบอสโลกปรับพลังของสององค์นี้เล็กน้อยตามระดับใหม่</li></ul></details>
@@ -1238,6 +1279,7 @@ document.addEventListener('click', e => {
   else if (d.fout) { feed.splice(+d.fout, 1); feedDraw('[data-act=feedAuto]'); }
   else if ('line' in d) { line = d.line; redraw(); }
   else if ('bag' in d) { bagC = d.bag; redraw(); }
+  else if (d.raidinfo) raidShow(d.raidinfo);
   else if (d.dg) dgInfo(d.dg);
   else if (d.floor) { const [id, f] = d.floor.split(':'); floorInfo(id, +f); }
   else if (d.enter) { const [id, f] = d.enter.split(':'); if (game.enterDungeon(id, +f, dgTeam(id))) { dlg.close(); openTab('battle'); } }
@@ -1311,7 +1353,7 @@ function events(quiet) {
     if (!quiet) { if (tab === 'battle') { view.event(e); if (e.type === 'skill') cutin(e); } SND[e.type] && SND[e.type](e); }
     if (e.type === 'first') { const n = e.st % DATA.perBiome ? 0 : game.clearTicket(e.st / DATA.perBiome); toast(`ผ่านด่าน ${stg(e.st)} ได้ <span><i class="gem"></i> ${e.gems}</span>${n ? ` และ <span>${ico('ticket')} ตั๋วสุ่ม ${n} ใบ</span><br><small>กดรับตั๋วที่ปุ่มภารกิจ แท็บท้าทาย</small>` : ''}`, 0, n ? 3400 : 1900); }
     if (e.type === 'plevel') { toast(`เลเวลผู้เล่นเพิ่มเป็น ${e.lv} ได้เพชร ${e.gems}`); if (!quiet) SND.first(); }
-    if (e.type === 'loot') { if (!quiet) SND.first(); store(); if (tab === 'battle' && !dlg.open) lootShow(e); else if (e.id === 'tower') { toast(`ผ่านหอคอยชั้น ${e.f} แล้ว`); if (tab === 'tower') redraw(); } else { toast(`ชนะ${DG[e.id].name} ได้${e.gold ? 'ทอง ' + fmt(e.gold) : e.mat ? `${DATA.mats[e.mat]} ${e.n}` : `รูน ${e.runes.length} เม็ด`}`); if (DTYPE[tab] || tab === 'dgall' || tab === 'runes') redraw(); } }
+    if (e.type === 'loot') { if (!quiet) SND.first(); store(); if (e.soul) sync(); /* ส่งเซฟทันทีเหมือนอัญเชิญ กันย้อนมาสุ่มใหม่ */ if (tab === 'battle' && !dlg.open) lootShow(e); else if (e.id === 'tower') { toast(`ผ่านหอคอยชั้น ${e.f} แล้ว`); if (tab === 'tower') redraw(); } else if (e.soul) { toast(e.hero ? `ชนะแล้ว ได้รับ ${H[e.hero.id].name}!` : `ชนะแล้ว ได้${DATA.mats[e.mat]} ${e.n}`); if (tab === 'dgall') redraw(); } else { toast(`ชนะ${DG[e.id].name} ได้${e.gold ? 'ทอง ' + fmt(e.gold) : e.mat ? `${DATA.mats[e.mat]} ${e.n}` : `รูน ${e.runes.length} เม็ด`}`); if (DTYPE[tab] || tab === 'dgall' || tab === 'runes') redraw(); } }
   }
   game.ev.length = 0;
 }

@@ -116,8 +116,8 @@ dialog:has(.chk),dialog:has(.quests){width:min(780px,calc(100vw - 16px - var(--s
 .gtabs{top:58px}.summon .rate{left:12px;top:8px}.summon>.x{right:calc(8px + var(--sr))!important;top:6px!important}
 /* จอเตี้ย: ตู้ 4 แท็บต้องไม่ทับแถวรูปด้านล่าง */
 @media (max-height:400px){.gtabs{gap:4px}.gtabs button{width:44px;height:42px}.gtabs .ico{width:24px;height:24px;margin-bottom:14px}}
-@media (max-height:360px){.gtabs{grid-template-columns:1fr 1fr}}
-.godp{bottom:8px}.gods:not(.solo) img{--w:min(100cqw,104cqh);top:0}
+@media (max-height:360px){.gtabs{grid-template-columns:1fr 1fr}.summon .gwall{left:122px}}
+.godp{bottom:8px}.gwall{inset:52px 14px 40px 74px}
 .reveal{flex-direction:row}.reveal .plate.who1{width:32%}.reveal .plate{width:44%;overflow-y:auto;border-top:0;border-left:3px solid var(--gold);padding:12px calc(16px + var(--sr)) 12px 16px;align-content:center}
 .lure .stamp{font-size:56px}.skip{top:auto;bottom:calc(10px + var(--sb));left:calc(10px + var(--sl));right:auto}
 .congrats{gap:10px;padding:10px calc(20px + var(--sr)) 10px calc(20px + var(--sl))}.congrats h2{font-size:26px}
