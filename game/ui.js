@@ -440,7 +440,9 @@ function refresh() {
 // drafts = ทั้ง 3 ทีม, dno = แท็บที่เปิดอยู่, teamFrom = 'ดันเจี้ยน:ชั้น' ถ้าเปิดมาจากหน้าเตรียมลงดันเจี้ยน
 let draft = [], drafts = [], dno = 0, teamFrom = '', dgPick = {};
 const dgTeam = id => (game.s.teams[dgPick[id]] || []).length ? dgPick[id] : game.s.teamNo; // ทีมที่เลือกไว้ของแต่ละดันเจี้ยน
-function teamOpen(no, from = '') { drafts = game.s.teams.map(t => t.slice()); dno = no; draft = drafts[no]; teamFrom = from; teamEdit(); }
+function teamOpen(no, from = '') { drafts = game.s.teams.map(t => t.slice()); dno = no; draft = drafts[no]; teamFrom = from; tline = ''; teamEdit(); }
+let tline = ''; // สายที่กรองอยู่ในหน้าจัดทีม (แยกจากหน้าฮีโร่)
+const tstar = id => stars(game.s.heroes[id].star);
 function teamTab(i) { drafts[dno] = draft; dno = i; draft = drafts[i]; teamDraw(); const b = dlg.querySelector(`[data-tno="${i}"]`); if (b) b.focus({ focusVisible: false, preventScroll: true }); }
 function teamSave(no) {
   drafts[dno] = draft; if (!game.setTeams(drafts, no)) { toast(`ทีม ${no + 1} ต้องมีฮีโร่อย่างน้อย 1 ตัว`); return false; }
@@ -449,12 +451,12 @@ function teamSave(no) {
 function teamEdit(msg = '') {
   const n = DATA.slots.length, l = draft, best = game.lineUp(l).join() === l.join(), now = game.s.teamNo, dirty = game.s.teams.some((t, i) => t.join() !== (i === dno ? l : drafts[i]).join()), from = teamFrom.split(':')[0], hint = msg || (game.dg ? 'กำลังสู้ดันเจี้ยนอยู่ ทีมใหม่จะลงสนามเมื่อจบ' : '');
   show('จัดทีม', `<div class="tedit"><div class="tl"><div class="thead"><div class="seg wide tnos" role="group" aria-label="ทีมสำเร็จรูป">${drafts.map((_, i) => `<button data-tno="${i}" aria-pressed="${i === dno}">ทีม ${i + 1}${i === now ? '<small>ลงด่าน</small>' : ''}</button>`).join('')}</div><div class="picks tslots">${DATA.slots.map((_, i) => { const id = l[i], at = i ? i === n - 1 ? 'หลังสุด' : 'ลำดับ ' + (i + 1) : 'หน้าสุด'; return id
-    ? `<button data-pick="${id}" data-pos="${i}" aria-label="${H[id].name} ${at} กดเพื่อเอาออกจากทีม ปุ่มลูกศรซ้ายขวาเพื่อย้ายตำแหน่ง"><div class="tile">${portrait(id)}${rim(id, 1)}${elem(id)}${rar(id)}</div>${H[id].name}<small>${at}</small></button>`
+    ? `<button data-pick="${id}" data-pos="${i}" aria-label="${H[id].name} ${at} กดเพื่อเอาออกจากทีม ปุ่มลูกศรซ้ายขวาเพื่อย้ายตำแหน่ง"><div class="tile">${portrait(id)}${rim(id, 1)}${elem(id)}${rar(id)}</div>${tstar(id)}${H[id].name}<small>${at}</small></button>`
     : `<div class="none"><div class="tile">+</div>ว่าง<small>${at}</small></div>`; }).join('')}</div>
     <div class="row"><span>${l.length}/${n} <small>ลากรูปเพื่อสลับที่</small></span>${best ? '' : '<button class="plain mini" data-act="teamSort">เรียงให้</button>'}<span class="pw">${ico('battle')}พลัง <b>${fmt(game.power(l))}</b></span></div></div>
     <div class="bonds">${bondList(l)}</div>
     <div class="row foerow"><span>${from ? 'ศัตรูในดัน' : 'ศัตรูด่านนี้'} ${foes(from ? from === 'tower' ? Core.towerFloor(+teamFrom.split(':')[1]) : DG[from] : DATA.biomes[Math.floor((game.s.stage - 1) / DATA.perBiome) % DATA.biomes.length])}</span><button class="plain mini" data-act="bondInfo">${ico('info')}ธาตุและโบนัส</button></div></div>
-    <div class="tr"><div class="picks">${game.owned().map(id => `<button data-pick="${id}" aria-pressed="${l.includes(id)}"><div class="tile">${portrait(id)}${rim(id, 1)}${elem(id)}${rar(id)}</div>${H[id].name}<small>เลเวล ${game.s.heroes[id].lv}</small>${cls(id).replace('สาย', '')}</button>`).join('')}</div>
+    <div class="tr"><div class="seg wide lines tlines" role="group" aria-label="กรองตามสาย">${[['', 'ทั้งหมด', 'hero'], ...Object.keys(DATA.classes).map(k => [k, DATA.classes[k].name, CLS[k]])].map(([k, t, i]) => `<button data-tline="${k}" aria-pressed="${tline === k}">${ico(i)}${t}</button>`).join('')}</div><div class="picks">${game.owned().filter(id => !tline || H[id].cls === tline).map(id => `<button data-pick="${id}" aria-pressed="${l.includes(id)}"><div class="tile">${portrait(id)}${rim(id, 1)}${elem(id)}${rar(id)}</div>${tstar(id)}${H[id].name}<small>เลเวล ${game.s.heroes[id].lv}</small>${cls(id).replace('สาย', '')}</button>`).join('') || '<p class="note nohero">ยังไม่มีฮีโร่สายนี้</p>'}</div>
     <p class="note">ลากรูปในทีมเพื่อสลับตำแหน่ง แตะเพื่อเอาออก คนหน้าสุดโดนตีก่อน เปลี่ยนทีมหรือตำแหน่งแล้วจะเริ่มด่านนี้ใหม่</p></div></div>
     <div class="go ${from || dno === now ? '' : 'two'}">${hint ? `<p class="note" role="status"><b>${hint}</b></p>` : ''}${from ? `<button class="btn gold" data-act="teamSave" ${l.length ? '' : 'disabled'}>เลือกทีม ${dno + 1}</button>`
       : dno === now ? `<button class="btn gold" data-act="teamUse" ${dirty && l.length ? '' : 'disabled'}>${dirty || !l.length ? 'บันทึกทีม' : 'ใช้ทีมนี้อยู่'}</button>`
@@ -1213,6 +1215,7 @@ document.addEventListener('click', e => {
   else if (b.id === 'avatar') pickIcon();
   else if (d.pick) teamPick(d.pick);
   else if (d.tno) teamTab(+d.tno);
+  else if ('tline' in d) { tline = d.tline; teamDraw(); const e = dlg.querySelector(`[data-tline="${tline}"]`); if (e) e.focus({ focusVisible: false, preventScroll: true }); }
   else if (d.teamfrom) teamOpen(dgTeam(d.teamfrom.split(':')[0]), d.teamfrom);
   else if (d.dgteam) { const [id, f, i] = d.dgteam.split(':'); dgPick[id] = +i; floorInfo(id, +f); const b = dlg.querySelector(`[data-dgteam="${d.dgteam}"]`); if (b) b.focus({ focusVisible: false }); }
   else if (d.icon) { game.s.icon = d.icon; store(); refresh(); dlg.close(); }

@@ -21,6 +21,9 @@ test('เซฟจำทีมหอคอยและบอสโลก แล�
   g.raidDone(500, now, T); g.raidDone(100, now, ['suriyan']); A.deepEqual(g.s.used.raid, T, 'จำทีมที่ดาเมจสูงสุด'); A.deepEqual(cleanSave(JSON.parse(JSON.stringify(g.s))).used, { tower: [], raid: T });
   A.deepEqual(cleanSave({ ...JSON.parse(JSON.stringify(g.s)), used: { tower: ['zzz', 'suriyan', 'suriyan', 5], raid: 'x' } }).used, { tower: ['suriyan'], raid: [] }); const o = JSON.parse(JSON.stringify(g.s)); delete o.used; A.deepEqual(new Game(o).s.used, { tower: [], raid: [] });
 });
+test('ตารางเรียง SSR SR R N และทุกตัวมีรูปหน้า', () => {
+  const r = M.judge(M.usage([]), flat()).map(x => DATA.heroes[x.id].rare), k = ['SSR', 'SR', 'R', 'N']; A.deepEqual(r, r.slice().sort((a, b) => k.indexOf(a) - k.indexOf(b))); for (const id of IDS) A.ok(fs.existsSync(path.join(__dirname, `../game/assets/face_${id}.webp`)), id);
+});
 test('หน้าแอดมินโหลดไฟล์ครบ และชื่ออีเมลไม่อยู่ในข้อมูลที่ส่ง', () => {
   const h = fs.readFileSync(path.join(__dirname, '../game/admin/index.html'), 'utf8'), q = fs.readFileSync(path.join(__dirname, '../supabase/admin.sql'), 'utf8'), f = q.slice(q.indexOf('function public.indiz_admin_meta'), q.indexOf('-- Supabase ให้สิทธิ์'));
   for (const s of ['../core.js', '../arena.js', '../raid.js', 'meta.js', 'admin.js']) A.ok(h.includes(`src="${s}"`), s); A.ok(f.includes('indiz.admin()')); A.ok(!/'(email|name)',/.test(f)); A.ok(!/style=/.test(fs.readFileSync(path.join(__dirname, '../game/admin/admin.js'), 'utf8')));

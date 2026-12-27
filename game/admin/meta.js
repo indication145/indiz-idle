@@ -3,7 +3,7 @@
 (function (root) {
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, Core = node ? require('../core.js') : root.Core, { Arena } = node ? require('../arena.js') : root.ArenaCore, { Raid } = node ? require('../raid.js') : root.RaidCore;
-const { DATA, Game } = Core, H = DATA.heroes, IDS = Object.keys(H), has = id => Object.prototype.hasOwnProperty.call(H, id);
+const { DATA, Game } = Core, H = DATA.heroes, IDS = Object.keys(H), RANK = Object.keys(DATA.pull.rates), has = id => Object.prototype.hasOwnProperty.call(H, id);
 const BOARD = { stage: 'ด่าน', tower: 'หอคอย', arena: 'อารีน่า', raid: 'บอสโลก' };
 // need = ต้องมีคนที่มีตัวนั้นกี่คนจึงเชื่อข้อมูลผู้เล่น, hot/cold = ใช้มากกว่าที่ควรกี่เท่า, win = ห่างจากชนะ 50% เท่าไร, dmg = ดาเมจบอสโลกห่างจากระดับเดียวกันเท่าไร
 const RULE = { need: 10, best: 20, own: 5, hot: 2, cold: .35, win: .06, dmg: .12 };
@@ -58,7 +58,7 @@ function judge(use, sim) {
     const high = up.length && !down.length, low = down.length && !up.length, most = hot.length > cold.length, least = cold.length > hot.length && !hot.length;
     const k = high && most ? 'nerf' : low && least ? 'buff' : high || most ? 'strong' : low || least ? 'weak' : 'ok';
     return { id, k, why: [...hot, ...cold, ...up, ...down], enough: seen.length > 0, score: (sim ? (sim.arena[id] - .5) * 5 + sim.raid[id] : 0) + hot.length * .5 - cold.length * .5 };
-  }).sort((a, b) => b.score - a.score);
+  }).sort((a, b) => RANK.indexOf(H[a.id].rare) - RANK.indexOf(H[b.id].rare) || b.score - a.score); // SSR ก่อน แล้วในระดับเดียวกันเรียงจากแรงไปอ่อน
 }
 const VERDICT = { nerf: 'ควรเนิร์ฟ', buff: 'ควรบัฟ', strong: 'เฝ้าดู: แรง', weak: 'เฝ้าดู: อ่อน', ok: 'ปกติ' };
 // สรุปเป็นข้อความ (ใช้ทั้งบนหน้าจอและปุ่มคัดลอก ไม่มีชื่อหรืออีเมลผู้เล่น)
