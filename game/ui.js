@@ -76,8 +76,11 @@ const runeName = r => `${RU.colors[r.c].name}${RU.sets[r.set].name}`;
 const tile = (r, attr = `data-rune="${r.id}"`) => `<button class="rune ${r.c} s${r.star}" ${attr} aria-label="${runeName(r)} ${r.star} ดาว +${r.lv}${r.by ? ' ใส่อยู่กับ' + H[r.by].name : ''}${r.lock ? ' ล็อกไว้' : ''}"><img class="gemr" src="assets/rune_${r.set}_${r.c}.png" alt=""><i>${'★'.repeat(r.star)}</i>${r.lv ? `<b>+${r.lv}</b>` : ''}${r.by ? `<img class="face" src="${face(r.by)}" alt="">` : ''}${r.lock ? ico('lock') : ''}</button>`;
 const sortRunes = l => l.slice().sort((a, b) => b.star - a.star || b.lv - a.lv || a.set.localeCompare(b.set) || a.id - b.id);
 
-let toastT; const toast = (m, y) => { const t = $('toast'); t.textContent = m; t.style.top = y ? y + 'px' : ''; // y = วางต่ำกว่าปกติ ไม่ให้บังปุ่มที่เพิ่งกด
-  t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1900); };
+let toastT; const toast = (m, y, rich) => { const t = $('toast'); if (rich) t.innerHTML = m; else t.textContent = m; // rich = มีไอคอน (ค่า = แสดงกี่มิลลิวินาที) ใช้กับข้อความของเกมเท่านั้น ห้ามใส่ชื่อผู้เล่น
+   t.style.top = y ? y + 'px' : ''; // y = วางต่ำกว่าปกติ ไม่ให้บังปุ่มที่เพิ่งกด
+  t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), rich || 1900); };
+// รางวัลผ่านด่านใต้สนามรบ: บทที่แจกตั๋วบอกล่วงหน้าว่าได้ที่ด่านไหน
+const goalRow = (st, left) => { const ch = Math.ceil(st / DATA.perBiome), n = game.clearTicket(ch), gem = `<i class="gem"></i> <b>${left ? DATA.gemStage : DATA.gemBoss}</b>`; return !n ? `ผ่านด่านรับ ${gem}` : st % DATA.perBiome ? `รับ ${gem} · ${stg(ch * DATA.perBiome)} ${ico('ticket')} <b>${n}</b>` : `รับ ${gem} + ${ico('ticket')} <b>${n}</b>`; };
 const KINDS = { normal: 'โจมตีปกติ', passive: 'พาสซีฟ', ult: 'อัลติ' }, SKN = { normal: 'ปกติ', passive: 'พาสซีฟ', ult: 'อัลติ' };
 
 // ---------- การ์ดทีมใต้สนามรบ: แตะรูปตัวละคร (.hi) เปิดหน้าข้อมูล แตะครึ่งล่าง (.hu) ใช้อัลติ (ไม่เขียนชื่อท่า เพราะแถบภาพอัลติบอกแล้ว)
@@ -319,7 +322,7 @@ function dpsDraw() {
 function nodeInfo(n) {
   const s = game.s, b = game.biome(n), sc = Core.sceneOf(n), boss = game.isBossStage(n), lock = n > s.best, now = n === s.stage; peerList(() => nodeInfo(n));
   show('ด่าน ' + stg(n), `<div class="ndi"><div class="ndv" style="background-image:${['mid', 'hill', 'far', 'sky'].map(l => `url(assets/bg_${sc.id}_${l}.png)`).join()}"><b>${sc.name}</b></div>
-    <table><tbody><tr><td>ศัตรู</td><td>${foes(b)}</td></tr>${boss ? `<tr><td>บอส</td><td>${b.bossName}</td></tr>` : ''}<tr><td>รางวัลผ่านครั้งแรก</td><td>${n < s.best ? 'รับแล้ว' : `<i class="gem"></i> ${boss ? DATA.gemBoss : DATA.gemStage}${n % DATA.perBiome === 0 && game.clearTicket(n / DATA.perBiome) ? ` + ตั๋วสุ่ม ${game.clearTicket(n / DATA.perBiome)} ใบ` : ''}`}</td></tr></tbody></table>
+    <table><tbody><tr><td>ศัตรู</td><td>${foes(b)}</td></tr>${boss ? `<tr><td>บอส</td><td>${b.bossName}</td></tr>` : ''}<tr><td>รางวัลผ่านครั้งแรก</td><td>${n < s.best ? 'รับแล้ว' : `<i class="gem"></i> ${boss ? DATA.gemBoss : DATA.gemStage}${n % DATA.perBiome === 0 && game.clearTicket(n / DATA.perBiome) ? ` + ${ico('ticket')} ตั๋วสุ่ม ${game.clearTicket(n / DATA.perBiome)} ใบ` : ''}`}</td></tr></tbody></table>
     ${peersAt(n).length ? `<div class="plist"><h3 class="shead">ผู้เล่นที่ถึงด่านนี้</h3>${peersAt(n).map(p => peerRow(p)).join('')}</div>` : ''}
     ${n < s.best && !now ? '<p class="note">ด่านที่ผ่านแล้ว ทีมจะวนสู้เก็บทองที่นี่จนกว่าจะกดลุยด่านต่อ</p>' : ''}${game.dg && !lock && !now ? `<p class="note warnt">กำลังสู้ใน${game.dg.id === 'tower' ? 'หอคอย' : 'ดันเจี้ยน'} ถ้าไปด่านนี้ รอบที่สู้อยู่จะจบโดยไม่ได้รางวัล${game.dg.id === 'tower' ? '' : ' แต่ไม่เสียกุญแจ'}</p>` : ''}
     <button class="btn ${lock || now ? 'quiet' : 'gold'}" data-stage="${n}" ${lock || now ? 'disabled' : ''}>${lock ? `ผ่านด่าน ${stg(n - 1)} ก่อน` : now ? 'กำลังสู้ด่านนี้' : 'ไปด่านนี้'}</button></div>`);
@@ -391,7 +394,7 @@ function refresh() {
   set('pushText', dg ? dg.id === 'tower' ? 'ออกจากหอคอย' : 'ออกจากดัน' : s.push ? 'กำลังลุยด่าน' : 'วนด่านเดิม'); set('pushSub', dg ? '' : s.push ? 'แตะเพื่อหยุด' : 'แตะเพื่อลุยต่อ'); const pc = dg ? 'leave' : s.push ? 'on' : 'off'; if (!$('push').classList.contains(pc)) $('push').className = pc;
   set('rate', fmt(s.rate || game.killGold() / 3)); set('dpsN', fmt(game.meterSum(game.meter.t < 3 && game.meterOld || game.meter).dps)); dpsDraw();
   const left = (DATA.bossEvery - s.stage % DATA.bossEvery) % DATA.bossEvery;
-  html('goal', dg && dg.id === 'tower' ? `ชนะแล้วรับ <span class="pr">${prizeRow(game.prize(game.place().prize))}</span>` : dg ? `ชนะบอสรับ${DG[dg.id].gold ? 'ทอง' : DG[dg.id].mat ? DATA.mats[DG[dg.id].mat] : 'รูน'}` : s.stage < s.best ? 'ผ่านด่านนี้แล้ว' : `ผ่านด่านรับ <i class="gem"></i> <b>${left ? DATA.gemStage : DATA.gemBoss}</b>`);
+  html('goal', dg && dg.id === 'tower' ? `ชนะแล้วรับ <span class="pr">${prizeRow(game.prize(game.place().prize))}</span>` : dg ? `ชนะบอสรับ${DG[dg.id].gold ? 'ทอง' : DG[dg.id].mat ? DATA.mats[DG[dg.id].mat] : 'รูน'}` : s.stage < s.best ? 'ผ่านด่านนี้แล้ว' : goalRow(s.stage, left));
   const ids = Object.keys(s.heroes);
   $('openShop').classList.toggle('dot', game.canDaily(calDay()));
   $('openQuest').classList.toggle('dot', game.canCheck(today()) || Object.values(game.deeds(today())).some(Boolean)); const mn = game.mails().length; $('openMail').classList.toggle('dot', mn > 0); $('openMail').setAttribute('aria-label', mn ? `กล่องจดหมาย ${mn} ฉบับ` : 'กล่องจดหมาย');
@@ -1255,7 +1258,7 @@ function step(now, seen) {
 function events(quiet) {
   for (const e of game.ev) {
     if (!quiet) { if (tab === 'battle') { view.event(e); if (e.type === 'skill') cutin(e); } SND[e.type] && SND[e.type](e); }
-    if (e.type === 'first') toast(`ผ่านด่าน ${stg(e.st)} ได้เพชร ${e.gems}${e.st % DATA.perBiome === 0 && game.clearTicket(e.st / DATA.perBiome) ? ` และตั๋วสุ่ม ${game.clearTicket(e.st / DATA.perBiome)} ใบ รับที่ปุ่มภารกิจ` : ''}`);
+    if (e.type === 'first') { const n = e.st % DATA.perBiome ? 0 : game.clearTicket(e.st / DATA.perBiome); toast(`ผ่านด่าน ${stg(e.st)} ได้ <span><i class="gem"></i> ${e.gems}</span>${n ? ` และ <span>${ico('ticket')} ตั๋วสุ่ม ${n} ใบ</span><br><small>กดรับตั๋วที่ปุ่มภารกิจ แท็บท้าทาย</small>` : ''}`, 0, n ? 3400 : 1900); }
     if (e.type === 'plevel') { toast(`เลเวลผู้เล่นเพิ่มเป็น ${e.lv} ได้เพชร ${e.gems}`); if (!quiet) SND.first(); }
     if (e.type === 'loot') { if (!quiet) SND.first(); store(); if (tab === 'battle' && !dlg.open) lootShow(e); else if (e.id === 'tower') { toast(`ผ่านหอคอยชั้น ${e.f} แล้ว`); if (tab === 'tower') redraw(); } else { toast(`ชนะ${DG[e.id].name} ได้${e.gold ? 'ทอง ' + fmt(e.gold) : e.mat ? `${DATA.mats[e.mat]} ${e.n}` : `รูน ${e.runes.length} เม็ด`}`); if (DTYPE[tab] || tab === 'dgall' || tab === 'runes') redraw(); } }
   }

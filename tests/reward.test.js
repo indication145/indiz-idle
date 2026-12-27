@@ -41,3 +41,7 @@ test('รับทั้งหมด: รวมทุกแบบ และค�
   const n = g.deeds('d'); A.equal(n.day, Object.keys(DATA.quests).length); A.equal(n.feat, 3); A.equal(g.clearList().length, 2); const tk = g.s.ticket, s = l => Object.values(l).reduce((a, q) => a + q.gems, 0); g.claimDeeds('d'); A.equal(g.s.gems, s(DATA.quests) + s(DATA.missions.week) + s(DATA.missions.month) + DATA.lvGift.gems); A.deepEqual(g.deeds('d'), { day: 0, week: 0, month: 0, feat: 0 }); A.ok(g.s.ticket >= tk + DATA.clearGift.ticket * 2); A.deepEqual(g.claimDeeds('d'), []);
 });
 test('หน้าจอ: ภารกิจทุกข้อมีปุ่มพาไป', () => { const ui = require('fs').readFileSync(__dirname + '/../game/ui.js', 'utf8'), go = ui.match(/QGO = \{([^}]*)\}/)[1]; for (const D of [DATA.quests, DATA.missions.week, DATA.missions.month]) for (const k in D) A.ok(k === 'check' || go.includes(k + ':'), k); });
+test('แถบรางวัลใต้สนามรบ บอกตั๋วของบทที่แจก', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../game/ui.js'), 'utf8').match(/const goalRow = .*;\r?\n/)[0], g = new Game(null), row = new Function('DATA', 'game', 'stg', 'ico', src + 'return goalRow;')(DATA, g, n => `${Math.ceil(n / 10)}-${(n - 1) % 10 + 1}`, k => `[${k}]`);
+  A.match(row(30, 0), /^รับ .*180.*\[ticket\] <b>10/); A.match(row(41, 1), /5-10 \[ticket\] <b>10/); A.match(row(45, 0), /5-10 \[ticket\]/); A.ok(!row(40, 0).includes('ticket')); A.ok(!row(39, 1).includes('ticket'));
+});

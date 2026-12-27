@@ -207,3 +207,4 @@ dialog:has(.aprep){width:min(800px,calc(100vw - 16px - var(--sl) - var(--sr)))}
 @media(max-width:760px){.sheet:has(.tws) .scroll{display:block}.tws{margin-bottom:8px}.tban .ban{aspect-ratio:3.4}}
 .prep>.squad.enemy{grid-column:2;grid-row:auto;padding:4px 10px 8px}.prep>.squad.enemy .picks{margin-top:0}
 .tedit .picks .stars{font-size:min(11px,1.45vw);margin:6px 0 2px}.tedit .tr{overflow-x:hidden;padding-top:0}.seg.lines.tlines{position:sticky;top:0;z-index:2;margin-bottom:12px;box-shadow:0 0 0 5px #e9e7f2}.tlines button{min-height:38px}
+.strip.strip{max-width:none}#goal .ico{width:15px;height:15px;vertical-align:-3px}
