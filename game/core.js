@@ -298,7 +298,7 @@ const DATA = {
     // hp atk = เทียบกับบอสด่านเดียวกันต่อคน, gap = เว้นระหว่างอัลติของทีมนี้ (วินาที), time = เวลาสู้
     duel: { on: [5, 8], hp: .5, atk: .55, gap: 2.6, time: 45, hpBy: { defense: 1.5, support: .9, attack: .8, hybrid: .8 }, atkBy: { defense: .7, support: .6, attack: 1.25, hybrid: 1.1 },
       rare: [{ from: 1, l: ['N', 'R'], star: 2 }, { from: 21, l: ['N', 'R', 'SR'], star: 5 }, { from: 41, l: ['R', 'SR', 'SSR'], star: 8 }, { from: 61, l: ['SR', 'SSR'], star: 11 }, { from: 81, l: ['SSR'], star: 15 }] },
-    prize: f => [{ gold: 1000 }, { stone: 5 * (30 + f) }, { seal: 100 }, { gold: 1000 }, { gems: 100 }, { rune: f < 30 ? 4 : f < 60 ? 5 : 6, runeN: 5 }, { gold: 1000 }, { stone: 5 * (30 + f) }, { seal: 100 }, f % 20 ? { gems: 300, soul: 150 } : { ticket: 5, soul: 150 }][(f - 1) % 10], // runeN = รูนกี่เม็ด
+    prize: f => [{ gold: 300 }, { stone: 5 * (30 + f) }, { seal: 100 }, { gold: 300 }, { gems: 100 }, { rune: f < 30 ? 4 : f < 60 ? 5 : 6, runeN: 5 }, { gold: 300 }, { stone: 5 * (30 + f) }, { seal: 100 }, f % 20 ? { gems: 300, soul: 150 } : { ticket: 5, soul: 150 }][(f - 1) % 10], // runeN = รูนกี่เม็ด
   },
   // ภารกิจเริ่มต้น: ทำทีละข้อตามลำดับ รับเพชรครั้งเดียวต่อเซฟ  ความคืบหน้าอ่านจากเซฟที่ guideNow  tab = หน้าที่พาไป  ห้ามสลับหรือแทรกกลางหลังเปิดจริง (เซฟเก็บแค่ว่ารับไปกี่ข้อ)
   guide: [
@@ -384,7 +384,7 @@ const DATA = {
   dungeon: {
     need: 10, keyCap: 10, keyHold: 20, bonus: .25, // กุญแจรูนและวัตถุดิบ (แยกกัน): เติมเต็มทุกวันตอน resetHour (วันละ 10 รอบ) คุมเวลาไปถึงดาวแดง  keyHold = กุญแจวัตถุดิบที่ถือเกินได้จากเซฟเดิมหรือของแจก
     runeN: 5, runeStone: f => [77, 134, 182, 230][f - 1], // รูนกี่เม็ดและหินเสริมรูนต่อรอบของระดับ f
-    goldDaily: 2, goldKills: f => [450, 900, 1300, 1650][f - 1], // ดันเจี้ยนทอง: ชนะได้วันละกี่ครั้ง / ทองที่ได้เท่ากับมอนสเตอร์กี่ตัวของด่านสูงสุดที่ไปถึง
+    goldDaily: 2, goldKills: f => [180, 360, 520, 660][f - 1], // ดันเจี้ยนทอง: ชนะได้วันละกี่ครั้ง / ทองที่ได้เท่ากับมอนสเตอร์กี่ตัวของด่านสูงสุดที่ไปถึง
     seal: f => [5, 10, 14, 24][f - 1], soul: f => [4, 7, 12, 19][f - 1], // จำนวนวัตถุดิบต่อครั้งของระดับ f ระดับสูงกว่าต้องได้มากกว่าเสมอ (โชคดีหรือผ่านครั้งแรกได้ 2 เท่า)
     was: [1, 4, 7, 10], // เซฟเดิมมี 10 ชั้น: ผ่านชั้นไหนแล้วนับว่าผ่านระดับ 1-4 (oldFloors)
     floors: [ // 4 ระดับ เลขระดับ f = 1-4 ชื่อเรียกผ่าน name
@@ -433,7 +433,7 @@ const DATA = {
       soul:  { name: 'หินอเวค 10 ก้อน', cost: 150, max: 2 },
       keys:  { name: 'กุญแจดันรูน 1 ดอก', cost: 60, max: 3 },
       stone: { name: 'หินเสริมรูน 200 ก้อน', cost: 80, max: 3 },
-      gold:  { name: 'ทอง 2 ชั่วโมง', cost: 40, max: 7 },
+      gold:  { name: 'ทอง 30 นาที', min: 30, cost: 40, max: 3 }, // min = ทองเท่ากับที่ทีมหาได้กี่นาที
     },
   },
 };
@@ -1610,7 +1610,7 @@ class Game {
     else if (k === 'soul') this.s.mats.soul = this.mat('soul') + 10;
     else if (k === 'keys') r.keys = this.keys('rune', now) + 1;
     else if (k === 'stone') r.stone += 200;
-    else if (k === 'gold') this.s.gold += out.gold = Math.max(this.s.rate, this.killGold(this.s.best) / 3) * 7200;
+    else if (k === 'gold') this.s.gold += out.gold = Math.max(this.s.rate, this.killGold(this.s.best) / 3) * DATA.arena.shop.gold.min * 60;
     return out;
   }
 

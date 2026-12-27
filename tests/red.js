@@ -5,8 +5,8 @@
 const { Game, DATA } = require('../game/core.js'), N = +process.argv[2] || 200, DAYS = 150;
 if (process.env.RATES) { const r = process.env.RATES.split(',').map(Number); Object.keys(DATA.pull.rates).forEach((k, i) => DATA.pull.rates[k] = r[i]); if (r[4]) DATA.pull.ssr = r[4]; }
 if (process.env.STAR) for (const [k, v] of Object.entries(JSON.parse(process.env.STAR))) Object.assign(DATA.starUp[k], v); // ลองราคาอื่น: STAR='{"red":{"slot":[...]}}' ดูตัวเดียว: HERO=chandra เฉพาะระดับ: RARE=SSR
-const PULLS = [[0, 0], [1, 111], [2, 155], [3, 170], [5, 209], [7, 248], [10, 297], [14, 362], [21, 465], [30, 582], [60, 929], [90, 1290], [150, 2018]], BEST = [[0, 1], [1, 69], [2, 110], [3, 133], [5, 163], [7, 185], [10, 233], [14, 261], [21, 310], [30, 344], [60, 439], [90, 536], [150, 715]];
-const TOWER = [[0, 0], [1, 15], [2, 27], [3, 34], [5, 39], [7, 44], [10, 54], [14, 59], [21, 68], [30, 73], [60, 87], [90, 96], [151, 100]]; // ชั้นหอคอยที่ถึง (จาก gems.js) ได้หินอเวคทุก 10 ชั้น หินธาตุคละธาตุจึงไม่นับ
+const PULLS = [[0, 0], [1, 101], [2, 139], [3, 165], [5, 198], [7, 243], [10, 287], [14, 353], [21, 450], [30, 571], [60, 913], [90, 1291], [150, 2018]], BEST = [[0, 1], [1, 51], [2, 94], [3, 115], [5, 146], [7, 170], [10, 210], [14, 241], [21, 286], [30, 320], [60, 406], [90, 536], [150, 715]];
+const TOWER = [[0, 0], [1, 11], [2, 24], [3, 30], [5, 36], [7, 41], [10, 50], [14, 56], [21, 62], [30, 70], [60, 82], [90, 96], [151, 100]]; // ชั้นหอคอยที่ถึง (จาก gems.js) ได้หินอเวคทุก 10 ชั้น หินธาตุคละธาตุจึงไม่นับ
 const at = (t, d) => { const i = Math.max(1, t.findIndex(r => r[0] >= d)), [a, b] = [t[i - 1], t[i]]; return a[1] + (b[1] - a[1]) * (d - a[0]) / (b[0] - a[0]); };
 const TOP = DATA.dungeon.floors.length; // ระดับสูงสุดของดันเจี้ยน
 const P = DATA.starUp.purple, R = DATA.starUp.red, D = DATA.dungeon, H = DATA.heroes, avg = 1 + D.bonus, S = DATA.arena.shop.soul;

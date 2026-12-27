@@ -9,6 +9,7 @@ function run(k) {
   for (let d = 1; d <= DAYS; d++) {
     Core.clock = () => T0 + (d - 1) * 864e5; const t = Core.arenaDay(Core.clock()).day; let climb = 0, hit = 0; g.quest(t);
     if (process.env.ARENA !== '0' && g.arenaOpen()) while (g.arenaLeft()) g.arenaDone('', g.rnd() < .6, g.s.arena.pts);
+    if (process.env.ARENA !== '0' && g.arenaOpen()) while (g.arenaBuy('gold')?.gold); // แลกเหรียญอารีน่าเป็นทองเท่าที่ซื้อได้
     if (g.dungeonOpen()) g.count('dungeon', DATA.dungeon.keyCap * 2 - DG); // ใช้กุญแจครบ (ของที่ได้จากดันไม่นับที่นี่)
     g.offline(8 * 3600); if (process.env.CHECK !== '0') g.claimCheck(t); if (process.env.RAID !== '0' && d % 7 === 0 && g.raidOpen()) for (const q of [...DATA.raid.mine.slice(0, d < 30 ? 4 : 5), ...DATA.raid.team]) g.gain(raidPrize(q, '')); // บอสโลกล้มทุกสัปดาห์ (ปิด: RAID=0)
     
