@@ -34,3 +34,4 @@ test('แถบภาพมอนสเตอร์และบอสกลา�
   const mon = Function(src('view.js').match(/const MON = [\s\S]*?\n\}\)\)\(.*?\);/)[0] + 'return MON')();
   for (const [f, id, c] of [...Object.keys(DATA.monsters).map(m => ['m_' + m, m, 96]), ...DATA.biomes.map(b => ['b_' + b.mid, b.mid, 208])]) { const m = mon[id]; assert.ok(m && DATA.monEl[id], id); assert.equal(wide(f + '.png'), c * Math.max(m.idle[0], m.attack[0]), id); assert.ok(m.attack[2] < m.attack[0]); }
 });
+test('ฉากทุกฉากมีช่วงฟ้าโล่งสำหรับจอแนวนอน (SKY_CLEAR)', () => { const m = require('fs').readFileSync(__dirname + '/../game/scene.js', 'utf8').match(/const SKY_CLEAR = \{([^}]+)\}/)[1]; for (const b of require('../game/core.js').DATA.biomes) for (const c of b.scenes) { const id = c.id || c; require('assert').ok(new RegExp('\\b' + id + ': -?\\d+').test(m), String(id)); } });

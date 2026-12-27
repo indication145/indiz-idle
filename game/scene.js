@@ -4,6 +4,8 @@
 'use strict';
 const H = 270, FADE = .8;
 let W = 480; // ความกว้างของฉาก จอแนวนอนกว้างกว่า 480 ได้ (พื้นที่ของทีมยังเป็น 480 กลางฉาก ดู View.resize)
+// ช่วงของภาพฟ้า (กว้าง 480) ที่ไม่มีดวงอาทิตย์ ดวงจันทร์ หรือแสงสะท้อนน้ำ: บวก = นับจากขอบซ้าย ลบ = นับจากขอบขวา  ฉากใหม่ต้องเพิ่ม
+const SKY_CLEAR = { meadow: 200, forest: 150, beach: 220, village: -200, city: 230, eclipse: 170, desert: -240, snow: 240, forge: 80, olympus: 220 };
 let TOP = 0; // ท้องฟ้าที่ต่อเพิ่มเหนือภาพเดิม (พิกเซล) สำหรับจอแนวตั้ง พิกัด y ติดลบได้ถึง -TOP
 // [ชั้น, ความเร็วเทียบกับพื้น] เรียงหลังไปหน้า (fg วาดทีหลัง อยู่หน้าตัวละคร)
 const LAYERS = [['sky', 0], ['cloud', .04], ['far', .1], ['hill', .22], ['mid', .45], ['gr', 1], ['fg', 1.25]];
@@ -142,7 +144,7 @@ class Scene {
     const key = id + TOP + '/' + W; if (this.capKey === key) return this.cap;
     const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const k = c.getContext('2d'); k.imageSmoothingEnabled = false; return k; }, k = mk(W, TOP), tile = mk(8, 4), small = mk(24, 1), glow = mk(W, TOP);
     tile.drawImage(sky, 0, 0, 8, 4, 0, 0, 8, 4); k.translate(0, TOP % 4); k.fillStyle = k.createPattern(tile.canvas, 'repeat'); k.fillRect(0, -4, W, TOP + 4); k.setTransform(1, 0, 0, 1, 0, 0);
-    small.imageSmoothingEnabled = glow.imageSmoothingEnabled = true; small.imageSmoothingQuality = 'high'; small.drawImage(sky, 0, 0, 480, 4, 0, 0, 24, 1); glow.drawImage(small.canvas, 0, 0, 24, 1, 0, 0, W, TOP);
+    small.imageSmoothingEnabled = glow.imageSmoothingEnabled = true; small.imageSmoothingQuality = 'high'; small.drawImage(W > 480 && this.skyWide(id) || sky, 0, 0, W > 480 ? W : 480, 4, 0, 0, 24, 1); glow.drawImage(small.canvas, 0, 0, 24, 1, 0, 0, W, TOP);
     const g = glow.createLinearGradient(0, TOP, 0, Math.max(0, TOP - 140)); g.addColorStop(0, '#000'); g.addColorStop(1, '#0000'); glow.globalCompositeOperation = 'destination-in'; glow.fillStyle = g; glow.fillRect(0, 0, W, TOP);
     k.drawImage(glow.canvas, 0, 0); this.capKey = key; return this.cap = k.canvas;
   }
@@ -163,6 +165,16 @@ class Scene {
     return { id: sc.id, name: sc.name, def, boss, mood: def.moods[half + (boss ? 4 : (i + round) % 4)], off: st * 173 };
   }
   tile(k, id, l, x, y = 0, h = H) { const i = this.img[`bg_${id}_${l}`]; if (!i || !i.width) return; const w = i.width; for (x = -Math.floor(mod(x, w)); x < W; x += w) k.drawImage(i, 0, 0, w, h, x, y, w, h); }
+  // ฟ้าของจอแนวนอนที่กว้างกว่า 480: ภาพฟ้าจริงอยู่กลาง สองข้างต่อด้วยช่วงที่ไม่มีดวงอาทิตย์หรือดวงจันทร์ กลับซ้ายขวาสลับกันให้ไม่เห็นรอยต่อ
+  skyWide(id) {
+    const i = this.img[`bg_${id}_sky`]; if (!i || !i.width) return null; const key = id + W; if (this.wideKey === key) return this.wideSky;
+    const c = document.createElement('canvas'), k = c.getContext('2d'), n = SKY_CLEAR[id] || 170, a = n > 0 ? 0 : 480 + n, w = Math.abs(n), x0 = (W - 480) >> 1; c.width = W; c.height = H; k.imageSmoothingEnabled = false;
+    const put = (x, flip) => { k.save(); k.translate(flip ? x + w : x, 0); k.scale(flip ? -1 : 1, 1); k.drawImage(i, a, 0, w, H, 0, 0, w, H); k.restore(); };
+    const F = 70, m = document.createElement('canvas'), q = m.getContext('2d'); // F = ช่วงที่จางเข้าหากัน
+    for (let j = 0, x = x0 + 480 - F; x < W; x += w, j++) put(x, (n < 0) === (j % 2 === 0)); for (let j = 0, x = x0 + F - w; x > -w; x -= w, j++) put(x, (n > 0) === (j % 2 === 0));
+    m.width = 480; m.height = H; q.drawImage(i, 0, 0); const g = q.createLinearGradient(0, 0, 480, 0); g.addColorStop(0, '#0000'); g.addColorStop(F / 480, '#000'); g.addColorStop(1 - F / 480, '#000'); g.addColorStop(1, '#0000'); q.globalCompositeOperation = 'destination-in'; q.fillStyle = g; q.fillRect(0, 0, 480, H);
+    k.drawImage(m, x0, 0); this.wideKey = key; return this.wideSky = c;
+  }
   fx(k, m, scroll, front) {
     if (this.calm.matches) return;
     for (const [type, n] of m.fx || []) for (let i = 0; i < n; i++) if ((!!FRONT[type] && i % 2 === 1) === front) FX[type](k, this.t, scroll, hash(i * 3 + 1), hash(i * 3 + 2), hash(i * 3 + 3), m.wind || 0, i);
@@ -178,7 +190,7 @@ class Scene {
       if (l === 'fg') break;
       const x = l === 'sky' ? (480 - W) / 2 : scroll * sp + (sp > 0 && sp < 1 ? s.off : 0) + (l === 'cloud' ? t * (3 + (m.wind || 0)) : 0);
       if (l === 'cloud') this.above(k, s, x, t);
-      this.tile(k, s.id, l, x);
+      const sky = l === 'sky' && W > 480 && this.skyWide(s.id); if (sky) k.drawImage(sky, 0, 0); else this.tile(k, s.id, l, x);
       if (l === 'mid' && s.id === 'forest') this.canopy(k, x);
       if (l === 'sky') this.skyLife(k, d, t);
       if (l === 'far' && d.falls) this.falls(k, d.falls, x, t);

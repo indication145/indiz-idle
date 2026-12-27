@@ -1,6 +1,6 @@
 /* มือถือแนวนอนทั้งหมดอยู่ไฟล์นี้ (โหลดผ่าน media ใน index.html: สูงไม่เกิน 540 และกว้างกว่าสูง) เขียนทับ style.css
    โครง: รางเมนูซ้าย | แถบบนบาง + เนื้อหาเต็มจอ  หน้าเมนู = เครื่องมือซ้าย (.side) รายการขวา  --sl --sr --sb = ขอบโค้งและติ่งของจอ */
-:root{--fw:100vw;--sl:calc(env(safe-area-inset-left,0px)*.75);--sr:calc(env(safe-area-inset-right,0px)*.75);--sb:calc(env(safe-area-inset-bottom,0px)*.5);--rail:calc(72px + var(--sl));--top:42px;--base:calc(24px + var(--sb))}
+:root{--fw:100vw;--sl:calc(env(safe-area-inset-left,0px)*.75);--sr:calc(env(safe-area-inset-right,0px)*.75);--sb:calc(env(safe-area-inset-bottom,0px)*.5);--rail:calc(72px + var(--sl));--top:42px;--base:calc(40px + var(--sb))}
 #app{display:grid;grid-template:var(--top) minmax(0,1fr) auto/var(--rail) minmax(0,1fr)}
 
 /* ---------- รางเมนูซ้าย รูปโปรไฟล์อยู่บนสุด ---------- */
