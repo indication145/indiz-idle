@@ -80,7 +80,7 @@ export function play(Core, { save, mail = [], name, min, now, rnd, style }) {
     if (i % 100 || i >= end) continue;
     if (S.retry && i % (S.retry * 20) === 0) lost.clear();
     if (!g.dg && !s().push && !S.todo.some(k => (k === 'tower' ? tower : dungeon)()) && i - pushed >= S.push * 20) { pushed = i; g.setPush(true); }
-    if (i % 600 === 0) { pulls(); for (const q of Object.keys(DATA.quests)) g.claimQuest(q, day); g.claimGuide(); team(); stars(); runes(); }
+    if (i % 600 === 0) { pulls(); g.claimDeeds(day); g.claimGuide(); team(); stars(); runes(); }
     if (i % (S.spend * 20) === 0) spend();
   }
   if (g.dg) g.leaveDungeon();

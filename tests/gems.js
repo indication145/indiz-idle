@@ -1,11 +1,15 @@
 // จำลองรายได้เพชรและการสุ่ม เล่นวันละ N นาที: node tests/gems.js [นาทีต่อวัน] [จำนวนวัน] [รอบดันเจี้ยนวัตถุดิบต่อวัน]
+// ทำภารกิจวัน สัปดาห์ เดือน และรับเพชรเลเวลฮีโร่ (ปิด: DEEDS=0) อารีน่าวันละ 5 ครั้ง ชนะ 60% (ปิด: ARENA=0)
 // ลงดันเจี้ยนทองครบทุกวัน (ปิด: GOLD=0) เช็คอินทุกวัน (ปิด: CHECK=0) ขึ้นหอคอยเมื่อด่านตันจนแพ้ (ปิด: TOWER=0) แต่ละรอบจำลองรันขนานกัน
-const { Game, DATA, towerFloor, raidPrize, fmt } = require('../game/core.js'), MIN = +process.argv[2] || 60, DAYS = +process.argv[3] || 30, DG = +process.argv[4] || 0, RUNS = 4, N = Object.keys(DATA.heroes).length, log = {}, done = [];
+const Core = require('../game/core.js'), { Game, DATA, towerFloor, raidPrize, fmt } = Core, T0 = Date.parse('2027-01-04T05:00:00Z'), MIN = +process.argv[2] || 60, DAYS = +process.argv[3] || 30, DG = +process.argv[4] || 0, RUNS = 4, N = Object.keys(DATA.heroes).length, log = {}, done = [];
 function run(k) {
   let x = k * 97 + 5, full = 0; const g = new Game(null, () => (x = x * 16807 % 2147483647) / 2147483647);
   g.pull(1, 'd1'); // ฮีโร่คนแรก SSR
   for (let d = 1; d <= DAYS; d++) {
-    const t = 'd' + d; let climb = 0, hit = 0; g.quest(t); g.offline(8 * 3600); if (process.env.CHECK !== '0') g.claimCheck(t); if (process.env.RAID !== '0' && d % 7 === 0 && g.raidOpen()) for (const q of DATA.raid.team) g.gain(raidPrize(q, '')); // บอสโลกล้มทุกสัปดาห์ (ปิด: RAID=0)
+    Core.clock = () => T0 + (d - 1) * 864e5; const t = Core.arenaDay(Core.clock()).day; let climb = 0, hit = 0; g.quest(t);
+    if (process.env.ARENA !== '0' && g.arenaOpen()) while (g.arenaLeft()) g.arenaDone('', g.rnd() < .6, g.s.arena.pts);
+    if (g.dungeonOpen()) g.count('dungeon', DATA.dungeon.keyCap * 2 - DG); // ใช้กุญแจครบ (ของที่ได้จากดันไม่นับที่นี่)
+    g.offline(8 * 3600); if (process.env.CHECK !== '0') g.claimCheck(t); if (process.env.RAID !== '0' && d % 7 === 0 && g.raidOpen()) for (const q of [...DATA.raid.mine.slice(0, d < 30 ? 4 : 5), ...DATA.raid.team]) g.gain(raidPrize(q, '')); // บอสโลกล้มทุกสัปดาห์ (ปิด: RAID=0)
     
     // ฟาร์มดันเจี้ยนชั้นที่ไหวให้ฮีโร่ดาวสูงสุด แล้วอัพดาว
     const top = () => g.owned().sort((a, b) => g.s.heroes[b].star % DATA.maxStar - g.s.heroes[a].star % DATA.maxStar)[0], fl = DATA.dungeon.floors.filter(f => f.lv <= g.s.best * .8).length;
@@ -24,12 +28,12 @@ function run(k) {
       }
       if (!g.dg && !g.s.push && i % 2400 === 0) g.setPush(true);
       while (g.canPull(1, t)) g.pull(1, t); // สุ่มทันทีที่พอ
-      for (const q of Object.keys(DATA.quests)) g.claimQuest(q, t); g.claimGuide(); g.claimBook(); g.claimBook();
+      if (process.env.DEEDS !== '0') { if (i % 2400 === 0) for (const id of g.owned()) for (let q = 0; q < 50 && g.s.heroes[id].lv < DATA.lvGift.at[2] && g.cost(id) < g.s.gold * .02 && g.levelUp(id, 1); q++); g.claimDeeds(t); } g.claimGuide(); g.claimBook(); g.claimBook();
       const best = g.owned().sort((a, b) => g.power([b]) - g.power([a])).slice(0, 4); if (!g.dg && best.some(i => !g.s.team.includes(i))) g.setTeam(g.lineUp(best));
       for (let q = 0; q < 200; q++) { const c = [...g.s.team.map(i => [g.cost(i), () => g.levelUp(i, 1)]), ...Object.keys(DATA.relics).filter(r => g.relicOpen(r) && g.relicLeft(r)).map(r => [g.relicCost(r), () => g.relicUp(r)])].sort((a, b) => a[0] - b[0])[0]; if (!c[1]()) break; }
     }
-    if (!full && g.owned().length === N) { full = d; done.push(`วันที่ ${d} (${g.s.pulls} ครั้ง)`); }
-    (log[d] = log[d] || []).push([g.s.best, g.s.pulls, g.owned().length, Math.max(...Object.values(g.s.heroes).map(h => h.star)), g.playerExp().lv, g.s.tower, Math.max(...Object.values(g.s.heroes).map(h => h.lv)), Math.log10(hit), Math.log10(g.s.rate), g.s.relics.fang || 0, g.s.relics.sword || 0]);
+    if (!full && g.owned().filter(q => !DATA.heroes[q].elf).length === N) { full = d; done.push(`วันที่ ${d} (${g.s.pulls} ครั้ง)`); }
+    (log[d] = log[d] || []).push([g.s.best, g.s.pulls, g.owned().filter(q => !DATA.heroes[q].elf).length, Math.max(...Object.values(g.s.heroes).map(h => h.star)), g.playerExp().lv, g.s.tower, Math.max(...Object.values(g.s.heroes).map(h => h.lv)), Math.log10(hit), Math.log10(g.s.rate), g.s.relics.fang || 0, g.s.relics.sword || 0]);
   }
 }
 if (process.argv[5]) { run(+process.argv[5] - 1); process.stdout.write(JSON.stringify({ log, done })); return; }

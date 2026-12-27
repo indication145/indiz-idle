@@ -132,3 +132,9 @@ test('ดาวแดง 2 4 6 บังคับตัวซ้ำของต�
   // ตัวระดับต่ำ: เลือกให้และย่อยทั้งหมดต้องเหลือตัวซ้ำไว้ให้ดาวที่บังคับ
   const g = at('triton', 9, 10); assert.ok(!g.feedPlan('triton', true).slice(0, 9).includes('triton')); assert.equal(g.meltList()[0].spare, 2);
 });
+test('ดาวแดง: SSR แรงกว่าระดับอื่นตาม redMul เฉพาะร่างแดง พรีวิวตรงกับของจริง และไม่มีผลในอารีน่า', () => {
+  const M = DATA.redMul, at = (id, star, on = 1) => { const was = DATA.redMul; if (!on) DATA.redMul = {}; const g = new Game({ eco: 2, stage: 60, best: 60, heroes: { [id]: { lv: 20, star, dup: 0 } }, team: [id] }, () => .5), a = g.stat(id), up = star < 15 && g.starGain(id); DATA.redMul = was; return { ...a, up }; }, near = (a, b) => assert.ok(Math.abs(a / b - 1) < 1e-9, `${a} ${b}`);
+  assert.ok(M.SSR > M.SR && M.SR > 1 && !M.R && !M.N);
+  for (const id of Object.keys(DATA.heroes)) { const k = M[DATA.heroes[id].rare] || 1; for (const s of [1, 9, 10, 15]) for (const q of ['atk', 'hp']) near(at(id, s)[q] / at(id, s, 0)[q], s > 9 ? k : 1); for (const s of [8, 9, 10]) near(at(id, s + 1).atk / at(id, s).atk, at(id, s).up); }
+  const { Arena } = require('../game/arena.js'); { const n = { name: 'x', pts: 0, team: ['suriyan'], heroes: { suriyan: { star: 12 } }, runes: [] }, v = () => new Arena(n, n, 1).me.stat('suriyan').atk, a = v(); DATA.redMul = {}; near(a, v()); DATA.redMul = M; }
+});

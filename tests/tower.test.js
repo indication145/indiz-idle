@@ -37,7 +37,7 @@ test('หอคอย: ชั้น 5 และ 8 เป็นทีมฮีโ
 });
 test('หอคอย: ทีมฮีโร่ใช้อัลติได้ แพ้ชนะได้ และหมดเวลาถือว่าแพ้', () => {
   const play = (g, stop) => { const log = []; for (let i = 0; i < 9000 && !log.some(e => e.type === stop); i++) { g.tick(1 / 30); log.push(...g.ev); g.ev.length = 0; for (const m of g.mons) assert.ok(Number.isFinite(m.hp) && m.hp <= m.max); for (const u of g.units) assert.ok(Number.isFinite(u.hp)); } return log; };
-  const g = make({ tower: 94, heroes: all(3000, 15), relics: { fang: 40, sword: 25 } }); assert.ok(g.enterDungeon('tower', 95)); const b0 = g.s.quest.boss, l = play(g, 'loot'); assert.ok(l.some(e => e.type === 'loot')); assert.equal(g.s.quest.boss, b0 + 1); assert.equal(g.duel, false);
+  const g = make({ tower: 94, heroes: all(3000, 15), relics: { fang: 40, sword: 25 } }); assert.ok(g.enterDungeon('tower', 95)); const b0 = g.s.quest.boss, l = play(g, 'loot'); assert.ok(l.some(e => e.type === 'loot')); assert.equal(g.s.quest.boss, (b0 || 0) + 1); assert.equal(g.duel, false);
   const w = make({ tower: 94, heroes: all(300, 10) }); w.setTeam(['pan', 'chloris', 'thetis', 'selene']); w.enterDungeon('tower', 95); while (!w.duel) { w.mons.forEach(m => m.hp = 0); w.tick(1 / 30); } w.ev.length = 0; w.mons.forEach(m => m.atk = 1); const lost = play(w, 'fail'); assert.ok(lost.filter(e => e.type === 'foeult').length >= 4); assert.ok(lost.some(e => e.type === 'fail')); assert.equal(w.s.tower, 94);
   const h = make({ tower: 4, heroes: all(60, 10) }); h.enterDungeon('tower', 5); while (!h.duel) { h.mons.forEach(m => m.hp = 0); h.tick(1 / 30); } h.ev.length = 0; h.phase = 'fight'; h.bossT = .01; h.tick(1 / 30); assert.equal(h.ev.find(e => e.type === 'fail').why, 'หมดเวลาประลอง');
 });
