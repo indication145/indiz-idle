@@ -1321,7 +1321,7 @@ document.addEventListener('visibilitychange', () => { if (started && document.hi
 // หน้าปก: เกมเริ่มเดินเมื่อกดเริ่มเท่านั้น เวลาที่ค้างหน้าปกนับเป็นทองออฟไลน์
 let started = false;
 const paidBack = new URLSearchParams(location.search).has('paid'); // กลับมาจากหน้าจ่ายเงิน (จ่ายแล้วหรือยกเลิก): เข้าเกมที่ร้านค้าเอง ไม่ต้องกดเริ่มใหม่
-viewReady.then(() => { $('startText').textContent = old && !game.noHero() ? 'เล่นต่อ ด่าน ' + stg(old.stage) : 'แตะเพื่อเริ่มเกม'; $('start').disabled = false; $('start').focus({ focusVisible: false }); if (paidBack && srvOk && old && !game.noHero()) start(); });
+viewReady.then(() => { $('startText').textContent = old && !game.noHero() ? 'เล่นต่อ ด่าน ' + stg(old.stage) : 'แตะเพื่อเริ่มเกม'; $('start').disabled = false; $('start').focus({ focusVisible: false }); if (paidBack && srvOk && old && !game.noHero()) start(); if (Update.back && srvOk && old && !game.noHero()) start(); });
 // ---------- เลือกเซิร์ฟเวอร์ก่อนเข้าเกม: เปลี่ยนแล้วโหลดหน้าใหม่ เพราะเซฟ บัญชี และผู้เล่นอื่นเป็นคนละชุด
 const manySrv = Member.servers.length > 1; let srvOk = !manySrv || Member.picked || !!old || !!Member.email; // คนใหม่ต้องเลือกเองก่อน 1 ครั้ง คนที่มีเซฟเดิมอยู่เซิร์ฟเวอร์ 1 ต่อ
 $('srv').hidden = !manySrv; $('srv').innerHTML = srvOk ? `${esc(Member.srv.name)}<span aria-hidden="true">เปลี่ยน</span>` : 'เลือกเซิร์ฟเวอร์'; $('srv').onclick = () => srvShow();
@@ -1343,6 +1343,7 @@ function start() {
   drawSkills(); openTab('battle'); last = performance.now(); requestAnimationFrame(frame); wakeUp();
   const back = new URLSearchParams(location.search).get('paid'); // กลับมาจากหน้าจ่ายเงิน
   if (back !== null) { history.replaceState(null, '', location.pathname); openTab('shop'); }
+  else if (Update.back) { const t = Update.back.tab === 'hero' ? 'heroes' : Update.back.tab; if (t !== 'battle' && Object.hasOwn(PANEL, t)) openTab(t); if (Update.back.done) toast('อัปเดตเกมเป็นเวอร์ชันล่าสุดแล้ว'); }
   Pay.ready.then(() => collect(back === '1' ? 20 : 1));
   Member.ready.then(() => { payOff(); if (!Member.timed) toast('ต่อเซิร์ฟเวอร์ไม่ได้ ของรายวันและทองออฟไลน์จะเข้าเมื่อต่อได้'); whenFree(() => { const r = Member.back; Member.back = null; if (r) { closed = intro; return r.error ? signup(r.error) : joined(r); }
     if (Member.open && !Member.email) { closed = intro; signup(); } else if (Member.email && game.canGift()) sync().then(() => whenFree(() => { // สมาชิกที่สมัครก่อนเริ่มแจก
@@ -1353,6 +1354,18 @@ function start() {
 function payOff() { if (!owed || !Member.timed) return; const sec = Math.max(0, (now() - owed - (performance.now() - t1)) / 1000); owed = 0; due = { sec, o: game.offline(sec) }; store(); }
 Member.onClock = () => { for (const b of [game.s.runes, game.s.matKeys]) if (b.keyT > now()) b.keyT = now(); if (!started) return; payOff(); if (introDone && due) { greet(due.sec, due.o, dlg.open); due = null; } }; // เพิ่งต่อเซิร์ฟเวอร์ได้ (keyT ล้ำหน้า = เคยปรับนาฬิกา)
 let introDone = false;
+// ---------- เว็บมีเวอร์ชันใหม่: โหลดใหม่เองตอนผู้เล่นว่าง (update.js) บันทึกเซฟก่อนเสมอ แล้วกลับมาหน้าเดิม
+let touched = performance.now(), updating = false; for (const k of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(k, () => { touched = performance.now(); }, { capture: true, passive: true });
+const updBusy = () => halted || paying || joining || !!choose || Member.hold || !!holdT || !!game.dg || !!game.re || arenaUI.on || raidUI.on || started && !introDone || dlg.open && !!dlg.querySelector('input,textarea,form');
+const updFree = () => Update.ready({ busy: updBusy(), dialog: dlg.open, idle: performance.now() - touched, hidden: document.hidden });
+Update.start(async () => {
+  if (updating || !updFree()) return; updating = true;
+  if (!started) { if (!Update.go()) updating = false; return; }
+  if (!document.hidden) { toast('มีอัปเดตใหม่ กำลังโหลดเกมให้'); await new Promise(r => setTimeout(r, 1500)); }
+  store(); await Promise.race([sync(), new Promise(r => setTimeout(r, 4000))]);
+  if (!updFree()) { updating = false; return; } // ผู้เล่นกลับมาแตะระหว่างรอ ไว้จังหวะหน้า
+  store(); if (!saveOk || !Update.go(tab)) updating = false; // เซฟลงเครื่องไม่ได้ ห้ามโหลดใหม่
+});
 // ผู้เล่นเปิดหน้าต่างอื่นอยู่: รอให้ปิดก่อนแล้วค่อยทำต่อ ห้ามข้าม ไม่งั้นประกาศและเช็คอินไม่ขึ้นทั้งรอบ
 function whenFree(f) { if (dlg.open) dlg.addEventListener('close', () => whenFree(f), { once: true }); else f(); }
 let back = null, due = null; // back = เซฟจากบัญชีที่ยังไม่ได้คิดทองออฟไลน์, due = ทองออฟไลน์ที่ให้ไปแล้วตอนกดเริ่ม แต่ยังไม่ได้บอกผู้เล่น
