@@ -3,6 +3,7 @@
 // Pay.mode   'live' = เซิร์ฟเวอร์เปิดขาย
 //            'test' = เปิดเกมจากเครื่องตัวเองโดยไม่มีเซิร์ฟเวอร์ชำระเงิน กดซื้อแล้วได้ของเลย ไม่ตัดเงิน
 //            'off'  = อยู่บนเว็บแต่ยังไม่เปิดขาย ปุ่มซื้อปิด
+// Pay.slip   true = ร้านใช้ QR ของผู้ขายกับสลิป (supabase/slip.sql) แอดมินเปิดปิดเองในหน้าแอดมิน  ร้านสลิปปิดอยู่ = ถาม Edge Function pay แบบเดิม
 (function () {
 'use strict';
 const meta = n => (document.querySelector(`meta[name="${n}"]`) || {}).content || '', BASE = meta('indiz-api'); // ที่อยู่เซิร์ฟเวอร์ (ว่าง = เว็บเดียวกับเกม)
@@ -21,17 +22,40 @@ async function call(name, body) {
   const r = await fetch(BASE + '/api/shop/' + name, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json(); if (!r.ok) throw new Error(j.error); return j;
 }
+// ร้านแบบแนบสลิป: เรียกฟังก์ชัน indiz_slip_* ในฐานข้อมูลตรงๆ
+async function slip(name, body) {
+  const r = await fetch(`${SB}/rest/v1/rpc/indiz_slip_${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: meta('indiz-supabase-key') }, body: JSON.stringify({ ...body, ...who() }) });
+  const j = await r.json().catch(() => null); if (!r.ok) { const m = /^PT(4\d\d|503)$/.exec(j && j.code); throw Object.assign(new Error(m ? j.message : 'ติดต่อร้านค้าไม่ได้'), m && { code: +m[1] }); } return j;
+}
+const baht = item => (Core.DATA.shop.find(p => p.id === item) || {}).baht;
+// ร้านสลิปก่อน ถ้าไม่ได้ใช้ (หรือยังไม่ได้รัน slip.sql) ค่อยใช้แบบเดิม
+async function refresh() {
+  if (!web) return;
+  const s = SB ? await slip('config').catch(() => null) : null; Pay.waiting = s ? s.waiting : 0; Pay.slip = !!(s && s.use);
+  if (Pay.slip) return void Object.assign(Pay, { mode: s.on ? 'live' : 'off', sandbox: s.test, owed: true, ways: ['slip'] });
+  await call('config').then(c => { Pay.mode = c.enabled ? 'live' : 'off'; Pay.sandbox = c.test; Pay.owed = !!c.owed; Pay.ways = Array.isArray(c.ways) && c.ways.length ? c.ways : ['qr']; }, () => { /* ไม่มีเซิร์ฟเวอร์: ใช้ค่าตั้งต้น */ });
+  if (Pay.waiting) Pay.owed = true; // ปิดร้านสลิปแล้ว ของที่อนุมัติไว้ยังมารับได้
+}
 const Pay = window.Pay = {
-  mode: local ? 'test' : 'off', sandbox: false, owed: false, ways: ['qr'], // sandbox = เซิร์ฟเวอร์ใช้คีย์ทดสอบของ Stripe, owed = ปิดร้านแล้วแต่ยังรับของที่จ่ายไว้ได้, ways = ช่องทางจ่ายที่เลือกได้ (qr พร้อมเพย์, card บัตร)
+  mode: local ? 'test' : 'off', slip: false, waiting: 0, rows: [], sandbox: false, owed: false, ways: ['qr'], // sandbox = เซิร์ฟเวอร์ใช้คีย์ทดสอบของ Stripe, owed = ปิดร้านแล้วแต่ยังรับของที่จ่ายไว้ได้, ways = ช่องทางจ่ายที่เลือกได้ (qr พร้อมเพย์, card บัตร, slip แนบสลิป), waiting = สลิปที่ยังรอตรวจหรือรอรับของ, rows = สถานะสลิปล่าสุด
   account: !!SB, who: () => who().token, // account = ของที่ซื้อผูกกับบัญชี ต้องเข้าบัญชีก่อนซื้อ
   // ถามใหม่ทุกครั้งที่เข้าบัญชี เพราะช่วงทดสอบเปิดเฉพาะบางบัญชี
-  refresh: () => !web ? Promise.resolve() : call('config').then(c => { Pay.mode = c.enabled ? 'live' : 'off'; Pay.sandbox = c.test; Pay.owed = !!c.owed; Pay.ways = Array.isArray(c.ways) && c.ways.length ? c.ways : ['qr']; }, () => { /* ไม่มีเซิร์ฟเวอร์: ใช้ค่าตั้งต้น */ }),
+  refresh,
   ready: null,
   newPlayer: () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''),
   testReceipt: () => `test-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-  checkout: (player, item, way) => call('checkout', SB ? { item, way, baht: (Core.DATA.shop.find(p => p.id === item) || {}).baht } : { player, item }), // -> { url, old } หน้าจ่ายเงิน (old = หน้าเดิมที่ค้างอยู่)
-  orders: player => call('orders', SB ? {} : { player }),                  // -> { orders: [{ id, item }], pending }
-  ack: (player, ids) => call('ack', SB ? { ids } : { player, ids }),            // แจ้งว่าเกมรับของและบันทึกแล้ว
+  checkout: (player, item, way) => call('checkout', SB ? { item, way, baht: baht(item) } : { player, item }), // -> { url, old } หน้าจ่ายเงิน (old = หน้าเดิมที่ค้างอยู่)
+  slipOpen: item => slip('open', { item }),                                // -> { qr, name, baht, test } รูป QR ของผู้ขาย (JPEG base64)
+  slipSend: (item, img) => slip('send', { item, baht: baht(item), img }),       // ส่งรูปสลิป (JPEG base64) รอแอดมินตรวจ
+  slips: () => SB && who().token ? slip('list').then(r => { Pay.waiting = r.pending + r.orders.length; Pay.rows = r.slips; return r; }) : Promise.resolve({ orders: [], pending: 0, slips: [] }), // สถานะสลิป 5 รายการล่าสุด
+  // -> { orders: [{ id, item }], pending }  รวมทั้งสองแบบ
+  async orders(player) {
+    if (!SB) return call('orders', { player });
+    const l = await Promise.allSettled([Pay.waiting || Pay.slip ? Pay.slips() : { orders: [], pending: 0 }, Pay.slip ? { orders: [], pending: 0 } : call('orders', {})]), ok = l.filter(x => x.status === 'fulfilled').map(x => x.value); if (!ok.length) throw l[0].reason;
+    return { orders: ok.flatMap(r => r.orders).filter((o, i, a) => a.findIndex(x => x.id === o.id) === i), pending: ok.reduce((n, r) => n + r.pending, 0) };
+  },
+  // แจ้งว่าเกมรับของและบันทึกแล้ว
+  ack: (player, ids) => !SB ? call('ack', { player, ids }) : Promise.allSettled([slip('ack', { ids }), Pay.slip ? null : call('ack', { ids })]),
 };
 // รอ member.js โหลดก่อน จึงรู้ว่าเลือกเซิร์ฟเวอร์ไหน
 Pay.ready = Promise.resolve().then(() => document.readyState === 'loading' ? new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true })) : 0).then(() => Pay.refresh());

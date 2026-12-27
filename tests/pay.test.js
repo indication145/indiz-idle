@@ -36,7 +36,7 @@ test('จ่ายแล้วต้องตรงทั้งยอด สก�
 test('game/pay.js: เว็บจริงถาม Supabase พร้อมบัญชีของเซิร์ฟเวอร์ที่เลือก localhost ไม่แตะ Supabase', async () => {
   const src = fs.readFileSync(path.join(__dirname, '../game/pay.js'), 'utf8'), boot = async host => {
     const calls = [], w = { location: { protocol: 'https:', hostname: host }, document: { readyState: 'complete', querySelector: q => ({ content: q.includes('supabase-key') ? 'pk' : q.includes('indiz-supabase') ? 'https://s' : '' }) }, localStorage: { getItem: k => k === 'indiz-idle-member-2' ? '{"token":"T2"}' : null },
-      Member: { srv: { id: 2 }, slot: k => k + '-2' }, Core: { DATA }, crypto: globalThis.crypto, fetch: async (url, q) => { calls.push([url, q ? JSON.parse(q.body) : null]); return { ok: true, json: async () => ({ enabled: true, test: true, url: 'u' }) }; } };
+      Member: { srv: { id: 2 }, slot: k => k + '-2' }, Core: { DATA }, crypto: globalThis.crypto, fetch: async (url, q) => { if (url.includes('/rpc/indiz_slip_')) return { ok: false, json: async () => ({ code: 'PGRST202' }) }; calls.push([url, q ? JSON.parse(q.body) : null]); return { ok: true, json: async () => ({ enabled: true, test: true, url: 'u' }) }; } };
     w.window = w; vm.runInNewContext(src, w); await w.Pay.ready; return { Pay: w.Pay, calls }; };
   const s = await boot('game.example'); A.deepEqual(s.calls[0], ['https://s/functions/v1/pay/config', { srv: 2, token: 'T2' }]); A.equal(s.Pay.mode, 'live'); A.equal(s.Pay.account, true);
   A.deepEqual([...s.Pay.ways], ['qr']); await s.Pay.checkout('player-secret', 'gem1', 'card'); A.deepEqual(s.calls[1], ['https://s/functions/v1/pay/checkout', { item: 'gem1', way: 'card', baht: 69, srv: 2, token: 'T2' }]);

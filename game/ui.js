@@ -201,9 +201,9 @@ const PANEL = {
   relics: () => sheet('สมบัติ', Object.entries(R).map(([id, r]) => { const lv = game.s.relics[id] || 0;
     if (!game.relicOpen(id)) return `<div class="item locked"><div class="rel off"><img class="tile" src="assets/relic_${id}.png" alt="">${ico('lock')}</div><div><h3>${r.name}</h3><p>${r.text}</p><p class="need">ปลดล็อกเมื่อมีฮีโร่ถึงเลเวล ${r.need}</p><div class="bar"><i id="rl-${id}"></i></div></div></div>`;
     return `<div class="item"><div class="rel ${lv ? '' : 'off'}"><img class="tile" src="assets/relic_${id}.png" alt=""><b>Lv.${lv}${r.max ? '/' + r.max : ''}</b></div><div><h3>${r.name}</h3><p>${r.text}</p><p class="lvl" id="rv-${id}"></p></div><button class="btn gold" data-relic="${id}" id="rup-${id}"></button></div>`; }).join('') + `<p class="note">สมบัติเป็นพาสซีฟของทั้งทีม ทำงานตลอดเวลา อัปเลเวลด้วยทอง ชิ้นที่ขึ้นเป็น x จะคูณทบทุกเลเวล</p>`, qtyBar()),
-  shop: () => { const w = game.s.shop, P = DATA.premium, prem = game.premium(), off = Pay.mode === 'off';
+  shop: () => { slipLook(); const w = game.s.shop, P = DATA.premium, prem = game.premium(), off = Pay.mode === 'off';
     const buy = p => `<button class="btn ${p.id === 'starter' ? 'red' : 'gold'}" data-buy="${p.id}" ${off || !game.canBuy(p.id) ? 'disabled' : ''}>${game.canBuy(p.id) ? '฿' + p.baht : 'ซื้อแล้ว'}</button>`, one = id => DATA.shop.find(p => p.id === id), starter = one('starter'), month = one('premium'), plus = one('plus'), gems = DATA.shop.filter(p => /^gem/.test(p.id)), isPlus = game.plus();
-    return sheet('ร้านค้า', `${off ? '<p class="shopnote">ร้านค้ายังไม่เปิดขาย</p>' : Pay.mode === 'test' ? '<p class="shopnote">โหมดทดสอบ: กดซื้อได้ แต่ไม่ตัดเงินจริง</p>' : `<p class="shopnote">${Pay.sandbox ? 'โหมดทดสอบระบบจ่ายเงิน: ไม่ตัดเงินจริง' : Pay.ways.includes('card') ? 'จ่ายด้วยพร้อมเพย์หรือบัตร' : 'จ่ายด้วยพร้อมเพย์ สแกน QR ได้ทุกแอปธนาคาร'}</p>${paidWipe()}`}
+    return sheet('ร้านค้า', `${off ? '<p class="shopnote">ร้านค้ายังไม่เปิดขาย</p>' : Pay.mode === 'test' ? '<p class="shopnote">โหมดทดสอบ: กดซื้อได้ แต่ไม่ตัดเงินจริง</p>' : `<p class="shopnote">${Pay.sandbox ? 'โหมดทดสอบระบบจ่ายเงิน: ไม่ตัดเงินจริง' : Pay.slip ? 'สแกน QR โอนเงินแล้วแนบสลิป ของเข้าเมื่อทีมงานตรวจแล้ว' : Pay.ways.includes('card') ? 'จ่ายด้วยพร้อมเพย์หรือบัตร' : 'จ่ายด้วยพร้อมเพย์ สแกน QR ได้ทุกแอปธนาคาร'}</p>${paidWipe()}`}<div id="slips">${slipRows()}</div>
       <div class="pack prem"><h3>${ico('form')}${month.name}</h3><ul><li>รับทันที <i class="gem"></i> <b>${fmt(month.gems)}</b></li><li>รับทุกวัน <i class="gem"></i> <b>${P.daily}</b> (กดรับวันละครั้ง)</li><li>ทองจากมอนสเตอร์ <b>+${pct(P.gold)}</b></li><li>เก็บทองออฟไลน์ได้ <b>${P.offlineCap / 3600} ชั่วโมง</b> (ปกติ ${DATA.offlineCap / 3600})</li></ul>
         ${prem ? `<p class="left">เหลือ ${Math.ceil((w.until - now()) / 864e5)} วัน</p><button class="btn blue" data-act="daily" ${game.canDaily(calDay()) ? '' : 'disabled'}>${game.canDaily(calDay()) ? giftText(game.dailyGift(calDay())) : 'รับของวันนี้แล้ว'}</button>` : ''}${buy(month)}<small>${month.days} วันต่อการซื้อ 1 ครั้ง ไม่ต่ออายุหรือตัดเงินเอง${prem ? ' ซื้อเพิ่ม = ต่อวัน' : ''}</small></div>
       <div class="pack prem pplus"><h3>${ico('speed')}${plus.name}</h3><ul><li>ความเร็ว <b>x${DATA.speed.plus}</b> ทุกสนาม (ปกติสูงสุด x${DATA.speed.free})</li><li>รับทันที <i class="gem"></i> <b>${fmt(plus.gems)}</b></li><li>รับทุกวัน ${ico('ticket')} ตั๋วสุ่ม <b>${DATA.plus.ticket} ใบ</b> (กดรับวันละครั้ง)</li><li>กุญแจดันรูน <b>+${DATA.plus.keys}</b> และวัตถุดิบ <b>+${DATA.plus.keys}</b> ต่อวัน</li><li>ดันเจี้ยนทอง <b>+${DATA.plus.gold}</b> ครั้งต่อวัน</li><li>ได้สิทธิ์พรีเมียมรายเดือน<b>ครบทุกข้อ</b></li></ul>
@@ -1069,9 +1069,9 @@ Member.onMail = mail => {
   redraw(); show('จากทีมงาน', l.map(m => `${m.note ? `<p style="margin:0">${esc(m.note)}</p>` : ''}<table><tbody>${m.list.map(([k, a, b]) => `<tr><td>${esc(Core.OPS[k][0])}</td><td>${/^(best|hero|relic)/.test(k) ? `${fmt(a)} → ${fmt(b)}` : (b > a ? '+' : '-') + fmt(Math.abs(b - a))}</td></tr>`).join('')}</tbody></table>`).join('') + OK('รับทราบ'));
 };
 // ซื้อของ: ยืนยันราคา -> เก็บเงินผ่าน pay.js -> ให้ของ
-const WAY = { qr: ['qr', 'gold', 'จ่ายด้วยพร้อมเพย์'], card: ['card', 'blue', 'จ่ายด้วยบัตร'] }; // [ไอคอน, สีปุ่ม, ข้อความ] ช่องทางที่ขึ้นมาจาก Pay.ways ของเซิร์ฟเวอร์
+const WAY = { qr: ['qr', 'gold', 'จ่ายด้วยพร้อมเพย์'], card: ['card', 'blue', 'จ่ายด้วยบัตร'], slip: ['qr', 'gold', 'สแกนจ่ายและแนบสลิป'] }; // [ไอคอน, สีปุ่ม, ข้อความ] ช่องทางที่ขึ้นมาจาก Pay.ways ของเซิร์ฟเวอร์
 const payBtns = p => Pay.mode === 'test' ? `<button class="btn gold" data-pay="${p.id}">ยืนยัน (ทดสอบ)</button>` : Pay.ways.filter(w => Object.hasOwn(WAY, w)).map(w => `<button class="btn ${WAY[w][1]}" data-pay="${p.id}" data-way="${w}">${ico(WAY[w][0])}${WAY[w][2]}</button>`).join('');
-const confirmBuy = p => show('ยืนยันการซื้อ', `<p style="margin:0;text-align:center">${p.name}</p><div class="bigsum">฿${p.baht}</div>${p.days ? `<p class="note">ใช้ได้ ${p.days} วัน ไม่ต่ออายุหรือตัดเงินเอง</p>` : ''}${Pay.mode === 'test' ? '<p class="note">โหมดทดสอบ: ไม่ตัดเงินจริง</p>' : '<p class="note">จะพาไปหน้าจ่ายเงิน จ่ายแล้วกลับมาที่เกมเอง ของเข้าทันทีที่ยอดเข้า</p>'}${paidWipe()}${TERMS}<div class="go ways">${payBtns(p)}<button class="btn quiet" data-close>ยกเลิก</button></div>`);
+const confirmBuy = p => show('ยืนยันการซื้อ', `<p style="margin:0;text-align:center">${p.name}</p><div class="bigsum">฿${p.baht}</div>${p.days ? `<p class="note">ใช้ได้ ${p.days} วัน ไม่ต่ออายุหรือตัดเงินเอง</p>` : ''}${Pay.mode === 'test' ? '<p class="note">โหมดทดสอบ: ไม่ตัดเงินจริง</p>' : Pay.slip ? '<p class="note">สแกน QR โอนเงิน แล้วแนบรูปสลิปในหน้าถัดไป ทีมงานตรวจยอดเอง ของเข้าหลังตรวจแล้ว ไม่ได้เข้าทันที</p>' : '<p class="note">จะพาไปหน้าจ่ายเงิน จ่ายแล้วกลับมาที่เกมเอง ของเข้าทันทีที่ยอดเข้า</p>'}${paidWipe()}${TERMS}<div class="go ways">${payBtns(p)}<button class="btn quiet" data-close>ยกเลิก</button></div>`);
 let paying = false;
 const fail = m => show('ซื้อไม่สำเร็จ', `<p style="margin:0">${m}</p>${OK('ปิด')}`);
 async function pay(id, way = 'qr') {
@@ -1080,11 +1080,51 @@ async function pay(id, way = 'qr') {
   const w = game.s.shop; w.player = w.player || Pay.newPlayer(); store();
   if (!saveOk) return fail('เบราว์เซอร์นี้ไม่ยอมให้เกมบันทึก ถ้าซื้อตอนนี้ของอาจหาย ลองปิดโหมดไม่ระบุตัวตนก่อน');
   paying = true; for (const b of document.querySelectorAll('[data-pay]')) { b.disabled = true; if (!b.dataset.way || b.dataset.way === way) b.textContent = 'กำลังเปิดหน้าจ่ายเงิน...'; }
+  if (way === 'slip') { try { slipShow(DATA.shop.find(p => p.id === id), await Pay.slipOpen(id)); } catch (e) { fail(`${e.code === 401 || !Pay.who() ? 'เข้าบัญชีก่อนซื้อ ของจะได้ไม่หาย' : e.code ? esc(e.message) : 'เปิดหน้าจ่ายเงินไม่ได้ ลองใหม่อีกครั้ง'}<br>ยังไม่ต้องโอนเงิน`); } finally { paying = false; } return; }
   try {
     const r = await Pay.checkout(w.player, id, way); if (!r.old || Pay.ways.length < 2) return location.assign(r.url);
     paying = false; show('มีหน้าจ่ายเงินค้างอยู่', `<p style="margin:0">แพ็กนี้ซื้อได้ครั้งเดียว และเคยเปิดหน้าจ่ายเงินไว้แล้ว ใช้หน้าเดิมเพื่อไม่ให้จ่ายซ้ำ ช่องทางจ่ายจะเป็นแบบที่เลือกไว้ครั้งก่อน</p><a class="btn gold" href="${esc(r.url)}">ไปหน้าจ่ายเงินเดิม</a><button class="btn quiet" data-close>ยกเลิก</button>`);
   } catch (e) { paying = false; fail(`${e.code ? esc(e.message) : 'เปิดหน้าชำระเงินไม่ได้ ลองใหม่อีกครั้ง'}<br>ยังไม่มีการตัดเงิน`); }
 }
+// ---------- สแกน QR ของผู้ขายแล้วแนบสลิป (supabase/slip.sql) แอดมินอนุมัติแล้วของเข้าผ่าน collect() เหมือนการซื้อแบบอื่น
+let slipImg = '', slipItem = '';
+function slipShow(p, r) {
+  slipImg = ''; slipItem = p.id; const src = 'data:image/jpeg;base64,' + (/^[\w+/=]+$/.test(r.qr) ? r.qr : '');
+  show('สแกนจ่าย', `<div class="slip"><div class="slipqr"><img src="${src}" alt="QR สำหรับโอนเงิน"><small>ชื่อบัญชี</small><b>${esc(r.name)}</b><a class="btn blue" href="${src}" download="indiz-qr.jpg">บันทึกรูป QR</a></div>
+    <div><p class="sliptop">${p.name}</p><div class="bigsum">฿${r.baht}</div>${r.test ? '<p class="shopnote">โหมดทดสอบ: ไม่ต้องโอนเงิน แนบรูปอะไรก็ได้</p>' : ''}
+    <ol><li>บันทึกรูป QR แล้วเปิดในแอปธนาคาร หรือสแกนจากอีกเครื่อง</li><li>ตรวจชื่อบัญชี แล้วโอน <b>${r.baht} บาท</b> ให้ตรงยอด</li><li>แนบรูปสลิปด้านล่างแล้วกดส่ง</li></ol>
+    <label class="btn blue slippick"><input type="file" id="slipFile" accept="image/*"><span id="slipName">เลือกรูปสลิป</span></label><img id="slipPic" alt="สลิปที่เลือก" hidden><p id="slipMsg" class="note" role="alert">ปิดหน้านี้ไปโอนก่อนได้ แล้วกลับมากดซื้อแพ็กเดิมเพื่อแนบสลิป</p></div></div>
+    <div class="go ways"><button class="btn gold" data-act="slipSend" id="slipGo" disabled>ส่งสลิป</button><button class="btn quiet" data-close>ปิด</button></div>`);
+}
+// ย่อรูปเป็น JPEG ก่อนส่ง: รูปจากมือถือใหญ่หลาย MB และตัดข้อมูลแฝงในรูป เช่น ตำแหน่งที่ถ่าย ออกไปด้วย
+async function shrink(file, side = 1600, max = 600000) {
+  const u = URL.createObjectURL(file), im = new Image();
+  try {
+    im.src = u; await im.decode(); if (!im.naturalWidth) throw new Error('ไม่ใช่รูป');
+    for (let k = Math.min(1, side / Math.max(im.naturalWidth, im.naturalHeight)), q = .85, i = 0; i < 6; i++, k *= .8, q -= .06) {
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); const d = c.toDataURL('image/jpeg', q); if (d.startsWith('data:image/jpeg') && d.length < max) return d;
+    }
+    throw new Error('รูปใหญ่เกินไป');
+  } finally { URL.revokeObjectURL(u); }
+}
+dlg.addEventListener('change', async e => {
+  if (e.target.id !== 'slipFile') return; const f = e.target.files[0]; if (!f) return; slipImg = ''; $('slipGo').disabled = true; set('slipMsg', 'กำลังเตรียมรูป...');
+  let d = ''; try { d = await shrink(f); } catch (x) { /* แจ้งด้านล่าง */ } if (!$('slipPic') || e.target.files[0] !== f || !e.target.isConnected) return;
+  $('slipPic').hidden = !d; if (!d) return set('slipMsg', 'เปิดรูปนี้ไม่ได้ ลองแคปหน้าจอสลิปแล้วเลือกใหม่'); slipImg = d; $('slipPic').src = d; set('slipName', 'เปลี่ยนรูปสลิป'); set('slipMsg', 'ตรวจว่าเห็นยอดเงิน วันเวลา และเลขรายการชัด'); $('slipGo').disabled = false;
+});
+async function slipSend(b) {
+  if (!slipImg || b.disabled) return; b.disabled = true; b.textContent = 'กำลังส่ง...';
+  try { await Pay.slipSend(slipItem, slipImg.split(',')[1]); slipImg = ''; Pay.waiting++; slipLook(true); show('ส่งสลิปแล้ว', `<p style="margin:0">ทีมงานจะตรวจยอดเอง ตรวจแล้วของเข้าเกมให้เอง ปิดเกมไว้ก่อนได้ ดูสถานะได้ที่ร้านค้า</p><p class="note">เก็บสลิปไว้จนกว่าของจะเข้า</p>${OK('ตกลง')}`); }
+  catch (e) { if (b.isConnected) { b.disabled = false; b.textContent = 'ส่งสลิปอีกครั้ง'; set('slipMsg', `${e.code === 401 ? 'บัญชีนี้ถูกเปิดที่เครื่องอื่น เข้าบัญชีใหม่แล้วแนบสลิปอีกครั้ง' : e.code ? e.message : 'ส่งไม่สำเร็จ ลองอีกครั้ง'} ถ้าโอนแล้วไม่ต้องโอนซ้ำ`); } }
+}
+const SLIP = { pending: ['รอตรวจ', 'wait'], paid: ['อนุมัติแล้ว', 'ok'], done: ['ได้ของแล้ว', 'ok'], dead: ['ไม่ผ่าน', 'no'] };
+const slipRows = () => Pay.rows.length ? `<div class="slips"><b>สลิปที่ส่งล่าสุด</b>${Pay.rows.map(o => { const p = DATA.shop.find(p => p.id === o.item), [t, c] = SLIP[o.state] || SLIP.pending; return `<div><span>${p ? p.name : ''} ฿${+o.baht}<small>${new Date(o.at).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })}</small></span><i class="${c}">${t}</i>${o.state === 'dead' && o.why ? `<p>${esc(o.why)}</p>` : ''}</div>`; }).join('')}</div>` : '';
+// ถามสถานะใหม่เมื่อเปิดร้านค้า ไม่ถี่กว่าทุก 10 วินาที
+let slipAt = -1e4; function slipLook(now) { if (!Pay.account || !Pay.slip && !Pay.waiting || !now && performance.now() - slipAt < 1e4) return; slipAt = performance.now(); const had = Pay.rows; Pay.slips().then(r => { slipTell(had); if (r.orders.length) collect(); }, () => {}); }
+// วาดสถานะใหม่ และบอกเมื่อมีสลิปที่เพิ่งไม่ผ่าน
+function slipTell(had) { if ($('slips')) $('slips').innerHTML = slipRows(); const o = Pay.rows.find(x => x.state === 'dead' && had.some(y => y.id === x.id && y.state === 'pending')); if (o) toast(`สลิปไม่ผ่าน: ${o.why || 'ดูที่ร้านค้า'}`); }
+setInterval(() => { if (started && Pay.waiting && !document.hidden && !halted) { const had = Pay.rows; collect().then(() => slipTell(had)); } }, 6e4);
 function thanks(l) {
   l = l.filter(Boolean); if (!l.length) return; store(); SND.first(); redraw();
   const sum = k => l.reduce((a, o) => a + o[k], 0), days = sum('days');
@@ -1132,6 +1172,7 @@ const ACT = {
   resetGo(b) { if (!twice(b, 'กดอีกครั้ง')) return; const o = game.resetStar(hid); if (!o) return; peek = null; after(); drawSkills(); dlg.close(); openTab('hero'); toast(`รีเซ็ตแล้ว ได้${[o.dup && `ตัวซ้ำ ${o.dup} ตัว`, o.n && `${DATA.cards[o.card]} ${o.n} ตัว`].filter(Boolean).join(' ')}`); },
   starHelp: () => starHelp(), starHelpIn: () => starHelp(true), feedBack: () => feedShow(),
   feedAuto: () => { feed = game.feedPlan(hid, true); feedDraw('[data-act=feedGo]'); }, feedGo: b => { const n = feedOver(hid); if (!n || twice(b, `ใช้ SSR ${n} ตัว?`)) starUp(feed); },
+  slipSend,
   rib() { ribShut(!document.querySelector('.rib.l').classList.contains('shut')); },
   daily() { const n = game.claimDaily(calDay()); if (n) { store(); SND.first(); toast(giftText(n).replace('รับของวันนี้:', 'ได้')); } redraw(); refresh(); },
   sound(b) { game.s.sound = !game.s.sound; if (!game.s.sound) Sound.stop(); b.textContent = 'เสียง: ' + (game.s.sound ? 'เปิด' : 'ปิด'); SND.first(); store(); },

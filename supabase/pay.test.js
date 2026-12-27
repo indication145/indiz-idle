@@ -24,7 +24,7 @@ test('ซื้อ จ่าย รับของ แจ้งรับ แย�
   const run = shop({ key: 'sk_test_x', rpc, http, site: 'https://g/', log: (...a) => A.fail(a.join(' ')) }), a = { srv: 1, token: 'A' }, b = { srv: 1, token: 'B' }, a2 = { srv: 2, token: 'A2' }, none = { orders: [], pending: 0 };
   const wait = () => db.exec("update indiz.pay_orders set checked = '-infinity'"), on = async w => (await run('config', w)).enabled;
   A.deepEqual([await on(a), await on(b), await on({ srv: 3, token: 'A' }), await on({ srv: 1, token: 'zzz' })], [true, false, false, false]);
-  const u = await run('checkout', { ...a, item: 'starter', baht: 35 }); A.deepEqual(await run('checkout', { ...a, item: 'starter', baht: 35 }), u); A.equal(n, 1); // หน้าเดิม
+  const u = await run('checkout', { ...a, item: 'starter', baht: 35 }); A.deepEqual(await run('checkout', { ...a, item: 'starter', baht: 35 }), { ...u, old: true }); A.equal(n, 1); // หน้าเดิม
   A.deepEqual(await run('orders', a), { orders: [], pending: 1 }); S.cs_1.payment_status = 'paid'; S.cs_1.status = 'complete'; await wait();
   const l = await run('orders', a), ids = l.orders.map(x => x.id); A.equal(ids.length, 1); A.equal(l.orders[0].item, 'starter'); A.equal(l.pending, 0); A.deepEqual(await run('orders', a), l); // ยังไม่แจ้งรับ = ได้ซ้ำ
   A.deepEqual(await run('orders', b), none); A.deepEqual(await run('orders', a2), none);

@@ -1,0 +1,29 @@
+// ร้านแบบแนบสลิป: ราคาในฐานข้อมูล การต่อของ game/pay.js และหน้าแอดมิน (ฐานข้อมูลจริงทดสอบใน supabase/slip.test.js)
+const test = require('node:test'), A = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm'), { DATA } = require('../game/core.js'), read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+test('ราคาและชื่อแพ็กใน slip.sql ตรงกับ DATA.shop', () => {
+  const rows = [...read('supabase/slip.sql').matchAll(/\('(\w+)', '([^']+)', (\d+), (true|false)\)/g)].map(m => [m[1], m[2], +m[3], m[4] === 'true']);
+  A.deepEqual(rows.sort(), DATA.shop.map(p => [p.id, p.name, p.baht * 100, !!p.once]).sort());
+  for (const s of DATA.servers) A.match(read('supabase/slip.sql'), new RegExp(`pay_box \\(srv, test\\) values .*\\(${s.id}, `));
+});
+const boot = async reply => {
+  const calls = [], w = { location: { protocol: 'https:', hostname: 'game.example' }, document: { readyState: 'complete', querySelector: q => ({ content: q.includes('supabase-key') ? 'pk' : q.includes('indiz-supabase') ? 'https://s' : '' }) }, localStorage: { getItem: () => JSON.stringify({ token: 'T' }) }, Member: { srv: { id: 2 }, slot: k => k }, Core: { DATA }, crypto: globalThis.crypto,
+    fetch: async (url, q) => { const k = url.split('/').pop(); calls.push([k, JSON.parse(q.body)]); const r = reply[k]; return { ok: !!r && !r.code, json: async () => r || { code: 'PGRST202' } }; } };
+  w.window = w; vm.runInNewContext(read('game/pay.js'), w); await w.Pay.ready; return { Pay: w.Pay, calls };
+}, cfg = { use: true, on: true, test: false, waiting: 0 }, copy = o => JSON.parse(JSON.stringify(o));
+test('เปิดร้านสลิป: ใช้แทนช่องทางอื่น ส่งราคากับบัญชี และรับของเมื่ออนุมัติ', async () => {
+  const { Pay, calls } = await boot({ indiz_slip_config: cfg, indiz_slip_send: { id: 'x' }, indiz_slip_list: { orders: [{ id: 'x', item: 'gem1' }], pending: 1, slips: [{ id: 'x' }] }, indiz_slip_ack: null });
+  A.deepEqual([Pay.mode, Pay.slip, Pay.sandbox, Pay.owed, copy(Pay.ways)], ['live', true, false, true, ['slip']]); A.equal(calls.length, 1);
+  await Pay.slipSend('gem1', 'IMG'); A.deepEqual(calls[1], ['indiz_slip_send', { item: 'gem1', baht: 69, img: 'IMG', srv: 2, token: 'T' }]);
+  A.deepEqual(copy(await Pay.orders('secret')), { orders: [{ id: 'x', item: 'gem1' }], pending: 1 }); A.equal(Pay.waiting, 2); A.equal(Pay.rows.length, 1);
+  await Pay.ack('secret', ['x']); A.deepEqual(calls.at(-1), ['indiz_slip_ack', { ids: ['x'], srv: 2, token: 'T' }]); A.ok(!JSON.stringify(calls).includes('secret'));
+});
+test('ปิดร้านสลิปหรือยังไม่ได้รัน SQL: กลับไปแบบเดิม แต่ของที่อนุมัติแล้วยังรับได้', async () => {
+  const old = { enabled: false, test: false, owed: false, ways: ['qr'] }, a = await boot({ config: old }); A.deepEqual([a.Pay.mode, a.Pay.slip, a.Pay.owed], ['off', false, false]);
+  const b = await boot({ config: old, indiz_slip_config: { ...cfg, use: false, on: false, waiting: 1 }, indiz_slip_list: { orders: [{ id: 'x', item: 'gem1' }], pending: 0, slips: [] } }); A.deepEqual([b.Pay.mode, b.Pay.owed], ['off', true]); A.equal((await b.Pay.orders('p')).orders.length, 1); // ฟังก์ชัน pay ล่มก็ยังได้
+  const c = await boot({ indiz_slip_config: { ...cfg, on: false, test: true } }); A.equal(c.Pay.mode, 'off');
+  const d = await boot({ indiz_slip_config: cfg, indiz_slip_send: { code: 'PT409', message: 'ราคาเปลี่ยน' } }); await A.rejects(d.Pay.slipSend('gem1', 'x'), { code: 409, message: 'ราคาเปลี่ยน' });
+});
+test('หน้าแอดมิน: ต้องติ๊กว่าเห็นยอดเข้าก่อนอนุมัติ ใส่เหตุผลก่อนปฏิเสธ แสดงรูป data: ได้', () => {
+  const s = read('game/admin/admin.js'); A.match(s, /if \(!\$\('slipOk'\)\.checked\) throw/); A.match(s, /if \(!w\) \{ \$\('askE'\)\.textContent/); A.match(read('game/admin/index.html'), /img-src 'self' data:;/); A.match(read('game/admin/index.html'), /data-tab="slip"/);
+  for (const f of ['game/terms.html', 'game/privacy.html']) A.doesNotMatch(read(f), /stripe/i, f); A.match(read('game/privacy.html'), /90 วัน/); A.match(read('supabase/slip.sql'), /interval '90 days'/);
+});

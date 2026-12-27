@@ -27,9 +27,9 @@ async function post(path, body, token) {
 }
 const session = j => keep({ at: j.access_token, rt: j.refresh_token });
 let renewing = null; const renew = () => renewing = renewing || post('/auth/v1/token?grant_type=refresh_token', { refresh_token: me.rt }).then(session).finally(() => { renewing = null; });
-async function api(fn, body) {
+async function api(fn, body, db = srv.db) {
   if (!me) throw new Error('ยังไม่ได้ล็อกอิน');
-  const go = () => post(`/rest/v1/rpc/${srv.db}_admin_${fn}`, body, me.at);
+  const go = () => post(`/rest/v1/rpc/${db}_admin_${fn}`, body, me.at);
   try { return await go(); } catch (e) {
     if (e.status !== 401) throw e;
     try { await renew(); } catch (x) { if (x.status) { keep(null); login('หมดเวลาแล้ว ล็อกอินอีกครั้ง'); } throw x; } return go();
@@ -42,7 +42,7 @@ function login(msg = '') {
   $('main').innerHTML = `<form class="card login" id="login"><h1>Indiz แอดมิน</h1><p class="dim">สำหรับทีมงานเท่านั้น</p><label>อีเมล<input id="em" type="email" autocomplete="username" required></label><label>รหัสผ่าน<input id="pw" type="password" autocomplete="current-password" required></label><p class="bad" role="alert">${esc(msg)}</p><button class="main">เข้าสู่ระบบ</button></form>`;
 }
 async function enter() {
-  try { const i = await api('me'); $('who').textContent = i.email; $('srv').innerHTML = DATA.servers.map(s => `<option value="${s.id}"${s === srv ? ' selected' : ''}>${esc(s.name)}</option>`).join(''); $('top').hidden = false; tab('players'); }
+  try { const i = await api('me'); $('who').textContent = i.email; $('srv').innerHTML = DATA.servers.map(s => `<option value="${s.id}"${s === srv ? ' selected' : ''}>${esc(s.name)}</option>`).join(''); $('top').hidden = false; tab('players'); slipCount(); }
   catch (e) { if (me) { keep(null); try { sessionStorage.removeItem(SKEY); } catch (x) { /* ไม่ได้จำไว้ */ } const s = srv; srv = DATA.servers[0]; login(`${s.name}: ${e.message}`); } }
 }
 
@@ -59,8 +59,40 @@ const TAB = {
       ${pager(st.page, pages, 'page')}</div>`;
   },
   async gift() { ops = []; target = null; return `<h1>ส่งจดหมายให้ทุกคนใน ${esc(srv.name)}</h1><p class="dim lead">เข้ากล่องจดหมายของทุกบัญชีที่มีอยู่ตอนนี้และไม่ถูกระงับ ผู้เล่นกดรับเอง คนที่กำลังเล่นเห็นภายใน 1 นาที คนอื่นเห็นตอนเข้าเกมครั้งหน้า คนที่สมัครหลังจากนี้ไม่ได้</p>${builder(false)}`; },
+  async slip() {
+    const r = await slipApi('slips', { srv: srv.id, state: slipSt, page: slipPage }), b = r.box || {}, wait = slipSt === 'pending'; slipBadge(r.pending); slipRows = r.list;
+    return `<h1>ตรวจสลิป ${esc(srv.name)}</h1><div class="stats"><div><b>${num(r.pending)}</b>รอตรวจ</div><div><b>฿${esc(Number(r.sum).toLocaleString('en-US'))}</b>ยอดที่อนุมัติ${b.test ? ' (TEST ไม่นับ)' : ''}</div><div><b>${b.open ? 'เปิด' : 'ปิด'}</b>ร้านค้า</div></div>
+      <div class="card"><div class="row"><div class="seg" role="group" aria-label="กรองสลิป">${[['pending', 'รอตรวจ'], ['done', 'ตรวจแล้ว']].map(([k, t]) => `<button data-slipst="${k}" aria-pressed="${k === slipSt}">${t}</button>`).join('')}</div><button class="ghost" data-retry>รีเฟรช</button><button data-slipbox>ตั้งค่า QR และเปิดปิดร้าน</button></div>
+      <p class="dim">${b.test ? 'เซิร์ฟเวอร์ TEST: ซื้อได้เฉพาะบัญชีผู้ทดสอบ และไม่นับเป็นเงินจริง' : 'ตรวจยอดเข้าในแอปธนาคารก่อนอนุมัติทุกครั้ง รูปสลิปปลอมได้'}</p>
+      <div class="sliplist">${r.list.map(o => `<div class="sliprow"><div><b>${esc(o.name || o.item)}</b> <b class="amt">฿${esc(Number(o.baht).toLocaleString('en-US'))}</b> ${wait ? '' : `<span class="tag ${o.state === 'dead' ? 'bad' : 'ok'}">${o.state === 'dead' ? 'ไม่อนุมัติ' : o.state === 'done' ? 'ได้ของแล้ว' : 'อนุมัติแล้ว รอผู้เล่นเข้าเกม'}</span>`}${num(o.same) ? ' <span class="tag bad">รูปซ้ำกับรายการอื่น</span>' : ''}<br><button class="link" data-open="${esc(o.email)}">${esc(o.email)}</button><br><span class="dim">ส่ง ${when(o.at)}${o.done ? ` · ตรวจ ${when(o.done)} โดย ${esc(o.by)}` : ''}${o.why ? `<br>เหตุผล: ${esc(o.why)}` : ''}</span></div><button class="${wait ? 'main' : ''}" data-slip="${esc(o.id)}">${wait ? 'ตรวจสลิป' : 'ดูสลิป'}</button></div>`).join('') || `<p class="dim">${wait ? 'ไม่มีสลิปรอตรวจ' : 'ยังไม่มี'}</p>`}</div>
+      ${pager(slipPage, slipPage + (r.list.length === 50 ? 2 : 1), 'slippage')}</div>`;
+  },
   async log() { const l = (await api('log', { page: logPage })).list; return `<h1>บันทึกการทำงานของแอดมิน ${esc(srv.name)}</h1><div class="card">${audit(l, true)}${pager(logPage, logPage + (l.length === 50 ? 2 : 1), 'log')}</div>`; },
 };
+// ตรวจสลิป (supabase/slip.sql): ฟังก์ชันชุดเดียวใช้ทุกเซิร์ฟเวอร์ ส่งเลขเซิร์ฟเวอร์ไปด้วย
+let slipSt = 'pending', slipPage = 0, slipRows = [], qrNew = '';
+const slipApi = (fn, body) => api(fn, body, 'indiz'), jpg = s => /^[\w+/=]+$/.test(s || '') ? 'data:image/jpeg;base64,' + s : '';
+const slipBadge = n => { const e = $('slipN'); e.hidden = !num(n); e.textContent = num(n); };
+const slipCount = () => { if (me && !document.hidden) slipApi('slips', { srv: srv.id, state: 'pending', page: 0 }).then(r => slipBadge(r.pending), () => {}); }; setInterval(slipCount, 6e4);
+async function slipSee(id) {
+  const o = slipRows.find(x => x.id === id), r = await slipApi('slip_img', { id }), src = jpg(r.img), again = o.state === 'dead', open = o.state === 'pending' || again;
+  const body = `<p><b>${esc(o.name || o.item)}</b> · ยอดที่ต้องได้ <b class="amt">฿${esc(Number(o.baht).toLocaleString('en-US'))}</b></p><p class="dim">${esc(o.email)} · ส่ง ${when(o.at)}</p>${num(o.same) ? '<p class="bad"><b>รูปนี้ถูกใช้กับรายการอื่นแล้ว</b></p>' : ''}${src ? `<a href="${src}" download="slip-${esc(id.slice(0, 8))}.jpg"><img class="slipimg" src="${src}" alt="สลิปที่ผู้เล่นส่ง"></a>` : '<p class="dim">รูปถูกลบแล้ว (เก็บ 90 วันหลังตรวจ)</p>'}`;
+  if (!open) return ask('สลิป', body, 'ปิด', false, async () => $('ask').close());
+  ask(again ? 'อนุมัติรายการที่เคยไม่ผ่าน?' : 'ตรวจสลิป', `${body}<label class="tick"><input type="checkbox" id="slipOk"><span>เห็นยอดนี้เข้าบัญชีในแอปธนาคารแล้ว และยังไม่เคยใช้กับรายการอื่น</span></label>${again ? '' : `<label>ถ้าไม่อนุมัติ ใส่เหตุผล (ผู้เล่นเห็น)<input id="slipWhy" maxlength="200" placeholder="เช่น ยังไม่พบยอดเงิน"></label><button type="button" class="danger" data-slipno="${esc(id)}">ไม่อนุมัติ</button>`}`, 'อนุมัติ ให้ของเลย', false, async () => {
+    if (!$('slipOk').checked) throw new Error('ตรวจยอดในแอปธนาคารแล้วติ๊กช่องก่อน'); await slipApi('slip_do', { id, ok: true, why: null }); return done('อนุมัติแล้ว ของเข้าเกมภายใน 1 นาที หรือตอนเข้าเกมครั้งหน้า'); });
+}
+async function slipBox() {
+  const b = await slipApi('slip_box', { srv: srv.id, open: null, name: null, qr: null }), src = jpg(b.qr); qrNew = '';
+  ask(`ร้านค้า ${esc(srv.name)}`, `<p class="dim">ใช้ QR รับเงินที่ยอดเงินว่างไว้ ผู้เล่นใส่ยอดเอง ผู้เล่นที่กดซื้อจะเห็นรูปนี้และชื่อบัญชี</p><img class="slipimg qr" id="qrPic" src="${src}" alt="QR ที่ใช้อยู่" ${src ? '' : 'hidden'}><label>รูป QR<input type="file" id="qrFile" accept="image/*"></label><label>ชื่อบัญชีที่ผู้เล่นจะเห็นตอนโอน<input id="qrName" maxlength="80" value="${esc(b.name)}" required></label>
+    <label class="tick"><input type="checkbox" id="qrOpen" ${b.open ? 'checked' : ''}><span>เปิดร้าน${b.test ? ' (เฉพาะบัญชีผู้ทดสอบ)' : ' รับเงินจริงจากผู้เล่นทุกคน'}</span></label>`, 'บันทึก', false, async () => {
+    if (!src && !qrNew) throw new Error('เลือกรูป QR ก่อน'); await slipApi('slip_box', { srv: srv.id, open: $('qrOpen').checked, name: $('qrName').value.trim(), qr: qrNew || null }); return done('บันทึกแล้ว'); });
+}
+async function qrRead(f) {
+  const rd = new FileReader(), im = new Image(); // หน้านี้ CSP ไม่ให้ใช้ blob: จึงอ่านเป็น data:
+  im.src = await new Promise((ok, no) => { rd.onload = () => ok(rd.result); rd.onerror = no; rd.readAsDataURL(f); }); await im.decode();
+  const k = Math.min(1, 1200 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .9);
+}
 // เมต้าฮีโร่: คิดใน meta.js  หน้านี้แค่แสดงผลและคำแนะนำ ไม่แก้ค่าในเกม
 let metaRows = [], metaAi = false, sim = null, simStar = 10, simOn = false;
 const CLS = { nerf: 'bad', buff: 'ok', strong: 'warn', weak: 'warn', ok: '' };
@@ -141,8 +173,8 @@ const player = email => async () => {
     ${box('audit', `<div class="card"><h2>ประวัติจากแอดมิน</h2>${audit(r.audit)}</div>`)}`;
 };
 const mailHead = m => m.kind === 'fix' ? '<span class="tag">แก้ค่า</span> ' : MAILS[m.kind] ? `<span class="tag">${MAILS[m.kind]}</span> ${m.title ? `<b>${esc(m.title)}</b><br>` : ''}` : '';
-const ACT = { send: 'แก้/ส่งของ', send_all: 'ส่งทุกคน', cancel: 'ยกเลิกรายการ', flag: 'เปลี่ยนสถานะ', restore: 'กู้เซฟ' };
-const audit = (l, all) => `<div class="scroll"><table><tbody>${l.map(a => { const d = a.data || {}; return `<tr><td>${when(a.at)}</td><td>${esc(ACT[a.act] || a.act)}</td>${all ? `<td>${a.email ? `<button class="link" data-open="${esc(a.email)}">${esc(a.email)}</button>` : 'ทุกคน'}</td>` : ''}<td class="wrap">${d.ops ? mailHead(d) + opText(d.ops) + (d.note ? `<br><span class="dim">${esc(d.note)}</span>` : '') : a.act === 'flag' ? (d.banned ? 'ระงับ: ' + esc(d.banned) : 'ไม่ระงับ') + (d.hidden ? ' · ซ่อน' : '') : d.backup ? 'ชุดที่ ' + num(d.backup) : ''}</td><td class="dim">${esc(a.who)}</td></tr>`; }).join('') || '<tr><td class="dim">ยังไม่มี</td></tr>'}</tbody></table></div>`;
+const ACT = { send: 'แก้/ส่งของ', send_all: 'ส่งทุกคน', cancel: 'ยกเลิกรายการ', flag: 'เปลี่ยนสถานะ', restore: 'กู้เซฟ', slip_ok: 'อนุมัติสลิป', slip_no: 'ไม่อนุมัติสลิป', slip_box: 'ตั้งค่าร้าน' };
+const audit = (l, all) => `<div class="scroll"><table><tbody>${l.map(a => { const d = a.data || {}; return `<tr><td>${when(a.at)}</td><td>${esc(ACT[a.act] || a.act)}</td>${all ? `<td>${a.email ? `<button class="link" data-open="${esc(a.email)}">${esc(a.email)}</button>` : a.act === 'slip_box' ? '-' : 'ทุกคน'}</td>` : ''}<td class="wrap">${d.item ? `${esc((DATA.shop.find(p => p.id === d.item) || {}).name || d.item)} ฿${num(d.baht)}${d.why ? ' · ' + esc(d.why) : ''}` : a.act === 'slip_box' ? `${d.open ? 'เปิดร้าน' : 'ปิดร้าน'} · ${esc(d.name)}${d.qr ? ' · เปลี่ยนรูป QR' : ''}` : d.ops ? mailHead(d) + opText(d.ops) + (d.note ? `<br><span class="dim">${esc(d.note)}</span>` : '') : a.act === 'flag' ? (d.banned ? 'ระงับ: ' + esc(d.banned) : 'ไม่ระงับ') + (d.hidden ? ' · ซ่อน' : '') : d.backup ? 'ชุดที่ ' + num(d.backup) : ''}</td><td class="dim">${esc(a.who)}</td></tr>`; }).join('') || '<tr><td class="dim">ยังไม่มี</td></tr>'}</tbody></table></div>`;
 
 // ---------- ยืนยันก่อนทำทุกครั้ง  key สร้างครั้งเดียวต่อหน้าต่าง กดซ้ำจึงไม่แจกซ้ำ
 let act = null;
@@ -163,7 +195,9 @@ document.addEventListener('submit', async e => {
   else if (id === 'askF') { const b = $('yes'); b.disabled = true; $('askE').textContent = ''; try { await act(); } catch (x) { if ($('askE')) { $('askE').textContent = x.message; b.disabled = false; } } }
 });
 document.addEventListener('input', e => { if (['note', 'title', 'kind', 'days', 'opV'].includes(e.target.id)) showOps(); });
-document.addEventListener('change', e => { if (e.target.id === 'srv') { try { sessionStorage.setItem(SKEY, e.target.value); } catch (x) { /* เปลี่ยนไม่ได้ */ } return location.reload(); } if (e.target.id === 'sort') $('find').requestSubmit(); });
+document.addEventListener('change', async e => {
+  if (e.target.id === 'qrFile') { const f = e.target.files[0]; if (!f) return; qrNew = ''; $('askE').textContent = ''; try { const d = await qrRead(f); if (!$('qrPic')) return; qrNew = d.split(',')[1]; $('qrPic').src = d; $('qrPic').hidden = false; } catch (x) { $('askE').textContent = 'เปิดรูปนี้ไม่ได้'; } return; }
+  if (e.target.id === 'srv') { try { sessionStorage.setItem(SKEY, e.target.value); } catch (x) { /* เปลี่ยนไม่ได้ */ } return location.reload(); } if (e.target.id === 'sort') $('find').requestSubmit(); });
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, t = target;
   if (d.tab) { target = null; tab(d.tab); }
@@ -176,6 +210,11 @@ document.addEventListener('click', e => {
   else if ('google' in d) { st = { ...st, google: d.google === '' ? null : d.google === '1', page: 0 }; tab('players'); }
   else if (d.page) { st.page = +d.page; tab('players'); }
   else if (d.log) { logPage = +d.log; tab('log'); }
+  else if (d.slipst) { slipSt = d.slipst; slipPage = 0; tab('slip'); }
+  else if (d.slippage) { slipPage = +d.slippage; tab('slip'); }
+  else if (d.slip) { b.disabled = true; slipSee(d.slip).catch(x => toast(x.message)).finally(() => { b.disabled = false; }); }
+  else if ('slipbox' in d) { b.disabled = true; slipBox().catch(x => toast(x.message)).finally(() => { b.disabled = false; }); }
+  else if (d.slipno) { const w = $('slipWhy').value.trim(); if (!w) { $('askE').textContent = 'ใส่เหตุผลให้ผู้เล่นรู้ก่อน'; return $('slipWhy').focus(); } b.disabled = true; slipApi('slip_do', { id: d.slipno, ok: false, why: w }).then(() => done('แจ้งผู้เล่นแล้ว'), x => { b.disabled = false; $('askE').textContent = x.message; }); }
   else if ('retry' in d) again();
   else if (d.quick) { const [, k, v] = QUICK[+d.quick]; putOp(k, 'add', v); $('opMsg').textContent = ''; showOps(); }
   else if (d.del) { ops.splice(+d.del, 1); showOps(); }
