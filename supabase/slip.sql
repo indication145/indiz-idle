@@ -21,7 +21,9 @@ insert into indiz.pay_box (srv, test) values (1, true), (2, false) on conflict d
 
 -- รูปสลิป: เห็นเฉพาะแอดมิน ลบรูปหลังตรวจ 90 วัน (บอกผู้เล่นไว้ใน game/privacy.html)  sha = กันใช้สลิปรูปเดิมซ้ำ
 create table if not exists indiz.pay_slips (id uuid primary key references indiz.pay_orders on delete cascade, img bytea, sha text not null, why text, by text, done timestamptz);
+alter table indiz.pay_slips add column if not exists ref text; -- เลขรายการจาก QR ในสลิป 'ธนาคาร:เลข' หน้าแอดมินอ่านให้ (game/admin/slip.js)  null = ยังไม่อ่าน, '' = อ่านไม่ได้
 create index if not exists pay_slips_sha on indiz.pay_slips (sha);
+create index if not exists pay_slips_ref on indiz.pay_slips (ref) where ref <> '';
 alter table indiz.pay_items enable row level security;
 alter table indiz.pay_box enable row level security;
 alter table indiz.pay_slips enable row level security;
@@ -104,13 +106,18 @@ begin update indiz.pay_orders o set state = 'done' where o.id = any($3) and o.em
 create or replace function indiz.slip_audit(srv int, who text, act text, email text, data jsonb) returns void language plpgsql set search_path = '' as $$
 begin execute format('insert into %I.audit (who, act, email, data) values ($1, $2, $3, $4)', case when $1 = 1 then 'indiz' else 'indiz' || $1 end) using $2, $3, $4, $5; end $$;
 
--- state: pending = รอตรวจ, อื่นๆ = ตรวจแล้ว  same = รายการอื่นที่ใช้รูปเดียวกัน
+-- รายการอื่นที่ใช้เลขรายการโอนเดียวกัน  won = เฉพาะที่อนุมัติแล้ว (แยกรายการทดสอบกับเงินจริง)
+create or replace function indiz.slip_twin(id uuid, won boolean) returns int language sql stable set search_path = '' as $$
+  select count(*)::int from indiz.pay_slips s join indiz.pay_orders o on o.id = s.id join indiz.pay_slips y on y.ref = s.ref and y.id <> s.id join indiz.pay_orders p on p.id = y.id and p.live = o.live
+  where s.id = $1 and s.ref <> '' and (not $2 or p.state in ('paid', 'done')) $$;
+
+-- state: pending = รอตรวจ, อื่นๆ = ตรวจแล้ว  same = รายการอื่นที่ใช้รูปเดียวกัน, near / dup = ใช้เลขรายการเดียวกัน / และอนุมัติไปแล้ว
 create or replace function public.indiz_admin_slips(srv int, state text, page int) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare a text := indiz.admin(); r jsonb;
 begin
   perform indiz.slip_clean();
   select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) into r from (
-    select o.id, o.email, o.item, i.name, o.satang / 100.0 as baht, o.live, o.state, o.created as at, s.why, s.by, s.done, s.img is not null as img, (select count(*) from indiz.pay_slips y where y.sha = s.sha and y.id <> s.id) as same
+    select o.id, o.email, o.item, i.name, o.satang / 100.0 as baht, o.live, o.state, o.created as at, s.why, s.by, s.done, s.img is not null as img, (select count(*) from indiz.pay_slips y where y.sha = s.sha and y.id <> s.id) as same, s.ref, indiz.slip_twin(s.id, false) as near, indiz.slip_twin(s.id, true) as dup
     from indiz.pay_orders o join indiz.pay_slips s on s.id = o.id left join indiz.pay_items i on i.id = o.item
     where o.srv = $1 and (o.state = 'pending') = ($2 = 'pending') order by case when $2 = 'pending' then o.created end, coalesce(s.done, o.created) desc limit 50 offset greatest(coalesce($3, 0), 0) * 50) t;
   return jsonb_build_object('list', r, 'pending', (select count(*) from indiz.pay_orders o where o.srv = $1 and o.session = 'slip' and o.state = 'pending'),
@@ -121,6 +128,15 @@ create or replace function public.indiz_admin_slip_img(id uuid) returns jsonb la
 declare a text := indiz.admin();
 begin return jsonb_build_object('img', (select indiz.b64(s.img) from indiz.pay_slips s where s.id = $1)); end $$;
 
+-- จดเลขรายการที่หน้าแอดมินอ่านได้  จดแล้วเปลี่ยนไม่ได้ ยกเว้นครั้งก่อนอ่านไม่ได้
+create or replace function public.indiz_admin_slip_ref(id uuid, ref text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz.admin();
+begin
+  if $2 is null or $2 !~ '^(\d{3}:[A-Za-z0-9]{8,40})?$' then perform indiz.bad(400, 'เลขรายการไม่ถูกต้อง'); end if;
+  update indiz.pay_slips s set ref = $2 where s.id = $1 and coalesce(s.ref, '') = '';
+  return (select jsonb_build_object('ref', s.ref, 'near', indiz.slip_twin(s.id, false), 'dup', indiz.slip_twin(s.id, true)) from indiz.pay_slips s where s.id = $1);
+end $$;
+
 -- อนุมัติหรือไม่อนุมัติ  อนุมัติรายการที่เคยปฏิเสธได้ (กดผิด) แต่รายการที่อนุมัติแล้วถอนไม่ได้ เพราะของเข้าเกมแล้ว (ลดของคืนในหน้าผู้เล่น)
 create or replace function public.indiz_admin_slip_do(id uuid, ok boolean, why text) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare a text := indiz.admin(); o indiz.pay_orders; w text := nullif(left(btrim(coalesce($3, '')), 200), '');
@@ -130,6 +146,8 @@ begin
   if not $2 and w is null then perform indiz.bad(400, 'ใส่เหตุผลให้ผู้เล่นรู้ก่อน'); end if;
   if $2 then
     perform pg_advisory_xact_lock(hashtext('slip:' || o.srv || o.email)); -- สองรายการของแพ็กซื้อครั้งเดียว อนุมัติพร้อมกันไม่ได้
+    perform pg_advisory_xact_lock(hashtext('slipref:' || s.ref)) from indiz.pay_slips s where s.id = o.id and s.ref <> ''; -- เงินก้อนเดียวอนุมัติได้รายการเดียว
+    if indiz.slip_twin(o.id, true) > 0 then perform indiz.bad(409, 'เลขรายการโอนนี้อนุมัติไปแล้วในรายการอื่น'); end if;
     if exists (select 1 from indiz.pay_items i where i.id = o.item and i.once) and exists (select 1 from indiz.pay_orders x where x.email = o.email and x.srv = o.srv and x.item = o.item and x.live = o.live and x.state in ('paid', 'done')) then perform indiz.bad(409, 'ผู้เล่นได้แพ็กซื้อครั้งเดียวนี้ไปแล้ว ถ้าโอนซ้ำให้คืนเงิน'); end if;
   end if;
   update indiz.pay_orders x set state = case when $2 then 'paid' else 'dead' end, paid = case when $2 then now() end where x.id = o.id;
@@ -151,11 +169,11 @@ begin
 end $$;
 
 -- ---------- สิทธิ์
-revoke all on function indiz.slip_clean(), indiz.jpeg(text), indiz.b64(bytea), indiz.slip_who(int, text, text), indiz.slip_audit(int, text, text, text, jsonb) from public, anon, authenticated;
+revoke all on function indiz.slip_clean(), indiz.jpeg(text), indiz.b64(bytea), indiz.slip_who(int, text, text), indiz.slip_audit(int, text, text, text, jsonb), indiz.slip_twin(uuid, boolean) from public, anon, authenticated;
 revoke all on function public.indiz_slip_config(int, text), public.indiz_slip_open(int, text, text), public.indiz_slip_send(int, text, text, int, text), public.indiz_slip_list(int, text), public.indiz_slip_ack(int, text, uuid[]) from public, anon, authenticated;
 grant execute on function public.indiz_slip_config(int, text), public.indiz_slip_open(int, text, text), public.indiz_slip_send(int, text, text, int, text), public.indiz_slip_list(int, text), public.indiz_slip_ack(int, text, uuid[]) to anon;
-revoke all on function public.indiz_admin_slips(int, text, int), public.indiz_admin_slip_img(uuid), public.indiz_admin_slip_do(uuid, boolean, text), public.indiz_admin_slip_box(int, boolean, text, text, text) from public, anon, authenticated;
-grant execute on function public.indiz_admin_slips(int, text, int), public.indiz_admin_slip_img(uuid), public.indiz_admin_slip_do(uuid, boolean, text), public.indiz_admin_slip_box(int, boolean, text, text, text) to authenticated;
+revoke all on function public.indiz_admin_slips(int, text, int), public.indiz_admin_slip_img(uuid), public.indiz_admin_slip_ref(uuid, text), public.indiz_admin_slip_do(uuid, boolean, text), public.indiz_admin_slip_box(int, boolean, text, text, text) from public, anon, authenticated;
+grant execute on function public.indiz_admin_slips(int, text, int), public.indiz_admin_slip_img(uuid), public.indiz_admin_slip_ref(uuid, text), public.indiz_admin_slip_do(uuid, boolean, text), public.indiz_admin_slip_box(int, boolean, text, text, text) to authenticated;
 -- ลบรูปเก่าทุกวัน 03:30 เวลาไทย แม้ไม่มีใครเปิดหน้าแอดมิน (ฐานทดลองที่ไม่มี pg_cron ข้ามส่วนนี้)
 do $$ begin if exists (select 1 from pg_extension where extname = 'pg_cron') then perform cron.schedule('indiz-slip', '30 20 * * *', 'select indiz.slip_clean()'); end if; end $$;
 notify pgrst, 'reload schema';

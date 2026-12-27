@@ -34,3 +34,13 @@ test('QR พร้อมเพย์: ข้อความตรงมาตร
   for (const v of ['', null, '123', '9812345678', '08123456789']) { A.equal(P.clean(v), ''); A.throws(() => P.text(v, 69)); } A.throws(() => P.text('0812345678', 0));
   for (const f of ['game/index.html', 'game/admin/index.html']) A.match(read(f), /qr\.js/); A.doesNotMatch(read('game/qr.js') + read('supabase/slip.sql'), /\b0[689]\d{8}\b/);
 });
+test('อ่าน QR ในสลิป: เลขรายการ เวลาโอน และเตือนรายการน่าสงสัย', () => {
+  const S = require('../game/admin/slip.js'), P = require('../game/qr.js'), tag = (k, v) => k + String(v.length).padStart(2, '0') + v, crc = s => { let c = 0xffff; for (const b of Buffer.from(s)) { c ^= b << 8; for (let i = 0; i < 8; i++) c = (c & 0x8000 ? c << 1 ^ 0x1021 : c << 1) & 0xffff; } return c.toString(16).toUpperCase().padStart(4, '0'); };
+  const make = (b, id) => { const s = tag('00', tag('00', '000001') + tag('01', b) + tag('02', id)) + tag('51', 'TH') + '9104'; return s + crc(s); }, id = '016361201751DPP00001', q = make('004', id);
+  A.equal(S.parse(q), '004:' + id); for (const v of ['', null, 'https://x', q.slice(0, -4) + '0000', q.replace('DPP', 'DPQ'), P.text('0812345678', 35)]) A.equal(S.parse(v), ''); // QR รับเงินไม่ใช่ QR สลิป
+  const sent = '2026-12-27T13:19:11Z', kinds = o => S.look({ at: sent, near: 0, dup: 0, ...o }).map(v => v[0]).join(); A.equal(new Date(S.at('004:' + id, sent).t).toISOString(), '2026-12-27T13:17:51.000Z');
+  A.equal(kinds({ ref: '004:' + id }), 'ok,ok'); A.equal(kinds({ ref: '004:016350201751DPP00001' }), 'ok,bad'); A.equal(kinds({ ref: '004:016361235900DPP00001' }), 'ok,bad'); A.equal(kinds({ ref: '014:2026122712AbCdEf' }), 'ok,ok'); A.equal(kinds({ ref: '014:2026122012AbCdEf' }), 'ok,bad'); A.equal(kinds({ ref: '002:ABCDEFGH12' }), 'ok');
+  A.equal(kinds({ ref: '004:' + id, near: 1, dup: 1 }), 'bad,ok,ok'); A.equal(kinds({ ref: '004:' + id, near: 1 }), 'warn,ok,ok'); A.equal(kinds({ ref: '' }), 'warn'); A.equal(kinds({ ref: null }), 'warn');
+  A.equal(new Date(S.at('004:016365235900DPP00001', '2027-01-01T01:00:00+07:00').t).toISOString(), '2026-12-31T16:59:00.000Z'); // ข้ามปี
+  const a = read('game/admin/admin.js'); A.doesNotMatch(a.match(/async function slipScan[\s\S]*?\n}/)[0], /slip_do/); A.match(read('game/admin/index.html'), /jsqr\.js[\s\S]*slip\.js[\s\S]*admin\.js/); // ไม่อนุมัติเอง
+});
