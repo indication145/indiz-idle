@@ -422,12 +422,12 @@ const EFFECT = {
   hitFront:  (g, u, q, a) => g.times(q, () => g.strike(u.id, g.nearest(), a * q.mul, g.hitOpt(u, q))),
   hitRandom: (g, u, q, a) => g.times(q, () => { const l = g.alive(); if (l.length) g.strike(u.id, l[Math.floor(g.rnd() * l.length)], a * q.mul, g.hitOpt(u, q)); }),
   // ทีม: สัดส่วนคิดจากชีวิตเต็มของคนที่ได้รับ
-  heal:      (g, u, q) => g.once(q, () => g.up().forEach(w => g.heal(w, q.heal))),
-  regen:     (g, u, q) => g.once(q, () => g.up().forEach(w => { w.regen = q.regen; w.regenT = q.regenT; })),                        // ฟื้นวินาทีละ regen นาน regenT
+  heal:      (g, u, q) => g.once(q, () => g.up().forEach(w => g.heal(w, q.heal, u.id))),
+  regen:     (g, u, q) => g.once(q, () => g.up().forEach(w => { w.regen = q.regen; w.regenT = q.regenT; w.regenBy = u.id; })),                        // ฟื้นวินาทีละ regen นาน regenT
   shield:    (g, u, q) => g.once(q, () => g.up().forEach(w => g.shield(w, q.shield, q.shieldT))),                                  // โล่ทั้งทีม นาน shieldT
   shieldSelf: (g, u, q) => g.once(q, () => { if (!u.dead) g.shield(u, q.shield, q.shieldT); }),
   buff:      (g, u, q) => g.once(q, () => g.up().forEach(w => { w.buff = Math.max(w.buffT > 0 ? w.buff : 0, q.buff); w.buffT = q.buffT; g.emit('buff', { x: w.x, y: w.y }); })), // โจมตี +buff นาน buffT
-  revive:    (g, u, q) => g.once(q, () => g.units.filter(w => w.dead).slice(0, q.reviveN || 1).forEach(w => g.revive(w, q.revive))), // ชุบ reviveN คน ด้วยชีวิต revive
+  revive:    (g, u, q) => g.once(q, () => g.units.filter(w => w.dead).slice(0, q.reviveN || 1).forEach(w => g.revive(w, q.revive, u.id))), // ชุบ reviveN คน ด้วยชีวิต revive
   taunt:     (g, u, q) => g.once(q, () => { if (!u.dead) { u.tauntT = q.taunt; g.emit('proc', { x: u.x, y: u.y, text: 'ยั่วยุ!' }); } }), // ศัตรูทุกตัวตีคนนี้ นาน taunt
   // ศัตรูทุกตัว: vuln = เจ็บเพิ่ม, weak = โจมตีเบาลง
   debuff:    (g, u, q) => g.once(q, () => g.alive().forEach(m => g.weaken(m, q))),
@@ -853,17 +853,19 @@ class Game {
     if (dg) this.emit('dungeon', { id: dg.id, f: dg.f }); else if (!quiet) this.emit('stage', { st });
   }
   // ---------- สถิติการต่อสู้ (ไม่อยู่ในเซฟ)  meter = รอบนี้, meterOld = รอบก่อน  นับเวลาเฉพาะตอนสู้ ดาเมจนับก่อนหักโล่ เท่ากับตัวเลขที่ลอยขึ้น
-  // who[id] = { out ทำได้, in รับ (รวมที่โล่กัน), block โล่กัน }  tap = แตะช่วยตี  boss bossT = ดาเมจและเวลาช่วงสู้บอส  end = 'win' | 'fail'
+  // who[id] = { out ทำได้, in รับ (รวมที่โล่กัน), block โล่กัน, heal ฟื้นเลือดให้ทีม (ผู้รักษาได้แต้ม นับเฉพาะที่เลือดเพิ่มจริง รวมดูดเลือดและชุบชีวิต), leech ส่วนที่ดูดเลือดคืนตัวเองตอนตี }  tap = แตะช่วยตี  boss bossT = ดาเมจและเวลาช่วงสู้บอส  end = 'win' | 'fail'
   meterNew(st, dg) {
     const m = this.meter; if (m && m.t > 0 && (m.end || m.t > 2)) this.meterOld = m;
-    this.meter = { st, dg: dg && { id: dg.id, f: dg.f }, t: 0, tap: 0, boss: 0, bossT: 0, end: '', gate: null, who: Object.fromEntries(this.units.map(u => [u.id, { out: 0, in: 0, block: 0 }])) };
+    this.meter = { st, dg: dg && { id: dg.id, f: dg.f }, t: 0, tap: 0, boss: 0, bossT: 0, end: '', gate: null, who: Object.fromEntries(this.units.map(u => [u.id, { out: 0, in: 0, block: 0, heal: 0, leech: 0 }])) };
   }
-  meterAdd(id, k, v) { const w = this.meter.who; (w[id] = w[id] || { out: 0, in: 0, block: 0 })[k] += v; }
+  meterAdd(id, k, v) { const w = this.meter.who; (w[id] = w[id] || { out: 0, in: 0, block: 0, heal: 0, leech: 0 })[k] += v; }
+  // เติมเลือดให้ w แล้วจดให้คนรักษา by  leech = ดูดเลือดคืนตัวเองตอนตี (อารีน่าและบอสโลกไม่มี meter)
+  mend(w, v, by, leech) { const was = w.hp; w.hp = Math.min(w.max, w.hp + v); const got = w.hp - was; if (by && got > 0 && this.meter) { this.meterAdd(by, 'heal', got); if (leech) this.meterAdd(by, 'leech', got); } }
   // รวมผลให้หน้าจอ: dps = ดาเมจต่อวินาที, hurt = รับต่อวินาที, bossDps = เฉพาะช่วงสู้บอส (0 = ยังไม่ได้สู้บอสนานพอ)
   meterSum(m = this.meter) {
-    const t = Math.max(1, m.t), l = Object.entries(m.who), sum = k => l.reduce((a, [, w]) => a + w[k], 0), out = sum('out') + m.tap, took = sum('in');
-    return { t: m.t, out, in: took, dps: out / t, hurt: took / t, tap: m.tap / t, bossDps: m.bossT >= 2 ? m.boss / m.bossT : 0,
-      rows: l.map(([id, w]) => ({ id, ...w, dps: w.out / t, part: out ? w.out / out : 0, hurt: took ? w.in / took : 0 })) };
+    const t = Math.max(1, m.t), l = Object.entries(m.who), sum = k => l.reduce((a, [, w]) => a + w[k], 0), out = sum('out') + m.tap, took = sum('in'), cure = sum('heal');
+    return { t: m.t, out, in: took, dps: out / t, hurt: took / t, heal: cure, hps: cure / t, tap: m.tap / t, bossDps: m.bossT >= 2 ? m.boss / m.bossT : 0,
+      rows: l.map(([id, w]) => ({ id, ...w, dps: w.out / t, part: out ? w.out / out : 0, hurt: took ? w.in / took : 0, cure: cure ? w.heal / cure : 0 })) };
   }
   // บอสของด่านนี้ หรือด่านบอสถัดไป: เลือดรวม เวลา และดาเมจต่อวินาทีที่ต้องทำให้ทัน (ยังไม่คิดธาตุ)
   bossGate() {
@@ -925,19 +927,19 @@ class Game {
   hitOpt(u, q) { return { kind: DATA.heroes[u.id].kind, chance: q.chance, critMul: q.critMul }; }
   up() { return this.units.filter(u => !u.dead); }
   atk(u) { return this.stat(u.id).atk * (u.buffT > 0 ? 1 + u.buff : 1); }
-  heal(w, part) { const h = w.max * part; w.hp = Math.min(w.max, w.hp + h); this.emit('heal', { x: w.x, y: w.y, v: h }); }
+  heal(w, part, by, leech) { const h = w.max * part; this.mend(w, h, by, leech); this.emit('heal', { x: w.x, y: w.y, v: h }); }
   // รักษาคนที่เจ็บหนักสุด (เต็มทุกคนแล้ว = ไม่ทำอะไร)
-  healLow(part) { const l = this.up().filter(w => w.hp < w.max).sort((a, b) => a.hp / a.max - b.hp / b.max)[0]; if (l) this.heal(l, part); return !!l; }
+  healLow(part, by) { const l = this.up().filter(w => w.hp < w.max).sort((a, b) => a.hp / a.max - b.hp / b.max)[0]; if (l) this.heal(l, part, by); return !!l; }
   // โล่ไม่บวกทบ ใช้อันที่หนากว่า
   shield(w, part, t = 1e9) { const v = w.max * part; if (v < (w.shield || 0)) return; w.shield = v; w.shieldT = t; this.emit('shield', { x: w.x, y: w.y }); }
-  revive(w, part) { Object.assign(w, { dead: false, hp: w.max * part, act: null, t: 0 }); this.emit('revive', { x: w.x, y: w.y }); }
+  revive(w, part, by) { Object.assign(w, { dead: false, hp: 0, act: null, t: 0 }); this.mend(w, w.max * part, by); this.emit('revive', { x: w.x, y: w.y }); }
   // ดีบัฟไม่บวกทบ อันที่แรงกว่าชนะ
   weaken(m, q) { for (const k of ['vuln', 'weak']) if (q[k] && !(m[k + 'T'] > 0 && m[k] > q[k])) { m[k] = q[k]; m[k + 'T'] = q[k + 'T']; } }
   clearFx(u) { u.shield = u.shieldT = u.tauntT = u.buffT = u.regenT = 0; }
   // นับถอยหลังผลที่มีเวลา
   tickFx(dt) {
     for (const u of this.units) {
-      if (u.regenT > 0 && !u.dead) u.hp = Math.min(u.max, u.hp + u.max * u.regen * Math.min(dt, u.regenT));
+      if (u.regenT > 0 && !u.dead) this.mend(u, u.max * u.regen * Math.min(dt, u.regenT), u.regenBy);
       for (const k of ['shieldT', 'tauntT', 'buffT', 'regenT']) if (u[k] > 0) u[k] -= dt;
       if (u.shield && !(u.shieldT > 0)) u.shield = 0;
     }
@@ -960,7 +962,7 @@ class Game {
     this.s.quest.ult++; u.sk = this.stat(id).cd * (1 - (q.refund || 0)); u.act = 'attack'; u.t = 0; u.pending = false; u.cd = Math.max(u.cd, .9);
     this.emit('skill', { id, x: u.x, y: u.y, name: q.name, awake: this.awake(id), n: q.n, look: q.look });
     for (const k of q.do) EFFECT[k](this, u, q, a); if (q.plus) for (const k of q.plus.do) EFFECT[k](this, u, q.plus, a);
-    for (const w of this.up()) { const h = w !== u && this.sk(w.id, 'passive').allyUlt; if (h && this.healLow(h)) this.passive(w); }
+    for (const w of this.up()) { const h = w !== u && this.sk(w.id, 'passive').allyUlt; if (h && this.healLow(h, w.id)) this.passive(w); }
     return true;
   }
 
@@ -1008,10 +1010,10 @@ class Game {
     const crit = this.strike(u.id, m, exec ? a * ps.execMul : a, { kind: d.kind, chance: (ps.crit || (d.melee ? .08 : 0)) + (nm.crit || 0), critMul: ps.critMul });
     if (crit && ps.crit) this.passive(u);
     if ((ps.vuln || ps.weak) && m.hp > 0 && (ps.on === 'crit' ? crit : this.rnd() < ps.odds)) { this.weaken(m, ps); if (ps.on !== 'crit') this.passive(u); }
-    if (ps.healEvery && (u.hits = (u.hits || 0) + 1) >= ps.healEvery) { u.hits = 0; if (this.healLow(ps.healLow)) this.passive(u); }
+    if (ps.healEvery && (u.hits = (u.hits || 0) + 1) >= ps.healEvery) { u.hits = 0; if (this.healLow(ps.healLow, u.id)) this.passive(u); }
     if (nm.weak && m.hp > 0) this.weaken(m, nm);
-    if (nm.healSelf && !u.dead && u.hp < u.max) this.heal(u, nm.healSelf);
-    if (nm.healLow) this.healLow(nm.healLow);
+    if (nm.healSelf && !u.dead && u.hp < u.max) this.heal(u, nm.healSelf, u.id, true);
+    if (nm.healLow) this.healLow(nm.healLow, u.id);
     this.splash(u.id, m, a, d.kind);
   }
   splash(id, m, dmg, kind) { const s = this.sk(id, 'normal').splash; if (s) for (const o of this.alive()) if (o !== m) this.strike(id, o, dmg * s, { kind }); }
@@ -1082,7 +1084,7 @@ class Game {
         if (ps.every && (u.combo = (u.combo || 0) + 1) >= ps.every) { u.combo = 0; a *= ps.mul; this.passive(u); }
         this.swing(u, d.melee && u.target && u.target.hp > 0 ? u.target : front, a);
         const r = this.runeStat(u.id);
-        if (r.regen) u.hp = Math.min(u.max, u.hp + u.max * r.regen);
+        if (r.regen) this.mend(u, u.max * r.regen, u.id, true);
         const multi = r.multi + (this.sk(u.id, 'normal').multi || 0);
         if (multi && this.rnd() < multi) { this.emit('proc', { x: u.x, y: u.y, text: 'ตีซ้ำ!' }); this.later(.16, () => { if (!u.dead && this.phase === 'fight') this.swing(u, this.nearest(), a); }); }
       }

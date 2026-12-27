@@ -23,7 +23,7 @@ class RaidSide extends Side {
   blow(u, q, skill = true) { const b = this.arena.boss; this.wound(u, b, (R.atk * q.mul + u.max * q.part) * this.arena.rage(), skill); }
   tickFx(dt) { super.tickFx(dt); for (const u of this.units) for (const k of ['weakT', 'stunT', 'mirrorT']) if (u[k] > 0) u[k] -= dt; }
   unitAct(u, front, dt) { if (u.stunT > 0) { u.act = null; u.pending = u.moving = false; u.t += dt; return; } super.unitAct(u, front, dt); }
-  revive(w, part) { w.weakT = w.stunT = 0; super.revive(w, part); }
+  revive(w, part, by) { w.weakT = w.stunT = 0; super.revive(w, part, by); }
 }
 
 // สกิลบอส: wind = เตือนก่อนกี่วินาที, pose = ท่าที่วาด, aim = เลือกเป้าตอนเริ่มร่าย, hit = ผลตอนร่ายเสร็จ

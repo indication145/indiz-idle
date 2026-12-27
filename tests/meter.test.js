@@ -24,3 +24,14 @@ test('เลือดบอสที่บอกตรงกับบอสใ�
 test('ตอนสู้บอสคิดแยก และไม่เก็บลงเซฟ', () => {
   const g = make({ stage: 5 }); run(g, () => g.meterOld); const m = g.meterOld; A.equal(m.end, 'win'); A.ok(m.bossT > 0 && m.boss > 0 && m.bossT < m.t); A.ok(!('meter' in cleanSave(g.s)) && !('meter' in g.s));
 });
+test('รักษาและดูดเลือดเข้าชื่อคนรักษา นับเฉพาะเลือดที่เพิ่มจริง', () => {
+  const g = make({}, ['pan', 'lycaon', 'chloris', 'eos']), [p, l, c] = g.units, w = g.meter.who; g.units.forEach(u => { u.hp = u.max * .5; });
+  g.heal(p, .2, c.id); near(w.chloris.heal, p.max * .2); g.heal(p, .9, c.id); near(w.chloris.heal, p.max * .5); g.heal(p, .5, c.id); near(w.chloris.heal, p.max * .5); A.equal(w.chloris.leech, 0);
+  g.heal(l, .01, l.id, true); near(w.lycaon.heal, l.max * .01); near(w.lycaon.leech, l.max * .01);
+  l.dead = true; l.hp = 0; g.revive(l, .4, c.id); near(l.hp, l.max * .4); near(w.chloris.heal, p.max * .5 + l.max * .4);
+  l.regen = .1; l.regenT = 1; l.regenBy = 'eos'; g.tickFx(.5); near(w.eos.heal, l.max * .05); g.mend(l, 1); near(g.meterSum().heal, w.chloris.heal + w.lycaon.heal + w.eos.heal);
+});
+test('สู้จริง: เลือดที่จดไว้ตรงกับเลือดที่เพิ่มในสนาม', () => {
+  const g = make({ stage: 20 }, ['pan', 'lycaon', 'chloris', 'eos'], 20); let up = 0; const mend = g.mend.bind(g); g.mend = (w, v, by, k) => { const was = w.hp; mend(w, v, by, k); A.ok(by, 'ต้องรู้ว่าใครรักษา'); if (g.meter === m) up += w.hp - was; };
+  const m = g.meter; run(g, () => g.meter !== m); const s = g.meterSum(m); A.ok(s.heal > 0 && m.who.lycaon.leech > 0 && m.who.chloris.heal > 0); near(s.heal, up); near(s.rows.reduce((a, r) => a + r.cure, 0), 1);
+});
