@@ -100,11 +100,11 @@ test('รีเซ็ตดาว N R SR: กลับเหลือง 6 ท�
   const used = 60 - g.s.heroes.hestia.dup, o = (g.s.gems = 1000, g.resetStar('hestia')); assert.deepEqual([o.star, o.dup, o.n, g.s.heroes.hestia], [3, 0, used, { lv: 9, star: 3, dup: 60 - used }]); assert.deepEqual(g.s.mats, was);
 });
 test('รีเซ็ตดาวม่วงฟรี ดาวแดงเสียเพชร', () => { const g = make(9), r = make(10); g.s.gems = 0; assert.equal(DATA.reset.gems, 1000); assert.equal(g.resetGain('suriyan').gems, 0); assert.ok(g.resetStar('suriyan')); assert.equal(g.s.gems, 0); assert.equal(r.resetGain('suriyan').gems, 1000); });
-test('รีเซ็ตเลเวล: ทองคืนเท่าที่จ่าย ดาว รูน และเพชรเลเวลไม่ขยับ', () => {
+test('รีเซ็ตเลเวล: ทองคืนเท่าที่จ่าย ดาว รูน และเพชรดาวไม่ขยับ', () => {
   const g = make(5, { heroes: { suriyan: { lv: 1, star: 5, dup: 3 } } }); g.s.gold = 1e9; assert.equal(g.lvBack('suriyan'), 0); assert.equal(g.resetLv('suriyan'), 0);
-  assert.ok(g.levelUp('suriyan', 1)); assert.ok(g.levelUp('suriyan', 59)); const paid = 1e9 - g.s.gold; assert.ok(paid > 0); g.claimLv('suriyan'); const gems = g.s.gems;
+  assert.ok(g.levelUp('suriyan', 1)); assert.ok(g.levelUp('suriyan', 59)); const paid = 1e9 - g.s.gold; assert.ok(paid > 0); g.claimStar('suriyan'); const gems = g.s.gems;
   assert.equal(g.resetLv('suriyan'), paid); assert.equal(g.s.gold, 1e9); assert.deepEqual(g.s.heroes.suriyan, { lv: 1, star: 5, dup: 3 }); const u = g.units.find(u => u.id === 'suriyan'); assert.ok(u.hp <= u.max && Math.abs(u.max - g.stat('suriyan').hp) < 1);
-  g.levelUp('suriyan', 59); assert.equal(g.claimLv('suriyan'), 0, 'รับเพชรเลเวลซ้ำไม่ได้'); assert.equal(g.s.gems, gems); assert.equal(g.resetLv('nobody'), 0);
+  g.levelUp('suriyan', 59); assert.equal(g.claimStar('suriyan'), 0, 'รับเพชรดาวซ้ำไม่ได้'); assert.equal(g.s.gems, gems); assert.equal(g.resetLv('nobody'), 0);
 });
 test('รีเซ็ตฮีโร่ที่อัพไว้ก่อนเริ่มจด: คืนตามราคาเดิม ไม่ใช่ราคาใหม่ และดาวที่แอดมินตั้งไม่พัง', () => {
   const O = DATA.reset.old, sum = l => l.reduce((a, x) => a + x, 0), g = make(15), o = g.resetGain('suriyan'), own = 2 + sum(U.purple.own.SSR);

@@ -1,5 +1,5 @@
 // จำลองรายได้เพชรและการสุ่ม เล่นวันละ N นาที: node tests/gems.js [นาทีต่อวัน] [จำนวนวัน] [รอบดันเจี้ยนวัตถุดิบต่อวัน]
-// ทำภารกิจวัน สัปดาห์ เดือน และรับเพชรเลเวลฮีโร่ (ปิด: DEEDS=0) อารีน่าวันละ 5 ครั้ง ชนะ 60% (ปิด: ARENA=0)
+// ทำภารกิจวัน สัปดาห์ เดือน และรับเพชรดาวฮีโร่ (ปิด: DEEDS=0) อารีน่าวันละ 5 ครั้ง ชนะ 60% (ปิด: ARENA=0)
 // ลงดันเจี้ยนทองครบทุกวัน (ปิด: GOLD=0) เช็คอินทุกวัน (ปิด: CHECK=0) ขึ้นหอคอยเมื่อด่านตันจนแพ้ (ปิด: TOWER=0) แต่ละรอบจำลองรันขนานกัน
 const Core = require('../game/core.js'), { Game, DATA, towerFloor, raidPrize, fmt } = Core, T0 = Date.parse('2027-01-04T05:00:00Z'), MIN = +process.argv[2] || 60, DAYS = +process.argv[3] || 30, DG = +process.argv[4] || 0, RUNS = 4, N = Object.keys(DATA.heroes).length, log = {}, done = [];
 function run(k) {
@@ -28,7 +28,7 @@ function run(k) {
       }
       if (!g.dg && !g.s.push && i % 2400 === 0) g.setPush(true);
       while (g.canPull(1, t)) g.pull(1, t); // สุ่มทันทีที่พอ
-      if (process.env.DEEDS !== '0') { if (i % 2400 === 0) for (const id of g.owned()) for (let q = 0; q < 50 && g.s.heroes[id].lv < DATA.lvGift.at[2] && g.cost(id) < g.s.gold * .02 && g.levelUp(id, 1); q++); g.claimDeeds(t); } g.claimGuide(); g.claimBook(); g.claimBook();
+      if (process.env.DEEDS !== '0') g.claimDeeds(t); g.claimGuide(); g.claimBook(); g.claimBook();
       const best = g.owned().sort((a, b) => g.power([b]) - g.power([a])).slice(0, 4); if (!g.dg && best.some(i => !g.s.team.includes(i))) g.setTeam(g.lineUp(best));
       for (let q = 0; q < 200; q++) { const c = [...g.s.team.map(i => [g.cost(i), () => g.levelUp(i, 1)]), ...Object.keys(DATA.relics).filter(r => g.relicOpen(r) && g.relicLeft(r)).map(r => [g.relicCost(r), () => g.relicUp(r)])].sort((a, b) => a[0] - b[0])[0]; if (!c[1]()) break; }
     }

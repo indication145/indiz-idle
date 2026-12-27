@@ -3,7 +3,7 @@ const { test } = require('node:test'), assert = require('node:assert/strict'), f
 const D = DATA.souls, L = D.list, ID = 's_circe', S = L[ID], DAY = 864e5, at = (d, h = 12) => { Core.clock = () => Date.parse('2027-02-01T00:00:00+07:00') + d * DAY + h * 36e5; };
 const rng = x => () => (x = x * 16807 % 2147483647) / 2147483647, copy = o => JSON.parse(JSON.stringify(o));
 S.start = { 1: '2027-02-01', 2: '' };
-const T = ['tharawadi', 'triton', 'proteus', 'thetis'], make = (o = {}, seed = 5) => { const t = o.team || T; return new Game({ ...Core.newSave(), eco: 2, best: 300, stage: 300, push: false, heroes: Object.fromEntries(t.map(id => [id, { lv: 1200, star: 12, dup: 0 }])), team: t, teams: [t, [], []], ...o }, rng(seed)); };
+const T = ['tharawadi', 'triton', 'proteus', 'thetis'], make = (o = {}, seed = 5) => { const t = o.team || T; return new Game({ ...Core.newSave(), eco: 2, best: 300, stage: 300, push: false, heroes: Object.fromEntries(t.map(id => [id, { lv: 2000, star: 12, dup: 0 }])), team: t, teams: [t, [], []], ...o }, rng(seed)); };
 const play = g => { assert.ok(g.enterDungeon(ID, 1)); g.ev.length = 0; for (let i = 0; i < 8000; i++) { g.tick(.05); const e = g.ev.find(e => e.type === 'loot' || e.type === 'fail'); if (e) { for (let j = 0; j < 40 && g.dg; j++) g.tick(.05); return e; } g.ev.length = 0; } assert.fail('สู้ไม่จบ'); };
 
 test('ข้อมูลตู้ครบ: ฮีโร่ บุกยึด ภาพ มอนสเตอร์', () => {
@@ -44,8 +44,13 @@ test('บุกยึด: มีผลเฉพาะในดันเจี้
   const red = make({ team: ['pan', 'orion', 'atalanta', 'chloris'] }), p = red.stat('pan').atk; red.enterDungeon(ID, 1); assert.ok(Math.abs(red.stat('pan').atk / p - .5) < 1e-9);
   const v = S.raid.find(r => r.id === 'orion'), old = v.v; v.v = -5; assert.ok(Math.abs(red.raidSum('atk', 'leaf') + D.cap) < 1e-9); v.v = old;
 });
+test('บอสดาวแดง 6 ใส่รูน 6 ดาว +15: เลือด พลังโจมตี และ DPS ที่ต้องใช้คิดรวมแล้ว', () => {
+  at(0); assert.equal(S.star, DATA.maxStar); assert.deepEqual([D.gear.star, D.gear.lv], [6, 15]); for (const c in DATA.classes) assert.equal(D.gear.sets[c].reduce((a, k) => a + DATA.runes.sets[k].n, 0), DATA.runes.slots.length, c);
+  const g = make(); g.enterDungeon(ID, 1); g.wave = DATA.wavesPerStage - 1; g.spawn(); const m = g.mons[0]; assert.ok(Math.abs(g.bossGate().hp / m.max - 1) < 1e-9); assert.ok(m.crit > .1 && m.crit < .5 && m.cdmg > 0);
+  const top = m.max, atk = m.atk; S.star = 10; g.spawn(); assert.ok(g.mons[0].max < top && g.mons[0].atk < atk); S.star = 15;
+});
 test('บอสคือฮีโร่ประจำตู้ ใช้ท่าปกติ พาสซีฟ และอัลติใส่ทีมเรา', () => {
-  at(0); const g = make({ heroes: Object.fromEntries(T.map(id => [id, { lv: 520, star: 6, dup: 0 }])) }); g.enterDungeon(ID, 1); g.wave = DATA.wavesPerStage - 1; g.phaseT = 0; const seen = new Set(); let ult = 0;
+  at(0); const g = make({ heroes: Object.fromEntries(T.map(id => [id, { lv: 1500, star: 6, dup: 0 }])) }); g.enterDungeon(ID, 1); g.wave = DATA.wavesPerStage - 1; g.phaseT = 0; const seen = new Set(); let ult = 0;
   for (let i = 0; i < 700 && g.phase !== 'fail'; i++) { g.tick(.05); for (const m of g.mons) { if (m.hero) { assert.equal(m.hero, S.hero); assert.ok(m.lord); m.hp = m.max; } } for (const u of g.units) { if (!u.dead) u.hp = u.max; if (u.vulnT > 0) seen.add('vuln'); if (u.weakT > 0) seen.add('weak'); } for (const e of g.ev) { if (e.type === 'foeult') ult++; if (e.type === 'ouch') seen.add('hit'); } g.ev.length = 0; }
   assert.ok(ult >= 2, 'อัลติ ' + ult); assert.deepEqual([...seen].sort(), ['hit', 'vuln', 'weak']); g.leaveDungeon(); assert.ok(g.units.every(u => !(u.vulnT > 0) && !(u.weakT > 0)));
 });

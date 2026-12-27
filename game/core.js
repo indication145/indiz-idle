@@ -225,7 +225,7 @@ const DATA = {
   // กาชาออกฮีโร่ทุกครั้ง  pity = ถ้ายังไม่ครบทุกตัว ได้ตัวใหม่แน่นอนภายในกี่ครั้ง (ครั้งแรกสุดได้ตัวใหม่เสมอ)
   // rates = โอกาสออกของแต่ละระดับ (%) รวมกันต้องได้ 100 ในระดับเดียวกันทุกตัวออกเท่ากัน  ssr = ได้ SSR แน่นอนภายในกี่ครั้ง
   resetHour: 23, // ขึ้นวันใหม่กี่โมง (เวลาไทย): รอบดันเจี้ยนและอารีน่ากลับมาเต็ม ภารกิจ เช็คอิน และสุ่มฟรีเริ่มใหม่
-  news: 24, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
+  news: 25, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
   // ตู้กาชา: ทุกตู้ออกได้ทุกตัว (ยกเว้นฮีโร่ประจำดันเจี้ยนพิเศษใน souls) และ SSR รวม 6% เท่ากัน ตัวในระดับเดียวกันแบ่งเท่ากัน ยกเว้นตู้ที่มี up
   // up = SSR ที่ได้เรท mul เท่าของตู้รวม (ที่เหลือแบ่งกันใน 6% เดิม) id ตู้ห้ามใช้ชื่อฮีโร่ล้วน (เซฟเก่ามีค่านั้นค้างอยู่)
   // ชดเชยฮีโร่ที่ลดเป็น SR: คนที่มี had อยู่ก่อนอัปเดตรับ get 1 ตัว ครั้งเดียว  key = ช่องในเซฟ (ต้องมีใน newSave ด้วย), was = ชื่อเดิมถ้าเปลี่ยนชื่อ
@@ -237,8 +237,10 @@ const DATA = {
   // daily = ชนะได้วันละกี่รอบ (แพ้ไม่เสีย), days = เปิดกี่วัน, rate = โอกาสได้ฮีโร่ต่อการชนะ, pity = ได้แน่นอนภายในกี่ชนะ (ชนะครั้งแรกของตู้ได้แน่นอน), stone = หินธาตุเมื่อไม่ได้ฮีโร่, cap = ผลลดได้ไม่เกินเท่าไร
   // list.<id>: start = วันเปิดของแต่ละเซิร์ฟเวอร์ { เลขเซิร์ฟเวอร์: 'ปี-เดือน-วัน' } ว่าง = ยังไม่เปิด (วันใหม่เริ่ม 23:00 ของคืนก่อนหน้า ปิดเองเมื่อครบ days), star = ดาวของบอส, duel = เลือดและพลังโจมตีบอส
   // raid = ข้อมูลบุกยึด { id ฮีโร่ในทีม, stat: atk hp ult (ดาเมจอัลติ) care (โล่และการฟื้นเลือด), v (ติดลบ = ตัวแดง), el = มีผลเฉพาะธาตุนี้ }  id ตู้ห้ามเปลี่ยน เซฟผูกไว้
-  souls: { name: 'หฤโหด', lv: 300, daily: 3, days: 20, rate: .1, pity: 3, stone: 24, cap: .8, list: {
-    s_circe: { name: 'วังแม่มดสุริยะ', hero: 'circe', start: { 1: '2026-12-27', 2: '2026-12-27' }, scene: 55, mons: ['salam', 'wisp'], star: 12, duel: { hp: 1.25, atk: .75, time: 45 }, raid: [
+  souls: { name: 'หฤโหด', lv: 300, daily: 3, days: 20, rate: .1, pity: 3, stone: 24, cap: .8,
+    // ของที่บอสใส่ (ผู้ใช้กำหนด 2026-12-27): รูน 6 ดาว +15 ครบ 6 เม็ด ชุดตรงสาย ออปชันรองคิดค่าเฉลี่ย  duel ของแต่ละตู้คือพลังตัวเปล่าที่ดาวแดง 1 แล้วคูณดาวกับรูนเพิ่มใน soulGear
+    gear: { star: 6, lv: 15, sets: { attack: ['rage', 'assault'], hybrid: ['rage', 'assault'], defense: ['protect', 'protect', 'life'], support: ['life', 'life', 'protect'] } }, list: {
+    s_circe: { name: 'วังแม่มดสุริยะ', hero: 'circe', start: { 1: '2026-12-27', 2: '2026-12-27' }, scene: 55, mons: ['salam', 'wisp'], star: 15, duel: { hp: 1.25, atk: .75, time: 45 }, raid: [
       { id: 'tharawadi', stat: 'atk', el: 'water', v: .6 }, { id: 'proteus', stat: 'ult', v: .5 }, { id: 'triton', stat: 'atk', el: 'water', v: .3 },
       { id: 'thetis', stat: 'care', v: .5 }, { id: 'glaucus', stat: 'hp', el: 'water', v: .5 }, { id: 'hypnos', stat: 'hp', v: .3 }, { id: 'nyx', stat: 'atk', v: .3 },
       { id: 'orion', stat: 'atk', v: -.5 }, { id: 'atalanta', stat: 'hp', v: -.3 }] },
@@ -252,26 +254,28 @@ const DATA = {
     arena: { text: 'สู้ในอารีน่า', n: 1, gems: 125, stone: 150 },
   },
   // ภารกิจรายสัปดาห์และรายเดือน: นับจากการเล่นจริงผ่าน count() เริ่มใหม่วันจันทร์และวันที่ 1 (เวลา resetHour)  รางวัลรูปแบบเดียวกับ gain()
+  // เป้ารายสัปดาห์ตั้งไว้ราว 5 วันของคนเล่นวันละ 1 ชม. (ดันวันละ 22 รอบ อารีน่าวันละ 5) ห้ามให้ครบในวันเดียว รายเดือนราว 4 เท่า
   missions: {
     week: {
       check:   { text: 'เช็คชื่อ', n: 5, gems: 250 },
-      kill:    { text: 'กำจัดมอนสเตอร์', n: 2000, gems: 250 },
-      boss:    { text: 'ชนะบอส', n: 20, gems: 250 },
-      dungeon: { text: 'ลงดันเจี้ยน', n: 20, gems: 250, gold: 1500 },
-      arena:   { text: 'สู้ในอารีน่า', n: 15, gems: 250, stone: 500 },
-      pull:    { text: 'อัญเชิญ', n: 7, gems: 250 },
+      kill:    { text: 'กำจัดมอนสเตอร์', n: 3000, gems: 250 },
+      boss:    { text: 'ชนะบอส', n: 30, gems: 250 },
+      dungeon: { text: 'ลงดันเจี้ยน', n: 100, gems: 250, gold: 1500 },
+      arena:   { text: 'สู้ในอารีน่า', n: 25, gems: 250, stone: 500 },
+      pull:    { text: 'อัญเชิญ', n: 30, gems: 250 },
     },
     month: {
-      check:   { text: 'เช็คชื่อ', n: 20, gems: 500, ticket: 5 },
-      kill:    { text: 'กำจัดมอนสเตอร์', n: 10000, gems: 500 },
-      boss:    { text: 'ชนะบอส', n: 100, gems: 500 },
-      dungeon: { text: 'ลงดันเจี้ยน', n: 100, gems: 500, gold: 5000 },
-      arena:   { text: 'สู้ในอารีน่า', n: 60, gems: 500, stone: 1500 },
-      pull:    { text: 'อัญเชิญ', n: 40, gems: 500, ticket: 5 },
+      check:   { text: 'เช็คชื่อ', n: 25, gems: 500, ticket: 5 },
+      kill:    { text: 'กำจัดมอนสเตอร์', n: 12000, gems: 500 },
+      boss:    { text: 'ชนะบอส', n: 120, gems: 500 },
+      dungeon: { text: 'ลงดันเจี้ยน', n: 400, gems: 500, gold: 5000 },
+      arena:   { text: 'สู้ในอารีน่า', n: 100, gems: 500, stone: 1500 },
+      pull:    { text: 'อัญเชิญ', n: 120, gems: 500, ticket: 5 },
     },
   },
   clearGift: { ticket: 10, first: 3, every: 5 }, // ผ่านด่านท้ายบทครั้งแรก รับตั๋วสุ่มจุดละ ticket ใบ: บท 1 ถึง first แล้วทุก every บท (1-10 2-10 3-10 5-10 10-10 15-10 ...) กดรับในภารกิจแท็บท้าทาย  เซฟ clearGift = คิดของไปแล้วถึงบทไหน
-  lvGift: { at: [50, 150, 300], gems: 50 }, // ฮีโร่ตัวไหนถึงเลเวลนี้ครั้งแรกรับเพชรขั้นละครั้ง (ทุกตัว ยกเว้นภูตธาตุ)
+  starGift: [{ star: 4, gems: 100 }, { star: 10, gems: 300 }, { star: 15, gems: 1000 }], // ฮีโร่ตัวไหนถึงม่วง 1 แดง 1 แดง 6 ครั้งแรกรับเพชรขั้นละครั้ง (ทุกตัว ยกเว้นภูตธาตุ) star นับแบบในเซฟ
+  lvGift: { at: [50, 150, 300], gems: 50 }, // ของเดิมที่เลิกแล้ว (2026-12-27) ใช้คิดเพชรเลเวลที่ค้างรับให้เซฟเก่าใน oldLv เท่านั้น
   // เพชรในเช็คอินและหอคอยตั้งใจให้น้อย (SSR ดาวแดงต้องช้า) เพิ่มแล้วต้องรัน tests/gems.js และ tests/red.js
   // เช็คอินรายวัน 28 วันตาม Knights Chronicle: รับวันละช่อง ขาดวันไม่เริ่มใหม่ ครบแล้ววนช่องแรก  รูปแบบของรางวัลดูที่ gain()  เปลี่ยนจำนวนวัน = ทุกคนเริ่มนับวันที่ 1 ใหม่ (checkin.r)
   checkin: [
@@ -508,7 +512,14 @@ const FOE_ULT = { hitAll: { all: 1.5 }, hitFront: { front: 3.2 }, hitRandom: { r
 // ดันเจี้ยนพิเศษ: ข้อมูลของตู้ในรูปเดียวกับ DATA.dungeons (มี heroes = บอสเป็นฮีโร่ แบบทีมประลองในหอคอย)
 const SOUL = DATA.souls.list; for (const k in SOUL) { const d = SOUL[k], h = DATA.heroes[d.hero]; Object.assign(d, { heroes: [d.hero], lead: d.hero, el: h.kind, boss: null, bossName: `${h.name} ${h.role}`, soul: true }); }
 const soulOnly = id => Object.values(SOUL).some(d => d.hero === id);
-const duelOf = b => ({ ...DATA.tower.duel, ...b.duel });
+// พลังของบอสดันเจี้ยนพิเศษจากดาวและรูน เทียบกับตัวเปล่าที่ดาวแดง 1: { atk, hp (รวมพลังป้องกันแล้ว), crit, cdmg }
+const soulGear = d => {
+  const G = DATA.souls.gear, R = DATA.runes, o = Object.fromEntries(Object.keys(R.stats).map(k => [k, 0])), rolls = 1 + Math.floor(G.lv / R.subEvery) / 3;
+  for (const c of R.slots) { o[R.colors[c].stat] += G.star * R.main * (1 + R.mainLv * G.lv); for (const k of R.colors[c].subs) o[k] += G.star * R.stats[k].per * .85 * rolls * 3 / R.colors[c].subs.length; }
+  for (const k of G.sets[DATA.heroes[d.hero].cls]) o[R.sets[k].stat] += R.sets[k].v;
+  const st = (1 + (d.star - 1) * DATA.starMul) / (1 + 9 * DATA.starMul); return { atk: st * (1 + o.atk), hp: st * (1 + o.hp) * (1 + o.def), crit: o.crit, cdmg: o.cdmg };
+};
+const duelOf = b => { const D = { ...DATA.tower.duel, ...b.duel }; if (!b.soul) return D; const g = soulGear(b); return { ...D, hp: D.hp * g.hp, atk: D.atk * g.atk, crit: g.crit, cdmg: g.cdmg }; };
 const floorBox = {}; // คำนวณครั้งเดียวต่อชั้น
 const grow = ([k, p], n) => Math.pow(1 + n / k, p);
 // ทองรวมที่ใช้อัปฮีโร่ 1 ตัวจากเลเวล 1 ถึง lv (จำไว้ ไม่คิดซ้ำ)
@@ -552,7 +563,7 @@ const newSave = () => ({
   heroes: {}, // เริ่มเกมยังไม่มีฮีโร่ อัญเชิญครั้งแรกได้ SSR แน่นอน (ssrLeft)
   team: [], teams: [[], [], []], teamNo: 0, relics: {}, pity: 0, pulls: 0, ssr: 0, banner: 'all', freeDay: '', // pity = สุ่มมากี่ครั้งแล้วตั้งแต่ได้ตัวใหม่, ssr = ตั้งแต่ได้ SSR (นับรวมทุกตู้), banner = ตู้ที่เลือกอยู่
   quest: { day: '', got: [] }, week: { day: '', got: [] }, month: { day: '', got: [] }, // ภารกิจ: day = วัน วันจันทร์ หรือเดือนที่กำลังนับ ช่องอื่น = จำนวนที่ทำแล้ว (ชื่อใน DATA.quests และ DATA.missions)
-  clearGift: 0, lvGift: {}, lvGem: 1, // lvGem = เลเวลผู้เล่นที่รับเพชรไปแล้ว
+  clearGift: 0, starGift: {}, lvGem: 1, // lvGem = เลเวลผู้เล่นที่รับเพชรไปแล้ว
   shop: { starter: false, until: 0, plus: 0, day: '', plusDay: '', receipts: [], player: '' },
   // teams = ทีมสำเร็จรูป 3 ทีม, teamNo = ทีมที่ใช้ลงด่าน, team = ทีมที่อยู่ในสนามตอนนี้ (ในดันเจี้ยนอาจเป็นอีกทีม)
   matKeys: { keys: DATA.dungeon.keyCap, keyT: 0 }, // กุญแจดันเจี้ยนวัตถุดิบ (ของดันเจี้ยนรูนอยู่ใน runes)
@@ -582,6 +593,8 @@ const cleanName = v => typeof v === 'string' ? Array.from(v.normalize('NFC').rep
 const oldGuide = j => j.best > DATA.perBiome ? DATA.guide.length : 0;
 
 // เช็คอินที่ยังเป็นรอบเก่า (7 วัน): เริ่มวันที่ 1 ของรอบใหม่ วันที่รับแล้วยังนับอยู่
+// เซฟก่อนมี starGift: เพชรเลเวลฮีโร่ที่ถึงแล้วแต่ยังไม่ได้กดรับ จ่ายให้ครั้งเดียวตอนแปลง
+const oldLv = (j, heroes) => { const got = j.lvGift && typeof j.lvGift === 'object' ? j.lvGift : {}; return Object.keys(heroes).filter(id => DATA.heroes[id] && !DATA.heroes[id].elf).reduce((a, id) => a + Math.max(0, DATA.lvGift.at.filter(l => heroes[id].lv >= l).length - (+got[id] || 0)) * DATA.lvGift.gems, 0); };
 const oldCheck = c => c.r === DATA.checkin.length ? c : { day: c.day, n: 0, r: DATA.checkin.length };
 
 const oldSwap = (j, w) => j.heroes && j.heroes[w.had] && !j.heroes[w.get] ? 1 : 0;
@@ -618,7 +631,7 @@ function cleanSave(j) {
   const q = obj(j.quest), w = obj(j.shop), r = obj(j.runes), ids = new Set(), at = new Set();
   const miss = (q, D) => ({ day: day(q.day), ...pick(q, D, v => int(v, 0, 0, 1e9)), got: [...new Set(arr(q.got).filter(k => has(D, k)))] });
   s.quest = miss(q, DATA.quests); for (const t of ['week', 'month']) s[t] = miss(obj(j[t]), DATA.missions[t]);
-  s.clearGift = int(j.clearGift, 0, 0, 1e5); s.lvGift = Object.fromEntries(Object.entries(pick(j.lvGift, DATA.heroes, v => int(v, 0, 0, DATA.lvGift.at.length))).filter(([k, v]) => v && !DATA.heroes[k].elf));
+  s.clearGift = int(j.clearGift, 0, 0, 1e5); s.starGift = Object.fromEntries(Object.entries(pick(j.starGift, DATA.heroes, v => int(v, 0, 0, DATA.starGift.length))).filter(([k, v]) => v && !DATA.heroes[k].elf)); if (j.starGift === undefined) s.gems += oldLv(j, heroes);
   s.shop = { starter: w.starter === true, until: num(w.until), plus: Math.min(num(w.plus), num(w.until)), day: day(w.day), plusDay: day(w.plusDay), receipts: arr(w.receipts).filter(k => typeof k === 'string' && /^[\w-]{1,80}$/.test(k)), player: typeof w.player === 'string' && /^[0-9a-f]{32}$/.test(w.player) ? w.player : '' };
   const list = arr(r.list).slice(0, R.bag + 50).map(obj).filter(x => has(R.sets, x.set) && has(R.colors, x.c) && Number.isInteger(x.id) && x.id > 0 && !ids.has(x.id) && ids.add(x.id)).map(x => {
     const o = { id: x.id, set: x.set, c: x.c, star: int(x.star, 1, 1, R.maxStar), lv: int(x.lv, 0, 0, R.rate.length), sub: arr(x.sub).filter(p => Array.isArray(p) && has(R.stats, p[0])).slice(0, 3).map(p => [p[0], num(p[1], 0, 0, 1), ...(int(p[2]) ? [int(p[2], 1, 1, 1 + R.rate.length / R.subEvery)] : [])]), by: '', at: 0, lock: x.lock === true }, slot = x.by + ':' + x.at;
@@ -661,7 +674,7 @@ function applyOps(save, ops, now = api.clock()) {
 
 class Game {
   constructor(save, rnd) {
-    this.s = Object.assign(newSave(), save || {}); if (save && save.eco !== 2) toEco(this.s); if (save && save.guide === undefined) this.s.guide = oldGuide(save); if (save && save.news === undefined) this.s.news = 0; if (save) for (const w of DATA.swaps) if (save[w.key] === undefined) this.s[w.key] = oldSwap(save, w);
+    this.s = Object.assign(newSave(), save || {}); if (save && save.eco !== 2) toEco(this.s); if (save && save.guide === undefined) this.s.guide = oldGuide(save); if (save && save.news === undefined) this.s.news = 0; if (save && save.starGift === undefined) { this.s.gems += oldLv(save, this.s.heroes); delete this.s.lvGift; } if (save) for (const w of DATA.swaps) if (save[w.key] === undefined) this.s[w.key] = oldSwap(save, w);
     if (!Object.hasOwn(DATA.banners, this.s.banner)) this.s.banner = 'all'; // เซฟเก่าเลือกตู้ที่ลบไปแล้วค้างไว้: กลับไปตู้รวม ไม่งั้นหน้าอัญเชิญว่าง
     const r = this.s.runes; if (r.tiers !== DATA.dungeon.floors.length) this.s.runes = { ...r, floor: oldFloors(r), tiers: DATA.dungeon.floors.length };
     this.s.checkin = oldCheck(this.s.checkin); this.s.arena = { ...newSave().arena, ...this.s.arena };
@@ -854,22 +867,21 @@ class Game {
   clearList() { const l = [], top = Math.floor((this.s.best - 1) / DATA.perBiome); for (let i = this.s.clearGift + 1; i <= top; i++) if (this.clearTicket(i)) l.push(i); return l; } // บทที่ผ่านแล้วและรอรับ
   clearNext() { let i = Math.max(this.s.clearGift, Math.floor((this.s.best - 1) / DATA.perBiome)) + 1; while (!this.clearTicket(i)) i++; return i; } // บทแจกตั๋วถัดไปที่ยังไม่ผ่าน
   claimClear() { const l = this.clearList(), n = l.reduce((a, i) => a + this.clearTicket(i), 0); if (l.length) this.s.clearGift = l[l.length - 1]; this.s.ticket += n; return n; }
-  // ---------- เพชรจากเลเวลฮีโร่  ถึงแล้วกี่ขั้น และขั้นที่ยังไม่ได้รับ
-  lvSteps(id) { const h = this.s.heroes[id]; return h && !DATA.heroes[id].elf ? DATA.lvGift.at.filter(l => h.lv >= l).length : 0; }
-  lvReady(id) { return Math.max(0, this.lvSteps(id) - (this.s.lvGift[id] || 0)); }
-  claimLv(id) { const n = this.lvReady(id) * DATA.lvGift.gems; if (n) { this.s.lvGift[id] = this.lvSteps(id); this.s.gems += n; } return n; }
+  // ---------- เพชรจากดาวฮีโร่: ขั้นที่ถึงแล้วแต่ยังไม่ได้รับ  รับแล้วรีเซ็ตดาวมาอัพใหม่ไม่ได้ซ้ำ
+  starSteps(id) { const h = this.s.heroes[id]; return h && !DATA.heroes[id].elf ? DATA.starGift.slice(this.s.starGift[id] || 0).filter(g => h.star >= g.star) : []; }
+  claimStar(id) { const l = this.starSteps(id), n = l.reduce((a, g) => a + g.gems, 0); if (n) { this.s.starGift[id] = (this.s.starGift[id] || 0) + l.length; this.s.gems += n; } return n; }
   // ---------- รางวัลอารีน่าที่ถึงขั้นนั้นครั้งแรก
   firstReady() { const a = this.arenaBox(), n = this.arenaOpen() ? DATA.arena.tiers.filter(t => a.top >= t.from).length : 0; return DATA.arena.tiers.slice(a.first, n).filter(t => t.first); }
   claimFirst() { const l = this.firstReady(), n = l.reduce((a, t) => a + t.first, 0); if (n) { this.s.arena.first = DATA.arena.tiers.indexOf(l[l.length - 1]) + 1; this.s.gems += n; } return n; }
   // จำนวนรางวัลที่รอกดรับ แยกตามแท็บของหน้าภารกิจ และกดรับทั้งหมด (คืนรายการของที่ได้)
   deeds(today) {
     const n = {}; for (const t of ['day', 'week', 'month']) n[t] = Object.keys(this.questList(t)).filter(k => this.canQuest(k, today, t)).length;
-    n.feat = this.clearList().length + this.firstReady().length + this.owned().reduce((a, id) => a + this.lvReady(id), 0); return n;
+    n.feat = this.clearList().length + this.firstReady().length + this.owned().reduce((a, id) => a + this.starSteps(id).length, 0); return n;
   }
   claimDeeds(today) {
     const out = []; for (const t of ['day', 'week', 'month']) for (const k of Object.keys(this.questList(t))) { const o = this.claimQuest(k, today, t); if (o) out.push(o); }
     const c = this.claimClear(); if (c) out.push({ ticket: c });
-    const g = this.claimFirst() + this.owned().reduce((a, id) => a + this.claimLv(id), 0); if (g) out.push({ gems: g }); return out;
+    const g = this.claimFirst() + this.owned().reduce((a, id) => a + this.claimStar(id), 0); if (g) out.push({ gems: g }); return out;
   }
   // ---------- สมุดฮีโร่ (ภูตธาตุไม่นับ เพราะไม่ได้มาจากการอัญเชิญ)
   bookReady() { return Object.keys(DATA.heroes).filter(id => this.s.heroes[id] && !this.s.book.includes(id)); }
@@ -980,7 +992,7 @@ class Game {
     for (const u of this.up()) { const v = this.sk(u.id, 'passive').waveShield; if (v) { this.passive(u); this.up().forEach(w => this.shield(w, v)); } }
     if (last && b.heroes) { // ทีมฮีโร่ในหอคอย: ยืนกลับด้านกับทีมเรา ใช้โจมตีปกติและอัลติของตัวเอง
       const D = duelOf(b); this.duel = true; this.bossT = D.time; this.duelT = 3;
-      b.heroes.forEach((id, i) => { const h = DATA.heroes[id], s = this.spot2(i), v = hp * DATA.bossHp * D.hp * D.hpBy[h.cls]; this.mons.push({ kind: id, hero: id, star: b.star, el: h.kind, x: s.x + 300, tx: s.x, y: s.y, hp: v, max: v, atk: atk * DATA.bossAtk * D.atk * D.atkBy[h.cls], cd: 1 + i * .3, every: h.every || 1.8, sk: h.cd * .35, hurt: 0, t: 0, act: 0, lord: !!b.soul }); });
+      b.heroes.forEach((id, i) => { const h = DATA.heroes[id], s = this.spot2(i), v = hp * DATA.bossHp * D.hp * D.hpBy[h.cls]; this.mons.push({ kind: id, hero: id, star: b.star, el: h.kind, x: s.x + 300, tx: s.x, y: s.y, hp: v, max: v, atk: atk * DATA.bossAtk * D.atk * D.atkBy[h.cls], cd: 1 + i * .3, every: h.every || 1.8, sk: h.cd * .35, hurt: 0, t: 0, act: 0, lord: !!b.soul, crit: D.crit || 0, cdmg: D.cdmg || 0 }); });
       this.emit('boss', { name: b.bossName, duel: true });
     } else if (last && this.isBossStage()) {
       this.boss = { kind: b.boss, boss: true, x: 620, tx: 372, y: 4, hp: hp * DATA.bossHp, max: hp * DATA.bossHp, atk: atk * DATA.bossAtk, cd: 2, every: 2.3, hurt: 0, t: 0, act: 0 };
@@ -1146,7 +1158,7 @@ class Game {
   }
   // ฮีโร่ของเราโดนศัตรู m ตีแรง atk  ult = โดนอัลติ (ไม่สวนกลับ)
   wound(u, m, atk, ult) {
-        if (m.buffT > 0) atk *= 1 + m.buff; if (this.dg && u.vulnT > 0) atk *= 1 + u.vuln;
+        if (m.buffT > 0) atk *= 1 + m.buff; if (m.crit && this.rnd() < m.crit) atk *= 2 + m.cdmg; if (this.dg && u.vulnT > 0) atk *= 1 + u.vuln;
         const r = this.runeStat(u.id), ps = this.sk(u.id, 'passive'), low = ps.lowAt && u.hp / u.max < ps.lowAt ? 1 - ps.lowGuard : 1;
         const el = DATA.heroes[u.id].kind, g = this.guard() * (1 - this.bondSum().guard) * elemMul(m.el, el) / (1 + r.def) * low * (m.weakT > 0 ? 1 - m.weak : 1), dmg = atk * g * (.9 + this.rnd() * .2), block = Math.min(u.shield || 0, dmg);
         this.meterAdd(u.id, 'in', dmg); this.meterAdd(u.id, 'block', block);
@@ -1605,6 +1617,6 @@ function fmt(n) {
 }
 
 // clock = เวลาที่ใช้คิดของรายวัน กุญแจ พรีเมียม  หน้าเกมเปลี่ยนเป็นเวลาเซิร์ฟเวอร์ (Member.clock) ห้ามเรียก Date.now() ตรงๆ ในระบบเกม
-const api = { clock: () => Date.now(), server: 1 /* เซิร์ฟเวอร์ที่เล่นอยู่ (ui.js ตั้งให้) */, soulOnly, grow, costTo, skillUps, skillAt, towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, weekWait, arenaSoft, arenaDelta, raidEl, raidPrize };
+const api = { clock: () => Date.now(), server: 1 /* เซิร์ฟเวอร์ที่เล่นอยู่ (ui.js ตั้งให้) */, soulOnly, soulGear, grow, costTo, skillUps, skillAt, towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, weekWait, arenaSoft, arenaDelta, raidEl, raidPrize };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : globalThis);

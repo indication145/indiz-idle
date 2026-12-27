@@ -1,7 +1,7 @@
 // เช็คชื่อ 28 วัน ภารกิจวัน/สัปดาห์/เดือน รางวัลอารีน่า และเพชรเลเวลฮีโร่: node --test tests/reward.test.js
 const { test } = require('node:test'), A = require('node:assert/strict'), Core = require('../game/core.js'), { Game, DATA, cleanSave } = Core;
 const copy = s => cleanSave(JSON.parse(JSON.stringify(s))), T = s => Date.parse(s), H = { suriyan: { lv: 60, star: 1, dup: 0 }, pan: { lv: 1, star: 1, dup: 0 } };
-const make = (o = {}) => new Game({ v: 1, eco: 2, guide: 7, gems: 0, best: 30, stage: 30, heroes: JSON.parse(JSON.stringify(H)), ...o }, () => .5);
+const make = (o = {}) => new Game({ v: 1, eco: 2, starGift: {}, guide: 7, gems: 0, best: 30, stage: 30, heroes: JSON.parse(JSON.stringify(H)), ...o }, () => .5);
 const at = (t, now) => { const was = Core.clock; t.after(() => { Core.clock = was; }); Core.clock = () => now.v; };
 test('เช็คชื่อ 28 วัน: ได้ SR วันที่ 7 SSR วันที่ 14 ภูตธาตุเข้าร่วม ไม่กระทบการันตี และเซฟรอบเก่าเริ่มวันที่ 1', () => {
   A.equal(DATA.checkin.length, 28); const g = make({ ssr: 5, pity: 2, pulls: 9 }), got = []; for (let i = 0; i < 28; i++) got.push(g.claimCheck('2027-01-' + (i + 1)));
@@ -20,9 +20,14 @@ test('ทุกภารกิจนับได้จากการเล่�
   g.claimCheck('d'); g.pull(10, 'd'); g.sweep('g_gold', 1); g.arenaDone('ก', true, 900); for (let i = 0; i < 9000; i++) { g.tick(.05); g.ev.length = 0; }
   for (const [q, D] of [[g.s.quest, DATA.quests], [g.s.week, DATA.missions.week], [g.s.month, DATA.missions.month]]) for (const k in D) A.ok(q[k] > 0, k); A.equal(g.s.week.pull, 10);
 });
-test('เพชรเลเวลฮีโร่: ขั้นละครั้ง ย้อนหลังได้ ภูตธาตุไม่ได้ รวมทุกตัวหลักพัน', () => {
-  const L = DATA.lvGift, g = make(); A.equal(g.lvReady('suriyan'), 1); A.equal(g.claimLv('suriyan'), L.gems); A.equal(g.claimLv('suriyan'), 0); A.equal(g.claimLv('pan'), 0); g.s.heroes.suriyan.lv = 999; A.equal(g.claimLv('suriyan'), L.gems * 2);
-  A.deepEqual(copy(g.s).lvGift, { suriyan: 3 }); g.s.heroes.elf_fire = { lv: 999, star: 1, dup: 0 }; A.equal(g.claimLv('elf_fire'), 0); A.ok(Object.keys(DATA.heroes).length * L.at.length * L.gems >= 1000);
+test('เพชรดาวฮีโร่: ม่วง 1 แดง 1 แดง 6 ขั้นละครั้ง รีเซ็ตแล้วรับซ้ำไม่ได้ ภูตธาตุไม่ได้', () => {
+  const L = DATA.starGift, g = make(), h = g.s.heroes.suriyan; A.deepEqual(L.map(q => { const t = Core.starInfo(q.star); return t.id + t.n; }), ['purple1', 'red1', 'red6']);
+  A.equal(g.claimStar('suriyan'), 0); h.star = 3; A.equal(g.claimStar('suriyan'), 0); h.star = 4; A.equal(g.claimStar('suriyan'), L[0].gems); A.equal(g.claimStar('suriyan'), 0); h.star = 1; h.star = 9; A.equal(g.claimStar('suriyan'), 0);
+  h.star = 15; A.equal(g.claimStar('suriyan'), L[1].gems + L[2].gems); A.deepEqual(copy(g.s).starGift, { suriyan: 3 }); A.equal(copy(g.s).gems, g.s.gems); g.s.heroes.elf_fire = { lv: 1, star: 15, dup: 0 }; A.equal(g.claimStar('elf_fire'), 0);
+});
+test('เซฟเก่า: เพชรเลเวลฮีโร่ที่ค้างรับจ่ายให้ครั้งเดียว', () => {
+  const old = JSON.parse(JSON.stringify(make().s)); delete old.starGift; old.gems = 10; old.heroes.suriyan.lv = 400; old.heroes.pan.lv = 160; old.lvGift = { suriyan: 1 };
+  const s = cleanSave(old); A.equal(s.gems, 10 + 50 * 4); A.equal(cleanSave(s).gems, s.gems); A.equal(new Game(s).s.gems, s.gems); const g = new Game(old); A.equal(g.s.gems, s.gems); A.ok(!('lvGift' in g.s)); A.equal(new Game(g.s).s.gems, s.gems);
 });
 test('อารีน่า: ชนะครั้งแรกของวัน ถึงขั้นครั้งแรก จบสัปดาห์ได้เพชร และเวลาที่เหลือ', t => {
   const now = { v: T('2027-01-27T05:00:00Z') }; at(t, now); const g = make(), D = DATA.arena; A.equal(g.arenaDone('ก', false, 900).first, null); const o = g.arenaDone('ก', true, 900); A.equal(o.first.stone, D.win1.stone); A.equal(g.arenaDone('ก', true, 900).first, null);
@@ -37,8 +42,8 @@ test('ตั๋วจากการผ่านท้ายบท: ด่าน
   const old = JSON.parse(JSON.stringify(g.s)); delete old.clearGift; A.equal(cleanSave(old).clearGift, 0); for (const bad of [-1, 'x', null]) A.equal(cleanSave({ ...g.s, clearGift: bad }).clearGift, 0);
 });
 test('รับทั้งหมด: รวมทุกแบบ และครบแล้วไม่เหลือค้าง', t => {
-  at(t, { v: T('2027-01-27T05:00:00Z') }); const g = make(); g.quest('d'); g.quest('', 'week'); g.quest('', 'month'); for (const k of ['kill', 'ult', 'boss', 'dungeon', 'arena', 'check', 'pull']) g.count(k, 1e6);
-  const n = g.deeds('d'); A.equal(n.day, Object.keys(DATA.quests).length); A.equal(n.feat, 3); A.equal(g.clearList().length, 2); const tk = g.s.ticket, s = l => Object.values(l).reduce((a, q) => a + q.gems, 0); g.claimDeeds('d'); A.equal(g.s.gems, s(DATA.quests) + s(DATA.missions.week) + s(DATA.missions.month) + DATA.lvGift.gems); A.deepEqual(g.deeds('d'), { day: 0, week: 0, month: 0, feat: 0 }); A.ok(g.s.ticket >= tk + DATA.clearGift.ticket * 2); A.deepEqual(g.claimDeeds('d'), []);
+  at(t, { v: T('2027-01-27T05:00:00Z') }); const g = make(); g.s.heroes.suriyan.star = 4; g.quest('d'); g.quest('', 'week'); g.quest('', 'month'); for (const k of ['kill', 'ult', 'boss', 'dungeon', 'arena', 'check', 'pull']) g.count(k, 1e6);
+  const n = g.deeds('d'); A.equal(n.day, Object.keys(DATA.quests).length); A.equal(n.feat, 3); A.equal(g.clearList().length, 2); const tk = g.s.ticket, s = l => Object.values(l).reduce((a, q) => a + q.gems, 0); g.claimDeeds('d'); A.equal(g.s.gems, s(DATA.quests) + s(DATA.missions.week) + s(DATA.missions.month) + DATA.starGift[0].gems); A.deepEqual(g.deeds('d'), { day: 0, week: 0, month: 0, feat: 0 }); A.ok(g.s.ticket >= tk + DATA.clearGift.ticket * 2); A.deepEqual(g.claimDeeds('d'), []);
 });
 test('หน้าจอ: ภารกิจทุกข้อมีปุ่มพาไป', () => { const ui = require('fs').readFileSync(__dirname + '/../game/ui.js', 'utf8'), go = ui.match(/QGO = \{([^}]*)\}/)[1]; for (const D of [DATA.quests, DATA.missions.week, DATA.missions.month]) for (const k in D) A.ok(k === 'check' || go.includes(k + ':'), k); });
 test('แถบรางวัลใต้สนามรบ บอกตั๋วของบทที่แจก', () => {

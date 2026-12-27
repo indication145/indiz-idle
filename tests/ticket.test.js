@@ -1,6 +1,6 @@
 // ตั๋วสุ่ม: node --test tests/ticket.test.js
 const { test } = require('node:test'), A = require('node:assert'), { Game, DATA, cleanSave, applyOps, towerFloor } = require('../game/core.js');
-const make = (o = {}) => new Game({ heroes: { suriyan: { lv: 5, star: 1, dup: 0 } }, team: ['suriyan'], best: 60, stage: 60, gems: 0, freeDay: 'd', ...o }, () => .5), copy = s => cleanSave(JSON.parse(JSON.stringify(s)));
+const make = (o = {}) => new Game({ starGift: {}, heroes: { suriyan: { lv: 5, star: 1, dup: 0 } }, team: ['suriyan'], best: 60, stage: 60, gems: 0, freeDay: 'd', ...o }, () => .5), copy = s => cleanSave(JSON.parse(JSON.stringify(s)));
 test('ลำดับจ่าย: ฟรี > ตั๋ว > เพชร ตั๋วไม่ครบ 10 ใบหักจากราคาเพชร', () => {
   const P = DATA.pull, g = make({ ticket: 11, gems: P.cost10 });
   A.equal(g.canPull(1, 'e'), 'free'); g.pull(1, 'e'); A.equal(g.s.ticket, 11);

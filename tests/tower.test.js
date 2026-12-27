@@ -1,7 +1,7 @@
 // เช็คอินรายวันและหอคอย: node --test tests/tower.test.js
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), { Game, DATA, cleanSave, towerFloor } = require('../game/core.js');
 const T = DATA.tower, all = (lv = 200, star = 8) => Object.fromEntries(Object.keys(DATA.heroes).map(k => [k, { lv, star, dup: 0 }]));
-const make = (o = {}) => new Game(Object.assign({ v: 1, eco: 2, heroes: all(), gems: 0, best: 60, stage: 60, push: false }, o), () => .5), copy = s => cleanSave(JSON.parse(JSON.stringify(s)));
+const make = (o = {}) => new Game(Object.assign({ v: 1, eco: 2, starGift: {}, heroes: all(), gems: 0, best: 60, stage: 60, push: false }, o), () => .5), copy = s => cleanSave(JSON.parse(JSON.stringify(s)));
 const win = g => { let e; for (let i = 0; i < 9000 && !e; i++) { g.tick(1 / 30); e = g.ev.find(e => e.type === 'loot' || e.type === 'fail'); g.ev.length = 0; } return e; };
 test('เช็คอิน: วันละครั้ง ขาดวันไม่เริ่มใหม่ ครบแล้ววน และเก็บในเซฟ', () => {
   const g = make(), n = DATA.checkin.length; assert.ok(!new Game().canCheck('2026-1-1')); let gems = 0;
