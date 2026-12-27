@@ -779,13 +779,14 @@ const noCode = () => Member.strict || Member.open;
 // ระดับเอฟเฟกต์สกิล จำไว้ในเครื่อง (ไม่อยู่ในเซฟ เพราะแต่ละเครื่องแรงไม่เท่ากัน) มีผลทั้งสนามรบ อารีน่า และบอสโลก
 const FXKEY = 'indiz-idle-fx', FXL = [['ต่ำ', 'ปิดฉากสกิล เหลือวงแสงกับชื่อท่า ลื่นและประหยัดแบตที่สุด'], ['กลาง', 'ปิดภาพท่าและแถบภาพตัวละคร เหลือฉากมืด วงเวท และแสงระเบิด'], ['สูง', 'เต็มรูปแบบ ร่างอเวคอลังการที่สุด']];
 try { const v = localStorage.getItem(FXKEY); if (/^[012]$/.test(v)) View.level = +v; } catch (e) { /* ใช้แบบสูง */ }
+const fxRow = () => `<div class="row fxl"><span>เอฟเฟกต์สกิล</span><div class="seg" role="group" aria-label="เอฟเฟกต์สกิล">${[2, 1, 0].map(n => `<button data-act="fx${n}" aria-pressed="${View.level === n}">${FXL[n][0]}</button>`).join('')}</div></div><p class="note fxn" id="fxNote">${FXL[View.level][1]}</p>`; // ใช้ทั้งในตั้งค่าและในประกาศ
 function fxSet(n) {
   View.level = n; try { localStorage.setItem(FXKEY, n); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } if (n < 2) { clearTimeout(cutT); $('cutin').innerHTML = ''; }
   dlg.querySelectorAll('[data-act^=fx]').forEach(b => b.setAttribute('aria-pressed', b.dataset.act === 'fx' + n)); set('fxNote', FXL[n][1]);
 }
 function settings(msg = '') {
   show('ตั้งค่า', `${manySrv ? `<button class="plain" data-act="server">${esc(Member.srv.name)} · เปลี่ยนเซิร์ฟเวอร์</button>` : ''}${account()}<button class="plain" data-act="sound">เสียง: ${game.s.sound ? 'เปิด' : 'ปิด'}</button>
-    <div class="row fxl"><span>เอฟเฟกต์สกิล</span><div class="seg" role="group" aria-label="เอฟเฟกต์สกิล">${[2, 1, 0].map(n => `<button data-act="fx${n}" aria-pressed="${View.level === n}">${FXL[n][0]}</button>`).join('')}</div></div><p class="note fxn" id="fxNote">${FXL[View.level][1]}</p>
+    ${fxRow()}
     <p class="note">${Member.email ? 'เซฟเก็บทั้งในบัญชีและ' : 'เกมบันทึก'}ในเบราว์เซอร์เครื่องนี้${saveOk ? 'ให้อัตโนมัติ' : `ไม่ได้ กรุณา${noCode() ? 'เข้าบัญชี' : 'คัดลอกรหัสเซฟเก็บไว้'}`} ถ้าย้ายเครื่องให้ใช้${Member.email ? 'อีเมลเดิม' : noCode() ? 'บัญชีอีเมล' : 'รหัสเซฟ'}</p>
     ${noCode() ? '' : `    <label for="code" class="note">รหัสเซฟ</label><textarea id="code" spellcheck="false"></textarea>
     <button class="plain" data-act="export">สร้างและคัดลอกรหัสเซฟ</button><button class="plain" data-act="import">โหลดจากรหัสในช่อง</button>`}
@@ -812,12 +813,19 @@ function newsShow() {
   const moved = (l, rate) => l.map(([i, was]) => `<div class="swapd"><span class="hc ${ELEM[i]}">${card3(i, '')}${rim(i)}${elem(i)}<span class="foot"><b>${H[i].name}</b></span></span><div><p><b>${H[i].name}</b> จาก ${was} เป็น ${rar(i)}</p><p>${rate ? `อัตราในตู้รวม ${p4(oddR[i])}<br>` : ''}ย่อยตัวซ้ำได้หินธาตุตัวละ ${DATA.melt[H[i].rare]} (เดิม ${DATA.melt[was]})</p></div></div>`).join(''), inR = r => ids.filter(i => H[i].rare === r);
   const tkF = Array.from({ length: T.max }, (_, i) => i + 1).filter(f => Core.towerFloor(f).prize.ticket), tkD = C.findIndex(p => p.ticket) + 1;
   show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 27 ธ.ค. 2026</p>
+    <h3 class="shead">เลือกระดับเอฟเฟกต์สกิลได้แล้ว</h3><p>เครื่องร้อน กระตุก หรือแสงเยอะเกินไป ลดได้เลย</p>
+    <table class="nlv fxt"><tbody>${[2, 1, 0].map(n => `<tr><td><b>${FXL[n][0]}</b></td><td>${FXL[n][1]}</td></tr>`).join('')}</tbody></table>
+    ${fxRow()}
+    <ul><li>เปลี่ยนทีหลังได้ในตั้งค่า จำแยกแต่ละเครื่อง</li><li>มีผลทั้งสนามรบ หอคอย อารีน่า และบอสโลก ดาเมจและผลแพ้ชนะเท่าเดิม</li></ul>
+    <h3 class="shead">สถิติการต่อสู้บอกการรักษา</h3><p>กดปุ่ม <b>DPS</b> ใต้สนามรบ จะเห็นแถบเขียวเพิ่มของฮีโร่แต่ละตัว</p>
+    <ul><li>สีเขียวเข้ม = รักษาทีม สีเขียวอ่อน = ดูดเลือดคืนตัวเองตอนตี</li><li>นับเฉพาะเลือดที่เพิ่มขึ้นจริง และมีช่องรวมทั้งทีมต่อวินาที</li></ul>
+    <details ${game.s.news < 19 ? 'open' : ''}><summary>ประกาศก่อนหน้า: อัญเชิญถูกลงทุกตู้</summary>
     <h3 class="shead">อัญเชิญถูกลงทุกตู้</h3>
     <table class="nlv"><thead><tr><th>อัญเชิญ</th><th>เดิม</th><th>ใหม่</th></tr></thead><tbody><tr><td><b>10 ครั้ง</b></td><td>2,700</td><td><b>${P.cost10.toLocaleString('en')}</b></td></tr><tr><td><b>1 ครั้ง</b></td><td>300</td><td><b>${P.cost1}</b></td></tr></tbody></table>
     <ul><li>อัตราและการันตีเท่าเดิม</li><li>เพชรและตั๋วที่มีอยู่ครบ ใช้ราคาใหม่ได้ทันที</li><li>เพชรในแพ็กร้านค้าและสิทธิ์พรีเมียมเท่าเดิม</li></ul>
     <p class="warnt"><b>เพชรแจกฟรีลดลงตามราคา:</b> จำนวนครั้งที่สุ่มฟรีได้จึงใกล้เดิม</p>
     <table class="nlv"><thead><tr><th>ได้จาก</th><th>เดิม</th><th>ใหม่</th></tr></thead><tbody>${[['ผ่านด่านใหม่', 27, DATA.gemStage], ['ผ่านด่านบอส', 180, DATA.gemBoss], ['ภารกิจครบทุกข้อต่อวัน', 150, Object.values(DATA.quests).reduce((a, q) => a + q.gems, 0)], ['เลเวลผู้เล่น +1', 30, DATA.gemLevel], ['สมุดฮีโร่ N R SR SSR', '50 100 200 500', RARE.slice().sort((a, b) => DATA.book[a] - DATA.book[b]).map(r => DATA.book[r]).join(' ')], ['หอคอยชั้นลงท้าย 5 และ 0', '20 และ 60', `${Core.towerFloor(5).prize.gems} และ ${Core.towerFloor(10).prize.gems}`]].map(([n, a, b]) => `<tr><td><b>${n}</b></td><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table>
-    <p>ภารกิจเริ่มต้นก็ลดตามสัดส่วนเดียวกัน</p>
+    <p>ภารกิจเริ่มต้นก็ลดตามสัดส่วนเดียวกัน</p></details>
     <details ${game.s.news < 18 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ปรับสมดุลทั้งเกมและเปิด${DATA.servers[1].name}</summary>
     <h3 class="shead">ปรับสมดุลทั้งเกม</h3><p>ด่าน<b>ยากขึ้น</b> และตัวเลขทอง ราคา กับดาเมจทั้งเกม<b>เล็กลงจนอ่านง่าย</b></p>
     <ul><li>ดาเมจต่อการตี 1 ครั้งสูงสุด ${fmt(DATA.dmgCap)}</li><li>ทองที่ได้ลดลง ค่าอัปเลเวลและค่าตีบวกรูนปรับตามแล้ว</li><li>ดันเจี้ยนระดับ${FL.slice(1).map(F => F.name).join(' ')} และหอคอยชั้นสูง ศัตรูอ่อนลงให้เข้ากับด่านที่ยากขึ้น</li><li>${DATA.relics.hourglass.name}ปลดล็อกที่เลเวล ${DATA.relics.hourglass.need} และ${DATA.relics.crown.name}ที่เลเวล ${DATA.relics.crown.need}</li><li>อารีน่าและบอสโลกเหมือนเดิม</li></ul>
