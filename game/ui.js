@@ -1179,7 +1179,8 @@ addEventListener('storage', e => { if (e.key !== TABKEY || !e.newValue || !start
 document.addEventListener('visibilitychange', () => { if (started && document.hidden) { store(); sync(true); } else if (started && Member.strict) Member.time(); }); addEventListener('pagehide', () => { if (started && !document.hidden) store(); }); // ปิดแท็บที่ซ่อนอยู่: คงเวลาเดิมไว้ ทองออฟไลน์จะได้ไม่หาย
 // หน้าปก: เกมเริ่มเดินเมื่อกดเริ่มเท่านั้น เวลาที่ค้างหน้าปกนับเป็นทองออฟไลน์
 let started = false;
-viewReady.then(() => { $('startText').textContent = old && !game.noHero() ? 'เล่นต่อ ด่าน ' + stg(old.stage) : 'แตะเพื่อเริ่มเกม'; $('start').disabled = false; $('start').focus({ focusVisible: false }); });
+const paidBack = new URLSearchParams(location.search).has('paid'); // กลับมาจากหน้าจ่ายเงิน (จ่ายแล้วหรือยกเลิก): เข้าเกมที่ร้านค้าเอง ไม่ต้องกดเริ่มใหม่
+viewReady.then(() => { $('startText').textContent = old && !game.noHero() ? 'เล่นต่อ ด่าน ' + stg(old.stage) : 'แตะเพื่อเริ่มเกม'; $('start').disabled = false; $('start').focus({ focusVisible: false }); if (paidBack && srvOk && old && !game.noHero()) start(); });
 // ---------- เลือกเซิร์ฟเวอร์ก่อนเข้าเกม: เปลี่ยนแล้วโหลดหน้าใหม่ เพราะเซฟ บัญชี และผู้เล่นอื่นเป็นคนละชุด
 const manySrv = Member.servers.length > 1; let srvOk = !manySrv || Member.picked || !!old || !!Member.email; // คนใหม่ต้องเลือกเองก่อน 1 ครั้ง คนที่มีเซฟเดิมอยู่เซิร์ฟเวอร์ 1 ต่อ
 $('srv').hidden = !manySrv; $('srv').innerHTML = srvOk ? `${esc(Member.srv.name)}<span aria-hidden="true">เปลี่ยน</span>` : 'เลือกเซิร์ฟเวอร์'; $('srv').onclick = () => srvShow();

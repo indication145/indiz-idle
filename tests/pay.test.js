@@ -50,3 +50,8 @@ test('แยกคีย์ตามเซิร์ฟเวอร์: TEST ใ�
   const x = mk2({ testKey: 'sk_live_L', liveKey: 'sk_test_T' }); for (const srv of [1, 2]) await A.rejects(buy(x, srv), { code: 503 }); A.equal(x.h.calls.length, 0);
   const c = mk2({ open: false }); await buy(c, 1); await A.rejects(buy(c, 2), { code: 503 }); for (const srv of [3, 'constructor', '__proto__']) await A.rejects(buy(c, srv), { code: 400 });
 });
+
+test('กลับมาจากหน้าจ่ายเงินแล้วเข้าเกมเอง ไม่ค้างที่หน้าเข้าเกม', () => {
+  const ui = require('fs').readFileSync(require('path').join(__dirname, '../game/ui.js'), 'utf8');
+  A.match(ui, /const paidBack = new URLSearchParams\(location\.search\)\.has\('paid'\)/); A.match(ui, /viewReady\.then\(.*if \(paidBack && srvOk && old && !game\.noHero\(\)\) start\(\);/);
+});
