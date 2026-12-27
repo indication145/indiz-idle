@@ -347,6 +347,14 @@ function fit() {
 }
 new ResizeObserver(fit).observe($('field')); land.addEventListener('change', () => { if (tab !== 'battle') redraw(); });
 
+// แถบคลื่นใต้ชื่อด่าน: ผ่านแล้ว = ถูกทอง กำลังสู้ = ดาบไขว้ ยังไม่ถึง = ตัวเลข คลื่นบอส = หน้าบอส  เส้นเชื่อมเต็มขึ้นตามเลือดศัตรูที่ลดไป
+function drawWaves() {
+  const N = DATA.wavesPerStage, w = Math.min(game.wave, N - 1), b = game.isBossStage() ? game.biome() : null;
+  html('waves', Array.from({ length: N }, (_, i) => { const boss = b && i === N - 1;
+    return `${i ? `<s><u ${i - 1 === w ? 'id="wvBar"' : ''} class="${i <= w ? 'full' : ''}"></u></s>` : ''}<i class="${i < w ? 'done' : i === w ? 'now' : ''} ${boss ? 'boss' : ''}">${boss && !b.heroes ? `<img src="assets/map_boss_${b.boss}.png" alt="">` : i < w ? '<b></b>' : i === w || boss ? ico('battle') : i + 1}</i>`; }).join(''));
+  const e = $('waves'), t = `คลื่นที่ ${w + 1} จาก ${N}${b ? ' มีบอส' : ''}`; if (e.getAttribute('aria-label') !== t) e.setAttribute('aria-label', t);
+  const u = $('wvBar'), l = game.mons, max = l.reduce((a, m) => a + m.max, 0); if (u) u.style.transform = `scaleX(${max ? 1 - l.reduce((a, m) => a + Math.max(0, m.hp), 0) / max : 0})`;
+}
 const set = (id, v) => { const e = $(id); if (e && e.textContent !== v) e.textContent = v; };
 const html = (id, v) => { const e = $(id); if (e && e._h !== v) { e._h = v; e.innerHTML = v; } };
 // ---------- รูปโปรไฟล์: เก็บใน s.icon ใช้ภาพร่างปัจจุบันของฮีโร่ตัวนั้น
@@ -375,7 +383,7 @@ function refresh() {
   const s = game.s; if (drawn !== s.team.join()) drawSkills(); set('gold', fmt(s.gold)); set('gems', fmt(s.gems)); set('pow', fmt(game.power())); html('avatarPic', portrait(iconId())); drawExp();
   const dg = game.dg; if (dgSeen !== !!dg) { dgSeen = !!dg; fit(); }
   set('stageName', dg ? dg.id === 'tower' ? 'ชั้น ' + dg.f : game.place().name : 'ด่าน ' + stg(s.stage)); set('biome', dg ? dg.id === 'tower' ? game.place().bossName : `${DNAME[game.dgType(dg.id)]} ${FL[dg.f - 1].name}` : Core.sceneOf(s.stage).name);
-  html('waves', Array.from({ length: DATA.wavesPerStage }, (_, i) => `<i class="${i <= game.wave ? 'on' : ''} ${i === DATA.wavesPerStage - 1 && game.isBossStage() ? 'boss' : ''}"></i>`).join(''));
+  drawWaves();
   $('prev').disabled = !!dg || s.stage <= 1; $('next').disabled = !!dg || s.stage >= s.best;
   $('auto').setAttribute('aria-pressed', s.auto); set('autoText', s.auto ? 'ออโต้ เปิด' : 'ออโต้ ปิด'); $('speed').setAttribute('aria-pressed', game.pace() > 1); $('speed').classList.toggle('x3', game.pace() > 2); set('speedText', 'เร็ว x' + game.pace());
   // ข้อความบนปุ่มบอกสถานะตอนนี้ บรรทัดล่างบอกว่าแตะแล้วเกิดอะไร
@@ -794,13 +802,22 @@ function newsShow() {
   const duo = ['glaucus', 'asteria'], trio = ['eos', 'proteus', 'atalanta'], oddR = game.odds(ids, 'all');
   const moved = (l, rate) => l.map(([i, was]) => `<div class="swapd"><span class="hc ${ELEM[i]}">${card3(i, '')}${rim(i)}${elem(i)}<span class="foot"><b>${H[i].name}</b></span></span><div><p><b>${H[i].name}</b> จาก ${was} เป็น ${rar(i)}</p><p>${rate ? `อัตราในตู้รวม ${p4(oddR[i])}<br>` : ''}ย่อยตัวซ้ำได้หินธาตุตัวละ ${DATA.melt[H[i].rare]} (เดิม ${DATA.melt[was]})</p></div></div>`).join(''), inR = r => ids.filter(i => H[i].rare === r);
   const tkF = Array.from({ length: T.max }, (_, i) => i + 1).filter(f => Core.towerFloor(f).prize.ticket), tkD = C.findIndex(p => p.ticket) + 1;
-  show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 26 ธ.ค. 2026</p>
+  show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 27 ธ.ค. 2026</p>
+    <h3 class="shead">ปรับสมดุลทั้งเกม</h3><p>ด่าน<b>ยากขึ้น</b> และตัวเลขทอง ราคา กับดาเมจทั้งเกม<b>เล็กลงจนอ่านง่าย</b></p>
+    <ul><li>ดาเมจต่อการตี 1 ครั้งสูงสุด ${fmt(DATA.dmgCap)}</li><li>ทองที่ได้ลดลง ค่าอัปเลเวลและค่าตีบวกรูนปรับตามแล้ว</li><li>ผ่านด่านใหม่ได้เพชร ${DATA.gemStage} ด่านบอส ${DATA.gemBoss} (เดิม 15 และ 100)</li><li>ดันเจี้ยนระดับ${FL.slice(1).map(F => F.name).join(' ')} และหอคอยชั้นสูง ศัตรูอ่อนลงให้เข้ากับด่านที่ยากขึ้น</li><li>${DATA.relics.hourglass.name}ปลดล็อกที่เลเวล ${DATA.relics.hourglass.need} และ${DATA.relics.crown.name}ที่เลเวล ${DATA.relics.crown.need}</li><li>อารีน่าและบอสโลกเหมือนเดิม</li></ul>
+    <h3 class="shead">เซฟเดิมของคุณ</h3><p class="warnt"><b>เปลี่ยน:</b> ถ้าผ่านบทที่ 2 แล้ว เลเวลฮีโร่ เลเวลสมบัติ และทองที่มีอยู่ ถูกปรับเป็นระดับที่เหมาะกับด่านของคุณ เลขบางอย่างจึงขึ้นหรือลงจากเดิม</p>
+    <p><b>อยู่ครบ:</b> ด่าน ฮีโร่ ดาว ตัวซ้ำ รูน เพชร ตั๋ว และวัตถุดิบ</p>
+    <h3 class="shead">ค่าตีบวกรูนใหม่</h3>
+    <table class="nlv"><thead><tr><th>ตีบวก</th><th>5 ดาว</th><th>6 ดาว</th><th>6 ดาวเหมาะเมื่อถึง</th></tr></thead><tbody>${[[6, 17], [9, 25], [15, 45]].map(([n, ch]) => `<tr><td><b>+${n}</b></td><td>${cost(5, n)}</td><td>${cost(6, n)}</td><td>ราวบทที่ ${ch}</td></tr>`).join('')}</tbody></table>
+    <ul><li>สุ่มออปชันใหม่ต่อครั้ง 5 ดาว ทอง ${fmt(roll(5).gold)} 6 ดาว ทอง ${fmt(roll(6).gold)}</li><li>หินเสริมรูนและโอกาสสำเร็จเท่าเดิม</li></ul>
+    <h3 class="shead">เปิด${DATA.servers[1].name}</h3><ul><li>เลือกเซิร์ฟเวอร์ได้ที่หน้าเข้าเกมหรือในตั้งค่า</li><li>เริ่มใหม่พร้อมกันทุกคน แยกเซฟ เพชร อันดับ อารีน่า และบอสโลก</li><li>ใช้บัญชี Google เดิมได้ สลับกลับมาเซิร์ฟเวอร์เดิมได้ตลอด แต่ย้ายของข้ามกันไม่ได้</li></ul>
+    <details ${game.s.news < 17 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ฮีโร่ใหม่ ${duo.length} องค์ แพนและโพรทูสเป็น SR</summary>
     <h3 class="shead">ฮีโร่ใหม่ ${duo.length} องค์</h3>${intros(duo)}
     <ul><li>ออกได้ทุกตู้ ตู้รวม ${duo.map(i => `${H[i].name} ${p4(oddR[i])}`).join(' ')}</li><li>ตัวซ้ำใช้ช่วยอัพดาวฮีโร่ธาตุน้ำและธาตุจันทร์ได้</li><li>ได้ครั้งแรกรับเพชรที่สมุดฮีโร่</li></ul>
     <h3 class="shead">แพนและโพรทูสขึ้นเป็น SR</h3>${moved([['pan', 'R'], ['proteus', 'R']], true)}
     <p class="warnt"><b>อัตราที่เปลี่ยน:</b> อัตรารวมของแต่ละระดับเท่าเดิม แต่จำนวนองค์ในระดับเปลี่ยน อัตราต่อองค์ในตู้รวมจึงเป็น</p>
     <table class="nlv"><thead><tr><th>ระดับ</th><th>องค์ละ</th><th>ฮีโร่</th></tr></thead><tbody>${['SR', 'R'].map(r => `<tr><td><b>${r}</b></td><td>${p4(oddR[inR(r)[0]])}</td><td>${inR(r).map(i => H[i].name).join(' ')}</td></tr>`).join('')}</tbody></table>
-    <ul><li>ดาว เลเวล ตัวซ้ำ รูน และสกิลเท่าเดิม SSR และ N ออกเท่าเดิม</li><li>ในอารีน่าและบอสโลกปรับพลังของแพนและโพรทูสเล็กน้อยตามระดับใหม่</li></ul>
+    <ul><li>ดาว เลเวล ตัวซ้ำ รูน และสกิลเท่าเดิม SSR และ N ออกเท่าเดิม</li><li>ในอารีน่าและบอสโลกปรับพลังของแพนและโพรทูสเล็กน้อยตามระดับใหม่</li></ul></details>
     <details ${game.s.news < 16 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ภูตธาตุและหน้าเข้าเกมใหม่</summary>
     <h3 class="shead">ใหม่ ภูตธาตุ ${ELVES.length} ตัว</h3><p>การ์ดธาตุที่ได้จากการรีเซ็ตดาว กลายเป็น<b>ภูตธาตุ</b> ตัวละครระดับ N ที่ลงสนามได้จริง</p>${ELVES.map(i => `<div class="nz"><span class="tile">${feedPic(i)}</span><div><b>${H[i].name}</b><span>${H[i].skills.normal.text}</span><small>${elk(H[i].kind)} ${H[i].element} สาย${DATA.classes[H[i].cls].name}</small></div></div>`).join('')}
     <ul><li>การ์ดธาตุที่มีอยู่เปลี่ยนเป็นภูตให้เอง จำนวนเท่าเดิม</li><li>ได้ภูตธาตุไหนครั้งแรก ภูตตัวนั้นเข้าร่วมถาวร ใช้อัพดาวจนหมดก็ไม่หาย</li><li>อัปเลเวล ใส่รูน และลงทีมได้ทุกโหมด นับโบนัสธาตุและสาย</li><li>ใส่ช่องอัพดาวม่วงและแดงของฮีโร่ธาตุเดียวกันได้เหมือนเดิม</li><li>มีแค่โจมตีปกติ อยู่ที่เหลือง ${DATA.starStart} ดาว อัพดาวและย่อยไม่ได้</li><li>ไม่ออกในตู้อัญเชิญ อัตราทุกตู้เท่าเดิม</li></ul>
@@ -808,10 +825,6 @@ function newsShow() {
     <details ${game.s.news < 15 ? 'open' : ''}><summary>ประกาศก่อนหน้า: เปลี่ยนระดับฮีโร่ 2 องค์</summary>
     <h3 class="shead">เปลี่ยนระดับฮีโร่ 2 องค์</h3>${moved([['eos', 'R'], ['hephaestus', 'SR']])}
     <ul><li>ดาว เลเวล ตัวซ้ำ รูน และสกิลเท่าเดิม</li><li>ในอารีน่าและบอสโลกปรับพลังของสององค์นี้เล็กน้อยตามระดับใหม่</li></ul></details>
-    <details ${game.s.news < 14 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ปรับค่าตีบวกรูน</summary>
-    <h3 class="shead">ปรับค่าตีบวกรูน</h3><p>ทองที่ใช้ตีบวกและสุ่มออปชันรูน<b>แพงขึ้นมาก</b> และแพงขึ้นตามขั้นบวก ให้สมดุลกับทองที่หาได้ในบทหลังๆ ทุกคนจ่ายเท่ากันเหมือนเดิม</p>
-    <table class="nlv"><thead><tr><th>ตีบวก</th><th>5 ดาว</th><th>6 ดาว</th><th>6 ดาวเหมาะเมื่อถึง</th></tr></thead><tbody>${[[3, 22], [6, 32], [9, 45], [12, 67], [15, 90]].map(([n, ch]) => `<tr><td><b>+${n}</b></td><td>${cost(5, n)}</td><td>${cost(6, n)}</td><td>ราวบทที่ ${ch}</td></tr>`).join('')}</tbody></table>
-    <ul><li>สุ่มออปชันใหม่ต่อครั้ง 5 ดาว ทอง ${fmt(roll(5).gold)} 6 ดาว ทอง ${fmt(roll(6).gold)}</li><li>หินเสริมรูนและโอกาสสำเร็จเท่าเดิม</li><li>รูนที่ตีบวกหรือสุ่มออปชันไว้แล้วไม่เปลี่ยน</li></ul></details>
     <details ${game.s.news < 13 ? 'open' : ''}><summary>ประกาศก่อนหน้า: บอสโลก</summary>
     ${raidUI.news()}</details>
     <details ${game.s.news < 12 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ฮีโร่ใหม่ ${trio.length} องค์</summary>
@@ -831,7 +844,7 @@ function newsShow() {
     <details ${game.s.news < 9 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ค่าตีบวกรูนและสุ่มออปชันรูน</summary>
     <h3 class="shead">ค่าตีบวกรูนเท่ากันทุกคน</h3><p>เดิมทองที่ใช้ขึ้นกับด่านสูงสุดและโบนัสทองของแต่ละคน ตอนนี้ขึ้นกับดาวและเลขบวกของรูนเท่านั้น หินและโอกาสสำเร็จเท่าเดิม</p>
     <table class="nlv"><thead><tr><th>ทองต่อครั้ง</th>${st4.map(s => `<th>${s} ดาว</th>`).join('')}</tr></thead><tbody>${plus.map(n => `<tr><td><b>+${n}</b></td>${st4.map(s => `<td>${cost(s, n)}</td>`).join('')}</tr>`).join('')}</tbody></table>
-    <p class="warnt"><b>รูนดาวสูงช่วงท้ายใช้ทองมาก</b> ราคาแต่ละขั้นบวกแพงขึ้นตามด่าน รูน 6 ดาวจะดันถึง +${RU.rate.length} ได้สบายเมื่อถึงราวบทที่ 100 รูนที่ตีบวกไว้แล้วไม่เปลี่ยน</p>
+    <p class="warnt"><b>รูนดาวสูงช่วงท้ายใช้ทองมาก</b> ราคาแพงขึ้นทุกขั้นบวก รูนที่ตีบวกไว้แล้วไม่เปลี่ยน</p>
     <h3 class="shead">ใหม่ สุ่มออปชันรูน</h3><p>แตะรูนแล้วกด <b>สุ่มออปชันใหม่</b> เลือกได้ทีละช่อง</p>
     <ul><li>ได้ออปชันเดิมค่าใหม่ หรือออปชันที่รูนเม็ดนั้นยังไม่มี</li><li>เทียบก่อนแล้วเลือกเก็บของเดิมหรือใช้ของใหม่ ทองกับหินที่ใช้สุ่มไม่คืน</li><li>จำนวนครั้งที่ออปชันเคยเพิ่มจากการตีบวกไม่หาย</li><li>ราคาต่อครั้ง ${st4.slice(2).map(s => `${s} ดาว ทอง ${fmt(roll(s).gold)} หิน ${roll(s).stone}`).join(', ')}</li></ul></details>
     ${DATA.cbt && DATA.cbt.wipe ? `<details ${game.s.news < 8 ? 'open' : ''}><summary>ประกาศก่อนหน้า: จบ CBT แล้วล้างเซฟทุกคน</summary>

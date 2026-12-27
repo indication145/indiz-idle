@@ -27,10 +27,10 @@ main{grid-area:2/2}
 #battle{display:block;background:linear-gradient(#2b1f4d,#120c22)}
 .field{position:absolute;inset:0 0 var(--base);border-bottom:2px solid var(--violet2)}
 .field::before{content:"";position:absolute;z-index:1;inset:0 0 auto;height:58px;background:linear-gradient(#120a22d9,#120a2200);pointer-events:none}.field>:is(.rib,.stagebar){z-index:2}
-#battle .stagebar,#battle:not(.norib) .stagebar{inset:2px calc(364px + var(--sr)) auto 214px;grid-template-columns:40px minmax(0,auto) 40px;column-gap:0}
+#battle .stagebar,#battle:not(.norib) .stagebar{inset:2px calc(364px + var(--sr)) auto 150px;grid-template-columns:40px minmax(0,auto) 40px auto;justify-content:end;column-gap:0}
 .stagebar .arrow{width:40px}
 #battle .plaque,#battle:not(.norib) .plaque{padding:2px 24px 3px}#battle .plaque strong{font-size:16px!important;line-height:1.25;white-space:nowrap}.stagebar .plaque span{display:block;font-size:11px;line-height:1.25;white-space:nowrap}
-.waves{margin-top:2px}.waves i{width:10px;height:10px}.waves i.boss{width:13px;height:13px;margin-top:-1px}
+.waves{--w:16px;grid-column:4;margin:0 0 0 2px}.waves i{font-size:10px}.waves s{width:16px;height:7px}
 .rib{width:54px;padding:2px 0 12px;gap:0}.rib.l{left:6px;top:var(--top)}.rib.r{right:calc(6px + var(--sr));top:var(--top)}
 .rib button{min-height:clamp(41px,11.8vh,50px);font-size:11px;gap:0}.rib button>i{width:27px;height:27px}.rib .ico{width:22px;height:22px}
 .rib.l:not(.shut) [data-tab=runes]{display:none}.rib.l:not(.shut){padding:0 0 10px}.rib.l:not(.shut) button{min-height:clamp(37px,calc((100vh - 142px) / var(--rows,6)),50px)}.rib.l:not(.shut) button>i{width:24px;height:24px}.rib.l:not(.shut) button .ico{width:20px;height:20px}.rib.l:not(.shut) #ribTog{min-height:24px}.rib.shut #ribTog{min-height:44px}
@@ -183,7 +183,7 @@ dialog:has(.aprep){width:min(800px,calc(100vw - 16px - var(--sl) - var(--sr)))}
 /* มือถือทั่วไป (กว้างไม่ถึง 900): ซ่อนแถบ EXP ในสนามรบ ให้ป้ายด่านมีที่ */
 @media (max-width:900px){
   #app:has(#battle:not([hidden])) .exp{display:none}
-  #battle .stagebar,#battle:not(.norib) .stagebar{left:0}
+  #battle .stagebar,#battle:not(.norib) .stagebar{left:0;justify-content:center}
 }
 /* จอแคบ (iPhone SE และเครื่องเล็ก) */
 @media (max-width:820px){
