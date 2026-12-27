@@ -1,6 +1,6 @@
 // ระบบอัพดาว: node --test tests/star.test.js
 const { test } = require('node:test'), assert = require('node:assert'), { Game, DATA, cleanSave, starInfo } = require('../game/core.js');
-const make = (star, o = {}) => new Game({ stage: 60, best: 60, heroes: { suriyan: { lv: 20, star, dup: 0 } }, team: ['suriyan'], ...o }, () => .5);
+const make = (star, o = {}) => new Game({ eco: 2, stage: 60, best: 60, heroes: { suriyan: { lv: 20, star, dup: 0 } }, team: ['suriyan'], ...o }, () => .5);
 const ALL = { fire: 1e4, water: 1e4, leaf: 1e4, moon: 1e4, soul: 1e4 }, U = DATA.starUp;
 test('ได้ตัวใหม่เริ่มที่เหลือง 4 ทุกระดับ สูงสุดสีละ 6 ดาว', () => {
   assert.deepEqual([1, 3, 4, 9, 10, 15].map(n => { const i = starInfo(n); return i.id + i.n; }), ['gold4', 'gold6', 'purple1', 'purple6', 'red1', 'red6']); assert.equal(DATA.maxStar, 15);

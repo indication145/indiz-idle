@@ -6,7 +6,7 @@ function page(href, store, api = {}) {
     localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } }, history: { replaceState: (a, b, u) => { w.href = String(u); } }, setTimeout,
     fetch: async (u, o) => { const n = u.replace('https://x.supabase.co', ''); calls.push([n, o]); const r = Object.entries(api).find(([k]) => n.includes(k)); const [s, j] = r ? r[1] : n.includes('indiz_config') ? [200, { open: true, now: NOW }] : [200, {}]; return { ok: s < 400, status: s, json: async () => j }; } };
   const u = new URL(href); ctx.location = { href, protocol: u.protocol, hostname: u.hostname, origin: u.origin, pathname: u.pathname, assign: x => { w.gone = x; } };
-  vm.runInNewContext(SRC, ctx); return { M: ctx.window.Member, calls, w };
+  ctx.Core = require('../game/core.js'); vm.runInNewContext(SRC, ctx); return { M: ctx.window.Member, calls, w };
 }
 const HOME = 'https://game.example/indiz/', LOGIN = { email: 'a@gmail.com', token: 't'.repeat(64), isNew: false, save: null, now: NOW };
 test('ไป Google แล้วกลับมา: แลก token ของเกม ยังไม่ถือว่าเข้าบัญชีจนกว่าจะเลือกเซฟ', async () => {

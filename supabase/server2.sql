@@ -1,0 +1,518 @@
+-- เซิร์ฟเวอร์ 2 ของ Indiz Idle  ไฟล์นี้สร้างจาก supabase/make_server2.js ห้ามแก้เอง
+-- รัน setup.sql กับ admin.sql ของเซิร์ฟเวอร์ 1 ก่อน แล้ววางไฟล์นี้ใน SQL Editor (รันซ้ำได้)  ข้อมูลอยู่ใน schema indiz2 แยกขาดจาก schema indiz
+-- ==================== setup.sql
+-- ระบบสมาชิก CBT ของ Indiz Idle บน Supabase (เข้าด้วย Google ผ่าน Supabase Auth)
+-- ก่อนใช้: เปิด Google ที่ Authentication > Sign In / Providers และใส่ที่อยู่เกมที่ Authentication > URL Configuration > Redirect URLs
+-- วิธีใช้: Supabase > SQL Editor > วางทั้งไฟล์ > Run  (รันซ้ำได้ ข้อมูลเดิมไม่หาย)
+-- ตารางอยู่ใน schema indiz2 ซึ่งเว็บมองไม่เห็น เว็บเรียกได้แค่ 6 ฟังก์ชัน indiz2_* ด้านล่าง (อารีน่าอยู่ใน arena.sql)
+create schema if not exists indiz2;
+revoke all on schema indiz2 from public;
+
+create table if not exists indiz2.members (
+  email text primary key, token text unique, save jsonb, best int not null default 0,
+  created timestamptz not null default now(), seen timestamptz not null default now());
+create table if not exists indiz2.backups (
+  id bigint generated always as identity primary key,
+  email text not null references indiz2.members on delete cascade, save jsonb not null, at timestamptz not null default now());
+create index if not exists members_best on indiz2.members (best, seen);
+create index if not exists backups_email on indiz2.backups (email, id);
+alter table indiz2.backups add column if not exists day date;                           -- เซฟสำรองรายวัน (null = แบบหมุนเวียน 5 ชุด)
+create unique index if not exists backups_day on indiz2.backups (email, day);
+alter table indiz2.members add column if not exists banned text;                         -- เหตุผลที่ระงับ (null = ปกติ)
+alter table indiz2.members add column if not exists hidden boolean not null default false; -- ไม่ขึ้นบนแผนที่และตารางอันดับ
+alter table indiz2.members add column if not exists days int not null default 0;         -- เล่นจริงมากี่วัน (นับใน indiz2.daily วันตามเวลาไทย)
+alter table indiz2.members add column if not exists last_day date;                      -- วันล่าสุดที่นับ days ไปแล้ว
+-- คนที่เล่นก่อนมีตัวนับ: นับจากวันที่สมัคร วันที่เล่นล่าสุด และวันที่มีเซฟสำรองรายวัน (ทำครั้งเดียวต่อคน)
+update indiz2.members m set last_day = (m.seen at time zone 'Asia/Bangkok')::date, days = (select count(distinct d) from (select (m.created at time zone 'Asia/Bangkok')::date as d union all select (m.seen at time zone 'Asia/Bangkok')::date union all select b.day from indiz2.backups b where b.email = m.email and b.day is not null) x)
+  where m.last_day is null and m.save is not null;
+-- จดหมายและการแก้ค่าจากแอดมิน: ส่งไปกับคำตอบของ indiz2_save  การแก้ค่า (kind = fix) เกมทำทันที ที่เหลือรอผู้เล่นกดรับในกล่องจดหมาย ทำแล้วเกมใส่เลข id ลง save.mail  เซฟรอบถัดไปมีเลขนั้น = รับแล้ว (done)
+create table if not exists indiz2.mail (
+  id bigint generated always as identity primary key, email text not null references indiz2.members on delete cascade,
+  ops jsonb not null, note text not null default '', by text not null default '', at timestamptz not null default now(), done timestamptz);
+alter table indiz2.mail add column if not exists title text not null default '';
+alter table indiz2.mail add column if not exists kind text not null default 'gift'; -- gift thanks sorry info หรือ fix = แก้ค่า
+alter table indiz2.mail add column if not exists until timestamptz;                -- หมดเวลารับ (null = ไม่หมด)
+create index if not exists mail_email on indiz2.mail (email, id);
+alter table indiz2.mail enable row level security;
+-- ประกาศ SSR: คนที่สุ่ม 10 ครั้งได้ SSR หลายตัว ส่งให้ผู้เล่นอื่นพร้อมคำตอบของ indiz2_save เก็บ 1 วัน  pulls = จำนวนครั้งที่สุ่มตอนนั้น กันประกาศซ้ำ
+create table if not exists indiz2.shout (
+  id bigint generated always as identity primary key, email text not null references indiz2.members on delete cascade,
+  heroes jsonb not null, pulls bigint not null, at timestamptz not null default now(), unique (email, pulls));
+alter table indiz2.shout add column if not exists star int not null default 0;          -- 0 = ประกาศ SSR, 10 = แดง 1, 15 = แดง 6 (เลขดาวแบบ h.star)  แถวดาวใช้ pulls = -star
+alter table indiz2.members add column if not exists red int not null default 0;         -- ดาวแดงสูงสุดที่นับไปแล้ว (0, 10, 15) ประกาศได้ขั้นละครั้งต่อบัญชี
+alter table indiz2.shout enable row level security;
+create table if not exists indiz2.hits (k text primary key, n int not null, until timestamptz not null);
+alter table indiz2.members enable row level security;
+alter table indiz2.backups enable row level security;
+alter table indiz2.hits enable row level security;
+
+-- แจ้งข้อผิดพลาด: รหัส PT4xx กลายเป็นสถานะ HTTP 4xx
+create or replace function indiz2.bad(code int, msg text) returns void language plpgsql set search_path = '' as $$
+begin raise exception using errcode = 'PT' || code, message = msg; end $$;
+
+-- กันกดรัว: ไม่เกิน top ครั้งต่อ 10 นาที
+create or replace function indiz2.limit_hits(key text, top int) returns void language plpgsql set search_path = '' as $$
+declare c int;
+begin
+  delete from indiz2.hits where until < now() - interval '1 hour';
+  insert into indiz2.hits as h values (key, 1, now() + interval '10 minutes')
+    on conflict (k) do update set n = case when h.until < now() then 1 else h.n + 1 end, until = case when h.until < now() then now() + interval '10 minutes' else h.until end
+    returning n into c;
+  if c > top then perform indiz2.bad(429, 'ลองบ่อยเกินไป รอสักครู่'); end if;
+end $$;
+
+-- เก็บเซฟปัจจุบันเป็นเซฟสำรอง (หมุนเวียนไม่เกิน 5 ชุดต่อคน ไม่แตะเซฟรายวัน)
+create or replace function indiz2.backup(who text) returns void language plpgsql set search_path = '' as $$
+begin
+  insert into indiz2.backups (email, save) select m.email, m.save from indiz2.members m where m.email = who and m.save is not null
+    and m.save is distinct from (select b.save from indiz2.backups b where b.email = who order by b.id desc limit 1);
+  delete from indiz2.backups where email = who and day is null and id not in (select b.id from indiz2.backups b where b.email = who and b.day is null order by b.id desc limit 5);
+end $$;
+-- เซฟสำรองรายวัน: ก่อนเซฟแรกของวัน (เวลาไทย) เก็บของเดิมไว้ 1 ชุด เก็บ 7 วันล่าสุดที่มีการเล่น  คนที่รู้อีเมลจึงดันทิ้งในวันเดียวไม่ได้
+create or replace function indiz2.daily(who text) returns void language plpgsql set search_path = '' as $$
+declare d date := (now() at time zone 'Asia/Bangkok')::date;
+begin
+  update indiz2.members m set days = m.days + 1, last_day = d where m.email = who and m.last_day is distinct from d; -- จำนวนวันที่เล่นจริง ดูในหน้าแอดมิน
+  if exists (select 1 from indiz2.backups b where b.email = who and b.day = d) then return; end if;
+  insert into indiz2.backups (email, save, day) select m.email, m.save, d from indiz2.members m where m.email = who and m.save is not null on conflict do nothing;
+  delete from indiz2.backups where email = who and day is not null and id not in (select b.id from indiz2.backups b where b.email = who and b.day is not null order by b.day desc limit 7);
+end $$;
+
+-- หาบัญชีจาก token (เก็บเฉพาะแฮช มีได้ทีละเครื่อง)
+create or replace function indiz2.auth(token text) returns indiz2.members language plpgsql set search_path = '' as $$
+declare u indiz2.members;
+begin
+  select * into u from indiz2.members m where m.token = encode(sha256(convert_to($1, 'UTF8')), 'hex') for update;
+  if u.email is null then perform indiz2.bad(401, 'บัญชีนี้ถูกเปิดที่เครื่องอื่น'); end if;
+  if u.banned is not null then perform indiz2.bad(403, 'บัญชีนี้ถูกระงับ: ' || u.banned); end if;
+  return u;
+end $$;
+
+-- ---------- ฟังก์ชันที่เว็บเรียกได้
+-- now = เวลาเซิร์ฟเวอร์ (มิลลิวินาที) เกมใช้แทนนาฬิกาเครื่อง
+create or replace function public.indiz2_config() returns jsonb language sql stable set search_path = '' as $$ select jsonb_build_object('open', true, 'now', floor(extract(epoch from now()) * 1000)) $$;
+
+-- เลิกใช้การเข้าด้วยอีเมลเปล่า: ลบฟังก์ชันเก่าและให้ทุกคนเข้าใหม่ (ทำครั้งเดียว รันซ้ำไม่หลุดอีก)
+do $$ begin if to_regprocedure('public.indiz2_join(text)') is not null then update indiz2.members set token = null; drop function public.indiz2_join(text); end if; end $$;
+-- Gmail ไม่สนจุดและส่วนหลัง + จึงหาบัญชีเดิมที่พิมพ์ไม่เหมือนกันให้เจอ
+create or replace function indiz2.mailbox(e text) returns text language sql immutable set search_path = '' as $$
+  select case when split_part(e, '@', 2) in ('gmail.com', 'googlemail.com') then replace(split_part(split_part(e, '@', 1), '+', 1), '.', '') || '@gmail.com' else e end $$;
+-- เรียกด้วยสิทธิ์ที่เพิ่งเข้าจาก Google: เชื่อเฉพาะอีเมลที่ Google ยืนยันแล้ว ไม่รับอีเมลจากเกม
+create or replace function public.indiz2_login() returns jsonb language plpgsql security definer set search_path = '' as $$
+declare who text; old text; t text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''); u indiz2.members; fresh boolean;
+begin
+  select lower(btrim(i.identity_data->>'email')) into who from auth.identities i where i.user_id = auth.uid() and i.provider = 'google' and i.identity_data->>'email_verified' = 'true' order by i.last_sign_in_at desc nulls last limit 1;
+  if who is null or who = '' then perform indiz2.bad(403, 'ต้องเข้าด้วยบัญชี Google'); end if;
+  if not exists (select 1 from indiz2.members m where m.email = who) then
+    select m.email into old from indiz2.members m where indiz2.mailbox(m.email) = indiz2.mailbox(who) order by m.best desc, m.created limit 1; who := coalesce(old, who);
+  end if;
+  perform indiz2.limit_hits('mail:' || who, 20);
+  select * into u from indiz2.members m where m.email = who; if u.banned is not null then perform indiz2.bad(403, 'บัญชีนี้ถูกระงับ: ' || u.banned); end if;
+  insert into indiz2.members (email) values (who) on conflict do nothing; fresh := found;
+  perform indiz2.backup(who);
+  update indiz2.members m set token = encode(sha256(convert_to(t, 'UTF8')), 'hex'), seen = now() where m.email = who returning * into u;
+  return jsonb_build_object('email', who, 'token', t, 'isNew', fresh, 'save', u.save, 'now', floor(extract(epoch from now()) * 1000));
+end $$;
+
+-- ประกาศฮีโร่ตัวแรกของบัญชีที่ถึงแดง 1 (h.star 10) และแดง 6 (15): เทียบเซฟเก่ากับเซฟใหม่ ข้ามไปแดง 6 เลยประกาศแค่แดง 6
+-- เซฟเดิมถึงขั้นนั้นอยู่แล้ว หรือยังไม่เคยมีเซฟ = นับไว้เงียบๆ (คนที่ทำได้ก่อนมีระบบนี้)  คืน id ประกาศ หรือ null
+create or replace function indiz2.red_star(u indiz2.members, s jsonb) returns bigint language plpgsql set search_path = '' as $$
+declare h text; top int; old bigint; n bigint;
+begin
+  select e.key, case when indiz2.num(e.value->'star') >= 15 then 15 else 10 end into h, top from jsonb_each(s->'heroes') e
+    where e.key ~ '^[a-z]{2,20}$' and indiz2.num(e.value->'star') >= 10 order by indiz2.num(e.value->'star') desc, indiz2.num(e.value->'lv') desc, e.key limit 1;
+  if h is null or top <= u.red then return null; end if;
+  update indiz2.members m set red = top where m.email = u.email;
+  select coalesce(max(indiz2.num(e.value->'star')), 0) into old from jsonb_each(case when jsonb_typeof(u.save->'heroes') = 'object' then u.save->'heroes' else '{}'::jsonb end) e;
+  if u.save is null or old >= top then return null; end if;
+  delete from indiz2.shout x where x.at < now() - interval '1 day';
+  insert into indiz2.shout (email, heroes, pulls, star) values (u.email, jsonb_build_array(h), -top, top) on conflict do nothing returning id into n;
+  return n;
+end $$;
+
+-- ตรวจแค่โครงสร้างกับขนาด  ค่าข้างในเกมล้างด้วย Core.cleanSave ก่อนใช้เสมอ
+create or replace function public.indiz2_save(token text, save jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz2.members := indiz2.auth($1); s jsonb := $2; b int; mine bigint;
+begin
+  perform indiz2.limit_hits('save:' || u.email, 200);
+  if jsonb_typeof(s) is distinct from 'object' or s->>'v' is distinct from '1' or jsonb_typeof(s->'heroes') is distinct from 'object' or s->'heroes' = '{}'::jsonb
+    or coalesce(s->>'best', '') !~ '^[1-9][0-9]{0,5}$' then perform indiz2.bad(400, 'เซฟไม่ถูกต้อง'); end if;
+  if length(s::text) > 300000 then perform indiz2.bad(413, 'ข้อมูลใหญ่เกินไป'); end if;
+  b := (s->>'best')::int;
+  s := jsonb_set(s, '{shop}', case when jsonb_typeof(s->'shop') = 'object' then s->'shop' else '{}'::jsonb end || '{"player": ""}'::jsonb); -- รหัสรับของต้องไม่ถูกเก็บ
+  perform indiz2.daily(u.email);
+  if b < u.best then perform indiz2.backup(u.email); end if; -- เริ่มใหม่หรือใช้เซฟที่ด้อยกว่า: เก็บของเดิมไว้ก่อน
+  mine := indiz2.red_star(u, s); -- ประกาศดาวแดงของตัวเองที่เพิ่งได้ ส่งกลับให้เจ้าตัวเห็นครั้งนี้ครั้งเดียว (me)
+  update indiz2.members m set save = s, best = b, seen = now() where m.email = u.email;
+  if jsonb_typeof(s->'mail') = 'array' then update indiz2.mail x set done = now() where x.email = u.email and x.done is null and s->'mail' @> to_jsonb(x.id); end if;
+  return jsonb_build_object('ok', true, 'now', floor(extract(epoch from now()) * 1000), 'mail', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'ops', q.ops, 'note', q.note, 'title', q.title, 'kind', q.kind, 'at', q.at, 'until', q.until) order by q.id), '[]'::jsonb)
+    from (select * from indiz2.mail x where x.email = u.email and x.done is null and (x.until is null or x.until > now()) order by (x.kind = 'fix' or x.ops ? 'set') desc, x.id limit 50) q),
+    'shout', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'name', q.name, 'heroes', q.heroes, 'star', q.star, 'me', q.me) order by q.id), '[]'::jsonb)
+    from (select x.id, x.heroes, x.star, x.email = u.email as me, left(coalesce(m.save->>'name', ''), 16) as name from indiz2.shout x join indiz2.members m on m.email = x.email
+      where (x.email <> u.email and not m.hidden or x.id = mine) and x.at > now() - interval '10 minutes' and m.banned is null order by x.id desc limit 5) q));
+end $$;
+
+create or replace function public.indiz2_leave(token text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz2.members := indiz2.auth($1);
+begin update indiz2.members m set token = null, seen = now() where m.email = u.email; return '{"ok": true}'::jsonb; end $$;
+
+-- ผู้เล่นบนแผนที่: page = บท (นับจาก 0) ได้ไม่เกิน 10 คนต่อด่าน คนที่เล่นล่าสุดก่อน  page = null ได้ 50 อันดับที่ไปไกลสุด
+-- ส่งออกเฉพาะชื่อ รูป ดาวของรูป จำนวนมอนสเตอร์ที่กำจัด (คิดเลเวล) และด่าน  ห้ามส่งอีเมลหรือช่องอื่นในเซฟ
+create or replace function indiz2.num(j jsonb) returns bigint language sql immutable set search_path = '' as $$
+  select case when jsonb_typeof(j) = 'number' then floor(least(greatest(j::numeric, 0), 1e12))::bigint else 0 end $$;
+-- ทีมลงด่านจากเซฟ (teams ช่อง teamNo) ส่งเฉพาะ id ดาว เลเวล
+create or replace function indiz2.stage_team(s jsonb) returns jsonb language sql immutable set search_path = '' as $$
+  with l as (select s->'teams'->least(indiz2.num(s->'teamNo'), 9)::int as a),
+  t as (select e.k, min(e.i) as i from l, jsonb_array_elements_text(case when jsonb_typeof(l.a) = 'array' and l.a <> '[]'::jsonb then l.a when jsonb_typeof(s->'team') = 'array' then s->'team' else '[]'::jsonb end) with ordinality as e(k, i)
+    where jsonb_typeof(s->'heroes'->e.k) = 'object' group by e.k order by 2 limit 4)
+  select coalesce(jsonb_agg(jsonb_build_object('id', t.k, 'star', indiz2.num(s->'heroes'->t.k->'star'), 'lv', indiz2.num(s->'heroes'->t.k->'lv')) order by t.i), '[]'::jsonb) from t $$;
+create or replace function public.indiz2_map(token text, page int) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz2.members := indiz2.auth($1); lo int; hi int; r jsonb;
+begin
+  perform indiz2.limit_hits('map:' || u.email, 200);
+  lo := case when $2 is null then 1 else least(greatest($2, 0), 99999) * 10 + 1 end; hi := case when $2 is null then 999999 else lo + 9 end;
+  with a as (
+    select m.email, m.best, m.seen, count(*) over (partition by m.best) as n, row_number() over (partition by m.best order by m.seen desc) as k
+      from indiz2.members m where m.best between lo and hi and m.save is not null and m.banned is null and not m.hidden
+  ), b as (
+    select a.*, m.save as s, left(coalesce(nullif(m.save->>'icon', ''), m.save->'team'->>0, ''), 20) as icon from a join indiz2.members m on m.email = a.email
+      where $2 is null or a.k <= 10 order by a.best desc, a.seen desc limit case when $2 is null then 50 else 100 end
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(b.s->>'name', ''), 16), 'icon', b.icon, 'star', indiz2.num(b.s->'heroes'->b.icon->'star'),
+    'kills', indiz2.num(b.s->'kills'), 'best', b.best, 'n', b.n, 'me', b.email = u.email, 'team', indiz2.stage_team(b.s)) order by b.best desc, b.seen desc), '[]'::jsonb) into r from b;
+  return jsonb_build_object('list', r);
+end $$;
+
+-- แจ้งว่าเพิ่งสุ่ม 10 ครั้งได้ SSR หลายตัว: heroes = id ฮีโร่ที่ได้ ต้องมีในเซฟที่ส่งขึ้นมาแล้ว  ครั้งละ 1 ประกาศต่อจำนวนครั้งที่สุ่ม
+-- เซิร์ฟเวอร์ไม่รู้ระดับของฮีโร่ เกมฝั่งคนรับจึงกรองเฉพาะ SSR เองอีกที
+create or replace function public.indiz2_shout(token text, heroes jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz2.members := indiz2.auth($1); h jsonb := $2; p bigint := indiz2.num(u.save->'pulls');
+begin
+  perform indiz2.limit_hits('shout:' || u.email, 20);
+  if jsonb_typeof(h) is distinct from 'array' then perform indiz2.bad(400, 'ข้อมูลไม่ถูกต้อง'); end if;
+  if jsonb_array_length(h) not between 2 and 10 or p < 10
+    or exists (select 1 from jsonb_array_elements(h) e where jsonb_typeof(e) <> 'string' or jsonb_typeof(u.save->'heroes'->(e#>>'{}')) is distinct from 'object') then perform indiz2.bad(400, 'ข้อมูลไม่ถูกต้อง'); end if;
+  if u.hidden then return '{"ok": false}'::jsonb; end if;
+  delete from indiz2.shout x where x.at < now() - interval '1 day';
+  insert into indiz2.shout (email, heroes, pulls) values (u.email, h, p) on conflict do nothing;
+  return jsonb_build_object('ok', found);
+end $$;
+
+revoke all on function public.indiz2_shout(text, jsonb), public.indiz2_config(), public.indiz2_login(), public.indiz2_save(text, jsonb), public.indiz2_leave(text), public.indiz2_map(text, int) from public, anon, authenticated;
+grant execute on function public.indiz2_login() to authenticated;
+grant execute on function public.indiz2_shout(text, jsonb), public.indiz2_config(), public.indiz2_save(text, jsonb), public.indiz2_leave(text), public.indiz2_map(text, int) to anon;
+
+-- ---------- สำหรับทีมงาน (รันใน SQL Editor เท่านั้น)
+--   select * from indiz2.list;                       รายชื่อสมาชิก
+--   select * from indiz2.saves('อีเมล');             ดูเซฟสำรอง
+--   select indiz2.restore('อีเมล', เลขเซฟ);          กู้เซฟ (ผู้เล่นต้องเข้าบัญชีใหม่)
+--   select indiz2.remove('อีเมล');                   ลบบัญชีและเซฟทั้งหมด
+create or replace view indiz2.list as select email, best as "ด่าน", created as "สมัคร", seen as "เข้าล่าสุด" from indiz2.members order by created;
+create or replace function indiz2.saves(who text) returns table (id bigint, at timestamptz, best text) language sql set search_path = '' as $$
+  select b.id, b.at, b.save->>'best' from indiz2.backups b where b.email = lower(btrim(who)) order by b.id $$;
+create or replace function indiz2.restore(who text, n bigint) returns text language plpgsql set search_path = '' as $$
+declare w text := lower(btrim(who)); s jsonb;
+begin
+  select b.save into s from indiz2.backups b where b.email = w and b.id = n; if s is null then return 'ไม่พบเซฟสำรอง'; end if;
+  perform indiz2.backup(w); update indiz2.members set save = s, best = (s->>'best')::int, token = null where email = w; return 'กู้แล้ว';
+end $$;
+create or replace function indiz2.remove(who text) returns text language plpgsql set search_path = '' as $$
+begin delete from indiz2.members where email = lower(btrim(who)); if found then return 'ลบแล้ว'; end if; return 'ไม่พบอีเมลนี้'; end $$;
+revoke all on all functions in schema indiz2 from public;
+notify pgrst, 'reload schema';
+
+-- ==================== arena.sql
+-- อารีน่าของ Indiz Idle บน Supabase: คู่ต่อสู้ คะแนน อันดับรายสัปดาห์ และจำกัดจำนวนครั้งต่อวัน
+-- วิธีใช้: รัน setup.sql ก่อน แล้ววางไฟล์นี้ใน SQL Editor > Run (รันซ้ำได้ ข้อมูลเดิมไม่หาย)
+-- ตัวเลขต้องตรงกับ DATA.arena ใน game/core.js: ตั้งต้น 900 ต่ำสุด 800 วันละ 5 ครั้ง เปิดเมื่อผ่านด่าน 10
+-- ผลแพ้ชนะคิดที่เครื่องผู้เล่น (seed มาจากที่นี่) จึงยังปลอมได้ ห้ามผูกรางวัลใหญ่กับอันดับจนกว่าเซิร์ฟเวอร์จะคิดผลเอง
+create table if not exists indiz2.arena (
+  email text primary key references indiz2.members on delete cascade, id uuid not null unique default gen_random_uuid(), -- id = รหัสที่ส่งให้ผู้เล่นอื่นแทนอีเมล
+  week date not null, pts int not null default 900, win int not null default 0, lose int not null default 0, day date not null, n int not null default 0,
+  match uuid, seed int, foe text, foe_pts int); -- match = ครั้งที่กดสู้แล้วแต่ยังไม่ส่งผล
+create table if not exists indiz2.fights (
+  id bigint generated always as identity primary key, email text not null references indiz2.members on delete cascade, foe text not null references indiz2.members on delete cascade,
+  day date not null, win boolean not null, delta int not null, foe_delta int not null, at timestamptz not null default now());
+create index if not exists arena_week on indiz2.arena (week, pts desc);
+create index if not exists fights_email on indiz2.fights (email, day);
+create index if not exists fights_foe on indiz2.fights (foe, id);
+alter table indiz2.arena enable row level security;
+alter table indiz2.fights enable row level security;
+
+-- วันและวันจันทร์ของสัปดาห์ตามเวลาไทย ขึ้นวันใหม่ตอน 23:00 (บวก 1 ชั่วโมง ต้องตรงกับ DATA.resetHour ใน core.js)
+create or replace function indiz2.arena_now(out d date, out w date) language sql stable set search_path = '' as $$
+  select (now() at time zone 'Asia/Bangkok' + interval '1 hour')::date, date_trunc('week', now() at time zone 'Asia/Bangkok' + interval '1 hour')::date $$;
+-- คะแนนของสัปดาห์นี้ (แถวของสัปดาห์เก่า = ขยับกลับเข้าหา 900 ครึ่งทาง)
+create or replace function indiz2.arena_pts(a indiz2.arena, w date) returns int language sql immutable set search_path = '' as $$
+  select case when a.week = w then a.pts else floor((a.pts + 900) / 2.0)::int end $$;
+-- แถวของผู้เล่นที่ปรับวันและสัปดาห์แล้ว (ล็อกแถวไว้)
+create or replace function indiz2.arena_row(who text) returns indiz2.arena language plpgsql set search_path = '' as $$
+declare a indiz2.arena; t record;
+begin
+  select * into t from indiz2.arena_now();
+  insert into indiz2.arena (email, week, day) values (who, t.w, t.d) on conflict (email) do nothing;
+  update indiz2.arena x set pts = indiz2.arena_pts(x, t.w), win = case when x.week = t.w then x.win else 0 end, lose = case when x.week = t.w then x.lose else 0 end, week = t.w,
+    n = case when x.day = t.d then x.n else 0 end, day = t.d where x.email = who returning * into a;
+  return a;
+end $$;
+-- ทีมตั้งรับจากเซฟ: เฉพาะชื่อ รูป ดาว และรูนที่ทีมใส่อยู่  ห้ามส่งอีเมลหรือช่องอื่นในเซฟ
+create or replace function indiz2.arena_team(s jsonb) returns jsonb language sql immutable set search_path = '' as $$
+  with t as (select e.k, min(e.i) as i from jsonb_array_elements_text(case when jsonb_typeof(s->'arena'->'def') = 'array' and s->'arena'->'def' <> '[]'::jsonb then s->'arena'->'def'
+      when jsonb_typeof(s->'team') = 'array' then s->'team' else '[]'::jsonb end) with ordinality as e(k, i) where jsonb_typeof(s->'heroes'->e.k) = 'object' group by e.k order by 2 limit 4)
+  select jsonb_build_object('name', left(coalesce(s->>'name', ''), 16), 'icon', left(coalesce(s->>'icon', ''), 20), 'team', (select coalesce(jsonb_agg(t.k order by t.i), '[]'::jsonb) from t),
+    'heroes', (select coalesce(jsonb_object_agg(t.k, jsonb_build_object('star', indiz2.num(s->'heroes'->t.k->'star'))), '{}'::jsonb) from t),
+    'runes', (select coalesce(jsonb_agg(r.v), '[]'::jsonb) from (select v from jsonb_array_elements(case when jsonb_typeof(s->'runes'->'list') = 'array' then s->'runes'->'list' else '[]'::jsonb end) v
+      where v->>'by' in (select t.k from t) limit 24) r)) $$;
+
+-- หน้าอารีน่า: คะแนนของเรา คู่ที่คะแนนใกล้สุด 3 คน (ไม่ซ้ำคนที่สู้ไปแล้ววันนี้) อันดับ 50 คนแรก และประวัติ
+create or replace function public.indiz2_arena(token text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz2.members := indiz2.auth($1); a indiz2.arena; foes jsonb; top jsonb; log jsonb; pos bigint;
+begin
+  perform indiz2.limit_hits('arena:' || u.email, 120);
+  if u.best <= 10 then perform indiz2.bad(400, 'ผ่านด่าน 1-10 ก่อน'); end if;
+  a := indiz2.arena_row(u.email);
+  insert into indiz2.arena (email, week, day) select m.email, a.week, a.day from indiz2.members m where m.best > 10 and m.save is not null on conflict (email) do nothing; -- คนที่ยังไม่เคยเข้าอารีน่าก็เป็นคู่ได้
+  select coalesce(jsonb_agg(indiz2.arena_team(q.save) || jsonb_build_object('id', q.id, 'pts', q.p) order by q.p), '[]'::jsonb) into foes from (
+    select m.save, x.id, indiz2.arena_pts(x, a.week) as p from indiz2.arena x join indiz2.members m on m.email = x.email
+      where x.email <> u.email and m.save is not null and m.banned is null and not m.hidden and not exists (select 1 from indiz2.fights f where f.email = u.email and f.day = a.day and f.foe = x.email)
+      order by abs(indiz2.arena_pts(x, a.week) - a.pts), random() limit 3) q;
+  select count(*) + 1 into pos from indiz2.arena x join indiz2.members m on m.email = x.email where x.week = a.week and x.win + x.lose > 0 and x.pts > a.pts and m.banned is null and not m.hidden;
+  select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(q.save->>'name', ''), 16), 'icon', q.icon, 'star', indiz2.num(q.save->'heroes'->q.icon->'star'), 'pts', q.pts, 'win', q.win, 'lose', q.lose, 'me', q.email = u.email,
+    'team', (select coalesce(jsonb_agg(jsonb_build_object('id', e.k, 'star', q.t->'heroes'->e.k->'star') order by e.i), '[]'::jsonb) from jsonb_array_elements_text(q.t->'team') with ordinality as e(k, i))) order by q.pts desc, q.win desc, q.email), '[]'::jsonb) into top from (
+    select x.*, m.save, indiz2.arena_team(m.save) as t, left(coalesce(nullif(m.save->>'icon', ''), m.save->'team'->>0, ''), 20) as icon from indiz2.arena x join indiz2.members m on m.email = x.email
+      where x.week = a.week and x.win + x.lose > 0 and m.save is not null and m.banned is null and not m.hidden order by x.pts desc, x.win desc, x.email limit 50) q;
+  -- def = เขามาบุกเรา  win และ delta มองจากฝั่งเรา
+  select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(q.name, ''), 16), 'def', q.def, 'win', q.win, 'delta', q.delta) order by q.id desc), '[]'::jsonb) into log from (
+    select f.id, f.foe = u.email as def, m.save->>'name' as name, f.win <> (f.foe = u.email) as win, case when f.foe = u.email then f.foe_delta else f.delta end as delta
+      from indiz2.fights f join indiz2.members m on m.email = case when f.foe = u.email then f.email else f.foe end where f.email = u.email or f.foe = u.email order by f.id desc limit 10) q;
+  return jsonb_build_object('pts', a.pts, 'win', a.win, 'lose', a.lose, 'n', a.n, 'rank', case when a.win + a.lose > 0 then pos end, 'foes', foes, 'top', top, 'log', log);
+end $$;
+
+-- กดสู้: เสียสิทธิ์ทันที แล้วได้ seed ไปคิดผล  foe = null คือคู่ซ้อม (pts = คะแนนของคู่ซ้อม)
+create or replace function public.indiz2_arena_fight(token text, foe uuid, pts int) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz2.members := indiz2.auth($1); a indiz2.arena; f indiz2.arena; m uuid := gen_random_uuid(); s int := floor(random() * 2000000000)::int;
+begin
+  if u.best <= 10 then perform indiz2.bad(400, 'ผ่านด่าน 1-10 ก่อน'); end if;
+  a := indiz2.arena_row(u.email); if a.n >= 5 then perform indiz2.bad(409, 'วันนี้ครบแล้ว กลับมาใหม่พรุ่งนี้'); end if;
+  if $2 is not null then
+    select x.* into f from indiz2.arena x join indiz2.members q on q.email = x.email where x.id = $2 and x.email <> u.email and q.banned is null and not q.hidden and q.save is not null;
+    if f.email is null or exists (select 1 from indiz2.fights q where q.email = u.email and q.foe = f.email and q.day = a.day) then perform indiz2.bad(404, 'คู่นี้สู้ไม่ได้แล้ว เลือกคู่ใหม่'); end if;
+  end if;
+  update indiz2.arena x set n = x.n + 1, match = m, seed = s, foe = f.email,
+    foe_pts = case when f.email is null then least(greatest(coalesce($3, a.pts), a.pts - 150, 800), a.pts + 150) else indiz2.arena_pts(f, a.week) end where x.email = u.email;
+  return jsonb_build_object('match', m, 'seed', s, 'n', a.n + 1);
+end $$;
+
+-- ส่งผลของครั้งที่กดสู้ไว้ (ครั้งละ 1 หน) สูตรคะแนนตรงกับ arenaDelta ใน game/core.js
+create or replace function public.indiz2_arena_end(token text, match uuid, win boolean) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz2.members := indiz2.auth($1); a indiz2.arena; d int; fd int := 0; who text; w boolean := coalesce($3, false);
+begin
+  a := indiz2.arena_row(u.email); if a.match is null or a.match is distinct from $2 then perform indiz2.bad(404, 'ไม่พบการสู้ครั้งนี้'); end if;
+  d := case when w then greatest(10, least(30, 20 + (a.foe_pts - a.pts) / 20)) else greatest(800 - a.pts, -greatest(5, least(15, 10 - (a.foe_pts - a.pts) / 40))) end;
+  update indiz2.arena x set pts = x.pts + d, win = x.win + case when w then 1 else 0 end, lose = x.lose + case when w then 0 else 1 end, match = null, foe = null where x.email = u.email;
+  if a.foe is not null then -- ฝ่ายรับ: กันได้ +5 กันไม่ได้ -5
+    select x.email into who from indiz2.arena x where x.email = a.foe for update skip locked; -- ถ้าอีกฝั่งกำลังส่งผลอยู่พอดี ข้ามคะแนนฝ่ายรับ กันรอกันไปมา
+    if who is not null then fd := case when w then -5 else 5 end;
+      update indiz2.arena x set pts = greatest(800, indiz2.arena_pts(x, a.week) + fd), win = case when x.week = a.week then x.win else 0 end, lose = case when x.week = a.week then x.lose else 0 end, week = a.week where x.email = a.foe; end if;
+    insert into indiz2.fights (email, foe, day, win, delta, foe_delta) select u.email, a.foe, a.day, w, d, fd where exists (select 1 from indiz2.members q where q.email = a.foe);
+    delete from indiz2.fights where at < now() - interval '14 days';
+  end if;
+  return jsonb_build_object('pts', a.pts + d, 'delta', d);
+end $$;
+
+revoke all on all functions in schema indiz2 from public;
+revoke all on function public.indiz2_arena(text), public.indiz2_arena_fight(text, uuid, int), public.indiz2_arena_end(text, uuid, boolean) from public;
+grant execute on function public.indiz2_arena(text), public.indiz2_arena_fight(text, uuid, int), public.indiz2_arena_end(text, uuid, boolean) to anon;
+
+-- ==================== raid.sql
+-- บอสโลกของ Indiz Idle บน Supabase: เลือดบอสก้อนเดียวของทุกคนรายสัปดาห์ จำกัดจำนวนครั้งต่อวัน และอันดับดาเมจ
+-- วิธีใช้: รัน setup.sql และ arena.sql ก่อน (ใช้ indiz2.arena_now) แล้ววางไฟล์นี้ใน SQL Editor > Run (รันซ้ำได้ ข้อมูลเดิมไม่หาย)
+-- ตัวเลขต้องตรงกับ DATA.raid ใน game/core.js: เปิดเมื่อผ่านด่าน 20 วันละ 3 ครั้ง เลือดต่ำสุด 1000000 รับดาเมจต่อครั้งไม่เกิน 600000
+-- ดาเมจคิดที่เครื่องผู้เล่น (seed มาจากที่นี่) จึงยังปลอมได้ถึงเพดาน ห้ามผูกรางวัลใหญ่กับอันดับจนกว่าเซิร์ฟเวอร์จะคิดผลเอง
+create table if not exists indiz2.raid (week date primary key, max bigint not null, total bigint not null default 0); -- max = เลือดบอสของสัปดาห์นั้น
+create table if not exists indiz2.raid_hits (
+  email text not null references indiz2.members on delete cascade, week date not null references indiz2.raid, day date not null, n int not null default 0, dmg bigint not null default 0, best bigint not null default 0,
+  match uuid, primary key (email, week)); -- match = ครั้งที่กดสู้แล้วแต่ยังไม่ส่งผล
+create index if not exists raid_top on indiz2.raid_hits (week, dmg desc);
+alter table indiz2.raid enable row level security;
+alter table indiz2.raid_hits enable row level security;
+
+-- แถวของผู้เล่นในสัปดาห์นี้ที่ปรับวันแล้ว (ล็อกแถวไว้) สัปดาห์ใหม่ เลือดบอส = ดาเมจรวมของสัปดาห์ก่อน แต่ไม่ต่ำกว่า 1000000
+create or replace function indiz2.raid_row(who text) returns indiz2.raid_hits language plpgsql set search_path = '' as $$
+declare a indiz2.raid_hits; t record;
+begin
+  select * into t from indiz2.arena_now();
+  insert into indiz2.raid (week, max) values (t.w, greatest(1000000, coalesce((select r.total from indiz2.raid r where r.week = t.w - 7), 0))) on conflict (week) do nothing;
+  insert into indiz2.raid_hits (email, week, day) values (who, t.w, t.d) on conflict (email, week) do nothing;
+  update indiz2.raid_hits x set n = case when x.day = t.d then x.n else 0 end, day = t.d where x.email = who and x.week = t.w returning * into a;
+  return a;
+end $$;
+-- สถานะที่ส่งให้เกม: เลือดบอส จำนวนครั้ง ดาเมจของเรา อันดับ และเลือดสุดท้ายของสัปดาห์ก่อนที่เราร่วมตี
+create or replace function indiz2.raid_state(a indiz2.raid_hits) returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_build_object('week', a.week, 'max', r.max, 'total', r.total, 'n', a.n, 'dmg', a.dmg, 'best', a.best,
+    'people', (select count(*) from indiz2.raid_hits x where x.week = a.week and x.dmg > 0),
+    'rank', case when a.dmg > 0 then (select count(*) + 1 from indiz2.raid_hits x join indiz2.members m on m.email = x.email where x.week = a.week and x.dmg > a.dmg and m.banned is null and not m.hidden) end,
+    'prev', (select jsonb_build_object('week', p.week, 'max', p.max, 'total', p.total) from indiz2.raid_hits x join indiz2.raid p on p.week = x.week where x.email = a.email and x.week < a.week and x.dmg > 0 order by x.week desc limit 1))
+  from indiz2.raid r where r.week = a.week $$;
+
+-- หน้าบอสโลก: สถานะและอันดับ 50 คนแรก  ส่งเฉพาะชื่อ รูป ดาว ทีมลงด่าน ห้ามส่งอีเมล
+create or replace function public.indiz2_raid(token text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz2.members := indiz2.auth($1); a indiz2.raid_hits; top jsonb;
+begin
+  perform indiz2.limit_hits('raid:' || u.email, 120);
+  if u.best <= 20 then perform indiz2.bad(400, 'ผ่านด่าน 2-10 ก่อน'); end if;
+  a := indiz2.raid_row(u.email);
+  select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(q.save->>'name', ''), 16), 'icon', q.icon, 'star', indiz2.num(q.save->'heroes'->q.icon->'star'), 'kills', indiz2.num(q.save->'kills'), 'best', q.stage, 'dmg', q.dmg, 'me', q.email = u.email, 'team', indiz2.stage_team(q.save)) order by q.dmg desc, q.email), '[]'::jsonb) into top from (
+    select x.email, x.dmg, m.save, m.best as stage, left(coalesce(nullif(m.save->>'icon', ''), m.save->'team'->>0, ''), 20) as icon from indiz2.raid_hits x join indiz2.members m on m.email = x.email
+      where x.week = a.week and x.dmg > 0 and m.save is not null and m.banned is null and not m.hidden order by x.dmg desc, x.email limit 50) q;
+  return indiz2.raid_state(a) || jsonb_build_object('top', top);
+end $$;
+
+-- กดสู้: เสียสิทธิ์ทันที แล้วได้ seed ไปคิดผล
+create or replace function public.indiz2_raid_fight(token text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz2.members := indiz2.auth($1); a indiz2.raid_hits; m uuid := gen_random_uuid();
+begin
+  if u.best <= 20 then perform indiz2.bad(400, 'ผ่านด่าน 2-10 ก่อน'); end if;
+  a := indiz2.raid_row(u.email); if a.n >= 3 then perform indiz2.bad(409, 'วันนี้ครบแล้ว กลับมาใหม่พรุ่งนี้'); end if;
+  update indiz2.raid_hits x set n = x.n + 1, match = m where x.email = u.email and x.week = a.week;
+  return jsonb_build_object('match', m, 'seed', floor(random() * 2000000000)::int, 'n', a.n + 1);
+end $$;
+
+-- ส่งดาเมจของครั้งที่กดสู้ไว้ (ครั้งละ 1 หน)
+create or replace function public.indiz2_raid_end(token text, match uuid, dmg bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz2.members := indiz2.auth($1); a indiz2.raid_hits; d bigint := least(600000, greatest(0, coalesce($3, 0)));
+begin
+  a := indiz2.raid_row(u.email); if a.match is null or a.match is distinct from $2 then perform indiz2.bad(404, 'ไม่พบการสู้ครั้งนี้'); end if;
+  update indiz2.raid_hits x set dmg = x.dmg + d, best = greatest(x.best, d), match = null where x.email = u.email and x.week = a.week returning * into a;
+  update indiz2.raid r set total = r.total + d where r.week = a.week;
+  return indiz2.raid_state(a);
+end $$;
+
+revoke all on all functions in schema indiz2 from public;
+revoke all on function public.indiz2_raid(text), public.indiz2_raid_fight(text), public.indiz2_raid_end(text, uuid, bigint) from public;
+grant execute on function public.indiz2_raid(text), public.indiz2_raid_fight(text), public.indiz2_raid_end(text, uuid, bigint) to anon;
+
+-- ==================== admin.sql
+-- หลังบ้านแอดมินของ Indiz Idle (หน้าเว็บอยู่ที่ game/admin/)  ต้องรัน setup.sql ก่อน แล้วรันไฟล์นี้ใน SQL Editor (รันซ้ำได้)
+-- ตั้งแอดมิน: Supabase > Authentication > Users > Add user (อีเมล + รหัสผ่าน ติ๊ก Auto Confirm) แล้วรัน  select indiz.admin_add('อีเมล');
+-- ถอนสิทธิ์:  select indiz.admin_drop('อีเมล');    ดูรายชื่อ:  select * from indiz.admins;
+-- สิทธิ์ผูกกับ uid ไม่ใช่อีเมล คนที่สมัครบัญชีเองจึงเข้าไม่ได้  ทุกฟังก์ชัน indiz2_admin_* ต้องเรียก indiz2.admin() เป็นบรรทัดแรกเสมอ
+create table if not exists indiz2.audit (id bigint generated always as identity primary key, at timestamptz not null default now(), who text not null, act text not null, email text, data jsonb, key text unique);
+create index if not exists audit_email on indiz2.audit (email, id);
+alter table indiz2.audit enable row level security;
+
+
+-- อีเมลของแอดมินที่เรียกอยู่ ไม่ใช่แอดมิน = 403
+create or replace function indiz2.admin() returns text language plpgsql stable set search_path = '' as $$
+declare e text;
+begin select a.email into e from indiz.admins a where a.uid = auth.uid(); if e is null then perform indiz2.bad(403, 'บัญชีนี้ไม่มีสิทธิ์แอดมิน'); end if; return e; end $$;
+
+-- ops = { "add": { ช่อง: ตัวเลข }, "set": { ช่อง: ตัวเลข } }  ชื่อช่องอยู่ใน OPS ของ game/core.js เกมล้างค่าอีกชั้นตอนทำจริง
+create or replace function indiz2.check_ops(ops jsonb) returns void language plpgsql set search_path = '' as $$
+declare h text; k text; v jsonb; n int := 0;
+begin
+  if jsonb_typeof(ops) is distinct from 'object' then perform indiz2.bad(400, 'รายการไม่ถูกต้อง'); end if;
+  for h, v in select * from jsonb_each(ops) loop
+    if h not in ('add', 'set') or jsonb_typeof(v) <> 'object' then perform indiz2.bad(400, 'รายการไม่ถูกต้อง'); end if;
+  end loop;
+  for k, v in select e.key, e.value from jsonb_each(ops) o, jsonb_each(o.value) e loop
+    n := n + 1; if k !~ '^[a-z0-9_]+(\.[a-z0-9_]+){0,2}$' or jsonb_typeof(v) <> 'number' then perform indiz2.bad(400, 'รายการไม่ถูกต้อง'); end if;
+  end loop;
+  if n < 1 or n > 60 then perform indiz2.bad(400, 'ต้องมี 1 ถึง 60 รายการ'); end if;
+end $$;
+
+-- อีเมลของสมาชิกที่ยืนยันด้วย Google แล้ว  จับคู่แบบเดียวกับ indiz2_login: อีเมลตรงกันก่อน ไม่มีจึงใช้กล่อง Gmail เดียวกันที่ด่านไกลสุด (แก้ที่หนึ่งต้องแก้อีกที่)
+create or replace function indiz2.googled() returns text[] language sql stable set search_path = '' as $$
+  select coalesce(array_agg(distinct y.e) filter (where y.e is not null), '{}') from (
+    select coalesce((select m.email from indiz2.members m where m.email = i.e), (select m.email from indiz2.members m where indiz2.mailbox(m.email) = indiz2.mailbox(i.e) order by m.best desc, m.created limit 1)) as e
+    from (select distinct lower(btrim(x.identity_data->>'email')) as e from auth.identities x where x.provider = 'google' and x.identity_data->>'email_verified' = 'true') i) y $$;
+
+-- ---------- ฟังก์ชันที่หน้าแอดมินเรียก
+create or replace function public.indiz2_admin_me() returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz2.admin();
+begin
+  return (select jsonb_build_object('email', a, 'members', count(*), 'today', count(*) filter (where m.seen > now() - interval '1 day'), 'banned', count(*) filter (where m.banned is not null), 'google', count(*) filter (where m.email = any(indiz2.googled())), 'ai', count(*) filter (where m.email like '%@ai.indiz'),
+    'pending', (select count(*) from indiz2.mail x where x.done is null and (x.until is null or x.until > now()))) from indiz2.members m);
+end $$;
+
+-- google = true เฉพาะคนที่ผูก Google แล้ว, false เฉพาะคนที่ยังไม่ผูก (ไม่รวมผู้เล่น AI จาก ai.sql), null ทุกคน
+drop function if exists public.indiz2_admin_list(text, text, int);
+create or replace function public.indiz2_admin_list(q text, sort text, page int, google boolean default null) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz2.admin(); f text := lower(btrim(coalesce($1, ''))); r jsonb; n bigint; g text[] := indiz2.googled();
+begin
+  select count(*) into n from indiz2.members m where (f = '' or strpos(m.email, f) > 0 or strpos(lower(coalesce(m.save->>'name', '')), f) > 0) and ($4 is null or (m.email = any(g)) = $4 and m.email not like '%@ai.indiz');
+  select coalesce(jsonb_agg(to_jsonb(t) - 'o' order by t.o), '[]'::jsonb) into r from (
+    select m.email, m.best, m.seen, m.created, m.days, m.banned, m.hidden, m.email = any(g) as google, m.save->>'name' as name, m.save->'gems' as gems, m.save->'gold' as gold, m.save->'kills' as kills, m.save->'pulls' as pulls, m.save->'tower' as tower,
+      (select count(*) from jsonb_object_keys(case when jsonb_typeof(m.save->'heroes') = 'object' then m.save->'heroes' else '{}'::jsonb end)) as heroes,
+      (select count(*) from indiz2.mail x where x.email = m.email and x.done is null and (x.until is null or x.until > now())) as pending,
+      row_number() over (order by case $2 when 'best' then m.best when 'gems' then indiz2.num(m.save->'gems') when 'created' then extract(epoch from m.created) when 'days' then m.days when 'pulls' then indiz2.num(m.save->'pulls') else extract(epoch from m.seen) end desc, m.email) as o
+    from indiz2.members m where (f = '' or strpos(m.email, f) > 0 or strpos(lower(coalesce(m.save->>'name', '')), f) > 0) and ($4 is null or (m.email = any(g)) = $4 and m.email not like '%@ai.indiz')
+    order by o limit 50 offset greatest(coalesce($3, 0), 0) * 50) t;
+  return jsonb_build_object('total', n, 'list', r);
+end $$;
+
+create or replace function public.indiz2_admin_get(email text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz2.admin(); m indiz2.members;
+begin
+  select * into m from indiz2.members x where x.email = $1; if m.email is null then perform indiz2.bad(404, 'ไม่พบผู้เล่นนี้'); end if;
+  return jsonb_build_object('email', m.email, 'best', m.best, 'seen', m.seen, 'created', m.created, 'days', m.days, 'banned', m.banned, 'hidden', m.hidden, 'google', m.email = any(indiz2.googled()), 'save', m.save,
+    'backups', (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'at', b.at, 'day', b.day, 'best', b.save->'best', 'gems', b.save->'gems', 'gold', b.save->'gold') order by b.id desc), '[]'::jsonb) from indiz2.backups b where b.email = m.email),
+    'mail', (select coalesce(jsonb_agg(to_jsonb(t) - 'email' order by t.id desc), '[]'::jsonb) from (select * from indiz2.mail x where x.email = m.email order by x.id desc limit 30) t),
+    'audit', (select coalesce(jsonb_agg(to_jsonb(t) - 'key' order by t.id desc), '[]'::jsonb) from (select * from indiz2.audit x where x.email = m.email order by x.id desc limit 30) t));
+end $$;
+
+-- email = null ส่งให้ทุกบัญชีที่มีอยู่ตอนนี้และไม่ถูกระงับ (เพิ่มได้อย่างเดียว ห้าม set หรือลด)  key = รหัสของการกดครั้งนั้น กดซ้ำหรือเน็ตหลุดแล้วส่งใหม่จะไม่แจกซ้ำ
+-- kind = gift thanks sorry info  รายการที่มี set หรือลดค่าเป็น fix เสมอ (มีผลทันที ไม่เข้ากล่อง ไม่หมดอายุ)  days = รับได้กี่วัน (null หรือ 0 = ไม่หมดเวลา)  ops ว่างได้ถ้ามีข้อความ
+drop function if exists public.indiz2_admin_send(text, jsonb, text, text);
+create or replace function public.indiz2_admin_send(email text, ops jsonb, note text, key text, title text default null, kind text default null, days int default null) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz2.admin(); n int; t text := left(btrim(coalesce($3, '')), 500); h text := left(btrim(coalesce($5, '')), 60); k text := coalesce($6, 'gift'); e timestamptz;
+begin
+  if $2 = '{}'::jsonb then if t = '' then perform indiz2.bad(400, 'ต้องมีของหรือข้อความอย่างน้อยหนึ่งอย่าง'); end if; else perform indiz2.check_ops($2); end if;
+  if coalesce(length($4), 0) not between 8 and 80 then perform indiz2.bad(400, 'ไม่มีรหัสรายการ'); end if;
+  if k not in ('gift', 'thanks', 'sorry', 'info') then perform indiz2.bad(400, 'ประเภทจดหมายไม่ถูกต้อง'); end if;
+  if coalesce($7, 0) not between 0 and 365 then perform indiz2.bad(400, 'จำนวนวันต้องอยู่ระหว่าง 0 ถึง 365'); end if;
+  if $2 ? 'set' or exists (select 1 from jsonb_each(coalesce($2->'add', '{}'::jsonb)) v where v.value::numeric < 0) then
+    if $1 is null then perform indiz2.bad(400, 'แจกทุกคนใช้ได้เฉพาะการเพิ่ม'); end if; k := 'fix';
+  elsif $7 > 0 then e := now() + make_interval(days => $7); end if;
+  insert into indiz2.audit (who, act, email, data, key) values (a, case when $1 is null then 'send_all' else 'send' end, $1, jsonb_build_object('ops', $2, 'note', t, 'title', h, 'kind', k, 'until', e), $4) on conflict do nothing;
+  if not found then return '{"count": 0, "again": true}'::jsonb; end if;
+  if $1 is not null then perform indiz2.backup($1); end if;
+  insert into indiz2.mail (email, ops, note, by, title, kind, until) select m.email, $2, t, a, h, k, e from indiz2.members m where case when $1 is null then m.banned is null else m.email = $1 end;
+  get diagnostics n = row_count; if n = 0 then perform indiz2.bad(404, 'ไม่พบผู้เล่นนี้'); end if;
+  return jsonb_build_object('count', n);
+end $$;
+
+-- ยกเลิกรายการที่ผู้เล่นยังไม่ได้รับ (ถ้าเกมรับไปแล้วแต่ยังไม่ได้ส่งเซฟกลับ จะยกเลิกไม่ทัน)
+create or replace function public.indiz2_admin_cancel(id bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz2.admin(); x indiz2.mail;
+begin
+  delete from indiz2.mail d where d.id = $1 and d.done is null returning * into x; if x.id is null then perform indiz2.bad(404, 'รับไปแล้วหรือไม่มีรายการนี้'); end if;
+  insert into indiz2.audit (who, act, email, data) values (a, 'cancel', x.email, jsonb_build_object('ops', x.ops, 'note', x.note)); return '{"ok": true}'::jsonb;
+end $$;
+
+-- banned = เหตุผล (ผู้เล่นเห็น) หรือ null = ปลด
+create or replace function public.indiz2_admin_flag(email text, banned text, hidden boolean) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz2.admin(); b text := nullif(left(btrim(coalesce($2, '')), 200), '');
+begin
+  update indiz2.members m set banned = b, hidden = coalesce($3, false) where m.email = $1; if not found then perform indiz2.bad(404, 'ไม่พบผู้เล่นนี้'); end if;
+  insert into indiz2.audit (who, act, email, data) values (a, 'flag', $1, jsonb_build_object('banned', b, 'hidden', coalesce($3, false))); return '{"ok": true}'::jsonb;
+end $$;
+
+create or replace function public.indiz2_admin_restore(email text, id bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz2.admin(); r text;
+begin
+  r := indiz2.restore($1, $2); if r <> 'กู้แล้ว' then perform indiz2.bad(404, r); end if;
+  insert into indiz2.audit (who, act, email, data) values (a, 'restore', $1, jsonb_build_object('backup', $2)); return '{"ok": true}'::jsonb;
+end $$;
+
+create or replace function public.indiz2_admin_log(page int) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz2.admin();
+begin return jsonb_build_object('list', (select coalesce(jsonb_agg(to_jsonb(t) - 'key' order by t.id desc), '[]'::jsonb) from (select * from indiz2.audit x order by x.id desc limit 50 offset greatest(coalesce($1, 0), 0) * 50) t)); end $$;
+
+-- Supabase ให้สิทธิ์ฟังก์ชันใหม่ใน public กับ anon เอง จึงต้องถอนตรงๆ
+do $$ declare f regprocedure; begin
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'indiz2\_admin\_%' loop
+    execute format('revoke all on function %s from public, anon', f); execute format('grant execute on function %s to authenticated', f);
+  end loop; end $$;
+revoke all on all functions in schema indiz2 from public;
+notify pgrst, 'reload schema';

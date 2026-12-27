@@ -7,11 +7,11 @@ test('ราคาไม่ขึ้นกับด่าน พรีเมี�
   for (let star = 1; star <= DATA.runes.maxStar; star++) for (let lv = 0; lv < DATA.runes.rate.length; lv++) assert.deepEqual(a.runeCost({ star, lv }), b.runeCost({ star, lv }));
   assert.equal(DATA.runes.gold.length, DATA.runes.maxStar); assert.equal(DATA.runes.goldUp.length, DATA.runes.rate.length);
 });
-test('ราคาตามทันรายได้: บทที่ 20 ตี 6 ดาวได้แค่ขั้นแรก +15 ต้องราวบทที่ 90 และสุ่มออปชันเท่าค่าตี +13', () => {
+test('ราคาตามทันรายได้: ได้ 6 ดาวเม็ดแรก (บทที่ 17) ตีได้ +6, +9 ราวบทที่ 25, +15 ราวบทที่ 45 และสุ่มออปชันถูกกว่าตี +13', () => {
   const g = make(), G = DATA.runes, kills = 2000, hour = st => g.killGold(st) * kills, cost = (star, lv) => g.runeCost({ star, lv }).gold; // ไม่นับโบนัสทอง
   for (let s = 1; s <= G.maxStar; s++) for (let lv = 0; lv < G.rate.length; lv++) { if (lv) assert.ok(cost(s, lv) > cost(s, lv - 1)); if (s > 1) assert.ok(cost(s, lv) > cost(s - 1, lv)); }
-  assert.ok(cost(6, 0) < hour(200) && cost(6, 5) > hour(200) * 1e3); assert.ok(cost(6, 14) > hour(800)); assert.ok(cost(6, 14) / G.rate[14] < hour(1000) * 10);
-  for (let s = 1; s <= G.maxStar; s++) assert.equal(g.rerollCost({ star: s }).gold, cost(s, 12));
+  assert.ok(cost(6, 5) < hour(170) && cost(6, 8) > hour(170)); assert.ok(cost(6, 8) < hour(250)); assert.ok(cost(6, 14) > hour(450) && cost(6, 14) / G.rate[14] < hour(450) * 30);
+  for (let s = 1; s <= G.maxStar; s++) { const c = g.rerollCost({ star: s }).gold; assert.ok(c > cost(s, 8) && c < cost(s, 12)); }
 });
 test('ตีบวกหักทองกับหินตามราคา ทองไม่พอตีไม่ได้', () => {
   const g = make(), r = g.newRune(4, 'rage'); g.s.runes.list.push(r); const c = g.runeCost(r); g.s.runes.stone = c.stone; g.s.gold = c.gold - 1;

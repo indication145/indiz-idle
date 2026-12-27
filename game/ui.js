@@ -1,6 +1,6 @@
 // ปุ่ม เมนู การบันทึก และลูปหลักของเกม
 {
-const { DATA, Game, fmt } = Core, $ = id => document.getElementById(id), KEY = 'indiz-idle-save';
+const { DATA, Game, fmt } = Core, $ = id => document.getElementById(id), KEY = Member.slot('indiz-idle-save'); // เซฟแยกตามเซิร์ฟเวอร์ที่เลือก
 const H = DATA.heroes, R = DATA.relics;
 Core.clock = Member.clock; const now = Member.clock; // เวลาเซิร์ฟเวอร์ ของที่ได้ตามเวลาห้ามใช้ Date.now()
 const today = () => Core.arenaDay(now()).day; // วันของภารกิจ เช็คอิน และสุ่มฟรี ขึ้นวันใหม่ตอน DATA.resetHour
@@ -10,7 +10,7 @@ const pct = v => Math.round(v * 100) + '%';
 // ---------- บันทึก
 let saveOk = true;
 const TABKEY = 'indiz-idle-tab'; try { localStorage.setItem(TABKEY, Date.now() + '-' + Math.random()); } catch (e) { /* บันทึกไม่ได้อยู่แล้ว */ } // บอกแท็บเก่าให้หยุด ก่อนอ่านเซฟ
-const read = () => { try { const j = JSON.parse(localStorage.getItem(KEY)); return j && j.v === 1 && j.heroes ? j : null; } catch (e) { return null; } };
+const read = (k = KEY) => { try { const j = JSON.parse(localStorage.getItem(k)); return j && j.v === 1 && j.heroes ? j : null; } catch (e) { return null; } };
 let halted = false; // เกมถูกเปิดในแท็บใหม่กว่า แท็บนี้หยุดเดินและห้ามบันทึกทับ
 const store = () => { if (halted) return; if (!owed) game.s.last = now(); try { localStorage.setItem(KEY, JSON.stringify(game.s)); } catch (e) { saveOk = false; } };
 const old = read(); let owed = old && old.last || 0, t1 = 0; // owed = เวลาที่ออกจากเกมครั้งก่อน ยังไม่ได้คิดทองออฟไลน์ (0 = คิดแล้ว), t1 = ตอนกดเริ่ม
@@ -768,7 +768,7 @@ function info(id) { if (tab !== 'hero') { sub = 'stat'; steps = stepIds(id); doc
 // เว็บที่มีเซิร์ฟเวอร์ใช้บัญชีแทนรหัสเซฟ (รหัสเซฟใช้ย้อนกาชาได้) เปิดจากไฟล์ยังใช้รหัสได้
 const noCode = () => Member.strict || Member.open;
 function settings(msg = '') {
-  show('ตั้งค่า', `${account()}<button class="plain" data-act="sound">เสียง: ${game.s.sound ? 'เปิด' : 'ปิด'}</button>
+  show('ตั้งค่า', `${manySrv ? `<button class="plain" data-act="server">${esc(Member.srv.name)} · เปลี่ยนเซิร์ฟเวอร์</button>` : ''}${account()}<button class="plain" data-act="sound">เสียง: ${game.s.sound ? 'เปิด' : 'ปิด'}</button>
     <p class="note">${Member.email ? 'เซฟเก็บทั้งในบัญชีและ' : 'เกมบันทึก'}ในเบราว์เซอร์เครื่องนี้${saveOk ? 'ให้อัตโนมัติ' : `ไม่ได้ กรุณา${noCode() ? 'เข้าบัญชี' : 'คัดลอกรหัสเซฟเก็บไว้'}`} ถ้าย้ายเครื่องให้ใช้${Member.email ? 'อีเมลเดิม' : noCode() ? 'บัญชีอีเมล' : 'รหัสเซฟ'}</p>
     ${noCode() ? '' : `    <label for="code" class="note">รหัสเซฟ</label><textarea id="code" spellcheck="false"></textarea>
     <button class="plain" data-act="export">สร้างและคัดลอกรหัสเซฟ</button><button class="plain" data-act="import">โหลดจากรหัสในช่อง</button>`}
@@ -880,7 +880,7 @@ const giftPack = () => DATA.shop.find(p => p.id === DATA.cbt.pack);
 const giftList = () => `<div class="bigsum"><i class="gem" style="width:28px;height:28px"></i> ${DATA.cbt.gems.toLocaleString('en-US')}</div><p style="margin:0;text-align:center"><b>+ ${giftPack().name} ${giftPack().days} วัน ฟรี</b> (รวมเพชร ${giftPack().gems} ในแพ็ก)</p>`;
 const giftShow = () => { SND.first(); show('ของขวัญ CBT', `<p style="margin:0;text-align:center">ขอบคุณที่ร่วมทดสอบ ได้รับแล้ว</p>${giftList()}${wipeNote()}<p class="note">กดรับเพชรรายวันของพรีเมียมได้ที่ร้านค้า</p>${OK('รับทราบ')}`); };
 const inApp = () => /\bLine\/|FBAN|FBAV|Instagram/.test(navigator.userAgent); // Google ไม่ให้ล็อกอินในเบราว์เซอร์ของแอปแชต
-const signup = (msg = '', email = '') => Member.google ? show('สมาชิก CBT', `<p style="margin:0">เข้าด้วยบัญชี Google เซฟจะเก็บไว้ในบัญชี เล่นต่อจากเครื่องอื่นได้ คนอื่นเข้าแทนไม่ได้</p>${game.canGift() ? `<div class="giftbox"><b>สมัครแล้วรับทันที</b>${giftList()}</div>` : ''}${wipeNote()}
+const signup = (msg = '', email = '') => Member.google ? show('สมาชิก CBT', `<p style="margin:0">${manySrv ? `<b>${esc(Member.srv.name)}</b> ` : ''}เข้าด้วยบัญชี Google เซฟจะเก็บไว้ในบัญชี เล่นต่อจากเครื่องอื่นได้ คนอื่นเข้าแทนไม่ได้</p>${game.canGift() ? `<div class="giftbox"><b>สมัครแล้วรับทันที</b>${giftList()}</div>` : ''}${wipeNote()}
     <p class="rmsg" role="status">${msg ? `<b class="bad">${esc(msg)}</b>` : ''}</p>
     ${inApp() ? `<p class="warnt" style="margin:0">Google ไม่ให้เข้าบัญชีจากในแอปนี้ ${/\bLine\//.test(navigator.userAgent) ? 'กดปุ่มด้านล่างเพื่อเปิดใน' : 'เปิดเมนูของแอปแล้วเลือกเปิดใน'}เบราว์เซอร์ เซฟที่เล่นในแอปนี้จะไม่ตามไป</p>${/\bLine\//.test(navigator.userAgent) ? '<a class="btn gold" href="?openExternalBrowser=1">เปิดในเบราว์เซอร์</a>' : ''}` : '<button class="btn gold" data-act="google">เข้าด้วย Google</button>'}
     <button class="btn quiet" data-close>เล่นก่อน ไว้สมัครทีหลัง</button>
@@ -923,7 +923,7 @@ async function sync(leaving) {
   const m = Member.google ? 'บัญชีถูกเปิดที่เครื่องอื่น หรือยังไม่ได้ยืนยันด้วย Google เซฟในเครื่องนี้ยังอยู่ เข้าบัญชีเพื่อบันทึกต่อ' : 'บัญชีนี้ถูกเปิดที่เครื่องอื่น เครื่องนี้หยุดบันทึกขึ้นบัญชีแล้ว ถ้าจะเล่นเครื่องนี้ต่อ เข้าบัญชีอีกครั้ง'; if (dlg.open) toast('ต้องเข้าบัญชีใหม่'); whenFree(() => { if (!Member.email) signup(m); });
 }
 // ---------- ประกาศทั้งเซิร์ฟเวอร์: ใครสุ่ม 10 ครั้งได้ SSR ตั้งแต่ DATA.pull.shout ตัว หรือทำฮีโร่ตัวแรกถึงแดง 1 แดง 6 (เซิร์ฟเวอร์เทียบเซฟเอง o.star = ดาวที่ถึง)  รายการมากับคำตอบตอนซิงก์ ขึ้นทีละอันเมื่อไม่มีหน้าต่างเปิดอยู่
-const SHOUTKEY = 'indiz-idle-shout', SHOUT_MS = 6500; let shouts = [], shoutAt = 0, shoutNo = 0; try { shoutNo = +localStorage.getItem(SHOUTKEY) || 0; } catch (e) { /* เห็นซ้ำได้ */ }
+const SHOUTKEY = Member.slot('indiz-idle-shout'), SHOUT_MS = 6500; let shouts = [], shoutAt = 0, shoutNo = 0; try { shoutNo = +localStorage.getItem(SHOUTKEY) || 0; } catch (e) { /* เห็นซ้ำได้ */ }
 const ssrOnly = l => (Array.isArray(l) ? l : []).filter(id => typeof id === 'string' && Object.hasOwn(H, id) && H[id].rare === 'SSR').slice(0, 10);
 const addShout = (name, l, me) => { if (l.length >= DATA.pull.shout) shouts[me ? 'unshift' : 'push']({ name, l, me }); };
 const addRed = (name, o) => { const id = Array.isArray(o.heroes) && o.heroes[0], me = o.me === true; if (typeof id === 'string' && Object.hasOwn(H, id) && redMark(o.star)) shouts[me ? 'unshift' : 'push']({ name, l: [id], me, star: o.star }); };
@@ -1012,7 +1012,7 @@ const ACT = {
   teamSort() { draft = game.lineUp(draft); teamDraw(); }, bondInfo: () => bondInfo(), teamBack: () => teamEdit(),
   teamUse() { if (teamSave(dno)) { dlg.close(); toast(`ใช้ทีม ${dno + 1} ลงด่านแล้ว`); } },
   teamSave() { if (!teamSave(game.s.teamNo)) return; if (teamFrom) { const [id, f] = teamFrom.split(':'); dgPick[id] = dno; floorInfo(id, +f); } else { teamDraw(); toast(`บันทึกทีม ${dno + 1} แล้ว`); } },
-  mail: () => mailShow(), mailAll, news: () => newsShow(), signup: () => signup(), async google(b) { b.disabled = true; b.textContent = 'กำลังไป Google...'; store(); try { await Member.goGoogle(); } catch (e) { signup('เปิดหน้า Google ไม่ได้ ลองใหม่อีกครั้ง'); } }, async leave() { await Member.save(game.s); await Member.leave(); game.box = []; refresh(); settings('ออกจากบัญชีแล้ว เซฟยังอยู่ในเครื่องนี้'); },
+  server: () => srvShow(), mail: () => mailShow(), mailAll, news: () => newsShow(), signup: () => signup(), async google(b) { b.disabled = true; b.textContent = 'กำลังไป Google...'; store(); try { await Member.goGoogle(); } catch (e) { signup('เปิดหน้า Google ไม่ได้ ลองใหม่อีกครั้ง'); } }, async leave() { await Member.save(game.s); await Member.leave(); game.box = []; refresh(); settings('ออกจากบัญชีแล้ว เซฟยังอยู่ในเครื่องนี้'); },
   checkin: () => checkShow(), check() { const o = game.claimCheck(today()); if (!o) return checkShow(); SND.first(); after(); checkShow(o); },
   rates, quest: questShow, book: bookShow, runeBulk: () => runeBulk(), starAll, setInfo: () => setInfo(),
   melt: () => { melt = {}; meltShow(); }, meltAll: () => { melt = Object.keys(melt).length ? {} : Object.fromEntries(game.meltList().filter(x => x.spare).map(x => [x.id, x.spare])); meltShow(); },
@@ -1164,8 +1164,23 @@ document.addEventListener('visibilitychange', () => { if (started && document.hi
 // หน้าปก: เกมเริ่มเดินเมื่อกดเริ่มเท่านั้น เวลาที่ค้างหน้าปกนับเป็นทองออฟไลน์
 let started = false;
 viewReady.then(() => { $('startText').textContent = old && !game.noHero() ? 'เล่นต่อ ด่าน ' + stg(old.stage) : 'แตะเพื่อเริ่มเกม'; $('start').disabled = false; $('start').focus({ focusVisible: false }); });
+// ---------- เลือกเซิร์ฟเวอร์ก่อนเข้าเกม: เปลี่ยนแล้วโหลดหน้าใหม่ เพราะเซฟ บัญชี และผู้เล่นอื่นเป็นคนละชุด
+const manySrv = Member.servers.length > 1; let srvOk = !manySrv || Member.picked || !!old || !!Member.email; // คนใหม่ต้องเลือกเองก่อน 1 ครั้ง คนที่มีเซฟเดิมอยู่เซิร์ฟเวอร์ 1 ต่อ
+$('srv').hidden = !manySrv; $('srv').innerHTML = srvOk ? `${esc(Member.srv.name)}<span aria-hidden="true">เปลี่ยน</span>` : 'เลือกเซิร์ฟเวอร์'; $('srv').onclick = () => srvShow();
+function srvShow(go) {
+  const line = s => { const v = s.id === Member.srv.id ? started ? game.s : old : read(Member.slot('indiz-idle-save', s.id)); return v && Object.keys(v.heroes).length ? `${v.name ? esc(String(v.name).slice(0, 16)) + ' · ' : ''}ด่าน ${stg(Math.max(1, Math.floor(+v.best) || 1))}` : 'ยังไม่มีเซฟในเครื่องนี้'; };
+  show('เลือกเซิร์ฟเวอร์', `<p style="margin:0">แต่ละเซิร์ฟเวอร์แยกกันทั้งหมด ทั้งเซฟ เพชร อันดับ <span class="nb">อารีน่า</span> และบอสโลก</p>${Member.servers.map(s => { const on = srvOk && s.id === Member.srv.id; return `<button class="btn ${on ? 'gold' : 'blue'} pick srvb" data-srv="${s.id}"${on ? ' aria-current="true"' : ''}><span>${esc(s.name)}${s.isNew ? '<i>ใหม่</i>' : ''}</span><small>${on ? 'กำลังใช้ · ' : ''}${line(s)}</small></button>`; }).join('')}<p class="note">ใช้บัญชี Google เดียวกันได้ทุกเซิร์ฟเวอร์ ย้ายของข้ามเซิร์ฟเวอร์ไม่ได้ สลับกลับมาได้ตลอด</p>`);
+  for (const b of dlg.querySelectorAll('[data-srv]')) b.onclick = () => setSrv(+b.dataset.srv, go);
+}
+async function setSrv(id, go) {
+  if (!Member.setServer(id)) return toast('เบราว์เซอร์ไม่ให้บันทึก จึงเปลี่ยนเซิร์ฟเวอร์ไม่ได้');
+  if (id === Member.srv.id) { srvOk = true; $('srv').innerHTML = `${esc(Member.srv.name)}<span aria-hidden="true">เปลี่ยน</span>`; dlg.close(); if (go) start(); return; }
+  for (const b of dlg.querySelectorAll('[data-srv]')) b.disabled = true;
+  if (started) { store(); await Promise.race([sync(), new Promise(r => setTimeout(r, 4000))]); } // ส่งเซฟเซิร์ฟเวอร์เดิมให้เสร็จก่อน รอไม่เกิน 4 วินาที
+  location.reload();
+}
 function start() {
-  if (started) return; started = true; $('cover').classList.add('off'); $('app').inert = false; SND.first();
+  if (started) return; if (!srvOk) return srvShow(true); started = true; if (manySrv) Member.setServer(Member.srv.id); started = true; $('cover').classList.add('off'); $('app').inert = false; SND.first();
   t1 = performance.now();
   drawSkills(); openTab('battle'); last = performance.now(); requestAnimationFrame(frame); wakeUp();
   const back = new URLSearchParams(location.search).get('paid'); // กลับมาจากหน้าจ่ายเงิน

@@ -6,7 +6,7 @@ function page(host, reply) {
   const w = { dev: REAL, perf: 0, reply }, D = class extends Date { static now() { return w.dev; } };
   const ctx = { window: {}, URL, URLSearchParams, document: { querySelector: q => ({ content: q.includes('supabase-key') ? 'k' : q.includes('supabase') ? 'https://x.supabase.co' : '' }) }, location: { protocol: 'https:', hostname: host, href: `https://${host}/` }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, AbortSignal, Date: D, performance: { now: () => w.perf },
     fetch: async () => { const r = w.reply; if (!r) throw new Error('offline'); return { ok: true, json: async () => r }; } };
-  vm.runInNewContext(src('member.js'), ctx); return { w, M: ctx.window.Member };
+  ctx.Core = require('../game/core.js'); vm.runInNewContext(src('member.js'), ctx); return { w, M: ctx.window.Member };
 }
 test('เว็บจริง: ใช้เวลาเซิร์ฟเวอร์ ปรับนาฬิกาเครื่องไม่มีผล', async () => {
   const { w, M } = page('game.example', { open: true, now: REAL }); let n = 0; M.onClock = () => n++; w.dev = REAL + 9 * DAY; await M.ready;

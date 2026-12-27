@@ -9,6 +9,8 @@ const ago = t => { if (!t) return '-'; const m = Math.max(0, (Date.now() - new D
 // เล่นจริงกี่วัน (นับจากวันที่มีการบันทึกเซฟ) เทียบกับกี่วันตั้งแต่สมัคร  วันตามเวลาไทย
 const dayNo = t => Math.floor((new Date(t).getTime() + 7 * 36e5) / 864e5), since = t => t ? Math.max(1, dayNo(Date.now()) - dayNo(t) + 1) : 0;
 const level = kills => Core.Game.prototype.playerExp.call(null, Math.max(0, num(kills))).lv;
+// เซิร์ฟเวอร์ที่กำลังดู: ผู้เล่น จดหมาย และบันทึกแยกกัน รายชื่อแอดมินใช้ร่วมกัน
+const SKEY = 'indiz-admin-server'; let srv = DATA.servers[0]; try { srv = DATA.servers.find(s => s.id === +sessionStorage.getItem(SKEY)) || srv; } catch (e) { /* เริ่มที่เซิร์ฟเวอร์ 1 */ }
 let toastT; const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3000); };
 
 // ---------- เชื่อมต่อ: ที่อยู่กับ Publishable key อ่านจาก meta ของหน้าเกม จะได้แก้ที่เดียว
@@ -27,7 +29,7 @@ const session = j => keep({ at: j.access_token, rt: j.refresh_token });
 let renewing = null; const renew = () => renewing = renewing || post('/auth/v1/token?grant_type=refresh_token', { refresh_token: me.rt }).then(session).finally(() => { renewing = null; });
 async function api(fn, body) {
   if (!me) throw new Error('ยังไม่ได้ล็อกอิน');
-  const go = () => post('/rest/v1/rpc/indiz_admin_' + fn, body, me.at);
+  const go = () => post(`/rest/v1/rpc/${srv.db}_admin_${fn}`, body, me.at);
   try { return await go(); } catch (e) {
     if (e.status !== 401) throw e;
     try { await renew(); } catch (x) { if (x.status) { keep(null); login('หมดเวลาแล้ว ล็อกอินอีกครั้ง'); } throw x; } return go();
@@ -40,8 +42,8 @@ function login(msg = '') {
   $('main').innerHTML = `<form class="card login" id="login"><h1>Indiz แอดมิน</h1><p class="dim">สำหรับทีมงานเท่านั้น</p><label>อีเมล<input id="em" type="email" autocomplete="username" required></label><label>รหัสผ่าน<input id="pw" type="password" autocomplete="current-password" required></label><p class="bad" role="alert">${esc(msg)}</p><button class="main">เข้าสู่ระบบ</button></form>`;
 }
 async function enter() {
-  try { const i = await api('me'); $('who').textContent = i.email; $('top').hidden = false; tab('players'); }
-  catch (e) { if (me) { keep(null); login(e.message); } }
+  try { const i = await api('me'); $('who').textContent = i.email; $('srv').innerHTML = DATA.servers.map(s => `<option value="${s.id}"${s === srv ? ' selected' : ''}>${esc(s.name)}</option>`).join(''); $('top').hidden = false; tab('players'); }
+  catch (e) { if (me) { keep(null); try { sessionStorage.removeItem(SKEY); } catch (x) { /* ไม่ได้จำไว้ */ } const s = srv; srv = DATA.servers[0]; login(`${s.name}: ${e.message}`); } }
 }
 
 // ---------- หน้าหลัก
@@ -49,14 +51,14 @@ let cur = '', st = { q: '', sort: 'seen', page: 0, google: null }, logPage = 0, 
 const TAB = {
   async players() {
     const [i, l] = await Promise.all([api('me'), api('list', st)]), pages = Math.max(1, Math.ceil(l.total / 50));
-    return `<h1>ผู้เล่น</h1><div class="stats"><div><b>${i.members}</b>สมาชิก</div><div><b>${i.today}</b>เล่นใน 24 ชม.</div><div><b>${i.pending}</b>ของรอรับ</div><div><b>${i.banned}</b>ถูกระงับ</div></div>
+    return `<h1>ผู้เล่น ${esc(srv.name)}</h1><div class="stats"><div><b>${i.members}</b>สมาชิก</div><div><b>${i.today}</b>เล่นใน 24 ชม.</div><div><b>${i.pending}</b>ของรอรับ</div><div><b>${i.banned}</b>ถูกระงับ</div></div>
       <div class="card"><form class="row" id="find"><input id="q" type="search" placeholder="ค้นหาอีเมลหรือชื่อ" aria-label="ค้นหาอีเมลหรือชื่อ" value="${esc(st.q)}"><select id="sort" aria-label="เรียงตาม">${Object.entries({ seen: 'เล่นล่าสุด', best: 'ด่านไกลสุด', gems: 'เพชรมากสุด', days: 'เล่นมาหลายวันสุด', pulls: 'อัญเชิญมากสุด', created: 'สมัครล่าสุด' }).map(([k, t]) => `<option value="${k}" ${k === st.sort ? 'selected' : ''}>${t}</option>`).join('')}</select><button>ค้นหา</button></form>
       <div class="row"><div class="seg" role="group" aria-label="กรองตามการผูก Google">${[['', 'ทุกคน', num(i.members)], ['1', 'ผูก Google แล้ว', num(i.google)], ['0', 'ยังไม่ผูก', num(i.members) - num(i.google) - num(i.ai)]].map(([k, t, n]) => `<button data-google="${k}" aria-pressed="${k === (st.google === null ? '' : st.google ? '1' : '0')}">${t} <i>${n}</i></button>`).join('')}</div>${st.q ? `<span class="dim">ค้นหา "${esc(st.q)}" พบ ${num(l.total)} คน</span>` : ''}</div>
       <div class="scroll"><table class="list"><thead><tr><th>ผู้เล่น</th><th class="n">เล่นมา</th><th class="n">เลเวล</th><th class="n">ด่าน</th><th class="n">หอคอย</th><th class="n">เพชร</th><th class="n">ทอง</th><th class="n">ฮีโร่</th><th class="n">อัญเชิญ</th><th>เล่นล่าสุด</th><th>บัญชี</th></tr></thead><tbody>${l.list.map(r => `<tr><td><button class="link" data-open="${esc(r.email)}">${name(r.name)}<br><span class="dim">${esc(r.email)}</span></button></td><td class="n" data-l="เล่นมา" title="สมัคร ${when(r.created)}">${num(r.days)} วัน<br><span class="dim">จาก ${since(r.created)} วัน</span></td><td class="n" data-l="เลเวล">${level(r.kills)}</td><td class="n" data-l="ด่าน">${r.best ? stageName(r.best) : '-'}</td><td class="n" data-l="หอคอย">${num(r.tower) ? 'ชั้น ' + num(r.tower) : '-'}</td><td class="n" data-l="เพชร">${big(r.gems)}</td><td class="n" data-l="ทอง">${big(r.gold)}</td><td class="n" data-l="ฮีโร่">${num(r.heroes)}</td><td class="n" data-l="อัญเชิญ">${big(r.pulls)}</td><td class="seen">${ago(r.seen)}</td><td class="fl">${flags(r)}</td></tr>`).join('') || '<tr><td colspan="11">ไม่พบผู้เล่น</td></tr>'}</tbody></table></div>
       ${pager(st.page, pages, 'page')}</div>`;
   },
-  async gift() { ops = []; target = null; return `<h1>ส่งจดหมายให้ทุกคน</h1><p class="dim lead">เข้ากล่องจดหมายของทุกบัญชีที่มีอยู่ตอนนี้และไม่ถูกระงับ ผู้เล่นกดรับเอง คนที่กำลังเล่นเห็นภายใน 1 นาที คนอื่นเห็นตอนเข้าเกมครั้งหน้า คนที่สมัครหลังจากนี้ไม่ได้</p>${builder(false)}`; },
-  async log() { const l = (await api('log', { page: logPage })).list; return `<h1>บันทึกการทำงานของแอดมิน</h1><div class="card">${audit(l, true)}${pager(logPage, logPage + (l.length === 50 ? 2 : 1), 'log')}</div>`; },
+  async gift() { ops = []; target = null; return `<h1>ส่งจดหมายให้ทุกคนใน ${esc(srv.name)}</h1><p class="dim lead">เข้ากล่องจดหมายของทุกบัญชีที่มีอยู่ตอนนี้และไม่ถูกระงับ ผู้เล่นกดรับเอง คนที่กำลังเล่นเห็นภายใน 1 นาที คนอื่นเห็นตอนเข้าเกมครั้งหน้า คนที่สมัครหลังจากนี้ไม่ได้</p>${builder(false)}`; },
+  async log() { const l = (await api('log', { page: logPage })).list; return `<h1>บันทึกการทำงานของแอดมิน ${esc(srv.name)}</h1><div class="card">${audit(l, true)}${pager(logPage, logPage + (l.length === 50 ? 2 : 1), 'log')}</div>`; },
 };
 const isAi = r => String(r.email).endsWith('@ai.indiz'); // ผู้เล่น AI จาก supabase/ai.sql
 const flags = r => (isAi(r) ? '<span class="tag">AI</span> ' : r.google ? '<span class="tag ok">ผูก Google แล้ว</span> ' : '<span class="tag warn">ยังไม่ผูก</span> ') + (r.banned ? '<span class="tag bad">ระงับ</span> ' : '') + (r.hidden ? '<span class="tag">ซ่อน</span> ' : '') + (r.pending ? `<span class="tag">รอรับ ${num(r.pending)}</span>` : '');
@@ -122,7 +124,7 @@ const done = m => { $('ask').close(); toast(m); return target ? run(player(targe
 async function send() {
   const o = pack(), note = $('note').value.trim(), title = $('title').value.trim(), kind = $('kind').value, days = Math.round(Number($('days').value)), fix = mailFix(o); if (!(days >= 0 && days <= 365)) throw new Error('จำนวนวันต้องอยู่ระหว่าง 0 ถึง 365');
   const key = crypto.randomUUID(), t = target, n = t ? 0 : num((await api('me')).members);
-  ask(t ? 'ส่งให้ผู้เล่นนี้?' : `ส่งทุกคน (ประมาณ ${n} บัญชี)?`, `<p>${fix ? '<span class="tag">แก้ค่า</span> มีผลทันที' : `<span class="tag">${MAILS[kind]}</span> <b>${esc(title || MAILS[kind] + 'จากทีมงาน')}</b> · ${days ? `รับได้ ${days} วัน` : 'ไม่หมดเวลา'}`}</p><p>${opText(o) || 'ข้อความอย่างเดียว ไม่มีของ'}</p>${note ? `<p class="dim pre">${esc(note)}</p>` : ''}<p class="dim">${t ? esc(t.email) : 'ผู้เล่นรับไปแล้วจะเรียกคืนพร้อมกันไม่ได้'}</p>`, 'ส่งเลย', !t, async () => { const r = await api('send', { email: t && t.email, ops: o, note, key, title, kind, days }); if (t) pane = 'mail'; return done(r.again ? 'รายการนี้ส่งไปแล้ว' : `ส่งแล้ว ${r.count} บัญชี`); });
+  ask(t ? 'ส่งให้ผู้เล่นนี้?' : `ส่งทุกคนใน ${esc(srv.name)} (ประมาณ ${n} บัญชี)?`, `<p>${fix ? '<span class="tag">แก้ค่า</span> มีผลทันที' : `<span class="tag">${MAILS[kind]}</span> <b>${esc(title || MAILS[kind] + 'จากทีมงาน')}</b> · ${days ? `รับได้ ${days} วัน` : 'ไม่หมดเวลา'}`}</p><p>${opText(o) || 'ข้อความอย่างเดียว ไม่มีของ'}</p>${note ? `<p class="dim pre">${esc(note)}</p>` : ''}<p class="dim">${t ? esc(t.email) : 'ผู้เล่นรับไปแล้วจะเรียกคืนพร้อมกันไม่ได้'}</p>`, 'ส่งเลย', !t, async () => { const r = await api('send', { email: t && t.email, ops: o, note, key, title, kind, days }); if (t) pane = 'mail'; return done(r.again ? 'รายการนี้ส่งไปแล้ว' : `ส่งแล้ว ${r.count} บัญชี`); });
 }
 
 document.addEventListener('submit', async e => {
@@ -133,7 +135,7 @@ document.addEventListener('submit', async e => {
   else if (id === 'askF') { const b = $('yes'); b.disabled = true; $('askE').textContent = ''; try { await act(); } catch (x) { if ($('askE')) { $('askE').textContent = x.message; b.disabled = false; } } }
 });
 document.addEventListener('input', e => { if (['note', 'title', 'kind', 'days'].includes(e.target.id)) showOps(); });
-document.addEventListener('change', e => { if (e.target.id === 'sort') $('find').requestSubmit(); });
+document.addEventListener('change', e => { if (e.target.id === 'srv') { try { sessionStorage.setItem(SKEY, e.target.value); } catch (x) { /* เปลี่ยนไม่ได้ */ } return location.reload(); } if (e.target.id === 'sort') $('find').requestSubmit(); });
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, t = target;
   if (d.tab) { target = null; tab(d.tab); }

@@ -1,7 +1,7 @@
 // เช็คอินรายวันและหอคอย: node --test tests/tower.test.js
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), { Game, DATA, cleanSave, towerFloor } = require('../game/core.js');
 const T = DATA.tower, all = (lv = 200, star = 8) => Object.fromEntries(Object.keys(DATA.heroes).map(k => [k, { lv, star, dup: 0 }]));
-const make = (o = {}) => new Game(Object.assign({ v: 1, heroes: all(), gems: 0, best: 60, stage: 60, push: false }, o), () => .5), copy = s => cleanSave(JSON.parse(JSON.stringify(s)));
+const make = (o = {}) => new Game(Object.assign({ v: 1, eco: 2, heroes: all(), gems: 0, best: 60, stage: 60, push: false }, o), () => .5), copy = s => cleanSave(JSON.parse(JSON.stringify(s)));
 const win = g => { let e; for (let i = 0; i < 9000 && !e; i++) { g.tick(1 / 30); e = g.ev.find(e => e.type === 'loot' || e.type === 'fail'); g.ev.length = 0; } return e; };
 test('เช็คอิน: วันละครั้ง ขาดวันไม่เริ่มใหม่ ครบแล้ววน และเก็บในเซฟ', () => {
   const g = make(), n = DATA.checkin.length; assert.ok(!new Game().canCheck('2026-1-1')); let gems = 0;
@@ -37,7 +37,7 @@ test('หอคอย: ชั้น 5 และ 8 เป็นทีมฮีโ
 });
 test('หอคอย: ทีมฮีโร่ใช้อัลติได้ แพ้ชนะได้ และหมดเวลาถือว่าแพ้', () => {
   const play = (g, stop) => { const log = []; for (let i = 0; i < 9000 && !log.some(e => e.type === stop); i++) { g.tick(1 / 30); log.push(...g.ev); g.ev.length = 0; for (const m of g.mons) assert.ok(Number.isFinite(m.hp) && m.hp <= m.max); for (const u of g.units) assert.ok(Number.isFinite(u.hp)); } return log; };
-  const g = make({ tower: 94, heroes: all(3000, 15) }); assert.ok(g.enterDungeon('tower', 95)); const b0 = g.s.quest.boss, l = play(g, 'loot'); assert.ok(l.some(e => e.type === 'loot')); assert.equal(g.s.quest.boss, b0 + 1); assert.equal(g.duel, false);
+  const g = make({ tower: 94, heroes: all(3000, 15), relics: { fang: 40, sword: 25 } }); assert.ok(g.enterDungeon('tower', 95)); const b0 = g.s.quest.boss, l = play(g, 'loot'); assert.ok(l.some(e => e.type === 'loot')); assert.equal(g.s.quest.boss, b0 + 1); assert.equal(g.duel, false);
   const w = make({ tower: 94, heroes: all(300, 10) }); w.setTeam(['pan', 'chloris', 'thetis', 'selene']); w.enterDungeon('tower', 95); while (!w.duel) { w.mons.forEach(m => m.hp = 0); w.tick(1 / 30); } w.ev.length = 0; w.mons.forEach(m => m.atk = 1); const lost = play(w, 'fail'); assert.ok(lost.filter(e => e.type === 'foeult').length >= 4); assert.ok(lost.some(e => e.type === 'fail')); assert.equal(w.s.tower, 94);
   const h = make({ tower: 4, heroes: all(60, 10) }); h.enterDungeon('tower', 5); while (!h.duel) { h.mons.forEach(m => m.hp = 0); h.tick(1 / 30); } h.ev.length = 0; h.phase = 'fight'; h.bossT = .01; h.tick(1 / 30); assert.equal(h.ev.find(e => e.type === 'fail').why, 'หมดเวลาประลอง');
 });

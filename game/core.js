@@ -3,6 +3,8 @@
 'use strict';
 
 const DATA = {
+  // เซิร์ฟเวอร์เกม: ข้อมูลแยกขาดจากกัน (ตาราง schema <db> ฟังก์ชัน <db>_* ใน Supabase เดียวกัน)  id ผูกกับเซฟในเครื่อง ห้ามเปลี่ยนหรือสลับ  เพิ่มเซิร์ฟเวอร์ต่อท้ายเท่านั้น
+  servers: [{ id: 1, db: 'indiz', name: 'เซิร์ฟเวอร์ 1 (TEST)' }, { id: 2, db: 'indiz2', name: 'เซิร์ฟเวอร์ 2 (CBT)', isNew: true }],
   // สกิลอัลติประกอบจาก do: รายชื่อผลใน EFFECT (อยู่ใต้ DATA) ค่าของแต่ละผลเขียนไว้ในสกิลตรงๆ วิธีเขียนทั้งหมดดูที่ EFFECT และ PASSIVE
   // kind = สีเอฟเฟกต์ (fire water moon leaf), shot = วินาทีที่กระสุนบินถึงเป้า (ตัวตีไกล), look = ภาพเอฟเฟกต์ใน view.js (slash wave meteor rain vines bloom dance firework song eclipse quake moonbeam claw inferno starbow dawn serpent axes anchor starfall)
   // rare = ความหายาก (N R SR SSR) มีผลกับอัตราออกของกาชาเท่านั้น
@@ -155,8 +157,8 @@ const DATA = {
     // ปลดล็อกเมื่อฮีโร่ตัวใดก็ได้ถึงเลเวล need  mul = ผลคูณทบต่อเลเวล (แรงกว่า per ที่บวกเพิ่มทีละเท่ากัน ช่วยให้ช่วงหลังไม่ตัน)
     fang:    { name: 'เขี้ยวมังกร', text: 'พลังโจมตีทั้งทีม', need: 50,   mul: 1.08, cost: 1500, grow: 1.4 },
     phoenix: { name: 'ขนนกฟีนิกซ์',    text: 'พลังชีวิตทั้งทีม', need: 100,  mul: 1.06, cost: 3e5, grow: 1.4 },
-    hourglass: { name: 'นาฬิกานิรันดร์', text: 'ทองที่ได้รับ', need: 500, mul: 1.10, cost: 1e24, grow: 1.6, max: 100 },
-    crown:   { name: 'มงกุฎอินดิซ',    text: 'โจมตีและชีวิตทั้งทีม', need: 1000, mul: 1.05, cost: 1e48, grow: 1.6, max: 100 },
+    hourglass: { name: 'นาฬิกานิรันดร์', text: 'ทองที่ได้รับ', need: 300, mul: 1.05, cost: 5e7, grow: 1.6, max: 100 },
+    crown:   { name: 'มงกุฎอินดิซ',    text: 'โจมตีและชีวิตทั้งทีม', need: 500, mul: 1.05, cost: 5e8, grow: 1.6, max: 100 },
   },
   monsters: { lotus: 'สไลม์บัว', shroom: 'เห็ดหน้ามุ่ย', bat: 'ค้างคาวราตรี', crab: 'ปูหินแดง', slime: 'สไลม์น้ำ', wisp: 'ผีไฟฟ้า' },
   // ธาตุ: beats = ธาตุที่ชนะ (จันทร์เป็นกลาง)  adv = ตีธาตุที่ชนะแรงกี่เท่า, weak = ตีธาตุที่แพ้ ใช้ทั้งฮีโร่ตีมอนสเตอร์และมอนสเตอร์ตีฮีโร่
@@ -181,7 +183,9 @@ const DATA = {
     { id: 'olympus', name: 'เกาะลอยฟ้าโอลิมปัส', mons: ['lotus', 'slime', 'shroom'], boss: 'minotaur', bossName: 'มิโนทอร์ เจ้าเขาวงกต', scenes: [{ id: 'olympus', name: 'เกาะลอยฟ้า' }, { id: 'olympus', name: 'วิหารโอลิมปัส' }] },
   ],
   perBiome: 10, wavesPerStage: 3, bossEvery: 5, bossTime: 35,
-  lvAtk: 1.075, lvHp: 1.075, starMul: .3,
+  // ตัวเลขทั้งเกมโตแบบ [k, p] = (1 + n / k) ^ p อ่านผ่าน grow()  ช่วงแรกเร็วแล้วชะลอลงเอง ไม่คูณทบทุกด่านแบบเดิมที่พุ่งถึง 10^20 (ผู้ใช้ให้แก้ 2026-12-27)
+  // แก้ค่ากลุ่มนี้ต้องรัน node tests/gems.js 60 60 แล้วเทียบกับ CLAUDE.md  dmgCap = ดาเมจสูงสุดต่อการตี 1 ครั้ง (ผู้ใช้กำหนด)
+  dmgCap: 1e8, lvUp: [40, 2.6], starMul: .3,
   // ดาวฮีโร่แบบ Knights Chronicle: ได้ตัวมาเริ่มที่เหลือง 4 ดาว สูงสุดสีละ 6 ดาว เหลือง 4-6 > ม่วง 1-6 > แดง 1-6
   // h.star ในเซฟนับ 1-15 (1 = เหลือง 4, 4 = ม่วง 1, 10 = แดง 1) อ่านผ่าน starInfo เสมอ  maxStar คำนวณให้เองด้านล่าง
   starStart: 4, starsPerTier: 6, starTiers: [{ id: 'gold', name: 'ดาวเหลือง' }, { id: 'purple', name: 'ดาวม่วง' }, { id: 'red', name: 'ดาวแดง' }],
@@ -207,10 +211,10 @@ const DATA = {
     moon:  { cls: 'attack', role: 'ภูตราตรี', element: 'ธาตุจันทร์', shot: .3, atk: 8, hp: 100, every: 1.2, melee: false, hit: { name: 'แสงเสี้ยวจันทร์', text: 'ยิงแสงจันทร์ใส่ศัตรูทีละตัว' } },
   },
   mats: { fire: 'หินธาตุไฟ', water: 'หินธาตุน้ำ', leaf: 'หินธาตุไม้', moon: 'หินธาตุจันทร์', soul: 'หินอเวค' },
-  costBase: 9, costGrow: 1.115,
-  monHp: 26, monHpGrow: 1.155, monAtk: 5, monAtkGrow: 1.125, bossHp: 9, bossAtk: 2.2,
-  gold: 5, goldGrow: 1.14, bossGold: 12,
-  gemStage: 15, gemBoss: 100,
+  costBase: 9, costGrow: [40, 5.8],
+  monHp: 26, monHpGrow: [40, 6], monAtk: 5, monAtkGrow: [40, 4.7], bossHp: 9, bossAtk: 2.2,
+  gold: 5, goldGrow: [40, 4.2], bossGold: 12,
+  gemStage: 27, gemBoss: 180,
   // กาชาออกฮีโร่ทุกครั้ง  pity = ถ้ายังไม่ครบทุกตัว ได้ตัวใหม่แน่นอนภายในกี่ครั้ง (ครั้งแรกสุดได้ตัวใหม่เสมอ)
   // rates = โอกาสออกของแต่ละระดับ (%) รวมกันต้องได้ 100 ในระดับเดียวกันทุกตัวออกเท่ากัน  ssr = ได้ SSR แน่นอนภายในกี่ครั้ง
   resetHour: 23, // ขึ้นวันใหม่กี่โมง (เวลาไทย): รอบดันเจี้ยนและอารีน่ากลับมาเต็ม ภารกิจ เช็คอิน และสุ่มฟรีเริ่มใหม่
@@ -235,7 +239,7 @@ const DATA = {
   // lv = ความยากเทียบเท่าด่าน, ease = ชั้นที่มีกติกาทีมยากเป็นกี่เท่าของปกติ (เพราะใช้ทีมหลักไม่ได้เต็มที่)
   // rule / prize เรียงตามเลขท้ายของชั้น 1-9 แล้ว 0  el, cls = ต้องมีธาตุหรือสายนั้นอย่างน้อย 2 คน (สลับไปทุก 10 ชั้น)  ssr = SSR ได้ไม่เกินกี่คน
   tower: {
-    name: 'หอคอยโอลิมปัส', max: 100, lv: f => Math.round(8 + 3.5 * f + .064 * f * f), ease: .8,
+    name: 'หอคอยโอลิมปัส', max: 100, lv: f => Math.round(8 + 2.6 * f + .025 * f * f), ease: .8,
     rule: ['', '', 'el', '', '', 'cls', '', '', 'ssr', ''],
     // ชั้นที่ลงท้ายด้วย 5 และ 8 คู่ต่อสู้เป็นทีมฮีโร่ของเกมเอง 4 คน ครบ 4 สาย: rare = ระดับที่ออกได้ตั้งแต่ชั้น from, star = ดาว (มีผลกับร่างและภาพเท่านั้น)
     // hp atk = เทียบกับบอสด่านเดียวกันต่อคน, gap = เว้นระหว่างอัลติของทีมนี้ (วินาที), time = เวลาสู้
@@ -302,11 +306,11 @@ const DATA = {
     // โอกาสตีบวกสำเร็จ +1 ถึง +15 พลาดแล้วเสียหินกับทอง แต่เลเวลไม่ลด
     rate: [1, 1, 1, .9, .85, .8, .7, .65, .6, .45, .4, .35, .15, .1, .05],
     // ทองที่ใช้ตีบวก = gold ตามดาว (1 ถึง 6) x goldUp ตามเลขบวกที่จะตี (+1 ถึง +15) เท่ากันทุกคน ไม่ขึ้นกับด่านหรือโบนัสทอง
-    // รายได้ทองโตราว 10 เท่าทุก 14 ด่าน ราคาแต่ละขั้นจึงโตตาม: 6 ดาว +6 ราวบทที่ 32, +9 บทที่ 45, +12 บทที่ 67, +15 บทที่ 90 และสบายเมื่อถึงบทที่ 100 (เล่นวันละ 12 ชม. ครบเดือนถึงราวบทที่ 75-91)
-    gold: [200, 2e3, 3e4, 3e5, 5e8, 1e14],
-    goldUp: [1, 15, 250, 1e4, 1e6, 1e8, 5e10, 1e14, 2.5e17, 5e21, 1e27, 1e32, 1e36, 3e40, 1.2e45],
-    // สุ่มออปชันรองใหม่ 1 ช่อง: ทอง = ค่าตีบวกครั้งแรกของดาวนั้น x gold, หิน = ดาว x stone  เท่ากันทุกคน (เท่าค่าตี +13)
-    reroll: { gold: 1e36, stone: 5 },
+    // เทียบรายได้ชั่วโมงละ 2,000 ตัว: รูน 6 ดาวตี +6 ได้ตั้งแต่เริ่มหาได้ (บทที่ 17), +9 ราวบทที่ 25, +15 ราวบทที่ 45
+    gold: [200, 600, 2e3, 6e3, 1.5e4, 4e4],
+    goldUp: [1, 2, 4, 8, 15, 30, 70, 160, 400, 700, 1200, 2e3, 4e3, 7e3, 1.2e4],
+    // สุ่มออปชันรองใหม่ 1 ช่อง: ทอง = ค่าตีบวกครั้งแรกของดาวนั้น x gold, หิน = ดาว x stone  เท่ากันทุกคน (ระหว่างค่าตี +11 กับ +12)
+    reroll: { gold: 1500, stone: 5 },
     // แปลงรูน: ดาวเท่ากัน fuse เม็ด -> ดาวสูงขึ้น 1 (ได้ไม่เกิน fuseMax ดาว 6 ต้องหาจากดันเจี้ยน)
     fuse: 3, fuseMax: 5,
   },
@@ -331,7 +335,7 @@ const DATA = {
     seal: f => [5, 10, 14, 24][f - 1], soul: f => [4, 7, 12, 19][f - 1], // จำนวนวัตถุดิบต่อครั้งของระดับ f ระดับสูงกว่าต้องได้มากกว่าเสมอ (โชคดีหรือผ่านครั้งแรกได้ 2 เท่า)
     was: [1, 4, 7, 10], // เซฟเดิมมี 10 ชั้น: ผ่านชั้นไหนแล้วนับว่าผ่านระดับ 1-4 (oldFloors)
     floors: [ // 4 ระดับ เลขระดับ f = 1-4 ชื่อเรียกผ่าน name
-      { name: 'ง่าย', lv: 10, stars: { 1: 40, 2: 60 } }, { name: 'ปกติ', lv: 50, stars: { 3: 60, 4: 40 } }, { name: 'ยาก', lv: 115, stars: { 4: 60, 5: 40 } }, { name: 'ฝันร้าย', lv: 220, stars: { 5: 65, 6: 35 } },
+      { name: 'ง่าย', lv: 10, stars: { 1: 40, 2: 60 } }, { name: 'ปกติ', lv: 35, stars: { 3: 60, 4: 40 } }, { name: 'ยาก', lv: 80, stars: { 4: 60, 5: 40 } }, { name: 'ฝันร้าย', lv: 130, stars: { 5: 65, 6: 35 } },
     ],
   },
   // บอสโลก (ระบบสู้อยู่ใน raid.js หน้าจออยู่ใน raid_ui.js): ทุกคนช่วยกันลดเลือดก้อนเดียว รอบละ 1 สัปดาห์ ทุกคนเลเวลเท่ากันแบบอารีน่า
@@ -454,6 +458,9 @@ const duelTeam = f => {
 // อัลติของฮีโร่ฝั่งศัตรู: แปลงผลใน EFFECT เป็นแบบง่าย  ตี = เท่าของโจมตีปกติ, heal shield = สัดส่วนชีวิต
 const FOE_ULT = { hitAll: { all: 1.5 }, hitFront: { front: 3.2 }, hitRandom: { rand: 1.3, n: 4 }, heal: { heal: .15 }, regen: { heal: .1 }, revive: { heal: .1 }, shield: { shield: .15 }, shieldSelf: { self: .25 }, taunt: { self: .15 }, buff: { buff: .25 } };
 const floorBox = {}; // คำนวณครั้งเดียวต่อชั้น
+const grow = ([k, p], n) => Math.pow(1 + n / k, p);
+// ทองรวมที่ใช้อัปฮีโร่ 1 ตัวจากเลเวล 1 ถึง lv (จำไว้ ไม่คิดซ้ำ)
+const costBox = [0, 0], costTo = lv => { for (let i = costBox.length; i <= lv; i++) costBox[i] = costBox[i - 1] + Math.ceil(DATA.costBase * grow(DATA.costGrow, i - 2)); return costBox[lv]; };
 const towerFloor = f => floorBox[f] = floorBox[f] || makeFloor(f);
 function makeFloor(f) {
   const T = DATA.tower, ten = Math.floor((f - 1) / 10), els = Object.keys(DATA.elements), type = T.rule[(f - 1) % 10], pick = (l, n) => l[n % l.length];
@@ -512,6 +519,7 @@ const newSave = () => ({
   news: DATA.news, // เลขประกาศล่าสุดที่อ่านแล้ว (ผู้เล่นใหม่ไม่ต้องเห็นประกาศเก่า)
   name: '', guide: 0, // ชื่อผู้เล่น และจำนวนภารกิจเริ่มต้นที่รับรางวัลแล้ว
   rate: 0, last: 0, auto: true, speed: 1, sound: false, kills: 0,
+  eco: 2, // รุ่นของตัวเลขสมดุล (2 = เลิกโตแบบคูณทบ 2026-12-27) เซฟรุ่นเก่าแปลงด้วย toEco
 });
 
 // ชื่อผู้เล่น: ตัดอักขระควบคุมและเครื่องหมายที่ใช้ใน HTML ยาวไม่เกิน 16
@@ -525,6 +533,14 @@ const oldSwap = (j, w) => j.heroes && j.heroes[w.had] && !j.heroes[w.get] ? 1 : 
 // เพิ่มช่องใหม่ใน newSave ต้องเพิ่มที่นี่ด้วย ไม่งั้นค่าหายตอนโหลดจากบัญชี
 // ชั้นที่ผ่านแล้วของเซฟเดิม (10 ชั้น) -> 4 ระดับ  เซฟที่แปลงแล้วคืนค่าเดิม
 const oldFloors = r => r.tiers === DATA.dungeon.floors.length ? r.floor : Object.fromEntries(Object.entries(r.floor || {}).map(([k, v]) => [k, DATA.dungeon.was.filter(n => v >= n).length]));
+// เซฟก่อนเปลี่ยนตัวเลขสมดุล: ด่าน ดาว ฮีโร่ รูน เพชร อยู่ครบ  เลเวล สมบัติ ทอง ปรับเป็นระดับที่คนถึงด่านนั้นควรมีในสูตรใหม่ (ค่าจาก tests/gems.js)  ไม่เกินบท 2 ไม่ต้องแปลง
+function toEco(s) {
+  s.eco = 2; if (!(s.best > 20)) return s;
+  const ref = Math.round(s.best * (1.2 + s.best / 800)), top = Math.max(1, ...Object.values(s.heroes).map(h => h.lv)), pay = DATA.costBase * grow(DATA.costGrow, ref);
+  s.heroes = Object.fromEntries(Object.entries(s.heroes).map(([k, h]) => [k, { ...h, lv: Math.max(Math.min(h.lv, 20), Math.round(ref * h.lv / top)) }]));
+  s.relics = Object.fromEntries(Object.entries(s.relics).map(([k, n]) => { const r = DATA.relics[k]; return [k, r ? Math.min(n, r.max || 1e5, Math.max(0, Math.floor(Math.log(pay / r.cost) / Math.log(r.grow)) + 1)) : n]; }));
+  s.gold = Math.min(s.gold, pay * 30); s.rate = Math.min(s.rate, DATA.gold * grow(DATA.goldGrow, s.best - 1) * .6); return s;
+}
 function cleanSave(j) {
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, arr = v => Array.isArray(v) ? v : [], has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
   const num = (v, d = 0, min = 0, max = Number.MAX_VALUE) => typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d, int = (...a) => Math.floor(num(...a));
@@ -555,7 +571,7 @@ function cleanSave(j) {
   const ar = obj(j.arena); s.arena = { day: day(ar.day), n: int(ar.n, 0, 0, DATA.arena.daily), week: day(ar.week), pts: int(ar.pts, DATA.arena.pts, DATA.arena.floor, 1e5), win: int(ar.win, 0, 0, 1e6), lose: int(ar.lose, 0, 0, 1e6), coin: int(ar.coin, 0, 0, 1e9),
     def: [...new Set(arr(ar.def).filter(k => has(heroes, k)))].slice(0, DATA.slots.length), buy: pick(ar.buy, DATA.arena.shop, v => int(v, 0, 0, 99)), log: arr(ar.log).filter(Array.isArray).slice(0, 10).map(l => [cleanName(l[0]), l[1] === true, int(l[2], 0, -999, 999)]) };
   const rd = obj(j.raid); s.raid = { day: day(rd.day), n: int(rd.n, 0, 0, DATA.raid.daily), week: day(rd.week), dmg: int(rd.dmg, 0, 0, 1e12), best: int(rd.best, 0, 0, 1e12), part: num(rd.part, 1, 0, 1), mine: int(rd.mine, 0, 0, DATA.raid.mine.length), team: int(rd.team, 0, 0, DATA.raid.team.length), old: rd.old && day(rd.old.week) ? { week: rd.old.week, team: int(rd.old.team, 0, 0, DATA.raid.team.length) } : null };
-  return s;
+  return j.eco === 2 ? s : toEco(s);
 }
 
 // ค่าที่แอดมินแก้ได้ ใช้ร่วมกันทั้งเกมและหน้าแอดมิน (game/admin/)  ops = { add: { ช่อง: จำนวน }, set: { ช่อง: ค่า } }
@@ -583,7 +599,7 @@ function applyOps(save, ops, now = api.clock()) {
 
 class Game {
   constructor(save, rnd) {
-    this.s = Object.assign(newSave(), save || {}); if (save && save.guide === undefined) this.s.guide = oldGuide(save); if (save && save.news === undefined) this.s.news = 0; if (save) for (const w of DATA.swaps) if (save[w.key] === undefined) this.s[w.key] = oldSwap(save, w);
+    this.s = Object.assign(newSave(), save || {}); if (save && save.eco !== 2) toEco(this.s); if (save && save.guide === undefined) this.s.guide = oldGuide(save); if (save && save.news === undefined) this.s.news = 0; if (save) for (const w of DATA.swaps) if (save[w.key] === undefined) this.s[w.key] = oldSwap(save, w);
     if (!Object.hasOwn(DATA.banners, this.s.banner)) this.s.banner = 'all'; // เซฟเก่าเลือกตู้ที่ลบไปแล้วค้างไว้: กลับไปตู้รวม ไม่งั้นหน้าอัญเชิญว่าง
     const r = this.s.runes; if (r.tiers !== DATA.dungeon.floors.length) this.s.runes = { ...r, floor: oldFloors(r), tiers: DATA.dungeon.floors.length };
     this.rnd = rnd || Math.random;
@@ -625,8 +641,8 @@ class Game {
     const d = DATA.heroes[id], h = this.s.heroes[id] || { lv: 1, star: 1 };
     const st = (1 + (h.star - 1) * DATA.starMul) * this.relicMul('crown'), ru = this.runeStat(id);
     return {
-      atk: d.atk * Math.pow(DATA.lvAtk, h.lv - 1) * st * (1 + this.relic('sword')) * this.relicMul('fang') * (1 + ru.atk) * (1 + bo.atk),
-      hp: d.hp * Math.pow(DATA.lvHp, h.lv - 1) * st * (1 + this.relic('lotus')) * this.relicMul('phoenix') * (1 + ru.hp) * (1 + bo.hp),
+      atk: d.atk * grow(DATA.lvUp, h.lv - 1) * st * (1 + this.relic('sword')) * this.relicMul('fang') * (1 + ru.atk) * (1 + bo.atk),
+      hp: d.hp * grow(DATA.lvUp, h.lv - 1) * st * (1 + this.relic('lotus')) * this.relicMul('phoenix') * (1 + ru.hp) * (1 + bo.hp),
       cd: d.cd * (1 - this.relic('bell')) * (1 - bo.cd),
     };
   }
@@ -702,8 +718,7 @@ class Game {
   sk(id, kind) { return skillAt(id, kind, this.s.heroes[id].star); }
   power(ids = this.s.team) { const bo = this.bondSum(ids); return ids.reduce((a, id) => { const t = this.stat(id, ids), r = this.runeStat(id); return a + t.atk / DATA.heroes[id].every * 8 * (1 + r.aspd) * (1 + r.multi) * (1 + Math.min(1, r.crit + bo.crit) * (1 + r.cdmg)) + t.hp * (1 + r.def) / (1 - bo.guard); }, 0); }
   cost(id, n = 1) {
-    const g = DATA.costGrow, lv = this.s.heroes[id].lv;
-    return Math.ceil(DATA.costBase * Math.pow(g, lv - 1) * (Math.pow(g, n) - 1) / (g - 1));
+    const lv = this.s.heroes[id].lv; return costTo(lv + n) - costTo(lv);
   }
   relicCost(id, n = 1) {
     const r = DATA.relics[id], lv = this.s.relics[id] || 0; let c = 0;
@@ -718,10 +733,10 @@ class Game {
     this.s.gold -= c; this.s.relics[id] = (this.s.relics[id] || 0) + n; return true;
   }
   maxBuy(id) {
-    const g = DATA.costGrow, c = DATA.costBase * Math.pow(g, this.s.heroes[id].lv - 1);
-    let n = Math.max(0, Math.floor(Math.log(this.s.gold * (g - 1) / c + 1) / Math.log(g)));
-    while (n > 0 && this.cost(id, n) > this.s.gold) n--;
-    return n;
+    const lv = this.s.heroes[id].lv, top = this.s.gold + costTo(lv); if (!(costTo(lv + 1) <= top)) return 0;
+    let a = 1, b = 2; while (b < 1e4 && costTo(lv + b) <= top) { a = b; b *= 2; }
+    while (b - a > 1) { const m = a + b >> 1; if (costTo(lv + m) <= top) a = m; else b = m; }
+    return a;
   }
   levelUp(id, n) {
     if (!this.s.heroes[id] || n < 1) return false;
@@ -787,7 +802,7 @@ class Game {
   biome(st) { if (st === undefined) { if (this.dg) return this.place(); st = this.s.stage; } return DATA.biomes[Math.floor((st - 1) / DATA.perBiome) % DATA.biomes.length]; }
   isBossStage(st) { if (st === undefined) { if (this.dg) return true; st = this.s.stage; } return st % DATA.bossEvery === 0; }
   goldMul() { return (1 + this.relic('purse') + (this.premium() ? DATA.premium.gold : 0)) * this.relicMul('hourglass'); }
-  killGold(st = this.dg && this.dg.id === 'tower' ? Math.min(this.level(), this.s.best) : this.level()) { return DATA.gold * Math.pow(DATA.goldGrow, st - 1) * this.goldMul(); }
+  killGold(st = this.dg && this.dg.id === 'tower' ? Math.min(this.level(), this.s.best) : this.level()) { return DATA.gold * grow(DATA.goldGrow, st - 1) * this.goldMul(); }
 
   // ---------- ทีมลงสนาม  s.team เรียงจากหน้าสุดไปหลังสุด ผู้เล่นจัดลำดับเองได้
   // lineUp = ลำดับแนะนำ: สายป้องกัน > ตีใกล้ > ตีไกล
@@ -852,12 +867,12 @@ class Game {
   // บอสของด่านนี้ หรือด่านบอสถัดไป: เลือดรวม เวลา และดาเมจต่อวินาทีที่ต้องทำให้ทัน (ยังไม่คิดธาตุ)
   bossGate() {
     const st = this.dg ? this.level() : Math.ceil(this.s.stage / DATA.bossEvery) * DATA.bossEvery, b = this.dg ? this.biome() : this.biome(st), D = DATA.tower.duel;
-    const n = b.heroes ? b.heroes.reduce((a, id) => a + D.hp * D.hpBy[DATA.heroes[id].cls], 0) : 1, hp = DATA.monHp * Math.pow(DATA.monHpGrow, st - 1) * DATA.bossHp * n, time = b.heroes ? D.time : DATA.bossTime;
+    const n = b.heroes ? b.heroes.reduce((a, id) => a + D.hp * D.hpBy[DATA.heroes[id].cls], 0) : 1, hp = DATA.monHp * grow(DATA.monHpGrow, st - 1) * DATA.bossHp * n, time = b.heroes ? D.time : DATA.bossTime;
     return { st, hp, time, dps: hp / time };
   }
   spawn() {
     const st = this.level(), b = this.biome(), last = this.wave === DATA.wavesPerStage - 1;
-    const hp = DATA.monHp * Math.pow(DATA.monHpGrow, st - 1), atk = DATA.monAtk * Math.pow(DATA.monAtkGrow, st - 1);
+    const hp = DATA.monHp * grow(DATA.monHpGrow, st - 1), atk = DATA.monAtk * grow(DATA.monAtkGrow, st - 1);
     this.mons = []; this.duel = false;
     for (const u of this.up()) { const v = this.sk(u.id, 'passive').waveShield; if (v) { this.passive(u); this.up().forEach(w => this.shield(w, v)); } }
     if (last && b.heroes) { // ทีมฮีโร่ในหอคอย: ยืนกลับด้านกับทีมเรา ใช้โจมตีปกติและอัลติของตัวเอง
@@ -884,7 +899,7 @@ class Game {
     if (!m || m.hp <= 0) return;
     if (m.vulnT > 0) dmg *= 1 + m.vuln;
     const crit = o.crit || false; if (crit) dmg *= o.critMul || 2;
-    dmg *= .92 + this.rnd() * .16;
+    dmg = Math.min(DATA.dmgCap, dmg * (.92 + this.rnd() * .16));
     if (o.by) this.meterAdd(o.by, 'out', dmg); else this.meter.tap += dmg; if (m.boss || m.hero) this.meter.boss += dmg;
     if (m.shield > 0) { const k = Math.min(m.shield, dmg); m.shield -= k; dmg -= k; }
     m.hp -= dmg; m.hurt = .16;
@@ -1449,6 +1464,6 @@ function fmt(n) {
 }
 
 // clock = เวลาที่ใช้คิดของรายวัน กุญแจ พรีเมียม  หน้าเกมเปลี่ยนเป็นเวลาเซิร์ฟเวอร์ (Member.clock) ห้ามเรียก Date.now() ตรงๆ ในระบบเกม
-const api = { clock: () => Date.now(), skillUps, skillAt, towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, arenaSoft, arenaDelta, raidEl, raidPrize };
+const api = { clock: () => Date.now(), grow, costTo, skillUps, skillAt, towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, arenaSoft, arenaDelta, raidEl, raidPrize };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : globalThis);

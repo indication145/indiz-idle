@@ -2,12 +2,18 @@
 // ถ้าไม่มีเซิร์ฟเวอร์ Member.open = false แล้วเกมเล่นแบบเดิม (เซฟในเบราว์เซอร์)
 (function () {
 'use strict';
-const KEY = 'indiz-idle-member', meta = n => (document.querySelector(`meta[name="${n}"]`) || {}).content || '', BASE = meta('indiz-api');
+const meta = n => (document.querySelector(`meta[name="${n}"]`) || {}).content || '', BASE = meta('indiz-api');
 // Supabase ใช้เฉพาะบนเว็บจริง เปิดจากไฟล์หรือ localhost จะไม่ไปยุ่งกับข้อมูลผู้เล่น
 const local = !location.protocol.startsWith('http') || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname), SB = local ? '' : meta('indiz-supabase').replace(/\/+$/, ''), SB_KEY = meta('indiz-supabase-key');
+// เซิร์ฟเวอร์ที่เลือก: จำใน SKEY เปลี่ยนแล้วโหลดหน้าใหม่  ข้อมูลในเครื่องแยกด้วยเลขท้ายคีย์ (เซิร์ฟเวอร์ 1 ใช้คีย์เดิม เซฟเก่าจึงอยู่ครบ)
+const SKEY = 'indiz-idle-server', GKEY = 'indiz-idle-google', SERVERS = Core.DATA.servers, stored = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const known = v => SERVERS.find(s => s.id === +v), part = (k, id) => id === 1 ? k : `${k}-${id}`;
+// กลับมาจาก Google ต้องเข้าเซิร์ฟเวอร์ที่กดเข้า แม้อีกแท็บเปลี่ยนไปแล้ว
+const asked = () => { const q = new URL(location.href).searchParams; if (!q.has('code') && !q.has('error')) return null; try { return known(JSON.parse(stored(GKEY)).s); } catch (e) { return null; } };
+const srv = (() => { const a = asked(), v = a || known(stored(SKEY)); if (a) try { localStorage.setItem(SKEY, a.id); } catch (e) { /* ใช้ได้เฉพาะรอบนี้ */ } return v || SERVERS[0]; })(), KEY = part('indiz-idle-member', srv.id);
 const web = !!SB || !!BASE || location.protocol.startsWith('http');
 async function supabase(name, body, keepalive, jwt) {
-  const r = await fetch(`${SB}/rest/v1/rpc/indiz_${name}`, { method: 'POST', keepalive, signal: name === 'config' ? AbortSignal.timeout(8000) : undefined, headers: { 'Content-Type': 'application/json', apikey: SB_KEY, ...(jwt && { Authorization: 'Bearer ' + jwt }) }, body: JSON.stringify(body || {}) });
+  const r = await fetch(`${SB}/rest/v1/rpc/${srv.db}_${name}`, { method: 'POST', keepalive, signal: name === 'config' ? AbortSignal.timeout(8000) : undefined, headers: { 'Content-Type': 'application/json', apikey: SB_KEY, ...(jwt && { Authorization: 'Bearer ' + jwt }) }, body: JSON.stringify(body || {}) });
   const j = await r.json().catch(() => ({})); if (r.ok) return j;
   // PT4xx = ข้อความจากฟังก์ชันของเรา อย่างอื่น (เช่นคีย์ผิด) ไม่ใส่ code เพื่อไม่ให้ผู้เล่นหลุดจากบัญชี
   const ours = /^PT4\d\d$/.test(j.code); throw Object.assign(new Error(ours ? j.message : 'ติดต่อเซิร์ฟเวอร์ไม่ได้'), ours ? { code: +j.code.slice(2) } : {});
@@ -18,17 +24,18 @@ function setTime(v) { if (!(v > 1.7e12 && v < 1e14)) return; const first = !t0; 
 async function call(...a) { const j = await send(...a); if (j) setTime(j.now); return j; }
 async function send(name, body, keepalive, jwt) {
   if (SB) return supabase(name, body, keepalive, jwt);
+  if (srv.id !== 1) throw new Error('เซิร์ฟเวอร์ Node มีเซิร์ฟเวอร์เดียว'); // ห้ามปนกับข้อมูลของเซิร์ฟเวอร์ 1
   const r = await fetch(BASE + '/api/member/' + name, body && { method: 'POST', keepalive, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'ติดต่อเซิร์ฟเวอร์ไม่ได้'), { code: r.status }); return j;
 }
 let me = null; try { me = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* ใช้แบบไม่มีบัญชี */ }
 const keep = v => { me = v; try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch (e) { /* เข้าได้เฉพาะรอบนี้ */ } };
 // ---------- เข้าด้วย Google (PKCE): ไปหน้า Google แล้วกลับมาพร้อม ?code= ใช้ได้เฉพาะเบราว์เซอร์ที่กดเข้าเอง (มีรหัสลับ GKEY)
-const GKEY = 'indiz-idle-google', b64 = u => btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64 = u => btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const auth = (path, body, jwt) => fetch(SB + '/auth/v1/' + path, { method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'Content-Type': 'application/json', apikey: SB_KEY, ...(jwt && { Authorization: 'Bearer ' + jwt }) }, body: JSON.stringify(body) });
 async function goGoogle() {
   const v = b64(crypto.getRandomValues(new Uint8Array(48))), c = b64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))));
-  localStorage.setItem(GKEY, JSON.stringify({ v, at: Date.now() })); const to = location.origin + location.pathname.replace(/index\.html$/, '');
+  localStorage.setItem(GKEY, JSON.stringify({ v, at: Date.now(), s: srv.id })); const to = location.origin + location.pathname.replace(/index\.html$/, '');
   location.assign(`${SB}/auth/v1/authorize?provider=google&prompt=select_account&code_challenge=${c}&code_challenge_method=s256&redirect_to=${encodeURIComponent(to)}`);
 }
 // กลับมาจาก Google: คืน { email, token, isNew, save } หรือ { error }  ไม่ได้มาจาก Google = null
@@ -46,6 +53,9 @@ async function fromGoogle() {
 const pack = s => Object.assign({}, s, { shop: Object.assign({}, s.shop, { player: '' }) });
 const Member = window.Member = {
   strict, floor: 0, onClock: null, // strict = เว็บจริงที่มีเซิร์ฟเวอร์, floor = เวลาที่ใช้ระหว่างยังไม่รู้เวลาเซิร์ฟเวอร์ (เวลาในเซฟ) ของรายวันจึงยังไม่ขึ้นวันใหม่
+  // servers = รายชื่อให้เลือก (เว็บที่ใช้เซิร์ฟเวอร์ Node มีเซิร์ฟเวอร์เดียว), picked = เคยเลือกแล้ว, slot(คีย์, เซิร์ฟเวอร์) = ชื่อคีย์ในเครื่องของเซิร์ฟเวอร์นั้น
+  srv, servers: SB || local ? SERVERS : SERVERS.slice(0, 1), picked: !!known(stored(SKEY)), slot: (k, id = srv.id) => part(k, id),
+  setServer(id) { if (!known(id)) return false; try { localStorage.setItem(SKEY, id); } catch (e) { return false; } return true; },
   get timed() { return !!t0 || loose; },
   clock() { return t0 ? t0 + performance.now() - p0 : loose ? Date.now() : Member.floor || Date.now(); },
   async time() { try { await call('config'); } catch (e) { /* ลองใหม่รอบหน้า */ } },
