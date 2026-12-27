@@ -6,7 +6,7 @@ const at = (t, now) => { const was = Core.clock; t.after(() => { Core.clock = wa
 test('เช็คชื่อ 28 วัน: ได้ SR วันที่ 7 SSR วันที่ 14 ภูตธาตุเข้าร่วม ไม่กระทบการันตี และเซฟรอบเก่าเริ่มวันที่ 1', () => {
   A.equal(DATA.checkin.length, 28); const g = make({ ssr: 5, pity: 2, pulls: 9 }), got = []; for (let i = 0; i < 28; i++) got.push(g.claimCheck('2027-01-' + (i + 1)));
   A.equal(DATA.heroes[got[6].hero.id].rare, 'SR'); A.equal(DATA.heroes[got[13].hero.id].rare, 'SSR'); A.ok(g.s.heroes[got[13].hero.id]); A.deepEqual([g.s.ssr, g.s.pity, g.s.pulls], [5, 2, 9]);
-  A.equal(Object.values(g.s.cards).reduce((a, b) => a + b, 0), 4); A.ok(Object.keys(g.s.heroes).some(k => k.startsWith('elf_'))); A.equal(g.checkAt(), 0); A.equal(g.s.month.check, 28);
+  A.equal(Object.values(g.s.cards).reduce((a, b) => a + b, 0), DATA.checkin.reduce((a, p) => a + (p.card || 0), 0)); A.equal(got[27].runes.length, DATA.checkin[27].runeN); A.ok(Object.keys(g.s.heroes).some(k => k.startsWith('elf_'))); A.equal(g.checkAt(), 0); A.equal(g.s.month.check, 28);
   const old = make({ checkin: { day: '2027-01-05', n: 9 } }); A.equal(old.checkAt(), 0); A.ok(!old.canCheck('2027-01-05')); A.ok(old.canCheck('2027-01-06')); A.deepEqual(copy({ ...old.s, checkin: { day: '2027-01-05', n: 9 } }).checkin, { day: '2027-01-05', n: 0, r: 28 });
 });
 test('ภารกิจสัปดาห์และเดือน: นับ รับครั้งเดียว เริ่มใหม่ตรงเวลา และอยู่ในเซฟ', t => {
@@ -30,8 +30,14 @@ test('อารีน่า: ชนะครั้งแรกของวัน
   const b = g.s.gems; now.v += 7 * 864e5; g.arenaBox(); A.equal(g.s.gems, b + D.tiers[3].gems); A.equal(g.arenaWon.gems, D.tiers[3].gems); A.ok(g.arenaDone('ก', true, 900).first, 'วันใหม่ได้อีก');
   A.equal(Core.weekWait(T('2027-01-31T15:59:00Z')), 60); A.equal(Core.weekWait(T('2027-01-31T16:00:00Z')), 7 * 86400);
 });
+test('ตั๋วจากการผ่านท้ายบท: ด่านละครั้ง รับย้อนหลังได้ เซฟเก่าและเซฟแปลกไม่พัง', () => {
+  const C = DATA.clearGift, g = make(); g.s.clearGift = 0; g.s.best = 10; A.equal(g.claimClear(), 0, 'ถึง 1-10 แต่ยังไม่ผ่าน'); const t = g.s.ticket; g.s.best = 11; A.equal(g.claimClear(), C.ticket); A.equal(g.claimClear(), 0);
+  A.deepEqual([1, 2, 3, 4, 5, 6, 9, 10, 15, 20, 25].filter(i => g.clearTicket(i)), [1, 2, 3, 5, 10, 15, 20, 25]); A.equal(g.clearTicket(0), 0); A.equal(g.clearNext(), 2);
+  g.s.best = 131; A.deepEqual(g.clearList(), [2, 3, 5, 10]); A.equal(g.claimClear(), C.ticket * 4); A.equal(g.claimClear(), 0); A.equal(g.s.ticket, t + C.ticket * 5); A.equal(g.clearNext(), 15); g.s.best = 151; A.equal(g.claimClear(), C.ticket, 'บทที่ 15'); A.equal(copy(g.s).clearGift, 15); g.s.best = 5; A.deepEqual(g.clearList(), []);
+  const old = JSON.parse(JSON.stringify(g.s)); delete old.clearGift; A.equal(cleanSave(old).clearGift, 0); for (const bad of [-1, 'x', null]) A.equal(cleanSave({ ...g.s, clearGift: bad }).clearGift, 0);
+});
 test('รับทั้งหมด: รวมทุกแบบ และครบแล้วไม่เหลือค้าง', t => {
   at(t, { v: T('2027-01-27T05:00:00Z') }); const g = make(); g.quest('d'); g.quest('', 'week'); g.quest('', 'month'); for (const k of ['kill', 'ult', 'boss', 'dungeon', 'arena', 'check', 'pull']) g.count(k, 1e6);
-  const n = g.deeds('d'); A.equal(n.day, Object.keys(DATA.quests).length); A.equal(n.feat, 1); const s = l => Object.values(l).reduce((a, q) => a + q.gems, 0); g.claimDeeds('d'); A.equal(g.s.gems, s(DATA.quests) + s(DATA.missions.week) + s(DATA.missions.month) + DATA.lvGift.gems); A.deepEqual(g.deeds('d'), { day: 0, week: 0, month: 0, feat: 0 }); A.deepEqual(g.claimDeeds('d'), []);
+  const n = g.deeds('d'); A.equal(n.day, Object.keys(DATA.quests).length); A.equal(n.feat, 3); A.equal(g.clearList().length, 2); const tk = g.s.ticket, s = l => Object.values(l).reduce((a, q) => a + q.gems, 0); g.claimDeeds('d'); A.equal(g.s.gems, s(DATA.quests) + s(DATA.missions.week) + s(DATA.missions.month) + DATA.lvGift.gems); A.deepEqual(g.deeds('d'), { day: 0, week: 0, month: 0, feat: 0 }); A.ok(g.s.ticket >= tk + DATA.clearGift.ticket * 2); A.deepEqual(g.claimDeeds('d'), []);
 });
 test('หน้าจอ: ภารกิจทุกข้อมีปุ่มพาไป', () => { const ui = require('fs').readFileSync(__dirname + '/../game/ui.js', 'utf8'), go = ui.match(/QGO = \{([^}]*)\}/)[1]; for (const D of [DATA.quests, DATA.missions.week, DATA.missions.month]) for (const k in D) A.ok(k === 'check' || go.includes(k + ':'), k); });

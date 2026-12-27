@@ -6,7 +6,7 @@ const win = g => { let e; for (let i = 0; i < 9000 && !e; i++) { g.tick(1 / 30);
 test('เช็คอิน: วันละครั้ง ขาดวันไม่เริ่มใหม่ ครบแล้ววน และเก็บในเซฟ', () => {
   const g = make(), n = DATA.checkin.length; assert.ok(!new Game().canCheck('2026-1-1')); let gems = 0;
   for (let i = 0; i < n; i++) { const d = `2026-1-${1 + i * 3}`; assert.equal(g.checkAt(), i); const o = g.claimCheck(d); assert.ok(o); gems += o.gems || 0; assert.equal(g.claimCheck(d), null); }
-  assert.equal(g.s.gems, gems); assert.equal(gems, DATA.checkin.reduce((a, p) => a + (p.gems || 0), 0)); assert.ok(g.s.gold > 0 && g.s.runes.stone > 0); assert.deepEqual(g.s.runes.list.map(r => r.star), DATA.checkin.filter(p => p.rune).map(p => p.rune));
+  assert.equal(g.s.gems, gems); assert.equal(gems, DATA.checkin.reduce((a, p) => a + (p.gems || 0), 0)); assert.ok(g.s.gold > 0 && g.s.runes.stone > 0); assert.deepEqual(g.s.runes.list.map(r => r.star), DATA.checkin.filter(p => p.rune).flatMap(p => Array(p.runeN || 1).fill(p.rune)));
   assert.equal(g.checkAt(), 0); const s = copy(g.s); assert.deepEqual(s.checkin, g.s.checkin); const old = JSON.parse(JSON.stringify(g.s)); delete old.checkin; delete old.tower; assert.ok(new Game(cleanSave(old)).canCheck('x')); assert.equal(new Game(old).towerNext(), 1);
 });
 test('หอคอย: ทุกชั้นมีบอส ฉาก ของรางวัล และทำตามกติกาได้', () => {

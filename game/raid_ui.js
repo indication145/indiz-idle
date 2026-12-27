@@ -125,7 +125,7 @@ window.RaidUI = function (ui) {
       const el = fav(), seed = q ? q.seed : Math.floor(Math.random() * 2e9), dmg = new Raid(mine, el, seed).run(), was = g.raidBox().best; let r = null;
       if (q) { const body = { match: q.match, dmg }; r = await Member.raid('end', body) || await Member.raid('end', body); if (me() !== g) return; if (!r || r.error) toast(r ? r.error : 'ส่งดาเมจไม่สำเร็จ'); }
       if (q && (!r || r.error)) { load(true); dlg.close(); return; }
-      if (!g.raidDone(dmg)) return; if (r) take(r); else solo(); ui.store(); stage(mine, el, seed, { dmg, best: dmg > was });
+      if (!g.raidDone(dmg, undefined, mine.team)) return; if (r) take(r); else solo(); ui.store(); stage(mine, el, seed, { dmg, best: dmg > was });
     } finally { busy = false; }
   }
   function stage(mine, el, seed, out) {

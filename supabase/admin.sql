@@ -124,6 +124,16 @@ create or replace function public.indiz_admin_log(page int) returns jsonb langua
 declare a text := indiz.admin();
 begin return jsonb_build_object('list', (select coalesce(jsonb_agg(to_jsonb(t) - 'key' order by t.id desc), '[]'::jsonb) from (select * from indiz.audit x order by x.id desc limit 50 offset greatest(coalesce($1, 0), 0) * 50) t)); end $$;
 
+-- ข้อมูลสรุปเมต้าฮีโร่ (game/admin/meta.js): คนละ 1 แถว ไม่มีชื่อและอีเมล  ai = true รวมผู้เล่น AI
+-- teams = ทีมที่ใช้ในแต่ละอันดับ  หอคอยกับบอสโลกอ่านจาก save.used เซฟเก่าที่ยังไม่มีได้ช่องว่าง
+create or replace function public.indiz_admin_meta(ai boolean default false) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz.admin();
+begin return jsonb_build_object('list', (select coalesce(jsonb_agg(jsonb_build_object('best', m.best, 'tower', indiz.num(m.save->'tower'), 'pts', r.pts, 'win', r.win, 'lose', r.lose, 'raid', (select h.best from indiz.raid_hits h where h.email = m.email and h.best > 0 order by h.week desc limit 1),
+    'own', (select coalesce(jsonb_object_agg(e.k, indiz.num(e.v->'star')), '{}'::jsonb) from jsonb_each(case when jsonb_typeof(m.save->'heroes') = 'object' then m.save->'heroes' else '{}'::jsonb end) e(k, v)),
+    'teams', jsonb_build_object('stage', (select coalesce(jsonb_agg(t->'id'), '[]'::jsonb) from jsonb_array_elements(indiz.stage_team(m.save)) t), 'arena', indiz.arena_team(m.save)->'team', 'tower', coalesce(m.save->'used'->'tower', '[]'::jsonb), 'raid', coalesce(m.save->'used'->'raid', '[]'::jsonb)))), '[]'::jsonb)
+  from indiz.members m left join indiz.arena r on r.email = m.email where m.save is not null and m.banned is null and not m.hidden and (coalesce($1, false) or m.email not like '%@ai.indiz')));
+end $$;
+
 -- Supabase ให้สิทธิ์ฟังก์ชันใหม่ใน public กับ anon เอง จึงต้องถอนตรงๆ
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'indiz\_admin\_%' loop

@@ -49,6 +49,7 @@ async function enter() {
 // ---------- หน้าหลัก
 let cur = '', st = { q: '', sort: 'seen', page: 0, google: null }, logPage = 0, seq = 0;
 const TAB = {
+  async meta() { metaRows = (await api('meta', { ai: metaAi })).list; return metaHtml(); },
   async players() {
     const [i, l] = await Promise.all([api('me'), api('list', st)]), pages = Math.max(1, Math.ceil(l.total / 50));
     return `<h1>ผู้เล่น ${esc(srv.name)}</h1><div class="stats"><div><b>${i.members}</b>สมาชิก</div><div><b>${i.today}</b>เล่นใน 24 ชม.</div><div><b>${i.pending}</b>ของรอรับ</div><div><b>${i.banned}</b>ถูกระงับ</div></div>
@@ -60,6 +61,22 @@ const TAB = {
   async gift() { ops = []; target = null; return `<h1>ส่งจดหมายให้ทุกคนใน ${esc(srv.name)}</h1><p class="dim lead">เข้ากล่องจดหมายของทุกบัญชีที่มีอยู่ตอนนี้และไม่ถูกระงับ ผู้เล่นกดรับเอง คนที่กำลังเล่นเห็นภายใน 1 นาที คนอื่นเห็นตอนเข้าเกมครั้งหน้า คนที่สมัครหลังจากนี้ไม่ได้</p>${builder(false)}`; },
   async log() { const l = (await api('log', { page: logPage })).list; return `<h1>บันทึกการทำงานของแอดมิน ${esc(srv.name)}</h1><div class="card">${audit(l, true)}${pager(logPage, logPage + (l.length === 50 ? 2 : 1), 'log')}</div>`; },
 };
+// เมต้าฮีโร่: คิดใน meta.js  หน้านี้แค่แสดงผลและคำแนะนำ ไม่แก้ค่าในเกม
+let metaRows = [], metaAi = false, sim = null, simStar = 10, simOn = false;
+const CLS = { nerf: 'bad', buff: 'ok', strong: 'warn', weak: 'warn', ok: '' };
+function metaHtml() {
+  const u = Meta.usage(metaRows), l = Meta.judge(u, sim), H = DATA.heroes, cell = (b, id) => { const h = u.board[b].hero[id]; return h.own ? `${Meta.pct(h.rate)} <span class="dim">${h.use}/${h.own}</span>` : '-'; };
+  return `<h1>เมต้าฮีโร่ ${esc(srv.name)}</h1><p class="dim lead">ดูว่าตัวไหนถูกใช้มากหรือแรงเกินในแต่ละอันดับ เป็นคำแนะนำเท่านั้น ระบบไม่แก้ค่าในเกมเอง</p>
+    <div class="stats"><div><b>${u.players}</b>ผู้เล่นที่นำมาคิด</div>${Object.entries(Meta.BOARD).map(([b, t]) => `<div><b>${u.board[b].n}</b>ทีมใน${t}</div>`).join('')}</div>
+    <div class="card"><h2>สรุป</h2><ul class="brief">${Meta.brief(u, sim, l).map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+      <div class="row"><select id="simStar" aria-label="ดาวที่จำลอง" ${simOn ? 'disabled' : ''}>${[[1, 'เหลือง 4'], [4, 'ม่วง 1'], [10, 'แดง 1'], [15, 'แดง 6']].map(([v, t]) => `<option value="${v}"${v === simStar ? ' selected' : ''}>จำลองที่ดาว${t}</option>`).join('')}</select><button class="main" id="simGo" ${simOn ? 'disabled' : ''}>${sim ? 'จำลองใหม่' : 'จำลองสู้'}</button><button id="metaCopy">คัดลอกรายงาน</button><button data-metaai aria-pressed="${metaAi}">${metaAi ? 'ไม่รวมผู้เล่น AI' : 'รวมผู้เล่น AI'}</button></div>
+      <p class="dim">การจำลองให้ทีมสุ่มดาวเท่ากันสู้กัน จึงใช้ได้แม้ผู้เล่นยังน้อย ผู้เล่น AI เลือกทีมด้วยสูตรตายตัว จึงไม่รวมไว้ตั้งแต่แรก</p></div>
+    <div class="card"><h2>รายตัว</h2><div class="scroll"><table class="meta"><thead><tr><th>ฮีโร่</th><th>คำแนะนำ</th>${Object.values(Meta.BOARD).map(t => `<th class="n">${t}</th>`).join('')}<th class="n">จำลองอารีน่า</th><th class="n">จำลองบอสโลก</th><th>เหตุผล</th></tr></thead><tbody>${l.map(x => `<tr><td><b>${esc(H[x.id].name)}</b> <span class="dim">${H[x.id].rare} ${esc(DATA.classes[H[x.id].cls].name || DATA.classes[H[x.id].cls])}</span></td><td><span class="tag ${CLS[x.k]}">${Meta.VERDICT[x.k]}</span></td>${Object.keys(Meta.BOARD).map(b => `<td class="n">${cell(b, x.id)}</td>`).join('')}<td class="n">${sim ? Meta.pct(sim.arena[x.id]) : '-'}</td><td class="n">${sim ? Meta.sign(sim.raid[x.id]) : '-'}</td><td class="wrap dim">${x.why.map(esc).join('<br>') || '-'}</td></tr>`).join('')}</tbody></table></div>
+      <p class="dim">ช่องอันดับ = คนที่มีตัวนั้นเลือกใช้กี่ % (ใช้/มี) ไม่นับคนที่ยังไม่พ้นด่าน ${stageName(Meta.RULE.best)} ต้องมีข้อมูลตัวละ ${Meta.RULE.need} คนขึ้นไปจึงนำมาแนะนำ จำลองอารีน่า 50% = สมดุล จำลองบอสโลกเทียบกับฮีโร่ระดับเดียวกัน</p></div>`;
+}
+function simRun() {
+  simOn = true; simStar = +$('simStar').value; const L = Meta.lab(simStar), go = () => { const end = Date.now() + 40; let ok = false; while (!ok && Date.now() < end) ok = L.step(2); const b = $('simGo'); if (b) { b.disabled = true; b.textContent = `กำลังจำลอง ${Meta.pct(L.part)}`; } if (!ok) return setTimeout(go); simOn = false; sim = L.result(); if (cur === 'meta' && b) $('main').innerHTML = metaHtml(); }; $('simStar').disabled = true; go();
+}
 const isAi = r => String(r.email).endsWith('@ai.indiz'); // ผู้เล่น AI จาก supabase/ai.sql
 const flags = r => (isAi(r) ? '<span class="tag">AI</span> ' : r.google ? '<span class="tag ok">ผูก Google แล้ว</span> ' : '<span class="tag warn">ยังไม่ผูก</span> ') + (r.banned ? '<span class="tag bad">ระงับ</span> ' : '') + (r.hidden ? '<span class="tag">ซ่อน</span> ' : '') + (r.pending ? `<span class="tag">รอรับ ${num(r.pending)}</span>` : '');
 const pager = (p, n, k) => n > 1 ? `<div class="row pager"><button data-${k}="${p - 1}" ${p ? '' : 'disabled'}>ก่อนหน้า</button><span>หน้า ${p + 1}</span><button data-${k}="${p + 1}" ${p + 1 < n ? '' : 'disabled'}>ถัดไป</button></div>` : '';
@@ -150,6 +167,9 @@ document.addEventListener('change', e => { if (e.target.id === 'srv') { try { se
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, t = target;
   if (d.tab) { target = null; tab(d.tab); }
+  else if (b.id === 'simGo') simRun();
+  else if ('metaai' in d) { metaAi = !metaAi; tab('meta'); }
+  else if (b.id === 'metaCopy') { const u = Meta.usage(metaRows); navigator.clipboard.writeText(Meta.report(u, sim, Meta.judge(u, sim), srv.name + (sim ? ` (จำลองเลขดาว ${sim.star})` : ''))).then(() => toast('คัดลอกแล้ว'), () => toast('คัดลอกไม่ได้')); }
   else if (b.id === 'out') { const a = me && me.at; keep(null); login(); if (a) post('/auth/v1/logout', {}, a).catch(() => {}); }
   else if (d.pane) showPane(d.pane);
   else if (d.open) { pane = 'info'; scrollTo(0, 0); run(player(d.open)); }
