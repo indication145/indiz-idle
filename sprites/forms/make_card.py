@@ -7,7 +7,8 @@ CARD = {('circe', ''): (.2, 0, .62), ('circe', 'purple'): (.16, .01, .67), ('cir
         ('orion', ''): (.2, .02, .62), ('orion', 'purple'): (.13, .06, .66), ('orion', 'red'): (.17, .13, .67),
         ('eos', ''): (.2, 0, .62), ('eos', 'purple'): (.2, .07, .62), ('eos', 'red'): (.27, .16, .48), ('proteus', ''): (.16, 0, .6), ('proteus', 'purple'): (.19, 0, .6), ('proteus', 'red'): (.26, .13, .48),
         ('atalanta', ''): (.24, .02, .66), ('atalanta', 'purple'): (.25, .03, .66), ('atalanta', 'red'): (.28, .19, .48),
-        ('glaucus', ''): (.19, 0, .6), ('glaucus', 'purple'): (.19, 0, .6), ('glaucus', 'red'): (.26, .15, .48), ('asteria', ''): (.2, 0, .6), ('asteria', 'purple'): (.2, 0, .6), ('asteria', 'red'): (.27, .12, .48)}
+        ('glaucus', ''): (.19, 0, .6), ('glaucus', 'purple'): (.19, 0, .6), ('glaucus', 'red'): (.26, .15, .48), ('asteria', ''): (.2, 0, .6), ('asteria', 'purple'): (.2, 0, .6), ('asteria', 'red'): (.27, .12, .48),
+        ('tharawadi', 'red'): (.25, .03, .52)}  # แอมฟิไทรต์มีเฉพาะร่างแดง (ใน BUST เขียน tharawadi_red)
 for (i, f), (x, y, w) in CARD.items():
     im = Image.open(A / (f'art_{i}_{f}.webp' if f else f'cover_{i}.webp')); W, H = im.size
     im.crop((round(x * W), round(y * H), round((x + w) * W), round((y + w) * H))).resize((480, 702), Image.LANCZOS).save(A / f'card_{i}{"_" + f if f else ""}.webp', quality=88, method=6)

@@ -4,32 +4,36 @@
 import sys
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy.ndimage import label, distance_transform_edt as edt, minimum_filter
-R = Path(__file__).resolve().parents[2]; A = R / 'game/assets'; ids = sys.argv[1:] or ['eos', 'proteus', 'atalanta', 'glaucus']; sys.argv = sys.argv[:1]
+R = Path(__file__).resolve().parents[2]; A = R / 'game/assets'; ids = sys.argv[1:] or ['eos', 'proteus', 'atalanta', 'glaucus', 'tharawadi']; sys.argv = sys.argv[:1]
 from clear_art import save_clear
 KEEP = {('eos', 'purple'): [(626, 96), (628, 118)], ('eos', 'red'): [(228, 233), (766, 832), (723, 827), (330, 195, 560, 400), (225, 440, 335, 492), (552, 425, 612, 482)], 
         ('atalanta', 'purple'): [(440, 62), (495, 425)], ('atalanta', 'red'): [(150, 583), (89, 613), (727, 631), (478, 655), (623, 748), (629, 896), (200, 90, 760, 460)]}
 SMALL = {('eos', 'base'): [(60, 420, 320, 660), (520, 420, 820, 660)], ('eos', 'purple'): [(130, 260, 350, 800), (590, 440, 720, 740)], ('atalanta', 'base'): [(100, 30, 400, 260)], ('atalanta', 'purple'): [(120, 30, 420, 340)]}
 GLOW = {('eos', 'base'): [(30, 165, 255, 400)], ('atalanta', 'red'): [(0, 560, 300, 900), (540, 590, 832, 960)]}
 # ONLY = เจาะเฉพาะช่องขาวที่จุดเหล่านี้ (ใช้แทน KEEP กับตัวที่มีผ้าขาว ฟองคลื่น หรือประกายเยอะ)
+WHITE = {('tharawadi', 'red'): 241}  # ระดับสีที่ถือเป็นพื้นขาว (ภาพนี้พื้นมีคราบครีมจางๆ)
+SOLID = {('tharawadi', 'red'): [(199, 373, 253, 473), (274, 511, 293, 547)]}  # เส้นที่ห้ามโปร่ง (ด้ามตรีศูลสีเงินขาว)
 ONLY = {('glaucus', 'base'): [(494, 100), (554, 254), (161, 390), (69, 630), (413, 831), (249, 545), (202, 565), (244, 566)],
         ('glaucus', 'purple'): [(456, 402), (488, 417), (463, 464), (502, 501), (717, 737), (705, 784), (566, 798), (636, 847), (705, 837), (723, 890), (617, 919), (640, 933)], ('glaucus', 'red'): [(367, 387), (182, 1062)],
+        ('tharawadi', 'red'): [(402, 115), (460, 121), (482, 119), (468, 146), (498, 134), (407, 143), (505, 146), (509, 192), (335, 227), (116, 254), (184, 290), (174, 294), (169, 272), (124, 296), (144, 312), (137, 321), (677, 335), (747, 361), (757, 430), (797, 441), (637, 482), (752, 487), (247, 518), (244, 460), (326, 493), (315, 437), (294, 419), (634, 606), (580, 667), (689, 749), (597, 966), (636, 366), (563, 508), (731, 460), (795, 462), (305, 492)],
         ('proteus', 'base'): [(201, 577), (348, 745), (576, 277)], ('proteus', 'purple'): [(463, 428), (321, 766)], ('proteus', 'red'): [(222, 108), (447, 208), (535, 265), (598, 346)]}
 def cut(i, form):
-    a = np.clip(np.array(Image.open(R / f'art/novelai/{i}_{form}.png').convert('RGB')).astype(float) * 255 / 250, 0, 255); H, W = a.shape[:2]; mn = a.min(-1); y, x = np.mgrid[0:H, 0:W]
+    a = np.clip(np.array(Image.open(R / f'art/novelai/{i}_{form}.png').convert('RGB')).astype(float) * 255 / WHITE.get((i, form), 250), 0, 255); H, W = a.shape[:2]; mn = a.min(-1); y, x = np.mgrid[0:H, 0:W]
     box = lambda l: np.any([(x >= q[0]) & (x < q[2]) & (y >= q[1]) & (y < q[3]) for q in l], 0) if l else np.zeros((H, W), bool)
     L, n = label(mn > 250); sz = np.bincount(L.ravel(), minlength=n + 1); out = set(np.unique(np.concatenate([L[0], L[-1], L[:, 0], L[:, -1]]))); sm = np.bincount(L[box(SMALL.get((i, form)))].ravel(), minlength=n + 1) > 0
     keep = {k for p in KEEP.get((i, form), []) for k in np.unique(L[max(0, p[1] - 6):p[1] + 7, max(0, p[0] - 6):p[0] + 7] if len(p) < 4 else L[p[1]:p[3], p[0]:p[2]])} - out
     ok = np.array([j > 0 and (j in out or (j not in keep and (sz[j] > 118 or (sm[j] and sz[j] > 14)))) for j in range(n + 1)]); bg = ok[L]
     if (i, form) in ONLY: bg = np.isin(L, [k for k in out | {L[q[1], q[0]] for q in ONLY[i, form]} if k])
+    s = Image.new('L', (W, H)); [ImageDraw.Draw(s).line(q, 255, 9) for q in SOLID.get((i, form), [])]; bg &= np.array(s) == 0
     d = edt(~bg); dark = minimum_filter(mn, 7); al = np.where(bg, 0., 1.); e = (d > 0) & (d <= 3); al[e] = np.clip((255 - mn[e]) / np.maximum(255 - dark[e], 30), 0, 1)
     g = box(GLOW.get((i, form))) & (mn > 120) & (a[..., 0] + 3 >= a[..., 2]) if i == 'eos' else box(GLOW.get((i, form))) & (mn > 150) & (a[..., 1] > a[..., 0] + 6)
     t = np.clip((d - 26) / 14, 0, 1); q = np.clip((255 - mn) / 255 * 1.5, 0, 1); al[g] = np.minimum(al[g], (q + (1 - q) * t)[g])  # แสงใกล้ขอบโปร่ง แกนยังสว่าง
     k = np.maximum(al, .04)[..., None]; c = np.clip((a - 255 * (1 - k)) / k, 0, 255); return np.where(al[..., None] > .995, a, c), al
 if __name__ == '__main__':
     for i in ids:
-        for form in ('base', 'purple', 'red'):
+        for form in ('red',) if i == 'tharawadi' else ('base', 'purple', 'red'):  # แอมฟิไทรต์ใช้ไฟล์นี้เฉพาะร่างแดง
             c, al = cut(i, form); pre = np.dstack([c * al[..., None], al * 255]); fit = lambda w, h: np.dstack([np.array(Image.fromarray(pre[..., j].astype(np.float32), 'F').resize((w, h), Image.LANCZOS)) for j in range(4)]).clip(0, 255)
             q = fit(560, 818)
             if form == 'base': Image.fromarray((q[..., :3] + 255 - q[..., 3:]).clip(0, 255).astype(np.uint8)).save(A / f'art_{i}.webp', quality=88, method=6)
