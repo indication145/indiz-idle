@@ -22,14 +22,14 @@ async function call(name, body) {
   const j = await r.json(); if (!r.ok) throw new Error(j.error); return j;
 }
 const Pay = window.Pay = {
-  mode: local ? 'test' : 'off', sandbox: false, owed: false, // sandbox = เซิร์ฟเวอร์ใช้คีย์ทดสอบของ Stripe, owed = ปิดร้านแล้วแต่ยังรับของที่จ่ายไว้ได้
+  mode: local ? 'test' : 'off', sandbox: false, owed: false, ways: ['qr'], // sandbox = เซิร์ฟเวอร์ใช้คีย์ทดสอบของ Stripe, owed = ปิดร้านแล้วแต่ยังรับของที่จ่ายไว้ได้, ways = ช่องทางจ่ายที่เลือกได้ (qr พร้อมเพย์, card บัตร)
   account: !!SB, who: () => who().token, // account = ของที่ซื้อผูกกับบัญชี ต้องเข้าบัญชีก่อนซื้อ
   // ถามใหม่ทุกครั้งที่เข้าบัญชี เพราะช่วงทดสอบเปิดเฉพาะบางบัญชี
-  refresh: () => !web ? Promise.resolve() : call('config').then(c => { Pay.mode = c.enabled ? 'live' : 'off'; Pay.sandbox = c.test; Pay.owed = !!c.owed; }, () => { /* ไม่มีเซิร์ฟเวอร์: ใช้ค่าตั้งต้น */ }),
+  refresh: () => !web ? Promise.resolve() : call('config').then(c => { Pay.mode = c.enabled ? 'live' : 'off'; Pay.sandbox = c.test; Pay.owed = !!c.owed; Pay.ways = Array.isArray(c.ways) && c.ways.length ? c.ways : ['qr']; }, () => { /* ไม่มีเซิร์ฟเวอร์: ใช้ค่าตั้งต้น */ }),
   ready: null,
   newPlayer: () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''),
   testReceipt: () => `test-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-  checkout: (player, item) => call('checkout', SB ? { item, baht: (Core.DATA.shop.find(p => p.id === item) || {}).baht } : { player, item }), // -> { url } หน้าสแกน QR
+  checkout: (player, item, way) => call('checkout', SB ? { item, way, baht: (Core.DATA.shop.find(p => p.id === item) || {}).baht } : { player, item }), // -> { url, old } หน้าจ่ายเงิน (old = หน้าเดิมที่ค้างอยู่)
   orders: player => call('orders', SB ? {} : { player }),                  // -> { orders: [{ id, item }], pending }
   ack: (player, ids) => call('ack', SB ? { ids } : { player, ids }),            // แจ้งว่าเกมรับของและบันทึกแล้ว
 };

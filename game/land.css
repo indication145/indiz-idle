@@ -129,6 +129,7 @@ dialog.full{width:100vw}
 #dlgBody>.plaque{margin-bottom:-12px;padding-block:3px 4px}#dlgBody>.plaque h2{font-size:18px}
 #dlgBody>.paper{padding:18px 16px 14px;overscroll-behavior:contain}
 .go{bottom:-14px;margin:0 -16px -14px;padding:0 16px 8px}#dlgBody .paper .go .btn{margin-top:8px;min-height:44px}
+.go.ways{display:flex;gap:8px}.go.ways .btn{flex:1 1 0;width:auto;padding-inline:16px}.go.ways .btn.quiet{flex:0 1 130px}
 #dlgBody .paper>.btn.gold:last-child{max-width:320px;margin:12px auto 0}
 .picks{grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}
 .faces{justify-content:safe center;min-height:56px}

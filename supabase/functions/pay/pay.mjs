@@ -13,7 +13,7 @@ export const ITEMS = {
 export const MODE = { 1: 'test', 2: 'live' };
 const bad = (code, msg) => Object.assign(new Error(msg), { code });
 
-// ตัวต่อผู้ให้บริการทุกเจ้ามีหน้าตาเดียวกัน: live, owns(session), create({ id, item, satang, ip }) > { session, url }, look(รายการ) > { state: paid|dead|open|odd, url }
+// ตัวต่อผู้ให้บริการทุกเจ้ามีหน้าตาเดียวกัน: live, ways (ช่องทางจ่าย qr = พร้อมเพย์ card = บัตร), owns(session), create({ id, item, satang, ip, way }) > { session, url }, look(รายการ) > { state: paid|dead|open|odd, url }
 function stripePay({ key, site, http }) {
   const live = /_live_/.test(key);
   async function stripe(path, form, idem) {
@@ -22,7 +22,7 @@ function stripePay({ key, site, http }) {
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(`Stripe ${r.status}: ${j.error?.message ?? 'ไม่ทราบสาเหตุ'}`); return j;
   }
   return {
-    live, owns: s => s.startsWith('cs_'),
+    live, ways: ['qr'], owns: s => s.startsWith('cs_'),
     async create({ id, item, satang }) {
       const s = await stripe('/v1/checkout/sessions', { mode: 'payment', 'allowed_payment_method_types[0]': 'promptpay', locale: 'th', client_reference_id: id,
         'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'thb', 'line_items[0][price_data][unit_amount]': String(satang), 'line_items[0][price_data][product_data][name]': `Indiz Idle: ${ITEMS[item].name}`,
@@ -59,15 +59,16 @@ export function shop({ key, chill, open, rpc, site, http = fetch, log = console.
   const enabled = async who => !!main && (live ? !!open : !!who.token && (await rpc('me', who)).tester);
   const API = {
     // owed = คีย์จริงแต่ปิดร้านอยู่ เกมยังมาถามรับของที่จ่ายไปแล้วได้
-    async config(who) { const o = { enabled: false, test: !live, owed: live }; try { o.enabled = await enabled(who); } catch (e) { if (!e.code) log(e.message); } return o; },
+    async config(who) { const o = { enabled: false, test: !live, owed: live, ways: main?.ways ?? [] }; try { o.enabled = await enabled(who); } catch (e) { if (!e.code) log(e.message); } return o; },
     async checkout(who, body, ip) {
       const p = Object.hasOwn(ITEMS, body.item) ? ITEMS[body.item] : null; if (!p) throw bad(400, 'ไม่มีสินค้านี้');
       if (!await enabled(who)) throw bad(503, 'ร้านค้ายังไม่เปิดขาย');
+      const way = body.way ?? 'qr'; if (!main.ways.includes(way)) throw bad(400, 'ช่องทางจ่ายนี้ยังไม่เปิด ลองช่องทางอื่น'); // เกมรุ่นเก่าไม่ส่งมา = พร้อมเพย์
       if (body.baht !== p.baht) throw bad(409, 'ราคาเพิ่งเปลี่ยน โหลดหน้าเกมใหม่แล้วลองอีกครั้ง');
-      const left = (await check(who, true))[body.item]; if (p.once && left && left.satang === p.baht * 100) return { url: left.url }; // ซื้อได้ครั้งเดียว: ใช้หน้าจ่ายเดิม กันจ่ายซ้ำสองหน้า
+      const left = (await check(who, true))[body.item]; if (p.once && left && left.satang === p.baht * 100) return { url: left.url, old: true }; // ซื้อได้ครั้งเดียว: ใช้หน้าจ่ายเดิม กันจ่ายซ้ำสองหน้า
       const id = await rpc('new', { ...who, item: body.item, satang: p.baht * 100, live, once: !!p.once });
       try {
-        const s = await main.create({ id, item: body.item, satang: p.baht * 100, ip }); await rpc('session', { id, session: s.session }); return { url: s.url }; // จดเลขไม่สำเร็จ = ไม่พาไปจ่าย
+        const s = await main.create({ id, item: body.item, satang: p.baht * 100, ip, way }); await rpc('session', { id, session: s.session }); return { url: s.url }; // จดเลขไม่สำเร็จ = ไม่พาไปจ่าย
       } catch (e) { log('สร้างรายการไม่สำเร็จ', e.message); await rpc('mark', { id, ok: false }).catch(() => {}); throw bad(502, 'ระบบชำระเงินขัดข้อง'); }
     },
     async orders(who) { if (!main) throw bad(503, 'ร้านค้ายังไม่เปิดขาย'); await check(who, false); return rpc('list', { ...who, live }); }, // ปิดร้านแล้วของที่จ่ายไปแล้วยังรับได้

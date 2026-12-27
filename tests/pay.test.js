@@ -26,7 +26,7 @@ test('เปิดหน้าจ่าย: พร้อมเพย์เท่
 });
 test('แพ็กซื้อครั้งเดียว: หน้าจ่ายเดิมยังเปิดอยู่ให้ใช้หน้าเดิม', async () => {
   const due = [{ id: 'a', item: 'starter', session: 'cs_a', satang: 3500 }], s = await mk({}, http({ reply: { status: 'open', payment_status: 'unpaid', url: 'https://old' } }), fake({ due }));
-  A.deepEqual(await s.run('checkout', { ...who, item: 'starter', baht: 35 }), { url: 'https://old' }); A.ok(!s.f.log.includes('new'));
+  A.deepEqual(await s.run('checkout', { ...who, item: 'starter', baht: 35 }), { url: 'https://old', old: true }); A.ok(!s.f.log.includes('new'));
 });
 test('จ่ายแล้วต้องตรงทั้งยอด สกุลเงิน เลขรายการ และโหมด', async () => {
   const due = [{ id: 'a', item: 'gem1', session: 'cs_a', satang: 6900 }], good = { payment_status: 'paid', client_reference_id: 'a', currency: 'thb', amount_total: 6900, livemode: false };
@@ -39,14 +39,14 @@ test('game/pay.js: เว็บจริงถาม Supabase พร้อมบ
       Member: { srv: { id: 2 }, slot: k => k + '-2' }, Core: { DATA }, crypto: globalThis.crypto, fetch: async (url, q) => { calls.push([url, q ? JSON.parse(q.body) : null]); return { ok: true, json: async () => ({ enabled: true, test: true, url: 'u' }) }; } };
     w.window = w; vm.runInNewContext(src, w); await w.Pay.ready; return { Pay: w.Pay, calls }; };
   const s = await boot('game.example'); A.deepEqual(s.calls[0], ['https://s/functions/v1/pay/config', { srv: 2, token: 'T2' }]); A.equal(s.Pay.mode, 'live'); A.equal(s.Pay.account, true);
-  await s.Pay.checkout('player-secret', 'gem1'); A.deepEqual(s.calls[1], ['https://s/functions/v1/pay/checkout', { item: 'gem1', baht: 69, srv: 2, token: 'T2' }]);
+  A.deepEqual([...s.Pay.ways], ['qr']); await s.Pay.checkout('player-secret', 'gem1', 'card'); A.deepEqual(s.calls[1], ['https://s/functions/v1/pay/checkout', { item: 'gem1', way: 'card', baht: 69, srv: 2, token: 'T2' }]);
   const l = await boot('localhost'); A.equal(l.calls[0][0], '/api/shop/config'); A.equal(l.Pay.account, false);
 });
 test('แยกคีย์ตามเซิร์ฟเวอร์: TEST ใช้ sandbox, CBT ใช้คีย์จริง ใส่สลับกันร้านปิด', async () => {
   const { shops, MODE } = await load(); A.deepEqual(Object.keys(MODE).sort(), DATA.servers.map(x => String(x.id)).sort()); A.deepEqual(MODE, { 1: 'test', 2: 'live' });
   const mk2 = o => { const h = http(), f = fake(); return { h, f, run: shops({ testKey: 'sk_test_T', liveKey: 'rk_live_L', open: true, site: 'https://g/', log: () => {}, http: h, rpc: f.rpc, ...o }) }; }, buy = (s, srv) => s.run('checkout', { srv, token: 't', item: 'gem1', baht: 69 });
   const s = mk2(); await buy(s, 1); await buy(s, 2); A.deepEqual(s.h.calls.map(c => c.q.headers.Authorization), ['Bearer sk_test_T', 'Bearer rk_live_L']);
-  A.equal((await s.run('config', { srv: 1, token: 't' })).test, true); A.deepEqual(await s.run('config', { srv: 2, token: 'other' }), { enabled: true, test: false, owed: true });
+  A.equal((await s.run('config', { srv: 1, token: 't' })).test, true); A.deepEqual(await s.run('config', { srv: 2, token: 'other' }), { enabled: true, test: false, owed: true, ways: ['qr'] });
   const x = mk2({ testKey: 'sk_live_L', liveKey: 'sk_test_T' }); for (const srv of [1, 2]) await A.rejects(buy(x, srv), { code: 503 }); A.equal(x.h.calls.length, 0);
   const c = mk2({ open: false }); await buy(c, 1); await A.rejects(buy(c, 2), { code: 503 }); for (const srv of [3, 'constructor', '__proto__']) await A.rejects(buy(c, srv), { code: 400 });
 });
@@ -92,4 +92,14 @@ test('ChillPay: ยังไม่มีผลจ่าย ได้รายก
   A.deepEqual(await look(empty), { state: 'open', url: 'https://x.chillpay.co/q' });
   A.deepEqual(await look(empty, Date.now() - 6e4), { state: 'open' });
   for (const j of [{ ...empty, ReturnCode: 1001 }, { ...empty, PaymentStatus: 0 }, { ...empty, OrderNo: 'x' }, { ...empty, TransactionId: 78 }, {}]) await A.rejects(look(j));
+});
+test('เลือกช่องทางจ่าย: ChillPay มีพร้อมเพย์กับบัตร ไม่ส่งมา = พร้อมเพย์ Stripe มีแค่พร้อมเพย์ ค่าแปลกไม่เปิดรายการ', async () => {
+  const h = cpFake(), f = cpRpc(), run = await cpShops(h, f); A.deepEqual((await run('config', buy1)).ways, ['qr', 'card']);
+  for (const [way, want] of [[undefined, 'bank_qrcode'], ['qr', 'bank_qrcode'], ['card', 'creditcard']]) {
+    await run('checkout', { ...buy1, way }, '1.2.3.4'); const b = h.calls.at(-1).f; A.equal(b.get('ChannelCode'), want); A.equal(b.get('CheckSum'), md5(`M000001${NO}${NO}6900Indiz Idle gem1${want}764TH11.2.3.4K+/=SECRET`));
+  }
+  const n = h.calls.length; for (const way of ['creditcard', '__proto__', 'constructor', 5, '']) await A.rejects(run('checkout', { ...buy1, way }), { code: 400 }); A.equal(h.calls.length, n);
+  const s = await mk(); A.deepEqual((await s.run('config', who)).ways, ['qr']); await A.rejects(s.run('checkout', { ...who, item: 'gem1', baht: 69, way: 'card' }), { code: 400 }); A.equal(s.h.calls.length, 0);
+  const ui = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), html = fs.readFileSync(path.join(__dirname, '../game/index.html'), 'utf8');
+  for (const w of ['qr', 'card']) { A.match(ui, new RegExp(`const WAY = .*${w}: \\['${w}'`)); A.ok(html.includes(`id="i-${w}"`)); }
 });

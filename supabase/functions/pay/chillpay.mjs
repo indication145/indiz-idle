@@ -10,15 +10,17 @@ export const orderNo = id => id.replace(/-/g, '').slice(0, 20); // ยาวไ�
 // 'YYYYMMDDHHMMSS' เวลาไทย > มิลลิวินาที (อ่านไม่ได้ = อีก 1 วัน)
 const when = s => { const m = /^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)$/.exec(s || ''), t = m ? Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}+07:00`) : NaN; return Number.isFinite(t) ? t : Date.now() + DAY; };
 
+// ช่องทางที่ผู้เล่นเลือกได้: qr = พร้อมเพย์, card = บัตร (แต่ละช่องทางต้องใส่ URL ในหน้า Payment Channel ของ ChillPay เอง)
+const CHANNEL = { qr: 'bank_qrcode', card: 'creditcard' };
 export function chillpay({ merchant, apiKey, md5Key, route = '1' }, http = fetch) {
   async function post(path, form) {
     const r = await http(API + path, { method: 'POST', signal: AbortSignal.timeout(15000), body: new URLSearchParams(form) });
     const j = await r.json().catch(() => null); if (!r.ok || !j) throw new Error(`ChillPay ${r.status}`); return j;
   }
   return {
-    live: false, owns: s => s.startsWith('cp|'), // ช่อง session ในตาราง pay_orders = cp|เลขรายการ|เวลาหมดอายุ|หน้าจ่ายเงิน
-    async create({ id, item, satang, ip }) {
-      const f = { MerchantCode: merchant, OrderNo: orderNo(id), CustomerId: orderNo(id), Amount: String(satang), Description: 'Indiz Idle ' + item, ChannelCode: 'bank_qrcode', Currency: '764', LangCode: 'TH', RouteNo: route,
+    live: false, ways: Object.keys(CHANNEL), owns: s => s.startsWith('cp|'), // ช่อง session ในตาราง pay_orders = cp|เลขรายการ|เวลาหมดอายุ|หน้าจ่ายเงิน
+    async create({ id, item, satang, ip, way }) {
+      const f = { MerchantCode: merchant, OrderNo: orderNo(id), CustomerId: orderNo(id), Amount: String(satang), Description: 'Indiz Idle ' + item, ChannelCode: CHANNEL[way], Currency: '764', LangCode: 'TH', RouteNo: route,
         IPAddress: /^\d{1,3}(\.\d{1,3}){3}$/.test(ip || '') ? ip : '127.0.0.1', ApiKey: apiKey }; // ช่องนี้ยาวไม่พอสำหรับ IPv6
       const j = await post('Payment/', { ...f, CheckSum: md5(FIELDS.map(k => f[k] ?? '').join('') + md5Key) });
       if (j.Status !== 0 || j.Code !== 200) throw new Error(`ChillPay ${j.Code}: ${j.Message}`);
