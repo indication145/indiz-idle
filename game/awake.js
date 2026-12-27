@@ -128,6 +128,6 @@ P.spirit = function (u, s, a, col) {
 };
 
 // ---------- โจมตีปกติแบบอเวค: ตัวตีใกล้มีเสี้ยวดาบและออร่า กระสุนมีหางแสง
-P.awakeSwing = function (u, kind) { const y = GY + u.y; this.add({ k: 'arc', x: u.x + 26, y: y - 42, go: 46, r: 46, a: u.combo ? .3 : -.25, life: .26, kind }); this.add({ k: 'aura', x: u.x, y, h: 78, w: 30, life: .34, kind }); u.combo = !u.combo; };
-P.awakeShot = function (x, y, kind) { const c = KIND[kind], k = this.c; glow(k, c[1], x, y, 36, .8); glow(k, c[0], x - 16, y, 26, .7, 12); if (Math.random() < .5) this.add({ k: 'spark', x: x - rnd(4, 20), y: y + rnd(-9, 9), r: 5, life: .25, c: c[2] }); };
+P.awakeSwing = function (u, kind) { if (!View.level) return; const y = GY + u.y; this.add({ k: 'arc', x: u.x + 26, y: y - 42, go: 46, r: 46, a: u.combo ? .3 : -.25, life: .26, kind }); this.add({ k: 'aura', x: u.x, y, h: 78, w: 30, life: .34, kind }); u.combo = !u.combo; };
+P.awakeShot = function (x, y, kind) { if (!View.level) return; const c = KIND[kind], k = this.c; glow(k, c[1], x, y, 36, .8); glow(k, c[0], x - 16, y, 26, .7, 12); if (Math.random() < .5) this.add({ k: 'spark', x: x - rnd(4, 20), y: y + rnd(-9, 9), r: 5, life: .25, c: c[2] }); };
 })();

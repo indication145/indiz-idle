@@ -11,3 +11,14 @@ test('ทุกภาพที่เรียกใช้มีไฟล์', ()
   for (const [, id, n] of mini.matchAll(/(\w+): \['(\w+)'/g)) { assert.ok(DATA.heroes[id], id); assert.ok(FX.includes(n), n); }
   for (const [, n] of ult.matchAll(/(?:mini\(v, |\bn: )'(\w+)'/g)) assert.ok(FX.includes(n), n);
 });
+test('ระดับเอฟเฟกต์ สูง กลาง ต่ำ: ทุกท่าเล่นได้ และเอฟเฟกต์น้อยลงตามลำดับ', () => {
+  const vm = require('node:vm'), Core = require('../game/core.js'), noop = () => {}, grad = { addColorStop: noop };
+  const ctx = new Proxy({}, { get: (o, k) => k in o ? o[k] : /Gradient/.test(String(k)) ? () => grad : noop, set: (o, k, v) => { o[k] = v; return true; } });
+  const w = { Core, Image: class { addEventListener() {} }, matchMedia: () => ({ matches: false }), document: { createElement: () => ({ getContext: () => ctx }) }, Scene: class { static names = []; resize() {} }, Promise, Math, console, setTimeout }; w.window = w; vm.createContext(w);
+  for (const f of ['view.js', 'ult.js', 'awake.js']) vm.runInContext(read(f), w);
+  assert.equal(w.View.level, 2);
+  for (const [id, h] of Object.entries(DATA.heroes)) { const q = h.skills.ult, n = [0, 1, 2].map(level => {
+    w.View.level = level; const v = new w.View({ getContext: () => ctx }, { units: [{ id, x: 100, y: 0 }], mons: [{ x: 350, y: 0, hp: 1, max: 1 }], awake: () => true, nearest: () => ({ x: 350, y: 0 }) });
+    v.spirit = noop; v.event({ type: 'skill', id, x: 100, y: 0, awake: true, n: q.awake.n || q.n, look: q.look, name: 'x' }); const c = v.fx.length; if (!level) assert.ok(!v.ult && !v.cam && !v.quakes, id); for (let i = 0; i < 40; i++) { v.ultBack(ctx, .05); v.effects(.05); } return c; });
+    assert.ok(n[0] > 0 && n[0] <= 6 && n[0] < n[1] && n[1] < n[2], id + ' ' + n); }
+});

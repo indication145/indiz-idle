@@ -362,6 +362,7 @@ const FACE = { glaucus: [.49, .15, 1.4], glaucus_purple: [.49, .1, 1.45], glaucu
 const portrait = (id, f = game.form(id)) => { const [x, y, z = 1] = f && (FACE[id + '_' + f] || FACE[id + '_form']) || FACE[id] || [.5, .28]; return `<span class="pf ${ELEM[id]}" style="--fx:${x};--fy:${y};--fz:${z}">${pic(id, f)}</span>`; };
 // แถบภาพตัวละครพุ่งเข้ามาตอนใช้อัลติ
 let cutT; const cutin = e => {
+  if (!View.level) return view.popup(e.x, 78 + (e.y || 0), e.name, '#ffe07a', 13); // เอฟเฟกต์ต่ำ: บอกแค่ชื่อท่าเหนือหัว
   clearTimeout(cutT); $('cutin').innerHTML = `<div class="cut ${ELEM[e.id]}${e.awake ? ' awake' : ''}">${portrait(e.id)}<span><small>${e.awake ? '<i>อเวค</i> ' : ''}${H[e.id].name}</small><b>${e.name}</b></span></div>`; cutT = setTimeout(() => { $('cutin').innerHTML = ''; }, 1150);
 };
 // ไอคอนและคำอธิบายสกิลตามร่าง: อเวคแล้วใช้ไอคอนแดงทองและชื่อท่าใหม่ ยังไม่อเวคโชว์ของใหม่ให้เห็นก่อน
@@ -775,8 +776,16 @@ let steps = []; // ลำดับลูกศร จำไว้ตอนเป
 function info(id) { if (tab !== 'hero') { sub = 'stat'; steps = stepIds(id); document.querySelector('#subnav button').dataset.tab = tab === 'battle' ? 'battle' : 'heroes'; } hid = id; openTab('hero'); }
 // เว็บที่มีเซิร์ฟเวอร์ใช้บัญชีแทนรหัสเซฟ (รหัสเซฟใช้ย้อนกาชาได้) เปิดจากไฟล์ยังใช้รหัสได้
 const noCode = () => Member.strict || Member.open;
+// ระดับเอฟเฟกต์สกิล จำไว้ในเครื่อง (ไม่อยู่ในเซฟ เพราะแต่ละเครื่องแรงไม่เท่ากัน) มีผลทั้งสนามรบ อารีน่า และบอสโลก
+const FXKEY = 'indiz-idle-fx', FXL = [['ต่ำ', 'ปิดฉากสกิล เหลือวงแสงกับชื่อท่า ลื่นและประหยัดแบตที่สุด'], ['กลาง', 'มีภาพท่า แต่ลดฉากอเวค ประกาย และจอสั่น'], ['สูง', 'เต็มรูปแบบ ร่างอเวคอลังการที่สุด']];
+try { const v = localStorage.getItem(FXKEY); if (/^[012]$/.test(v)) View.level = +v; } catch (e) { /* ใช้แบบสูง */ }
+function fxSet(n) {
+  View.level = n; try { localStorage.setItem(FXKEY, n); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } if (!n) { clearTimeout(cutT); $('cutin').innerHTML = ''; }
+  dlg.querySelectorAll('[data-act^=fx]').forEach(b => b.setAttribute('aria-pressed', b.dataset.act === 'fx' + n)); set('fxNote', FXL[n][1]);
+}
 function settings(msg = '') {
   show('ตั้งค่า', `${manySrv ? `<button class="plain" data-act="server">${esc(Member.srv.name)} · เปลี่ยนเซิร์ฟเวอร์</button>` : ''}${account()}<button class="plain" data-act="sound">เสียง: ${game.s.sound ? 'เปิด' : 'ปิด'}</button>
+    <div class="row fxl"><span>เอฟเฟกต์สกิล</span><div class="seg" role="group" aria-label="เอฟเฟกต์สกิล">${[2, 1, 0].map(n => `<button data-act="fx${n}" aria-pressed="${View.level === n}">${FXL[n][0]}</button>`).join('')}</div></div><p class="note fxn" id="fxNote">${FXL[View.level][1]}</p>
     <p class="note">${Member.email ? 'เซฟเก็บทั้งในบัญชีและ' : 'เกมบันทึก'}ในเบราว์เซอร์เครื่องนี้${saveOk ? 'ให้อัตโนมัติ' : `ไม่ได้ กรุณา${noCode() ? 'เข้าบัญชี' : 'คัดลอกรหัสเซฟเก็บไว้'}`} ถ้าย้ายเครื่องให้ใช้${Member.email ? 'อีเมลเดิม' : noCode() ? 'บัญชีอีเมล' : 'รหัสเซฟ'}</p>
     ${noCode() ? '' : `    <label for="code" class="note">รหัสเซฟ</label><textarea id="code" spellcheck="false"></textarea>
     <button class="plain" data-act="export">สร้างและคัดลอกรหัสเซฟ</button><button class="plain" data-act="import">โหลดจากรหัสในช่อง</button>`}
@@ -1044,6 +1053,7 @@ const ACT = {
   import() { if (noCode()) return; try { const j = Core.cleanSave(JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))))); if (!j) throw 0; const me = game.s.shop.player; swap(j); game.s.shop.player = game.s.shop.player || me; store(); set('setMsg', 'โหลดเซฟแล้ว'); } catch (e) { set('setMsg', 'รหัสไม่ถูกต้อง ลองคัดลอกใหม่ทั้งหมด'); } },
   reset(b) { if (Date.now() - armed > 4000) { armed = Date.now(); b.textContent = 'กดอีกครั้งเพื่อลบความคืบหน้าทั้งหมด'; return; } armed = 0; const shop = game.s.shop; swap(null); game.s.shop = shop; if (DATA.cbt && !game.canGift()) game.s.gems += DATA.cbt.gems; store(); redraw(); // สิทธิ์ที่ซื้อไว้ไม่หาย
     tale(0); },
+  fx0: () => fxSet(0), fx1: () => fxSet(1), fx2: () => fxSet(2),
   ...arenaUI.act, ...raidUI.act, rank: rankShow, dps: () => dpsShow(), dpsNow: () => dpsShow(), dpsPrev: () => dpsShow(true), rename: () => naming(), guide: guideGo,
 };
 

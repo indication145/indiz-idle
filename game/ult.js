@@ -223,21 +223,29 @@ const ULT = {
 // ท่าที่มีดวงดาวใหญ่ลอยหลังฉาก
 // ร่างปกติ: ภาพเล็กลอยหลังตัว [ภาพ, สูงจากเท้า] (ร่างอเวคใช้ SPIRIT ใน awake.js ตัวใหญ่กว่า) ใช้แทนดวงดาวใน ORB
 const MINI = { eos: ['sun_s', 138], asteria: ['astrolabe_s', 138], selene: ['moonwing_s', 138], hypnos: ['ram_s', 152], thetis: ['lyre_s', 142], chloris: ['flower_s', 132], orion: ['bow_s', 122] };
+const CARE = ['bloom', 'song', 'moonbeam', 'vines', 'dawn']; // ท่าช่วยทีม
 const ORB = { slash: 'sun', meteor: 'moon', eclipse: 'dark', moonbeam: 'moon', claw: 'moon', inferno: 'sun', dawn: 'sun' };
 
 View.fx = { DRAW, GY, glow, crescent, env, rnd, team, hitX, first, boomAt };
 
+// ต่ำ: ไม่มีฉากมืด วงเวท ภาพท่า ซูม หรือจอสั่น เหลือแค่วงแสงที่ตัวและจุดที่โดน
+const plain = (v, e, kind) => {
+  const y = GY + (e.y || 0), at = View.hitAt(e); v.add({ k: 'shock', x: e.x, y, r: 46, kind, life: .4 });
+  if (CARE.includes(e.look)) for (const u of team(v)) v.add({ k: 'shock', x: u.x, y: GY + u.y, r: 30, delay: at, life: .4, kind }); else v.add({ k: 'shock', x: hitX(v), y: GY + 4, r: 70, delay: at, life: .4, kind });
+};
+// ระดับเอฟเฟกต์สกิล (View.level ตั้งใน ui.js): 2 สูง = เต็ม, 1 กลาง = ร่างอเวคใช้ภาพท่าแบบร่างปกติ จอสั่นครึ่งเดียว, 0 ต่ำ = plain
 P.ultStart = function (e) {
+  if (!View.level) return plain(this, e, DATA.heroes[e.id].kind); if (View.level < 2) e = Object.assign({}, e, { awake: false });
   const kind = DATA.heroes[e.id].kind, c = KIND[kind], big = e.awake, y = GY + (e.y || 0);
   const q = this.ult = { t: 0, life: LIFE, x: e.x, y, kind, big, id: e.id, look: e.look, tx: hitX(this) };
   for (let i = 0; i < (big ? 26 : 18); i++) this.add({ k: 'suck', x: e.x, y: y - 48, a: rnd(0, 6.28), d: rnd(50, 95), delay: rnd(0, .14), life: rnd(.2, .32), c: c[i % 3] });
   this.add({ k: 'glow', x: e.x, y: y - 48, r: 78, c: c[0], delay: .32, life: .38 }); this.add({ k: 'shock', x: e.x, y, r: 74, kind, delay: .34, life: .45 }); if (big) this.add({ k: 'pillar', x: e.x, y, w: 26, delay: .06, life: .55, kind });
   if (ULT[e.look]) ULT[e.look](this, e, kind, big);
   // กล้องซูมเข้าหาตัวตอนรวมพลัง แล้วกระแทกไปที่ศัตรูตรงจังหวะดาเมจ (ท่าช่วยทีมซูมนุ่มๆ อยู่ที่ตัว)
-  const care = ['bloom', 'song', 'moonbeam', 'vines', 'dawn'].includes(e.look), at = View.hitAt(e); this.cam = { t: 0, at, x: e.x, tx: care ? e.x : q.tx, z: big ? .13 : .07, care };
+  const care = CARE.includes(e.look), at = View.hitAt(e); this.cam = { t: 0, at, x: e.x, tx: care ? e.x : q.tx, z: big ? .13 : .07, care };
   if (!big && !care) this.add({ k: 'lines', x: q.tx, y: GY - 50, kind, delay: at, life: .24 });
   if (big) { this.quakes = (this.quakes || []).concat(View.awakeStart(this, e, q, kind)); return; } // ฉากอเวคอยู่ใน awake.js
-  this.quakes = (this.quakes || []).concat({ t: .5, v: e.look === 'quake' ? 6 : ['bloom', 'song', 'moonbeam', 'vines', 'dawn'].includes(e.look) ? 0 : 4 });
+  this.quakes = (this.quakes || []).concat({ t: .5, v: (e.look === 'quake' ? 6 : care ? 0 : 4) * (View.level < 2 ? .5 : 1) });
 };
 
 // ชั้นหลังตัวละคร: ฉากมืด ดวงดาวใหญ่ แฉกแสง วงเวท

@@ -90,13 +90,16 @@ const MARK = {
 };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
+const TINY = new Set(['dot', 'spark', 'suck', 'petal', 'feather', 'bubble', 'note']);
+
 class View {
   constructor(cv, game) { this.cv = cv; this.c = cv.getContext('2d'); this.g = game; this.fx = []; this.pop = []; this.shake = 0; this.banner = null; this.t = 0; this.font = '"Chakra Petch", sans-serif'; this.scene = new Scene(img); this.top = 0; this.hud = 0; this.resize(60); }
   // เพิ่มความสูงท้องฟ้าเหนือฉากเดิม ให้พอดีกับพื้นที่จอแนวตั้ง
   // top = ฟ้าที่ต่อเพิ่มด้านบน, w = ความกว้างฉาก (จอแนวนอนเกิน 480 ได้) พื้นที่ของทีมกว้าง 480 อยู่กลางฉาก เยื้องจากขอบซ้าย ox
   resize(top, w = W) { if (top === this.top && w === this.w) return; this.top = top; this.w = w; this.ox = (w - W) / 2 | 0; this.cv.width = w; this.cv.height = H + top; this.scene.resize(top, w); }
 
-  add(p) { if (this.fx.length < 1000) this.fx.push(Object.assign({ t: 0, vx: 0, vy: 0, g: 0 }, p)); }
+  // เม็ดเล็กๆ ลดตามระดับเอฟเฟกต์: กลางเหลือครึ่ง ต่ำเหลือ 1 ใน 4
+  add(p) { if (View.level < 2 && TINY.has(p.k) && (this.thin = (this.thin || 0) + 1) % (View.level ? 2 : 4)) return; if (this.fx.length < 1000) this.fx.push(Object.assign({ t: 0, vx: 0, vy: 0, g: 0 }, p)); }
   burst(x, y, kind, n = 8, sp = 70) {
     const c = KIND[kind] || KIND.tap;
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = sp * (.4 + Math.random()); this.add({ k: 'dot', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 20, g: 160, life: .3 + Math.random() * .3, c: c[i % 3], r: 1 + Math.random() * 2 | 0 }); }
@@ -275,5 +278,5 @@ class View {
     if (this.banner) { const q = this.banner; q.t += dt; if (q.t < 1.7) { k.globalAlpha = Math.min(1, q.t * 5, (1.7 - q.t) * 4); const by = this.land ? hy + 72 : hy ? 106 : g.boss || b ? 92 : 72; this.text(q.text, W / 2, by, 24, q.c, 5); this.text(q.sub, W / 2, by + 20, 12, '#fff', 3); k.globalAlpha = 1; } else this.banner = null; }
   }
 }
-View.KIND = KIND; View.img = img; window.View = View; window.viewReady = ready; window.heroImg = heroImg;
+View.KIND = KIND; View.img = img; View.level = 2; /* ระดับเอฟเฟกต์สกิล 0 ต่ำ 1 กลาง 2 สูง */ window.View = View; window.viewReady = ready; window.heroImg = heroImg;
 })();
