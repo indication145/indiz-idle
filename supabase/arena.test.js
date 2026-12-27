@@ -27,3 +27,14 @@ test('อารีน่า: คู่ต่อสู้ คะแนน สิ�
   for (const q of ['select * from indiz.arena', 'select * from indiz.fights', "select indiz.arena_row('a')", "select indiz.arena_team('{}')"]) A.throws(() => sql(`set role anon; ${q}`), /permission denied/);
   A.equal(sql(`select indiz.remove('${tag}b@example.com')`), 'ลบแล้ว'); A.equal(sql('select count(*) from indiz.fights'), '0');
 });
+test('หลายคนเปิดอารีน่าครั้งแรกและบุกกันไปมาพร้อมกัน ต้องไม่ล็อกชนกัน', o, async () => {
+  const run = require('util').promisify(require('child_process').execFile), N = 10, em = i => `${tag}p${i}@example.com`, tk = i => `${tag}tok${i}`, mine = `email like '${tag}p%'`, save = JSON.stringify({ ...Core.newSave(), heroes: { pan: HERO }, team: ['pan'], best: 30 });
+  sql(`insert into indiz.members (email, best, save, token) select '${tag}p' || i || '@example.com', 30, '${save}', encode(sha256(convert_to('${tag}tok' || i, 'UTF8')), 'hex') from generate_series(0, ${N - 1}) i`);
+  const all = f => Promise.all(Array.from({ length: N }, (_, i) => run('psql', [PG_URL, '-v', 'ON_ERROR_STOP=1', '-qAt', ...f(i).flatMap(q => ['-c', q])]).then(() => '', e => e.stderr))).then(l => A.deepEqual(l.filter(Boolean), []));
+  for (let k = 0; k < 6; k++) {
+    sql(`delete from indiz.fights where ${mine}; delete from indiz.arena where ${mine}`);
+    await all(i => [`begin; select from public.indiz_arena('${tk(i)}'); select pg_sleep(.05); commit`]); A.equal(sql(`select count(*) from indiz.arena where ${mine}`), String(N));
+    sql(`update indiz.arena a set match = md5(a.email)::uuid, seed = 1, foe_pts = 900, foe = '${tag}p' || (substr(split_part(a.email, '@', 1), ${tag.length + 2})::int # 1) || '@example.com' where ${mine}`); // จับคู่บุกกันเอง
+    await all(i => [`begin; select from public.indiz_arena_end('${tk(i)}', md5('${em(i)}')::uuid, true); select pg_sleep(.05); commit`]); A.equal(sql(`select count(*) from indiz.fights where ${mine}`), String(N));
+  }
+});
