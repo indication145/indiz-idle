@@ -238,7 +238,7 @@ const DATA = {
   // list.<id>: start = วันเปิดของแต่ละเซิร์ฟเวอร์ { เลขเซิร์ฟเวอร์: 'ปี-เดือน-วัน' } ว่าง = ยังไม่เปิด (วันใหม่เริ่ม 23:00 ของคืนก่อนหน้า ปิดเองเมื่อครบ days), star = ดาวของบอส, duel = เลือดและพลังโจมตีบอส
   // raid = ข้อมูลบุกยึด { id ฮีโร่ในทีม, stat: atk hp ult (ดาเมจอัลติ) care (โล่และการฟื้นเลือด), v (ติดลบ = ตัวแดง), el = มีผลเฉพาะธาตุนี้ }  id ตู้ห้ามเปลี่ยน เซฟผูกไว้
   souls: { name: 'หฤโหด', lv: 300, daily: 3, days: 20, rate: .1, pity: 3, stone: 24, cap: .8, list: {
-    s_circe: { name: 'วังแม่มดสุริยะ', hero: 'circe', start: { 1: '2026-12-27', 2: '' }, scene: 55, mons: ['salam', 'wisp'], star: 12, duel: { hp: 1.25, atk: .75, time: 45 }, raid: [
+    s_circe: { name: 'วังแม่มดสุริยะ', hero: 'circe', start: { 1: '2026-12-27', 2: '2026-12-27' }, scene: 55, mons: ['salam', 'wisp'], star: 12, duel: { hp: 1.25, atk: .75, time: 45 }, raid: [
       { id: 'tharawadi', stat: 'atk', el: 'water', v: .6 }, { id: 'proteus', stat: 'ult', v: .5 }, { id: 'triton', stat: 'atk', el: 'water', v: .3 },
       { id: 'thetis', stat: 'care', v: .5 }, { id: 'glaucus', stat: 'hp', el: 'water', v: .5 }, { id: 'hypnos', stat: 'hp', v: .3 }, { id: 'nyx', stat: 'atk', v: .3 },
       { id: 'orion', stat: 'atk', v: -.5 }, { id: 'atalanta', stat: 'hp', v: -.3 }] },
