@@ -16,3 +16,11 @@ test('รับแต่ละเลขครั้งเดียว แม้�
   A.equal(g.takeMail(m).length, 0); g = new Game(cleanSave(copy(g.s))); A.equal(g.takeMail(m).length, 0); A.deepEqual(g.s.mail, [7, 9]);
 });
 test('รับระหว่างสู้ดันเจี้ยนได้ ไม่หลุดจากดันเจี้ยน', () => { const g = make(); g.s.best = g.s.stage = 20; const id = Object.keys(DATA.dungeons)[0]; A.ok(g.enterDungeon(id, 1)); g.takeMail([{ id: 1, ops: { add: { gems: 5 }, set: { best: 15 } } }]); A.ok(g.dg); for (let i = 0; i < 100; i++) g.tick(.05); g.leaveDungeon(); A.ok(g.s.stage <= g.s.best); });
+test('แอดมินส่งพรีเมียม+ ทางจดหมาย: กดรับแล้วใช้สิทธิ์ได้ทันที และอยู่ต่อหลังโหลดเซฟ', () => {
+  const g = make(); A.equal(g.plus(), false); g.putMail([{ id: 5, kind: 'gift', ops: { add: { plus: 30 } } }]); A.deepEqual(g.claimMail(5).list, [['plus', 0, 30]]);
+  A.ok(g.plus() && g.premium()); A.equal(g.topSpeed(), DATA.speed.plus); A.ok(new Game(cleanSave(copy(g.s))).plus());
+});
+test('ปุ่มลัดในหน้าแอดมินชี้ช่องที่มีจริง', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../game/admin/admin.js'), 'utf8'), q = [...src.match(/const QUICK = (.*);/)[1].matchAll(/'([a-z.]+)', \d+\]/g)].map(m => m[1]);
+  A.ok(q.includes('plus')); for (const k of q) A.ok(Object.hasOwn(OPS, k), k);
+});
