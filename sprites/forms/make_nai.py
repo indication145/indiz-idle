@@ -1,6 +1,7 @@
 # ประกอบชีตฮีโร่จากภาพท่าของ NovelAI (art/novelai/sprite/<id>/<ร่าง>_<ท่า>.png ร่างละ 5 ภาพ) ใช้กับอีออส โพรทูส อตาลันตา:  py sprites/forms/make_nai.py [id ...]
 # ช่องละ 192x192 เท้า y=159 แถว idle 4, run 6, attack 9  จัดแนวด้วยกลางหัว (HEAD) แล้วบิดภาพเล็กน้อยก่อนย่อเป็นพิกเซล (แบบเดียวกับ sprites/orion/make_orion.py)
 import sys
+IDS, sys.argv = sys.argv[1:], sys.argv[:1]
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
@@ -24,6 +25,15 @@ HEAD = {
 WIPE = {('glaucus', 'base', 'run2'): (646, 638, 777, 790), ('glaucus', 'purple', 'wind'): (374, 760, 471, 832), ('glaucus', 'purple', 'attack'): (361, 0, 499, 94), ('asteria', 'red', 'attack'): (222, 801, 499, 832)}
 SPARK = {('asteria', 'base'): (760, 327, 821, 416), ('asteria', 'purple'): (732, 449, 821, 541), ('asteria', 'red'): (749, 383, 826, 477)}
 FOOT = {('glaucus', 'base', 'attack'): 693, ('glaucus', 'purple', 'attack'): 727, ('glaucus', 'red', 'attack'): 743}
+# กลอคัสร่างแดง: ย้อมเกราะเขียวเป็นน้ำเงินตามธาตุ (ผู้ใช้กำหนด 2026-12-27) กรอบเกราะในช่อง 192: แถว > (เฟรมแรก, เฟรมสุดท้าย, ซ้าย, บน, ขวา, ล่าง) ผมและผลึกไม่โดน
+ARMOR = {0: [(0, 3, 66, 88, 112, 128)], 1: [(0, 2, 58, 108, 96, 138), (3, 5, 68, 111, 110, 148)], 2: [(0, 0, 66, 88, 116, 128), (8, 8, 66, 88, 114, 128), (1, 3, 46, 110, 100, 142), (4, 7, 52, 113, 90, 133)]}
+def blue(a):
+    from make_forms import hsv, rgb
+    h, s, v = hsv(a[..., :3].astype(float)); m = np.zeros(h.shape, bool)
+    for r, L in ARMOR.items():
+        for f0, f1, x0, y0, x1, y1 in L:
+            for f in range(f0, f1 + 1): m[r * 192 + y0:r * 192 + y1, f * 192 + x0:f * 192 + x1] = True
+    m &= (h > 135) & (h < 187) & (s > .22) & (a[..., 3] > 0); a = a.copy(); a[..., :3][m] = rgb(217., np.clip(s * 1.15 + .08, 0, .9), np.clip(v * 1.08 + .04, 0, 1))[m]; return a
 def clear(a, w=None):  # พื้นใสมาแล้ว: ตัดเงาใต้เท้า (จาง) กับเศษเล็กๆ ทิ้ง
     m = a[..., 3] > 140; m[slice(w[1], w[3]) if w else slice(0), slice(w[0], w[2]) if w else slice(0)] = False; L, _ = label(m, np.ones((3, 3))); sz = np.bincount(L.ravel()); m &= (sz > 300)[L]; a = a.copy(); a[..., 3] = np.where(m, 255, 0); return a
 def cut(i, form, k):
@@ -55,7 +65,7 @@ def warp(a, lift, sway, lean, foot, top, eye):
 ACT = {'idle': [('idle', 0, 0, 0, 0), ('idle', 4, 6, 0, 0), ('idle', 8, 9, 0, 0), ('idle', 4, 4, 0, 0)],
        'run': [('run', 0, 0, 0, 0), ('run', 3, 9, 4, 3), ('run', 0, 14, 6, 1), ('run2', 0, 5, 2, 0), ('run2', 4, 10, 4, 3), ('run2', 0, 14, 5, 1)],
        'attack': [('idle', 0, 0, 8, 0), ('wind', 0, 0, 6, 0), ('wind', 2, 5, -4, 0), ('wind', 4, 9, -12, 0), ('attack', 0, 16, 4, 0), ('attack', 0, 12, 8, 0), ('still', 0, 9, 6, 0), ('still', 0, 4, 2, 0), ('idle', 0, 3, 4, 0)]}
-for i in sys.argv[1:] or TALL:
+for i in IDS or TALL:
     for form in ('base', 'purple', 'red'):
         P = {}
         for k in ('idle', 'run', 'run2', 'wind', 'attack'):
@@ -74,7 +84,7 @@ for i in sys.argv[1:] or TALL:
         sheet = Image.new('RGBA', (192 * 9, 576))
         for r, L in enumerate(rows):
             for n, c in enumerate(L): sheet.paste(c, (n * 192, r * 192))
-        al = sheet.getchannel('A'); sheet = sheet.convert('RGB').quantize(160, kmeans=3, dither=0).convert('RGBA'); sheet.putalpha(al); a = np.array(sheet); a[a[..., 3] == 0] = 0; sheet = Image.fromarray(a)
+        al = sheet.getchannel('A'); sheet = sheet.convert('RGB').quantize(160, kmeans=3, dither=0).convert('RGBA'); sheet.putalpha(al); a = np.array(sheet); a[a[..., 3] == 0] = 0; sheet = Image.fromarray(blue(a) if (i, form) == ('glaucus', 'red') else a)
         tag = i if form == 'base' else f'{i}_{form}'; out = R / 'sprites' / i / ('' if form == 'base' else form); out.mkdir(parents=True, exist_ok=True)
         for r, act in enumerate(ACT): sheet.crop((0, r * 192, 192 * len(ACT[act]), r * 192 + 192)).save(out / f'{tag}_{act}.png')
         sheet.save(out / f'{tag}_sheet.png'); sheet.save(R / f'game/assets/h_{tag}.png', optimize=True); print(tag, round(s0, 3))
