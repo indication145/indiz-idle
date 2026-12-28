@@ -170,7 +170,7 @@ const DATA = {
   monEl: { lotus: 'leaf', shroom: 'leaf', bat: 'moon', crab: 'fire', slime: 'water', wisp: 'fire', golem: 'leaf', reef: 'water', night: 'moon', cyclops: 'leaf', hydra: 'water', medusa: 'moon', cerberus: 'fire', kraken: 'water', ladon: 'leaf', sphinx: 'moon', typhon: 'moon', mimic: 'moon', chimera: 'fire', boreas: 'water', talos: 'fire', minotaur: 'leaf',
     stump: 'leaf', jelly: 'water', skull: 'moon', scarab: 'fire', cobra: 'leaf', urn: 'moon', icewolf: 'water', snowowl: 'moon', yeti: 'water', salam: 'fire', bird: 'fire', anvil: 'moon', lamb: 'water', statue: 'moon', harpy: 'leaf',
     boar: 'leaf', charybdis: 'water', charon: 'moon', scorpion: 'fire', griffin: 'water', bronzebull: 'fire', argus: 'leaf' },
-  // โบนัสทีม: มีผลกับทุกคนที่ลงสนาม  cls = สายเดียวกัน, same = ธาตุเดียวกัน  v = [ครบ 2 คน, ครบ 3 คน]  allCls/allEl = ครบทั้ง 4 แบบ
+  // โบนัสทีม: มีผลกับทุกคนที่ลงสนาม  cls = สายเดียวกัน, same = ธาตุเดียวกัน  v = [ครบ 2 คน, ครบ 3 คน, ครบ 4 คน (ถ้ามี)]  allCls/allEl = ครบทั้ง 4 แบบ
   // stat: atk โจมตี, hp ชีวิต, crit โอกาสคริ, guard เจ็บน้อยลง, cd รออัลติสั้นลง
   bonds: {
     cls: { attack: { stat: 'atk', v: [.08, .15] }, defense: { stat: 'guard', v: [.08, .15] }, hybrid: { stat: 'crit', v: [.05, .1] }, support: { stat: 'cd', v: [.08, .15] } },
