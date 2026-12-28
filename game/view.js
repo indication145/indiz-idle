@@ -112,7 +112,7 @@ const MON = (BIG => ({
 const heroImg = (id, form) => { const i = form && img[`h_${id}_${form}`]; return i && i.width ? i : img['h_' + id]; };
 const CRIT = '#ff9a35', BURST = [[0, 0], [62, 42], [70, 14], [84, 52], [100, 4], [100, 100], [6, 100], [48, 83], [28, 77], [46, 70], [18, 68], [40, 62]]; // สีเลขคริ และรูปประกายหน้าเลขคริ
 const KIND = { fire: ['#ffd24a', '#ff7a2a', '#fff6c8'], water: ['#5fe0ff', '#2a8fe0', '#e6fbff'], moon: ['#c9a6ff', '#7a4fe0', '#fff1b8'], leaf: ['#b8ec6a', '#4fa050', '#f4ffd0'], petal: ['#ff9ec4', '#d9447f', '#fff0f6'], tap: ['#ffffff', '#ffd24a', '#ffffff'] };
-// ป้ายสถานะ: taunt ยั่วยุ, up โจมตีเพิ่ม, regen ฟื้นชีวิต, vuln เจ็บเพิ่ม, down โจมตีเบาลง
+// ป้ายสถานะ: taunt ยั่วยุ, up โจมตีเพิ่ม, regen ฟื้นชีวิต, vuln เจ็บเพิ่ม, down โจมตีเบาลง, stun มึน
 const ARROW = ['...#...', '..###..', '.#####.', '#######', '..###..', '..###..', '..###..'];
 const MARK = {
   taunt: ['#ff8d7a', ['..###..', '..###..', '..###..', '..###..', '.......', '..###..', '..###..']],
@@ -120,6 +120,7 @@ const MARK = {
   regen: ['#8df0a0', ['..###..', '..###..', '#######', '#######', '#######', '..###..', '..###..']],
   vuln:  ['#d6a0ff', ['##...##', '###.###', '.#####.', '..###..', '.#####.', '###.###', '##...##']],
   down:  ['#7fc4ff', ARROW.slice().reverse()],
+  stun:  ['#ffe97a', ['...#...', '...#...', '#######', '.#####.', '..###..', '.##.##.', '##...##']],
 };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -170,6 +171,7 @@ class View {
       case 'dungeon': if (e.id === 'tower') { const F = Core.towerFloor(e.f); this.banner = { text: 'หอคอย ชั้น ' + e.f, sub: F.bossName + ' รออยู่', t: 0, c: '#ffe07a' }; break; }
         if (DATA.souls.list[e.id]) { this.banner = { text: DATA.souls.list[e.id].name, sub: 'ดันเจี้ยนพิเศษ ระดับ' + DATA.souls.name, t: 0, c: '#ffb691' }; break; }
         this.banner = { text: DATA.dungeons[e.id].name, sub: (DATA.dungeons[e.id].gold ? 'ดันเจี้ยนทอง ระดับ' : DATA.dungeons[e.id].mat ? 'ดันเจี้ยนวัตถุดิบ ระดับ' : 'ดันเจี้ยนรูน ระดับ') + DATA.dungeon.floors[e.f - 1].name, t: 0, c: '#d6b4ff' }; break;
+      case 'stun': this.popup(e.x, y - 104, 'มึน!', '#ffe97a', 14); break;
       case 'proc': this.popup(e.x, y - 118, e.text, '#9beeff', 12); break;
       case 'fail': this.banner = { text: e.why, sub: e.dg ? e.dg.id === 'tower' ? 'ไม่เสียอะไร อัปทีมแล้วลองใหม่' : DATA.souls.list[e.dg.id] ? 'ไม่เสียรอบ จัดทีมตามข้อมูลบุกยึดแล้วลองใหม่' : DATA.dungeons[e.dg.id].gold ? 'ไม่เสียสิทธิ์ อัปทีมแล้วลองใหม่' : 'ไม่เสียกุญแจ อัปทีมแล้วลองใหม่' : 'ถอยไปเก็บทองก่อน แล้วค่อยลุยใหม่', t: 0, c: '#ffb3a4' }; break;
     }
@@ -211,7 +213,11 @@ class View {
     if (u.dead) return; const tall = (sh.h || 136) * big, by = y - tall + (u.y < 0 ? 4 : 0);
     this.bar(x - 20, by, 40, u.hp / u.max, this.foe ? '#ff6f5c' : u.hp / u.max > .35 ? '#7be07a' : '#ff7a5c'); if (this.foe) this.gem(x + 24, by + 2, DATA.heroes[u.id].kind);
     if (u.shield > 0) { k.fillStyle = '#9beeff'; k.fillRect(x - 20, by - 4, Math.max(1, Math.round(40 * Math.min(1, u.shield / u.max))), 3); k.globalAlpha = .65 + Math.sin(this.t * 5) * .15; k.strokeStyle = '#9beeff'; k.lineWidth = 2; k.beginPath(); k.ellipse(x, y - tall * .43, 46, tall * .47, 0, 0, 7); k.stroke(); k.globalAlpha = .16; k.fillStyle = '#9beeff'; k.fill(); k.globalAlpha = 1; }
-    this.marks(x, by - 12, [u.tauntT > 0 && 'taunt', u.buffT > 0 && 'up', u.regenT > 0 && 'regen', u.vulnT > 0 && 'vuln', u.weakT > 0 && 'down']);
+    this.marks(x, by - 12, [u.tauntT > 0 && 'taunt', u.buffT > 0 && 'up', u.regenT > 0 && 'regen', u.vulnT > 0 && 'vuln', u.weakT > 0 && 'down', u.stunT > 0 && 'stun']); if (u.stunT > 0) this.dizzy(x, by + 14);
+  }
+  // ดาววนเหนือหัวตอนมึน
+  dizzy(x, y, r = 20) {
+    const k = this.c; for (let i = 0; i < 4; i++) { const a = this.t * 5 + i * Math.PI / 2, px = Math.round(x + Math.cos(a) * r), py = Math.round(y + Math.sin(a) * r * .3), s = Math.sin(a) > 0 ? 2 : 1; k.fillStyle = '#8a5a10'; k.fillRect(px - s - 1, py - 1, s * 2 + 3, 3); k.fillRect(px - 1, py - s - 1, 3, s * 2 + 3); k.fillStyle = '#ffe97a'; k.fillRect(px - s, py, s * 2 + 1, 1); k.fillRect(px, py - s, 1, s * 2 + 1); }
   }
   // เม็ดสีบอกธาตุ (ข้างแถบเลือดมอนสเตอร์)
   gem(x, y, el, r = 4) { const k = this.c, c = KIND[el]; x |= 0; y |= 0; for (const [q, f] of [[r + 1, '#1c0d16'], [r, c[1]], [r - 2, c[0]]]) { k.fillStyle = f; for (let j = -q; j <= q; j++) { const w = q - Math.abs(j); k.fillRect(x - w, y + j, w * 2 + 1, 1); } } }
@@ -237,7 +243,7 @@ class View {
     if (m.hurt > 0) k.drawImage(this.white(i, fr * c, row * c, c, c), -c / 2, -foot + 2); else k.drawImage(i, fr * c, row * c, c, c, -c / 2, -foot + 2, c, c);
     k.restore();
     if (m.hp > 0 && !m.boss) { this.bar(m.x - 18, y - fly - sh.h - 8, 36, m.hp / m.max, '#ff6f5c'); this.gem(m.x - 21, y - fly - sh.h - 6, m.el); }
-    if (m.hp > 0) this.marks(Math.round(sx), Math.round(y - fly - sh.h - 20), [m.vulnT > 0 && 'vuln', m.weakT > 0 && 'down']);
+    if (m.hp > 0) this.marks(Math.round(sx), Math.round(y - fly - sh.h - 20), [m.vulnT > 0 && 'vuln', m.weakT > 0 && 'down', m.stunT > 0 && 'stun']); if (m.hp > 0 && m.stunT > 0) this.dizzy(sx, y - fly - sh.h - 2, m.boss ? 34 : 18);
   }
   effect(p) {
     const k = this.c; if (p.t < 0) return; const f = p.t / p.life, c = KIND[p.kind] || KIND.tap;
@@ -289,7 +295,7 @@ class View {
     const wrap = m => { const u = m.view || (m.view = { id: m.hero, lag: 0 }), h = DATA.heroes[m.hero], hit = h.melee ? .48 : .24, fight = G().phase === 'fight' && m.hp > 0, t = m.act > 0 ? hit + .35 - m.act : m.cd <= hit ? hit - m.cd : -1, near = Math.max(0, 1 - Math.abs(t - hit) / .24);
       const f = G().up()[0], go = h.melee && t >= 0 && f ? Math.max(0, m.x - f.x - h.reach) * near : 0; // ตัวตีใกล้พุ่งเข้าไปฟาดแล้วกลับที่เดิม
       if (m.cast > 0) m.cast -= 1 / 60;
-      return Object.assign(u, { m, x: W - m.x + go, y: m.y, hp: m.hp, max: m.max, dead: m.hp <= 0, hurt: m.hurt, moving: m.x > m.tx, act: fight && (t >= 0 || m.cast > 0) ? 'attack' : null, t: m.cast > 0 ? .7 - m.cast : t, shield: m.shield || 0, buffT: m.buffT || 0, vulnT: m.vulnT, weakT: m.weakT }); };
+      return Object.assign(u, { m, x: W - m.x + go, y: m.y, hp: m.hp, max: m.max, dead: m.hp <= 0, hurt: m.hurt, moving: m.x > m.tx, act: fight && (t >= 0 || m.cast > 0) ? 'attack' : null, t: m.cast > 0 ? .7 - m.cast : t, shield: m.shield || 0, buffT: m.buffT || 0, vulnT: m.vulnT, weakT: m.weakT, stunT: m.stunT }); };
     const g = {
       get units() { return G().mons.filter(m => m.hero).map(wrap); }, get mons() { return G().units.map(u => ({ x: W - u.x, y: u.y, hp: u.hp, max: u.max })); }, nearest() { return this.mons.filter(m => m.hp > 0).sort((p, q) => p.x - q.x)[0] || null; },
       get star() { return (G().mons[0] || {}).star || 1; }, form() { const i = Core.starInfo(this.star); return i.tier ? i.id : ''; }, awake() { return this.form() === 'red'; }, get phase() { return G().phase; },
