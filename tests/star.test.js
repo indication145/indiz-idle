@@ -104,7 +104,7 @@ test('รีเซ็ตดาว SSR: กลับเหลือง 4 ได�
   const sum = (l, n = 6) => l.slice(0, n).reduce((a, x) => a + x, 0), g = make(1, { heroes: { suriyan: { lv: 9, star: 1, dup: 99 }, hestia: { lv: 1, star: 1, dup: 20 } }, mats: { ...ALL } }), hp = g.stat('suriyan').hp, was = { ...g.s.mats };
   while (g.s.heroes.suriyan.star < 11) assert.ok(g.starUp('suriyan')); const used = 99 - g.s.heroes.suriyan.dup, el = 20 - g.s.heroes.hestia.dup; // แดง 2 มีทั้งตัวซ้ำที่บังคับและที่ใส่เอง
   assert.equal(used + el, 2 + sum(U.purple.slot) + sum(U.red.slot, 2)); assert.ok(el === 20 && used > 8); const again = new Game(cleanSave(JSON.parse(JSON.stringify(g.s))), () => .5); assert.deepEqual(again.resetGain('suriyan'), g.resetGain('suriyan')); // จำผ่านเซฟ
-  g.s.gems = DATA.reset.gems - 1; const kept = JSON.stringify(g.s); assert.equal(g.resetStar('suriyan'), null); assert.equal(JSON.stringify(g.s), kept, 'เพชรไม่พอ ไม่มีอะไรเปลี่ยน'); g.s.gems = DATA.reset.gems + 5;
+  g.s.gems = g.resetFee() - 1; const kept = JSON.stringify(g.s); assert.equal(g.resetStar('suriyan'), null); assert.equal(JSON.stringify(g.s), kept, 'เพชรไม่พอ ไม่มีอะไรเปลี่ยน'); g.s.gems = g.resetFee() + 5;
   const o = g.resetStar('suriyan'); assert.equal(g.s.gems, 5); assert.deepEqual([o.star, o.dup, o.n, o.card, g.s.cards.fire], [1, used, el, 'fire', el]); assert.equal(g.resetGain('suriyan'), null);
   assert.deepEqual(g.s.heroes.suriyan, { lv: 9, star: 1, dup: 99 }); assert.equal(g.stat('suriyan').hp, hp); assert.equal(g.awake('suriyan'), false);
   if (DATA.reset.mat === 1) assert.deepEqual(g.s.mats, was); // อัพแล้วรีเซ็ตต้องไม่ได้หินเกินที่จ่าย
@@ -121,7 +121,7 @@ test('ดาวเหลืองรีเซ็ตได้ฟรีทุก�
   // N R SR จากม่วง 1: รีครั้งแรกกลับเหลือง 6 ได้ภูต รีอีกครั้งกลับเหลือง 4 ได้ตัวซ้ำ 2 ตัว รวมแล้วเท่าที่ใช้ไป
   const g = make(1, { heroes: { hestia: { lv: 9, star: 1, dup: 20 } }, mats: { ...ALL } }); for (let i = 0; i < 3; i++) assert.ok(g.starUp('hestia')); assert.equal(g.resetStar('hestia').star, 3); assert.deepEqual([g.resetStar('hestia').star, g.s.heroes.hestia.dup + g.s.cards.fire, g.resetGain('hestia')], [1, 20, null]);
 });
-test('รีเซ็ตดาวม่วงฟรี ดาวแดงเสียเพชร', () => { const g = make(9), r = make(10); g.s.gems = 0; assert.equal(DATA.reset.gems, 1000); assert.equal(g.resetGain('suriyan').gems, 0); assert.ok(g.resetStar('suriyan')); assert.equal(g.s.gems, 0); assert.equal(r.resetGain('suriyan').gems, 1000); });
+test('รีเซ็ตดาวม่วงฟรี ดาวแดงเสียเพชร', () => { const g = make(9), r = make(10); g.s.gems = 0; assert.equal(DATA.reset.gems, 1000); assert.equal(g.resetGain('suriyan').gems, 0); assert.ok(g.resetStar('suriyan')); assert.equal(g.s.gems, 0); assert.equal(DATA.cbt.reset, 1); assert.equal(r.resetGain('suriyan').gems, 1, 'ช่วง CBT เหลือ 1 เพชร'); const c = DATA.cbt; DATA.cbt = null; try { assert.equal(r.resetGain('suriyan').gems, 1000, 'จบ CBT กลับเป็นราคาปกติ'); } finally { DATA.cbt = c; } });
 test('รีเซ็ตเลเวล: ทองคืนเท่าที่จ่าย ดาว รูน และเพชรดาวไม่ขยับ', () => {
   const g = make(5, { heroes: { suriyan: { lv: 1, star: 5, dup: 3 } } }); g.s.gold = 1e9; assert.equal(g.lvBack('suriyan'), 0); assert.equal(g.resetLv('suriyan'), 0);
   assert.ok(g.levelUp('suriyan', 1)); assert.ok(g.levelUp('suriyan', 59)); const paid = 1e9 - g.s.gold; assert.ok(paid > 0); g.claimStar('suriyan'); const gems = g.s.gems;

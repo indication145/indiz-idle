@@ -356,7 +356,8 @@ const DATA = {
   ],
   // ของขวัญสมัครสมาชิกช่วง CBT: ให้ครั้งเดียวต่อเซฟ (gems เพชร, pack แพ็กในร้านที่แถม) จบ CBT แล้วตั้งเป็น null
   // wipe = จบ CBT แล้วล้างเซฟทุกคน ประกาศล่วงหน้าอย่างน้อยกี่วัน (ข้อความอยู่ใน wipeNote ของ ui.js)
-  cbt: { gems: 6000, pack: 'premium', wipe: 14 },
+  // reset = ค่ารีเซ็ตดาวแดงช่วง CBT (เพชร) แทน DATA.reset.gems ตั้ง cbt เป็น null แล้วกลับไปราคาปกติเอง
+  cbt: { gems: 6000, pack: 'premium', wipe: 14, reset: 1 },
   // สิทธิ์ระหว่างเป็นพรีเมียม: เพชรรายวัน ทองเพิ่ม และเวลาเก็บทองออฟไลน์
   premium: { daily: 100, gold: .2, offlineCap: 12 * 3600 },
   plus: { ticket: 3, keys: 2, gold: 1 }, // สิทธิ์เพิ่มของพรีเมียม+ ต่อวัน: ตั๋วสุ่ม (กดรับพร้อมเพชร) กุญแจดันรูนและวัตถุดิบอย่างละกี่ดอก ดันทองกี่ครั้ง (รวมในยอดเต็ม)
@@ -819,7 +820,7 @@ class Game {
   // รีเซ็ตดาวจะได้อะไรคืน: { star: ดาวหลังรีเซ็ต, dup: ตัวซ้ำของตัวเอง, card, n: จำนวนการ์ด, mats }  null = ไม่มีดาวให้รีเซ็ต
   resetGain(id) {
     const h = this.s.heroes[id]; if (!h || h.star <= 1) return null;
-    const full = h.star <= GOLD || DATA.reset.full.includes(DATA.heroes[id].rare), u = usedOf(id, h), o = { star: full ? 1 : GOLD, dup: full ? u.own : 0, card: DATA.heroes[id].kind, n: u.el + (full ? 0 : u.own - GOLD + 1), mats: {}, gems: this.awake(id) ? DATA.reset.gems : 0 }; // gems = ค่ารีเซ็ต
+    const full = h.star <= GOLD || DATA.reset.full.includes(DATA.heroes[id].rare), u = usedOf(id, h), o = { star: full ? 1 : GOLD, dup: full ? u.own : 0, card: DATA.heroes[id].kind, n: u.el + (full ? 0 : u.own - GOLD + 1), mats: {}, gems: this.awake(id) ? this.resetFee() : 0 }; // gems = ค่ารีเซ็ต
     for (const [k, v] of [[o.card, u.seal], ['soul', u.soul]]) { const n = Math.floor(v * DATA.reset.mat); if (n) o.mats[k] = n; }
     return o;
   }
@@ -1590,6 +1591,8 @@ class Game {
   }
   // เพิ่งเริ่มพรีเมียม+ (ซื้อ หรือรับจากจดหมาย) ได้กุญแจของวันนี้ทันที ไม่ต้องรอ 23:00
   plusKeys() { for (const k of ['rune', 'mat']) this.keyBox(k).keys += DATA.plus.keys; }
+  // ค่ารีเซ็ตดาวของฮีโร่ดาวแดง
+  resetFee() { return DATA.cbt?.reset ?? DATA.reset.gems; }
   // ของแจกและการแก้ค่าจากแอดมิน: แต่ละเลขทำครั้งเดียวต่อเซฟ  คืน [{ note, list }] ของรายการที่เพิ่งทำ
   takeMail(mail) {
     const out = [], st = this.s.stage, had = this.plus(); if (Array.isArray(mail) && mail.length) for (const k of ['rune', 'mat']) this.keys(k);
