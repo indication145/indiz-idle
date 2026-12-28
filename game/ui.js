@@ -118,9 +118,18 @@ const qtySeg = () => `<div class="seg qseg"><span role="group" aria-label="จ�
 // ท่าทั้ง 3 ในแท็บข้อมูล
 const skRows = id => H[id].elf ? `<div class="skrow"><img src="${skImg(id, 'normal')}" alt=""><div><small>${KINDS.normal}</small><b>${H[id].skills.normal.name}</b><p>${H[id].skills.normal.text}</p></div></div>` : Object.keys(KINDS).map(k => { const s = H[id].skills[k], on = game.awake(id); return `<div class="skrow"><img src="${skImg(id, k)}" alt=""><div><small>${KINDS[k]}</small><b>${on ? s.awake.name : s.name}</b><p>${s.text}</p><p class="aw ${on ? 'on' : ''}">${skAw(id, k)}</p>${skUps(id, k)}</div></div>`; }).join('');
 const elfNote = id => `<p class="skt"><b>ภูตธาตุ</b> มีแค่โจมตีปกติ อัพดาวและย่อยไม่ได้ ได้จากการรีเซ็ตดาวฮีโร่ มีไว้ใส่ช่องอัพดาวม่วงและแดงของฮีโร่${H[id].element} ตอนนี้มี <b>${fmt(game.s.cards[H[id].kind] || 0)} ตัว</b> ใช้หมดแล้วตัวที่ลงสนามไม่หาย</p>`;
+// สเตตัสรวม: ค่าใหญ่ = รวมทุกอย่างแล้ว เลขเขียว = ส่วนที่ได้จากรูน (ผู้ใช้ให้ทำใหม่ 2026-12-28) ค่ามาจาก game.sheet() ที่เดียว
+function statRows(id) {
+  const d = H[id], t = game.withAlly(null, () => game.sheet(id)), sec = v => v.toFixed(2).replace(/0$/, '') + ' วิ';
+  const big = (k, n) => `<div class="big">${ico(k)}<span>${n}</span><b>${fmt(t[k].v)}</b><small>${t[k].r ? `ก่อนใส่รูน ${fmt(t[k].v - t[k].r)} <em>รูน +${fmt(t[k].r)}</em>` : 'ยังไม่มีโบนัสจากรูน'}</small></div>`;
+  const cell = (n, v, r, z) => `<div class="${z ? 'z' : ''}"><span>${n}</span><p><b>${v}</b>${r ? `<em>${r}</em>` : ''}</p></div>`, per = (k, n) => cell(n, t[k].v ? p2(t[k].v) : '0%', t[k].r && '+' + p2(t[k].r), !t[k].v);
+  return `<p class="kin"><span>${ico('hero')}${d.role}</span><span>${ico(ELEM[id])}${EL[d.kind].name} <small>${elText(d.kind)}</small></span></p>${big('atk', 'โจมตี')}${big('hp', 'ชีวิต')}
+    ${cell('ตีทุก', sec(t.every.v), t.every.r && '-' + sec(-t.every.r).replace(' วิ', ''))}${d.elf ? cell('ใช้อัพดาว', fmt(game.s.cards[d.kind] || 0) + ' ตัว') : cell('รออัลติ', sec(t.cd.v))}${per('def', 'ป้องกัน')}${per('crit', 'โอกาสคริ')}${per('cdmg', 'ความแรงคริ')}${per('multi', 'โอกาสตีซ้ำ')}${per('counter', 'สวนกลับ')}${per('regen', 'ตีแล้วฟื้นเลือด')}${per('boss', 'แรงใส่บอส')}
+    <p class="key"><em>เลขสีเขียว</em> = ส่วนที่ได้จากรูน (รวมอยู่ในค่าสีขาวแล้ว)</p>`;
+}
 const SUB = {
   stat(id) { const d = H[id], h = game.s.heroes[id];
-    return `<div class="kv"><div>${ico('atk')}<span>โจมตี</span><b id="d-atk"></b></div><div>${ico('hp')}<span>ชีวิต</span><b id="d-hp"></b></div><div>${ico('time')}<span>ตีทุก</span><b>${d.every} วิ</b></div>${d.elf ? `<div>${ico('stone')}<span>ใช้อัพดาว</span><b>${fmt(game.s.cards[d.kind] || 0)} ตัว</b></div>` : `<div>${ico('auto')}<span>รออัลติ</span><b>${game.stat(id).cd.toFixed(1)} วิ</b></div>`}<div>${ico('hero')}<b>${d.role}</b></div><div>${ico(ELEM[id])}<span>${EL[d.kind].name}</span><b>${elText(d.kind)}</b></div></div>${skRows(id)}<p class="skt"><b>สาย${DATA.classes[d.cls].name}</b> ${DATA.classes[d.cls].text}${d.elf ? '</p>' + elfNote(id) : `<br><b>${starName(h.star)}</b> พลัง x${(1 + (h.star - 1) * DATA.starMul).toFixed(1)}<br>${h.star < DATA.maxStar ? `อัพเป็น${starName(h.star + 1)}ได้ที่แท็บอัพดาว` : 'ดาวเต็มแล้ว'}</p>`}`; },
+    return `<div class="hst" id="d-st">${statRows(id)}</div>${skRows(id)}<p class="skt"><b>สาย${DATA.classes[d.cls].name}</b> ${DATA.classes[d.cls].text}${d.elf ? '</p>' + elfNote(id) : `<br><b>${starName(h.star)}</b> พลัง x${(1 + (h.star - 1) * DATA.starMul).toFixed(1)}<br>${h.star < DATA.maxStar ? `อัพเป็น${starName(h.star + 1)}ได้ที่แท็บอัพดาว` : 'ดาวเต็มแล้ว'}</p>`}`; },
   rune(id) { const w = game.worn(id), t = game.runeStat(id), on = Object.keys(t).filter(k => t[k] > 0);
     return `<div class="rslots">${RU.slots.map((c, i) => w[i] ? tile(w[i], `data-slot="${i}"`) : `<button class="rune ${c} none" data-slot="${i}" aria-label="ช่อง${RU.colors[c].name} ว่าง"><span class="gemr">+</span></button>`).join('')}</div>
       <div class="sets">${game.runeSets(id).sort((a, b) => b.on - a.on || b.n - a.n).map(setChip).join('') || '<p class="skt">ใส่รูนชุดเดียวกันครบ 2 หรือ 4 เม็ด รับโบนัสชุดเพิ่ม</p>'}</div>
@@ -515,7 +524,7 @@ function refresh() {
     html('rv-' + id, `${v(lv)}${n ? ` → <b>${v(lv + n)}</b>` : ''}`);
     html('rup-' + id, n ? `เพิ่ม ${n}<small><i class="coin"></i> ${fmt(c)}</small>` : 'เต็มแล้ว'); b.disabled = !n || c > s.gold;
   }
-  if (tab === 'hero') { const a = game.withAlly(null, () => game.stat(hid)); set('d-atk', fmt(a.atk)); set('d-hp', fmt(a.hp)); }
+  if (tab === 'hero') html('d-st', statRows(hid));
   if (tab === 'map' && bestSeen !== s.best * 1e6 + s.stage) { const first = !bestSeen; bestSeen = s.best * 1e6 + s.stage; if (!first) redraw(); }
   if (tab === 'gacha') {
     const free = game.canPull(1, today()) === 'free', first = game.noHero();

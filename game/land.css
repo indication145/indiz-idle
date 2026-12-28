@@ -103,7 +103,7 @@ dialog:has(.chk),dialog:has(.quests){width:min(780px,calc(100vw - 16px - var(--s
 /* ---------- ข้อมูลฮีโร่ ---------- */
 .hpage{flex-direction:row}.hpage .stand{flex:0 0 42%}
 .sheetd{flex:1;display:flex;flex-direction:column;padding:8px calc(12px + var(--sr)) calc(8px + var(--sb)) 14px;border-top:0;border-left:3px solid var(--line);box-shadow:-3px 0 0 var(--dark)}
-.sub,.sub:has(>.kv){flex:1;min-height:0;max-height:none}.sheetd>.btn{flex:none;margin-top:6px;min-height:48px}
+.sub,.sub:has(>.hst){flex:1;min-height:0;max-height:none}.sheetd>.btn{flex:none;margin-top:6px;min-height:48px}
 .stand .head{bottom:6px}.stand .head>span{white-space:nowrap}.stand .head .plaque strong,.stand .head h2{font-size:18px}
 .rslots{max-width:430px;margin:auto}
 

@@ -740,6 +740,14 @@ class Game {
       cd: d.cd * (1 - this.relic('bell')) * (1 - bo.cd),
     };
   }
+  // สเตตัสรวมของฮีโร่ 1 ตัวให้หน้าจอแสดง  v = ค่าจริงตอนสู้, r = ส่วนที่ได้จากรูน  สูตรต้องตรงกับ stat() land() unitAct() และตอนโดนตีใน fight()
+  sheet(id) {
+    const d = DATA.heroes[id], t = this.stat(id), r = this.runeStat(id), p = this.sk(id, 'passive') || {}, n = this.sk(id, 'normal'), bo = this.bondSum(this.s.team.includes(id) ? this.s.team : []);
+    const add = (v, k) => ({ v: v + r[k], r: r[k] }), crit = add((p.crit || (d.melee ? .08 : 0)) + (n.crit || 0) + bo.crit, 'crit'), multi = add(n.multi || 0, 'multi'), every = d.every / (1 + r.aspd);
+    crit.v = Math.min(1, crit.v); multi.v = Math.min(1, multi.v);
+    return { atk: { v: t.atk, r: t.atk - t.atk / (1 + r.atk) }, hp: { v: t.hp, r: t.hp - t.hp / (1 + r.hp) }, def: add(0, 'def'), every: { v: every, r: every - d.every }, cd: { v: t.cd, r: 0 },
+      crit, cdmg: add(p.critMul || 2, 'cdmg'), multi, counter: add(p.counter || 0, 'counter'), regen: add(n.healSelf || 0, 'regen'), boss: add(0, 'boss') };
+  }
   // ร่างตามขั้นดาว: '' ปกติ, 'purple', 'red' (ใช้ต่อท้ายชื่อไฟล์ภาพ)
   form(id) { const h = this.who(id), i = starInfo(h ? h.star : 1); return i.tier ? i.id : ''; }
   awake(id) { return this.form(id) === 'red'; }
