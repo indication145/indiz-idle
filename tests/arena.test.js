@@ -54,3 +54,16 @@ test('เซฟ: ไปกลับไม่เพี้ยน เซฟเก�
   const g = player(); g.arenaDone('ชื่อ', true, 900, undefined, NOW); A.ok(g.setArenaTeam(['pan', 'chloris'])); A.ok(!g.setArenaTeam(['nyx'])); A.ok(!g.setArenaTeam([])); const j = JSON.parse(JSON.stringify(g.s)); A.deepEqual(cleanSave(j).arena, j.arena);
   delete j.arena; A.deepEqual(new Game(j).s.arena, Core.newSave().arena); A.deepEqual(cleanSave(j).arena, Core.newSave().arena); A.deepEqual(new Game(j).arenaTeam(), T); A.equal(Core.applyOps(j, { add: { 'arena.coin': 70 } }).save.arena.coin, 70);
 });
+test('เซิร์ฟเวอร์คิดผล: รับแค่คู่กับทีม ข้อมูลผิดไม่ถึงฐานข้อมูล ผลตรงกับ Arena', async () => {
+  const { duel } = await import('../supabase/functions/arena/duel.mjs'), log = [], key = '11111111-1111-4111-8111-111111111111', me = snap(T, 4), ok = { db: 'indiz2', token: 't', key, bot: 7, team: T };
+  const rpc = async (fn, b) => { log.push([fn, b]); return fn.endsWith('open') ? { match: key, seed: 77, n: 1, me, bot: 7, foe_pts: 1000 } : { win: b.win, pts: 920, delta: 20 }; }, go = b => duel({ rpc, game: async () => ({ Core, Arena: require('../game/arena.js') }) }, b);
+  const r = await go({ ...ok, win: true, pts: 5000 }); A.deepEqual(log.map(l => l[0]), ['indiz2_arena_open', 'indiz2_arena_end']); A.deepEqual(Object.keys(log[0][1]).sort(), ['bot', 'foe', 'key', 'team', 'token']);
+  A.equal(r.win, new Arena(cleanSnap(me), bot(1000, 7), 77).run()); A.equal(r.win, new Arena(cleanSnap(JSON.parse(JSON.stringify(r.me))), cleanSnap(JSON.parse(JSON.stringify(r.foe))), r.seed).run()); // เครื่องผู้เล่นเล่นภาพจากข้อมูลนี้ได้ผลเดียวกัน
+  log.length = 0; for (const b of [{ ...ok, db: 'public' }, { ...ok, token: 5 }, { ...ok, key: 'x' }, { ...ok, bot: -1 }, { ...ok, bot: null }, { ...ok, foe: key }, { ...ok, bot: null, foe: 'x' }, { ...ok, team: [] }, { ...ok, team: 'pan' }, { ...ok, team: [{}] }]) await A.rejects(go(b), { code: 400 }); A.equal(log.length, 0);
+});
+test('โหลดกติกาจากเว็บ: จำไว้ ถามเวอร์ชันใหม่เมื่อครบเวลา เว็บล่มใช้ของเดิม', async () => {
+  const { loader } = await import('../supabase/functions/arena/duel.mjs'), fs = require('fs'), seen = []; let t = 0, v = 'a', down = false;
+  const get = async u => { seen.push(u); if (down) throw new Error('ล่ม'); const f = u.slice(2).split('?')[0]; return { ok: true, text: async () => f === 'version.txt' ? v : fs.readFileSync(require('path').join(__dirname, '../game', f), 'utf8') }; }, L = loader('W/', get, () => t, 100);
+  const [a, b] = await Promise.all([L(), L()]); A.equal(a, b); A.equal(seen.length, 3); A.equal(typeof a.Arena.cleanSnap, 'function'); await L(); A.equal(seen.length, 3);
+  t = 200; A.equal(await L(), a); A.equal(seen.length, 4); t = 400; v = 'b'; A.notEqual(await L(), a); A.equal(seen.length, 7); t = 600; down = true; A.ok(await L()); await A.rejects(loader('W/', get, () => t)());
+});

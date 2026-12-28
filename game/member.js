@@ -82,6 +82,15 @@ const Member = window.Member = {
   async rank(kind) { if (!me || !me.token || !SB) return null; try { const r = await call('rank', { token: me.token, kind }); return Array.isArray(r.list) ? r.list : null; } catch (e) { return null; } },
   // อารีน่า (supabase/arena.sql): ดึงไม่ได้หรือเซิร์ฟเวอร์ไม่มีระบบนี้ = null  ข้อความจากเซิร์ฟเวอร์ (เช่น สิทธิ์หมด) = { error }
   async arena(name, body, sys = 'arena') { if (!me || !me.token) return null; try { return await call(sys + (name ? '_' + name : ''), { token: me.token, ...body }); } catch (e) { return e.code && e.code !== 401 && e.code !== 403 && SB ? { error: e.message } : null; } },
+  // สู้อารีน่า: เซิร์ฟเวอร์อ่านทีมจากเซฟบนบัญชีแล้วคิดผลเอง (supabase/functions/arena/) จึงต้องส่งเซฟก่อน  body.key เดิมส่งซ้ำได้ ไม่เสียสิทธิ์ซ้ำ  null = ต่อไม่ได้ { error } = เซิร์ฟเวอร์ไม่ให้สู้
+  get judged() { return !!(me && me.token && SB); }, // true = ผลอารีน่าต้องมาจากเซิร์ฟเวอร์เท่านั้น
+  async duel(body) {
+    if (!me || !me.token || !SB) return null;
+    try {
+      const r = await fetch(SB + '/functions/v1/arena', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json', apikey: SB_KEY }, body: JSON.stringify({ ...body, db: srv.db, token: me.token }) }), j = await r.json();
+      return r.ok ? j : r.status < 500 && j.error ? { error: j.error } : null;
+    } catch (e) { return null; }
+  },
   // บอสโลก (supabase/raid.sql): กติกาคำตอบเหมือน arena
   async raid(name, body) { return Member.arena(name, body, 'raid'); },
   // เพื่อน (supabase/friend.sql): '' = รายชื่อ, 'ask' { code }, 'set' { code, ok }  กติกาคำตอบเหมือน arena

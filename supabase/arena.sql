@@ -1,12 +1,14 @@
 -- อารีน่าของ Indiz Idle บน Supabase: คู่ต่อสู้ คะแนน อันดับรายสัปดาห์ และจำกัดจำนวนครั้งที่สู้
 -- วิธีใช้: รัน setup.sql ก่อน แล้ววางไฟล์นี้ใน SQL Editor > Run (รันซ้ำได้ ข้อมูลเดิมไม่หาย)
 -- ตัวเลขต้องตรงกับ DATA.arena ใน game/core.js: ตั้งต้น 900 ต่ำสุด 800 สะสมสิทธิ์ได้ 10 ครั้ง คืนชั่วโมงละ 1 (cap กับ every) เปิดเมื่อผ่านด่าน 10
--- ผลแพ้ชนะคิดที่เครื่องผู้เล่น (seed มาจากที่นี่) จึงยังปลอมได้ ห้ามผูกรางวัลใหญ่กับอันดับจนกว่าเซิร์ฟเวอร์จะคิดผลเอง
+-- ผลแพ้ชนะคิดที่ Edge Function `arena` (supabase/functions/arena/) เครื่องผู้เล่นเรียก indiz_arena_open/fight/end เองไม่ได้ มีสิทธิ์เฉพาะ service_role
+-- ยังปลอมได้ผ่านเซฟ (ดาวกับรูนมาจากเครื่องผู้เล่น) จึงยังห้ามผูกรางวัลใหญ่กับอันดับ
 create table if not exists indiz.arena (
   email text primary key references indiz.members on delete cascade, id uuid not null unique default gen_random_uuid(), -- id = รหัสที่ส่งให้ผู้เล่นอื่นแทนอีเมล
   week date not null, pts int not null default 900, win int not null default 0, lose int not null default 0, day date not null, n int not null default 0,
   match uuid, seed int, foe text, foe_pts int); -- match = ครั้งที่กดสู้แล้วแต่ยังไม่ส่งผล
 alter table indiz.arena add column if not exists n_at timestamptz not null default now(); -- n = สิทธิ์ที่ใช้ไปและยังไม่คืน, n_at = เวลาที่เริ่มนับคืนครั้งถัดไป
+alter table indiz.arena add column if not exists bots jsonb, add column if not exists bot int, add column if not exists last jsonb; -- bots = คู่ซ้อมที่เสนอไว้ [[seed, คะแนน], ...], bot = seed ของคู่ซ้อมที่กำลังสู้, last = ผลครั้งล่าสุด (ส่งซ้ำแล้วได้ผลเดิม)
 create table if not exists indiz.fights (
   id bigint generated always as identity primary key, email text not null references indiz.members on delete cascade, foe text not null references indiz.members on delete cascade,
   day date not null, win boolean not null, delta int not null, foe_delta int not null, at timestamptz not null default now());
@@ -50,7 +52,7 @@ create or replace function indiz.arena_top(who text, w date) returns jsonb langu
       where x.week = w and x.win + x.lose > 0 and m.save is not null and m.banned is null and not m.hidden order by x.pts desc, x.win desc, x.email limit 50) q $$;
 -- หน้าอารีน่า: คะแนนของเรา คู่ที่คะแนนใกล้สุด 3 คน (ไม่ซ้ำคนที่สู้ไปแล้ววันนี้) อันดับ 50 คนแรก และประวัติ
 create or replace function public.indiz_arena(token text) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare u indiz.members := indiz.auth($1); a indiz.arena; foes jsonb; top jsonb; log jsonb; pos bigint;
+declare u indiz.members := indiz.auth($1); a indiz.arena; foes jsonb; top jsonb; log jsonb; pos bigint; b jsonb;
 begin
   perform indiz.limit_hits('arena:' || u.email, 120);
   if u.best <= 10 then perform indiz.bad(400, 'ผ่านด่าน 1-10 ก่อน'); end if;
@@ -61,16 +63,19 @@ begin
     select m.save, x.id, indiz.arena_pts(x, a.week) as p from indiz.arena x join indiz.members m on m.email = x.email
       where x.email <> u.email and m.save is not null and m.banned is null and not m.hidden and not exists (select 1 from indiz.fights f where f.email = u.email and f.day = a.day and f.foe = x.email)
       order by abs(indiz.arena_pts(x, a.week) - a.pts), random() limit 3) q;
+  -- คู่ซ้อม 3 คน ง่ายกว่า ใกล้เคียง ยากกว่า: seed มาจากที่นี่ เลือกคู่ซ้อมอ่อนๆ เองไม่ได้
+  select jsonb_agg(jsonb_build_array(floor(random() * 1000000000)::int, greatest(800, a.pts + d)) order by d) into b from unnest(array[-100, 0, 100]) d;
+  update indiz.arena x set bots = b where x.email = u.email;
   select count(*) + 1 into pos from indiz.arena x join indiz.members m on m.email = x.email where x.week = a.week and x.win + x.lose > 0 and x.pts > a.pts and m.banned is null and not m.hidden;
   top := indiz.arena_top(u.email, a.week);
   -- def = เขามาบุกเรา  win และ delta มองจากฝั่งเรา
   select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(q.name, ''), 16), 'def', q.def, 'win', q.win, 'delta', q.delta) order by q.id desc), '[]'::jsonb) into log from (
     select f.id, f.foe = u.email as def, m.save->>'name' as name, f.win <> (f.foe = u.email) as win, case when f.foe = u.email then f.foe_delta else f.delta end as delta
       from indiz.fights f join indiz.members m on m.email = case when f.foe = u.email then f.email else f.foe end where f.email = u.email or f.foe = u.email order by f.id desc limit 10) q;
-  return jsonb_build_object('pts', a.pts, 'win', a.win, 'lose', a.lose, 'n', a.n, 'wait', case when a.n > 0 then greatest(1, ceil(3600 - extract(epoch from now() - a.n_at))::int) else 0 end, 'rank', case when a.win + a.lose > 0 then pos end, 'foes', foes, 'top', top, 'log', log);
+  return jsonb_build_object('pts', a.pts, 'win', a.win, 'lose', a.lose, 'n', a.n, 'wait', case when a.n > 0 then greatest(1, ceil(3600 - extract(epoch from now() - a.n_at))::int) else 0 end, 'rank', case when a.win + a.lose > 0 then pos end, 'foes', foes, 'bots', b, 'top', top, 'log', log);
 end $$;
 
--- กดสู้: เสียสิทธิ์ทันที แล้วได้ seed ไปคิดผล  foe = null คือคู่ซ้อม (pts = คะแนนของคู่ซ้อม)
+-- กดสู้: เสียสิทธิ์ทันที แล้วได้ seed ไปคิดผล  foe = null คือคู่ซ้อม (pts = คะแนนของคู่ซ้อม)  เรียกจาก indiz_arena_open และผู้เล่น AI เท่านั้น
 create or replace function public.indiz_arena_fight(token text, foe uuid, pts int) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare u indiz.members := indiz.auth($1); a indiz.arena; f indiz.arena; m uuid := gen_random_uuid(); s int := floor(random() * 2000000000)::int;
 begin
@@ -80,18 +85,42 @@ begin
     select x.* into f from indiz.arena x join indiz.members q on q.email = x.email where x.id = $2 and x.email <> u.email and q.banned is null and not q.hidden and q.save is not null;
     if f.email is null or exists (select 1 from indiz.fights q where q.email = u.email and q.foe = f.email and q.day = a.day) then perform indiz.bad(404, 'คู่นี้สู้ไม่ได้แล้ว เลือกคู่ใหม่'); end if;
   end if;
-  update indiz.arena x set n = x.n + 1, match = m, seed = s, foe = f.email,
+  update indiz.arena x set n = x.n + 1, match = m, seed = s, bot = null, foe = f.email,
     foe_pts = case when f.email is null then least(greatest(coalesce($3, a.pts), a.pts - 150, 800), a.pts + 150) else indiz.arena_pts(f, a.week) end where x.email = u.email;
   return jsonb_build_object('match', m, 'seed', s, 'n', a.n + 1);
 end $$;
 
--- ส่งผลของครั้งที่กดสู้ไว้ (ครั้งละ 1 หน) สูตรคะแนนตรงกับ arenaDelta ใน game/core.js
+-- เริ่มสู้จาก Edge Function: key = รหัสที่เกมสุ่มมา 1 ครั้งต่อไฟต์ ส่งซ้ำได้ (สู้จบแล้วได้ผลเดิม ยังไม่จบได้คู่เดิม) ไม่เสียสิทธิ์ซ้ำ
+-- ทีมทั้งสองฝั่งอ่านจากเซฟบนเซิร์ฟเวอร์ team = ลำดับทีมบุกที่เลือก (ใช้เฉพาะตัวที่มีในเซฟ)  bot = seed ของคู่ซ้อมที่เสนอไว้
+create or replace function public.indiz_arena_open(token text, key uuid, foe uuid, bot int, team jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz.members := indiz.auth($1); a indiz.arena; p int; mine jsonb; them jsonb;
+begin
+  perform indiz.limit_hits('arenago:' || u.email, 60);
+  if $2 is null or jsonb_typeof($5) is distinct from 'array' then perform indiz.bad(400, 'ข้อมูลไม่ถูกต้อง'); end if;
+  a := indiz.arena_row(u.email);
+  if a.last->>'match' = $2::text then return jsonb_build_object('done', a.last); end if;
+  mine := indiz.arena_team(u.save || jsonb_build_object('arena', jsonb_build_object('def', $5)));
+  if mine is null or mine->'team' = '[]'::jsonb then perform indiz.bad(400, 'ทีมนี้ยังไม่มีฮีโร่'); end if;
+  if a.match is distinct from $2 then
+    if $3 is null then
+      select (e->>1)::int into p from jsonb_array_elements(coalesce(a.bots, '[]'::jsonb)) e where (e->>0)::int = $4 limit 1;
+      if p is null then perform indiz.bad(404, 'คู่นี้สู้ไม่ได้แล้ว เลือกคู่ใหม่'); end if;
+    end if;
+    perform public.indiz_arena_fight($1, $3, p);
+    update indiz.arena x set match = $2, bot = case when $3 is null then $4 end where x.email = u.email returning * into a;
+  end if;
+  if a.foe is not null then select indiz.arena_team(m.save) || jsonb_build_object('id', x.id) into them from indiz.members m join indiz.arena x on x.email = m.email where m.email = a.foe; end if;
+  return jsonb_build_object('match', a.match, 'seed', a.seed, 'n', a.n, 'me', mine || jsonb_build_object('pts', a.pts), 'foe', them || jsonb_build_object('pts', a.foe_pts), 'bot', a.bot, 'foe_pts', a.foe_pts);
+end $$;
+
+-- ส่งผลของครั้งที่กดสู้ไว้ (ครั้งละ 1 หน ส่งซ้ำได้ผลเดิม) สูตรคะแนนตรงกับ arenaDelta ใน game/core.js
 create or replace function public.indiz_arena_end(token text, match uuid, win boolean) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare u indiz.members := indiz.auth($1); a indiz.arena; d int; fd int := 0; who text; w boolean := coalesce($3, false);
 begin
-  a := indiz.arena_row(u.email); if a.match is null or a.match is distinct from $2 then perform indiz.bad(404, 'ไม่พบการสู้ครั้งนี้'); end if;
+  a := indiz.arena_row(u.email); if a.last->>'match' = $2::text then return a.last; end if;
+  if a.match is null or a.match is distinct from $2 then perform indiz.bad(404, 'ไม่พบการสู้ครั้งนี้'); end if;
   d := case when w then greatest(10, least(30, 20 + (a.foe_pts - a.pts) / 20)) else greatest(800 - a.pts, -greatest(5, least(15, 10 - (a.foe_pts - a.pts) / 40))) end;
-  update indiz.arena x set pts = x.pts + d, win = x.win + case when w then 1 else 0 end, lose = x.lose + case when w then 0 else 1 end, match = null, foe = null where x.email = u.email;
+  update indiz.arena x set pts = x.pts + d, win = x.win + case when w then 1 else 0 end, lose = x.lose + case when w then 0 else 1 end, match = null, foe = null, bot = null, last = jsonb_build_object('match', a.match, 'win', w, 'pts', x.pts + d, 'delta', d) where x.email = u.email;
   if a.foe is not null then -- ฝ่ายรับ: กันได้ +5 กันไม่ได้ -5
     select x.email into who from indiz.arena x where x.email = a.foe for update skip locked; -- ถ้าอีกฝั่งกำลังส่งผลอยู่พอดี ข้ามคะแนนฝ่ายรับ กันรอกันไปมา
     if who is not null then fd := case when w then -5 else 5 end;
@@ -99,7 +128,7 @@ begin
     insert into indiz.fights (email, foe, day, win, delta, foe_delta) select u.email, a.foe, a.day, w, d, fd where exists (select 1 from indiz.members q where q.email = a.foe);
     delete from indiz.fights where at < now() - interval '14 days';
   end if;
-  return jsonb_build_object('pts', a.pts + d, 'delta', d);
+  return jsonb_build_object('match', a.match, 'win', w, 'pts', a.pts + d, 'delta', d);
 end $$;
 
 -- หน้าอันดับผู้เล่น แท็บหอคอยและอารีน่า (แท็บด่านใช้ indiz_map) ดูได้แม้ยังไม่ปลดล็อกอารีน่า  f = ชั้นที่ผ่านแล้ว ทีมหอคอย = ทีมที่ผ่านชั้นล่าสุด (save.used.tower)
@@ -117,5 +146,8 @@ begin
 end $$;
 
 revoke all on all functions in schema indiz from public;
-revoke all on function public.indiz_arena(text), public.indiz_arena_fight(text, uuid, int), public.indiz_arena_end(text, uuid, boolean), public.indiz_rank(text, text) from public;
-grant execute on function public.indiz_arena(text), public.indiz_arena_fight(text, uuid, int), public.indiz_arena_end(text, uuid, boolean), public.indiz_rank(text, text) to anon;
+revoke all on function public.indiz_arena(text), public.indiz_rank(text, text) from public;
+grant execute on function public.indiz_arena(text), public.indiz_rank(text, text) to anon;
+-- เริ่มสู้และส่งผลได้เฉพาะเซิร์ฟเวอร์ (Supabase ให้สิทธิ์ anon กับฟังก์ชันใหม่เอง จึงต้องถอนตรงๆ)
+revoke all on function public.indiz_arena_open(text, uuid, uuid, int, jsonb), public.indiz_arena_fight(text, uuid, int), public.indiz_arena_end(text, uuid, boolean) from public, anon, authenticated;
+grant execute on function public.indiz_arena_open(text, uuid, uuid, int, jsonb), public.indiz_arena_fight(text, uuid, int), public.indiz_arena_end(text, uuid, boolean) to service_role;

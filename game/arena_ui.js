@@ -31,17 +31,18 @@ window.ArenaUI = function (ui) {
   let foes = [], top = null, log = [], rank = null, at = 0, loading = false, busy = false, pick = -1, team = null, live = null, who = null;
   const canPlay = () => me().arenaOpen() && !busy, teamNo = () => (me().s.teams[team] || []).length ? team : me().s.teamNo;
   // เติมคู่ซ้อมให้ครบ 3 คน: ง่ายกว่า ใกล้เคียง ยากกว่า
-  function fill(real) {
-    const p = me().arenaBox().pts, off = [-100, 0, 100].slice(0, 3 - real.length); foes = [...real, ...off.map(d => bot(Math.max(A.floor, p + d), Math.floor(Math.random() * 1e9)))].sort((a, b) => a.pts - b.pts); foes.forEach(f => { f.pow = power(f); });
+  // list = [[seed, คะแนน], ...] จากเซิร์ฟเวอร์ (สู้ได้เฉพาะตัวที่เซิร์ฟเวอร์เสนอ)  ไม่มีเซิร์ฟเวอร์ = สุ่มเอง
+  function fill(real, list) {
+    const p = me().arenaBox().pts, l = (Array.isArray(list) ? list.filter(q => Array.isArray(q) && q.length === 2 && q.every(v => Number.isInteger(v) && v >= 0)) : [-100, 0, 100].map(d => [Math.floor(Math.random() * 1e9), Math.max(A.floor, p + d)])).slice(0, 3 - real.length); foes = [...real, ...l.map(([seed, pts]) => bot(pts, seed))].sort((a, b) => a.pts - b.pts); foes.forEach(f => { f.pow = power(f); });
   }
   async function load(fresh) {
     if (!me().arenaOpen() || loading) return; const g = me(); if (who !== g) { who = g; foes = []; top = null; log = []; rank = null; at = 0; }
-    if (!fresh && Date.now() - at < 6e4) return; loading = true; const r = await Member.arena('', {}); loading = false; if (me() !== g) return load(true); at = Date.now();
+    if (!fresh && Date.now() - at < 6e4) return; loading = true; let r = null; try { await settle(g); r = await Member.arena('', {}); } finally { loading = false; } if (me() !== g) return load(true); at = Date.now();
     if (r && r.error) toast(r.error); const a = g.arenaBox();
     if (r && !r.error) { // คะแนนและสิทธิ์ยึดตามเซิร์ฟเวอร์
       g.arenaSync(r); rank = r.rank ? int(r.rank) : null;
       top = (Array.isArray(r.top) ? r.top : []).slice(0, 50).map(peerOf); log = (Array.isArray(r.log) ? r.log : []).slice(0, 10).map(l => ({ name: Core.cleanName(l.name) || ui.NONAME, def: l.def === true, win: l.win === true, delta: int(l.delta) }));
-      fill((Array.isArray(r.foes) ? r.foes : []).map(cleanSnap).filter(Boolean).slice(0, 3)); ui.store();
+      fill((Array.isArray(r.foes) ? r.foes : []).map(cleanSnap).filter(Boolean).slice(0, 3), Array.isArray(r.bots) ? r.bots : []); ui.store();
     } else { top = null; rank = null; log = a.log.map(([name, win, delta]) => ({ name: name || ui.NONAME, win, delta })); fill([]); }
     if (ui.tab() === 'arena') ui.redraw();
   }
@@ -85,17 +86,27 @@ window.ArenaUI = function (ui) {
       <p class="note">ทุกคนเลเวลเท่ากันในอารีน่า วัดกันที่ดาว รูน ธาตุ และการจัดทีม อัลติออกเอง</p></div>
       <div class="go"><button class="btn red" data-act="arenaGo" ${g.arenaLeft() ? '' : 'disabled'}>เข้าสู้<small>เหลือ ${g.arenaLeft()} ครั้ง</small></button></div>`);
   }
-  // คิดผลและบันทึกก่อน แล้วค่อยเล่นภาพ ปิดเกมกลางคันผลไม่หาย
+  // มีเซิร์ฟเวอร์: เซิร์ฟเวอร์คิดผลเอง (กันโกง) เครื่องนี้ได้ทีม seed และผลมาเล่นภาพ  ผลและคะแนนยึดตามเซิร์ฟเวอร์เสมอ แม้ภาพในเบราว์เซอร์นี้คิดทศนิยมต่างไป
+  // ไม่มีเซิร์ฟเวอร์: คิดเองกับคู่ซ้อม  ทั้งสองแบบบันทึกผลก่อนแล้วค่อยเล่นภาพ ปิดเกมกลางคันผลไม่หาย
+  let pend = null; // ส่งไปแล้วแต่ยังไม่รู้ผล (เน็ตหลุด) ถามใหม่ด้วยรหัสเดิมตอน load()
+  const book = (g, name, pts, r) => { const o = g.arenaDone(name, r.win === true, pts, int(r.delta)); g.s.arena.pts = Math.max(A.floor, int(r.pts)); ui.store(); return o; };
+  async function settle(g) {
+    const p = pend; if (!p) return; if (p.g !== g) { pend = null; return; } const r = await Member.duel(p.body); if (!r || pend !== p) return; pend = null;
+    if (!r.error && me() === g) { const o = book(g, p.name, p.pts, r); if (o) toast(`อารีน่า: ${o.win ? 'ชนะ' : 'แพ้'} ${p.name} ${o.delta >= 0 ? '+' : ''}${o.delta} คะแนน`); }
+  }
   async function go() {
-    const f = foes[pick], g = me(); if (!f || !canPlay() || !g.arenaLeft()) return; busy = true; const mine = snapOf(g.s, g.s.teams[teamNo()]), b = dlg.querySelector('[data-act=arenaGo]'); if (b) b.disabled = true;
+    const f = foes[pick], g = me(); if (!f || !canPlay() || !g.arenaLeft()) return; busy = true; const mine = snapOf(g.s, g.s.teams[teamNo()]), name = f.name || ui.NONAME, b = dlg.querySelector('[data-act=arenaGo]'), stop = t => { toast(t); dlg.close(); load(true); }; if (b) b.disabled = true;
     try {
-      const q = await Member.arena('fight', { foe: f.id || null, pts: f.pts }); if (me() !== g) return;
-      // top = มีเซิร์ฟเวอร์อยู่ ห้ามสู้โดยไม่ผ่านการนับสิทธิ์
-      if (q && q.error || !q && (f.id || top)) { toast(q ? q.error : 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง'); dlg.close(); load(true); return; }
-      const seed = q ? q.seed : Math.floor(Math.random() * 2e9), win = new Arena(mine, f, seed).run(); let r = null;
-      if (q) { const body = { match: q.match, win }; r = await Member.arena('end', body) || await Member.arena('end', body); if (me() !== g) return; }
-      const out = g.arenaDone(f.name || ui.NONAME, win, f.pts, r && !r.error ? r.delta : undefined); if (!out) return; if (r && !r.error) g.s.arena.pts = r.pts;
-      ui.store(); foes = foes.filter(x => x !== f); stage(mine, f, seed, out);
+      if (!f.id && !Member.judged) { // คู่ซ้อมในเครื่อง
+        const seed = Math.floor(Math.random() * 2e9), out = g.arenaDone(name, new Arena(mine, f, seed).run(), f.pts); if (!out) return; ui.store(); foes = foes.filter(x => x !== f); return stage(mine, f, seed, out);
+      }
+      const t = Date.now(); await settle(g); if (pend) return stop('ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง'); if (me() === g) await ui.sync(); if (me() !== g) return; if (Member.savedAt < t) return stop('ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง'); // ทีมและรูนล่าสุดต้องถึงเซิร์ฟเวอร์ก่อน
+      const body = { key: crypto.randomUUID(), foe: f.id || null, bot: f.id ? null : f.seed, team: mine.team };
+      const r = await Member.duel(body) || await Member.duel(body); if (me() !== g) return;
+      if (!r) { pend = { g, body, name, pts: f.pts }; return stop('ติดต่อเซิร์ฟเวอร์ไม่ได้ ถ้าสู้ไปแล้วผลจะตามมาเอง'); } if (r.error) return stop(r.error);
+      const out = book(g, name, f.pts, r), A1 = cleanSnap(r.me), B1 = cleanSnap(r.foe); if (!out) return stop(`อารีน่า: ${r.win ? 'ชนะ' : 'แพ้'} ${name}`);
+      foes = foes.filter(x => x !== f); if (!A1 || !B1) return stop(`อารีน่า: ${out.win ? 'ชนะ' : 'แพ้'} ${name}`); // ผลที่ตามมาทีหลังไม่มีภาพ
+      stage(A1, B1, r.seed, out);
     } finally { busy = false; }
   }
   const side = (s, c) => `<div class="aside ${c}"><b>${esc(s.name || ui.NONAME)}</b><span class="ahp"><i></i></span><span class="aicons">${s.team.map(id => `<span class="ppic">${portrait(id, ui.formOf(s.heroes[id].star))}</span>`).join('')}</span>${meterHtml(s)}</div>`;
