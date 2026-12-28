@@ -31,9 +31,9 @@ test('ธาตุประจำสัปดาห์ ดาว มีผล �
 test('สิทธิ์ต่อวัน รางวัล และขึ้นสัปดาห์ใหม่', () => {
   A.equal(player({ best: R.need }).raidOpen(), false); const g = player(); A.ok(g.raidOpen()); A.equal(g.raidLeft(NOW), R.daily); A.equal(g.raidReady(NOW), 0); A.equal(g.raidClaim(NOW), null);
   for (let i = 0; i < R.daily; i++) A.ok(g.raidDone(9000, NOW)); A.equal(g.raidDone(9000, NOW), false); A.equal(g.s.raid.dmg, 27000); A.equal(g.raidLeft(NOW + DAY), R.daily); A.equal(g.raidReady(NOW), 2);
-  g.s.raid.part = .5; const soul = g.mat('soul'), o = g.raidClaim(NOW); A.ok(o.gold > 0 && o.stone > 0); A.equal(o.mat[Core.raidEl(g.s.raid.week)], 15); A.equal(g.raidClaim(NOW), null); A.equal(g.mat('soul'), soul);
+  g.s.raid.part = .5; const soul = g.mat('soul'), o = g.raidClaim(NOW); A.ok(o.gold > 0 && o.stone > 0); A.equal(o.mat[Core.raidEl(g.s.raid.week)], R.mine[1].seal); A.equal(g.raidClaim(NOW), null); A.equal(g.mat('soul'), soul + (R.team[1].soul || 0));
   g.s.raid.dmg = 9e4; g.raidBox(NOW + 7 * DAY); A.ok(g.raidWon.mat); A.equal(g.s.raid.dmg, 0); A.equal(g.s.raid.mine, 0); const w = g.s.raid.old; A.equal(w.team, 2); A.deepEqual(cleanSave(JSON.parse(JSON.stringify(g.s))).raid, g.s.raid);
-  const t = g.s.ticket; A.ok(g.raidPrev(w.week, 0)); A.equal(g.s.ticket, t + 1); A.equal(g.raidPrev(w.week, 0), null); // บอสล้มหลังเราเข้าดูครั้งสุดท้าย ได้ครั้งเดียว
+  const t = g.s.ticket; A.ok(g.raidPrev(w.week, 0)); A.equal(g.s.ticket, t + R.team[3].ticket); A.equal(g.raidPrev(w.week, 0), null); // บอสล้มหลังเราเข้าดูครั้งสุดท้าย ได้ครั้งเดียว
   const n = player(); n.s.raid.part = 0; n.raidBox(NOW); n.s.raid.part = 0; A.equal(n.raidReady(NOW), 0); // ไม่ได้ร่วมตี ไม่ได้รางวัลรวม
   n.raidDone(1e12, NOW); A.equal(n.s.raid.dmg, R.cap);
 });
