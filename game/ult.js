@@ -169,8 +169,8 @@ const ULT = {
     boomAt(v, t.x, GY + 2, .45 + (e.n - 1) * .12, kind, 74);
   },
   claw(v, e, kind, big) {
-    const t = first(v, e); for (let i = 0; i < e.n; i++) { const d = .45 + i * .12, x = t.x + rnd(-14, 14), y = t.y + rnd(-12, 8); v.add({ k: 'claw', x, y, r: big ? 66 : 56, s: i % 2 ? -1 : 1, a: rnd(.25, .6), delay: d, life: .34, kind }); for (let j = 0; j < 5; j++) v.add({ k: 'dot', x, y, vx: rnd(40, 170) * (i % 2 ? -1 : 1), vy: rnd(-120, 60), g: 260, delay: d + .05, life: .45, c: KIND[kind][j % 3], r: 2 + j % 2 }); }
-    boomAt(v, t.x, GY + 2, .45 + (e.n - 1) * .12, kind, big ? 100 : 80);
+    const t = first(v, e), clean = big && View.clean(e.id); for (let i = 0; i < e.n; i++) { const d = .45 + i * .12, x = t.x + rnd(-14, 14), y = t.y + rnd(-12, 8); v.add({ k: 'claw', x, y, r: clean ? 40 : big ? 66 : 56, s: i % 2 ? -1 : 1, a: rnd(.25, .6), delay: d, life: .34, kind }); for (let j = 0; j < 5; j++) v.add({ k: 'dot', x, y, vx: rnd(40, 170) * (i % 2 ? -1 : 1), vy: rnd(-120, 60), g: 260, delay: d + .05, life: .45, c: KIND[kind][j % 3], r: 2 + j % 2 }); }
+    if (!clean) boomAt(v, t.x, GY + 2, .45 + (e.n - 1) * .12, kind, big ? 100 : 80);
   },
   firework(v, e, kind, big) { const n = big ? 7 : 5; for (let i = 0; i < n; i++) { const x = 268 + i * (big ? 30 : 46) + rnd(-6, 10), y = GY - (i % 2 ? 110 : 58) - rnd(0, 26), d = .5 + i * .07, c = [KIND.fire, KIND.petal, KIND.water, KIND.leaf][i % 4]; v.add({ k: 'flask', x, y, x0: e.x + 20, y0: GY - 60, delay: d - .3, life: .3 }); v.add({ k: 'boom', x, y, r: rnd(46, 62), s: rnd(0, 1), c, delay: d, life: .7 }); for (let j = 0; j < 4; j++) v.add({ k: 'spark', x: x + rnd(-46, 46), y: y + rnd(-36, 44), r: rnd(3, 7), delay: d + rnd(.2, .5), life: .3, c: c[2] }); } },
   song(v, e, kind, big) { const l = team(v), a = Math.min(...l.map(u => u.x)) - 50, b = Math.max(...l.map(u => u.x)) + 60; v.add({ k: 'staff', x: a, y: GY - 84, w: b - a, delay: .1, life: 1.1, kind }); for (const u of l) { v.add({ k: 'shock', x: u.x, y: GY + u.y, r: 40, delay: .45, life: .6, kind }); v.add({ k: 'glow', x: u.x, y: GY + u.y - 45, r: 58, c: KIND[kind][1], a: .8, delay: .45, life: .6 }); for (let i = 0; i < (big ? 9 : 7); i++) v.add({ k: 'bubble', x: u.x + rnd(-36, 36), y: GY + u.y - rnd(0, 30), vy: rnd(-95, -40), delay: rnd(.2, .8), life: 1, r: rnd(2, 8) | 0 }); } },
@@ -178,6 +178,7 @@ const ULT = {
   quake(v, e, kind, big) { if (!big) mini(v, 'hammer_s', Math.min(hitX(v), e.x + 150), .4, kind); const n = big ? View.clean(e.id) ? 0 : 10 : 7; v.add({ k: 'crack', x: e.x + 30, y: GY + 8, n: Math.max(6, (470 - e.x - 30) / 10 | 0), delay: .36, life: 1, kind }); for (let i = 0; i < n; i++) { const x = e.x + 48 + i * (big ? 27 : 38), d = .4 + i * .045; v.add({ k: 'geyser', x, y: GY + 8 + i % 3 * 3, delay: d, life: .75, h: 62 + (i * 37 % 40) + (big ? 26 : 0), kind }); for (let j = 0; j < 4; j++) v.add({ k: 'dot', x, y: GY - 10, vx: rnd(-60, 60), vy: rnd(-230, -110), g: 380, delay: d, life: .8, c: j === 3 ? '#5a2a1a' : KIND.fire[j], r: j === 3 ? 5 : 3 }); } v.add({ k: 'shock', x: e.x + 30, y: GY + 4, r: 130, delay: .4, life: .6, kind }); },
   // วงเวทใต้ศัตรู ผลึกไฟผุดเป็นวงแล้วเผาทั้งแถว
   inferno(v, e, kind, big) {
+    if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
     const x = hitX(v), n = big ? 9 : 7; v.add({ k: 'sigil', x, y: GY + 6, r: big ? 150 : 124, delay: .12, life: 1.05, kind });
     for (let i = 0; i < n; i++) { const o = i - (n - 1) / 2, g = x + o * (big ? 31 : 34); v.add({ k: 'geyser', x: g, y: GY + 8 + (i % 2 ? 5 : -3), h: 124 - Math.abs(o) * 15 + (big ? 26 : 0), delay: .46 + Math.abs(o) * .05, life: .8, kind }); v.add({ k: 'spark', x: g, y: GY - rnd(40, 120), r: 8, delay: rnd(.5, .9), life: .35, c: KIND[kind][2] }); }
     for (let i = 0; i < 26; i++) v.add({ k: 'dot', x: x + rnd(-130, 130), y: GY - rnd(0, 30), vx: rnd(-20, 20), vy: rnd(-150, -60), delay: rnd(.2, .8), life: rnd(.5, .9), c: KIND[kind][i % 3], r: 2 + i % 2 });
@@ -185,6 +186,7 @@ const ULT = {
   },
   // กลุ่มดาวเหนือศัตรู ศรแสงทะลุทั้งแถว 3 ระลอก ดาวตกตาม
   starbow(v, e, kind, big) {
+    if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
     const x = hitX(v), y = GY - 150 - Math.min(40, v.top * .15); v.add({ k: 'constel', x: x - 10, y, r: big ? 66 : 56, delay: .04, life: 1.1, kind });
     for (let i = 0; i < e.n; i++) { const d = .4 + i * .1, h = GY - 50 + [0, 20, -20][i % 3]; v.add({ k: 'lance', x: e.x + 26, y: h, go: 470, w: big ? 12 : 9, delay: d - .1, life: .42, kind }); v.add({ k: 'shock', x, y: GY + 4, r: 60 + i * 26, kind, delay: d, life: .45 }); for (let j = 0; j < 8; j++) v.add({ k: 'dot', x: x + rnd(-80, 80), y: h + rnd(-12, 12), vx: rnd(20, 180), vy: rnd(-120, 40), g: 260, delay: d, life: .5, c: KIND[kind][j % 3], r: 2 + j % 2 }); }
     for (let i = 0; i < (big ? 12 : 8); i++) { const q = x + rnd(-110, 110), d = .5 + i * .035; v.add({ k: 'arrow', x: q, y: GY + rnd(-4, 12), dx: 24, dy: 200, delay: d, life: .2, kind }); v.add({ k: 'glow', x: q, y: GY, r: 20, ry: 11, c: KIND[kind][0], delay: d + .2, life: .22 }); }
@@ -219,7 +221,9 @@ const ULT = {
     for (const u of team(v)) { v.add({ k: 'shock', x: u.x, y: GY + u.y, r: 34, delay: .5, life: .55, kind }); for (let i = 0; i < 5; i++) v.add({ k: 'spark', x: u.x + rnd(-26, 26), y: GY + u.y - rnd(10, 95), r: rnd(5, 10), delay: rnd(.5, .95), life: .4, c: i % 2 ? '#fff6c8' : '#dff1ff' }); }
     boomAt(v, x, GY + 2, .5, kind, 100);
   },
-  moonbeam(v, e, kind) { for (const u of v.g.units) { v.add({ k: 'moonray', x: u.x, y: GY + u.y + 2, w: 30, delay: .2, life: 1.05, kind }); for (let i = 0; i < 6; i++) v.add({ k: 'feather', x: u.x + rnd(-28, 28), y: GY + u.y - rnd(70, 130), vy: rnd(35, 70), s: rnd(0, 6), delay: rnd(.2, .6), life: 1, kind }); v.add({ k: 'spark', x: u.x + rnd(-18, 18), y: GY + u.y - rnd(30, 90), r: 9, delay: rnd(.4, .8), life: .4, c: '#fff' }); } },
+  moonbeam(v, e, kind, big) {
+    if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
+    for (const u of v.g.units) { v.add({ k: 'moonray', x: u.x, y: GY + u.y + 2, w: 30, delay: .2, life: 1.05, kind }); for (let i = 0; i < 6; i++) v.add({ k: 'feather', x: u.x + rnd(-28, 28), y: GY + u.y - rnd(70, 130), vy: rnd(35, 70), s: rnd(0, 6), delay: rnd(.2, .6), life: 1, kind }); v.add({ k: 'spark', x: u.x + rnd(-18, 18), y: GY + u.y - rnd(30, 90), r: 9, delay: rnd(.4, .8), life: .4, c: '#fff' }); } },
 };
 // ท่าที่มีดวงดาวใหญ่ลอยหลังฉาก
 // ร่างปกติ: ภาพเล็กลอยหลังตัว [ภาพ, สูงจากเท้า] (ร่างอเวคใช้ SPIRIT ใน awake.js ตัวใหญ่กว่า) ใช้แทนดวงดาวใน ORB
