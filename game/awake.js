@@ -2,7 +2,7 @@
 // เป็นภาพล้วน ไม่ยุ่งกับดาเมจ  FINISH = ท่าปิดฉากหน้าตัวละคร, SPIRIT = ภาพคู่กายหลังตัวละคร, REALM = สีฟ้าของแต่ละธาตุ
 (function () {
 'use strict';
-const { KIND } = View, { DRAW, chains, GY, glow, crescent, env, rnd, team, hitX, first, boomAt } = View.fx, P = View.prototype, PI = Math.PI, sin = Math.sin, cos = Math.cos, INK = '#1c0d16';
+const { KIND } = View, { DRAW, chains, potion, GY, glow, crescent, env, rnd, team, hitX, first, boomAt } = View.fx, P = View.prototype, PI = Math.PI, sin = Math.sin, cos = Math.cos, INK = '#1c0d16';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const REALM = { fire: ['#2a0710', '#8f1f12', '#ff9a3a'], water: ['#04123a', '#0d4a8f', '#5fd0ff'], moon: ['#0d0530', '#4a1f96', '#c08cff'], leaf: ['#04261f', '#1b6b3c', '#c8f07a'] };
 const SIDES = { fire: 5, water: 6, moon: 8, leaf: 4 };
@@ -77,6 +77,16 @@ Object.assign(DRAW, {
     const at = u => p.x + p.go * u, a = env(f, .12, .22), hop = u => -Math.abs(sin(u * PI * 3)) * 13, tilt = u => sin(u * PI * 6) * .05;
     for (let i = 3; i >= 0; i--) { const u = f - i * .05; if (u < 0) continue; const x = at(u), y = p.y + hop(u); if (!i) glow(k, c[1], x, y - p.w * .3, p.w * .62, a * .5); View.pic(k, 'spiritstag', x, y, p.w, a * (i ? .26 - i * .06 : .96), tilt(u), .6, 1); }
     for (let i = 0; i < 2; i++) v.add({ k: 'dot', x: at(f) - rnd(0, p.w * .5), y: p.y - rnd(0, 26), vx: rnd(-110, -20), vy: rnd(-90, -10), g: 120, life: .5, c: c[i * 2], r: 2 + i });
+  },
+  // มังกรเพลิงลำตัวยาว: ออกจากคัมภีร์ (x, y) แล้วขดรอบ cx ไต่ขึ้น รัดแน่นก่อน p.hit แล้วสลายเป็นไฟ (ลำตัววาดด้วยโค้ด หัวเป็นภาพ drakehead)
+  coil(v, p, f, k, c) {
+    const t = p.t, N = 78, go = Math.min(1, t / (p.hit * .82)), s = go * (2 - go), hug = Math.max(0, Math.min(1, (t - p.hit + .13) / .13)), a = Math.min(1, t * 12) * (t < p.hit ? 1 : Math.max(0, 1 - (t - p.hit) / .3)), R = p.r * (1 - .3 * hug), out = t > p.hit ? (t - p.hit) * 60 : 0;
+    const at = u => { if (u < .2) { const q = u / .2, X = p.cx - R, Y = GY + 2; return [p.x + (X - p.x) * q, p.y + (Y - p.y) * q * q - sin(q * PI) * 26, 1]; } const q = (u - .2) / .8, o = PI - q * PI * 4.5, r = R * (1 - q * .28) + out; return [p.cx + cos(o) * r, GY + 2 - q * 104 + sin(o) * r * .26, sin(o)]; };
+    const L = []; for (let i = 0; i <= N; i++) { const u = s - (N - i) / N * .86; if (u >= 0) L.push([...at(u), i / N]); } if (L.length < 2) return;
+    glow(k, c[1], p.cx, GY - 50, 120 * s, a * .45); k.save();
+    for (const back of [1, 0]) for (const [col, d, q] of [['#5a0c14', 3, 1], ['#d8341c', 0, 1], ['#ff8a2e', -4, 1]]) for (let i = 0; i < L.length; i++) { const [x, y, z, n] = L[i]; if ((z < -.05) !== !!back) continue; const r = 3 + 9 * Math.min(1, n * 1.8) + d; if (r < 1) continue; k.globalAlpha = a * q * (back ? .6 : 1); k.fillStyle = col; k.beginPath(); k.arc(x, y + (d < 0 ? 2 : 0), r, 0, 7); k.fill(); if (d < 0 && i % 2) { k.fillStyle = '#ffd98a'; k.fillRect(x - r * .5, y + 1, r, 2); } if (!d && i % 4 === 0) { k.fillStyle = c[1]; poly(k, [[x - 5, y - r + 2], [x + sin(t * 20 + i) * 3, y - r - 9], [x + 5, y - r + 2]]); k.fill(); } }
+    k.restore(); const [x, y] = L[L.length - 1], [x0, y0] = L[Math.max(0, L.length - 5)], w = Math.atan2(y - y0, x - x0); k.save(); k.translate(x, y); k.rotate(w * .8); k.scale(1, cos(w) < 0 ? -1 : 1); View.pic(k, 'drakehead', 0, -4, 78, a, 0, .35, .55); k.restore();
+    for (let i = 0; i < 2; i++) { const m = L[Math.random() * L.length | 0]; v.add({ k: 'dot', x: m[0], y: m[1], vx: rnd(-20, 20), vy: rnd(-70, -20), life: .4, c: c[i], r: 2 + i }); }
   },
   // อินทรีเพลิงพุ่งขึ้นจากใต้ดินเฉียงไปขวา (ส่วนที่ยังอยู่ใต้พื้นมองไม่เห็น)
   soar(v, p, f, k, c) {
@@ -189,6 +199,14 @@ const FINISH = {
     v.add({ k: 'shock', x, y: GY + 8, r: 190, kind, delay: t, life: .5 }); v.add({ k: 'crack', x: x - 60, y: GY + 10, n: 12, delay: t, life: .8, kind });
     for (let i = 0; i < 22; i++) v.add({ k: 'dot', x: x + rnd(-16, 16), y: y + rnd(-16, 16), vx: rnd(-240, 240), vy: rnd(-220, 60), g: 320, delay: t, life: rnd(.4, .8), c: i % 3 ? c[i % 2 * 2] : '#ffd24a', r: 2 + i % 3 });
   },
+  // เมเดีย: คัมภีร์ยักษ์กางข้างตัว มังกรเพลิงเลื้อยออกจากหน้ากระดาษ ขดรัดศัตรูทั้งกลุ่มขึ้นไปสองรอบ แล้วระเบิดเป็นไฟทั้งตัว
+  grimoire(v, e, kind, t) {
+    const x = Math.min(hitX(v), 400 + v.ox), c = KIND[kind], bx = e.x + 48, by = GY - 70; v.add({ k: 'tome', n: 'grimoire', x: bx, y: by, w: 104, delay: .02, life: t + .5, kind });
+    v.add({ k: 'coil', x: bx + 10, y: by, cx: x, r: 88, hit: t - .1, delay: .1, life: t + .2, kind }); v.add({ k: 'sigil', x, y: GY + 8, r: 118, delay: .2, life: t + .3, kind });
+    for (let i = 0; i < 9; i++) { const o = i - 4, d = Math.abs(o); v.add({ k: 'spike', n: 'flame', h: 1.7, x: x + o * 26, y: GY + 10 + i % 2 * 4, w: 74 - d * 11, m: i % 2 ? -1 : 1, delay: t + d * .035, life: .8 - d * .05, kind }); }
+    v.add({ k: 'shock', x, y: GY + 8, r: 200, kind, delay: t, life: .5 }); v.add({ k: 'dome', x, y: GY + 6, r: 100, a: .4, kind, delay: t, life: .4 }); v.add({ k: 'lines', x, y: GY - 60, kind, delay: t, life: .28 }); potion(v, t, kind, 10);
+    for (let i = 0; i < 28; i++) v.add({ k: 'dot', x: x + rnd(-80, 80), y: GY - rnd(0, 110), vx: rnd(-220, 220), vy: rnd(-220, 20), g: 260, delay: t, life: rnd(.5, .9), c: c[i % 3], r: 2 + i % 3 });
+  },
   // โพรมีธีอุส: โซ่เพลิงเส้นใหญ่มัดศัตรูทั้งกลุ่ม พื้นแยกเป็นไฟ อินทรีเพลิงพุ่งขึ้นจากใต้ดินกระชากโซ่ขาด โล่เทพผุดหน้าเพื่อนทุกคน
   shackle(v, e, kind, t) {
     const x = Math.min(hitX(v), 400 + v.ox), c = KIND[kind]; chains(v, x, t, kind, 1.6, 124);
@@ -233,7 +251,7 @@ const FINISH = {
   },
 };
 // เวลาที่ดาเมจก้อนหลัก/ก้อนสุดท้ายออก
-const hitAt = e => ({ meteor: .46 + (e.n - 1) * .22, dance: .45 + (e.n - 1) * .12, claw: .45 + (e.n - 1) * .12, axes: .45 + (e.n - 1) * .14, crescent: .5 + (e.n - 1) * .25, aegis: .5 + (e.n - 1) * .3, shackle: .62, rain: .3 + e.n * .09 })[e.look] || .5;
+const hitAt = e => ({ meteor: .46 + (e.n - 1) * .22, dance: .45 + (e.n - 1) * .12, claw: .45 + (e.n - 1) * .12, axes: .45 + (e.n - 1) * .14, crescent: .5 + (e.n - 1) * .25, aegis: .5 + (e.n - 1) * .3, shackle: .62, grimoire: .72, rain: .3 + e.n * .09 })[e.look] || .5;
 View.hitAt = hitAt;
 View.awakeStart = function (v, e, q, kind) {
   const t = hitAt(e), care = CARE.includes(e.look); q.life = Math.max(1.75, t + .85); q.id = e.id; q.hit = t; q.stars = Array.from({ length: 46 }, () => [Math.random(), Math.random(), Math.random()]);
@@ -252,7 +270,7 @@ const SPIRIT = {
   suriyan: { n: 'lavadragon', dx: -62, c: '#c8321a', a: .3, solo: 1, clean: 1 }, tharawadi: { n: 'hippocampus', dx: -50, a: .35, solo: 1, clean: 1 }, chandra: { n: 'moon', up: 128, solo: 1 }, phana: { n: 'stag' }, orion: { n: 'bow', hide: 1, solo: 1, clean: 1 }, circe: { n: 'sunsigil', up: 126, m: .5, solo: 1, clean: 1 },
   pan: { n: 'treant' }, chloris: { n: 'flower', up: 118, c: '#ff8fc0' }, triton: { n: 'shark', up: 80 }, hestia: { n: 'brazier' }, thetis: { n: 'lyre', up: 122 }, nyx: { n: 'owl', up: 96 },
   hephaestus: { n: 'golem', dx: -88, a: .35, clean: 1 }, selene: { n: 'moonwing', up: 128, m: .52, solo: 1, c: '#fff1b8', clean: 1 }, lycaon: { n: 'wolf', m: .62, dx: -66, c: '#ff4f5c', a: .35, clean: 1 }, hypnos: { n: 'ram', up: 158, dx: -44 },
-  eos: { n: 'sun', up: 140, c: '#ff8fc0' }, proteus: { n: 'dragon_back', dx: -6 }, atalanta: { n: 'bear', dx: 6, c: '#ffd24a' }, glaucus: { n: 'whale', dx: -84, a: .35, clean: 1 }, asteria: { n: 'astrolabe', up: 128, solo: 1, c: '#fff1b8' }, artemis: { n: 'spiritstag', hide: 1, solo: 1, clean: 1 }, achilles: { n: 'tideshield', hide: 1, solo: 1, clean: 1 }, prometheus: { n: 'fireeagle', hide: 1, solo: 1, clean: 1 },
+  eos: { n: 'sun', up: 140, c: '#ff8fc0' }, proteus: { n: 'dragon_back', dx: -6 }, atalanta: { n: 'bear', dx: 6, c: '#ffd24a' }, glaucus: { n: 'whale', dx: -84, a: .35, clean: 1 }, asteria: { n: 'astrolabe', up: 128, solo: 1, c: '#fff1b8' }, artemis: { n: 'spiritstag', hide: 1, solo: 1, clean: 1 }, achilles: { n: 'tideshield', hide: 1, solo: 1, clean: 1 }, prometheus: { n: 'fireeagle', hide: 1, solo: 1, clean: 1 }, medea: { n: 'grimoire', hide: 1, solo: 1, clean: 1 },
 };
 View.clean = id => !!(SPIRIT[id] && SPIRIT[id].clean);
 const spirit = (v, k, q, S, g, a, c) => {

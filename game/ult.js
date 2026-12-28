@@ -139,6 +139,14 @@ const DRAW = {
     for (let i = 3; i >= 0; i--) { const q = Math.max(0, e - i * .07), x = p.x + p.go * q - late * 16; if (!i) glow(k, c[0], x, p.y, p.w * .8, a * .5); k.save(); k.translate(x, p.y); k.scale(.66, 1); View.pic(k, p.n, 0, 0, p.w, a * (i ? .26 - i * .06 : 1), 0, .5, .5, s); k.restore(); }
     if (u < 1) for (let i = 0; i < 2; i++) v.add({ k: 'dot', x: p.x + p.go * e - rnd(10, 40), y: p.y + rnd(-34, 34), vx: rnd(-90, -10), vy: rnd(-40, 30), g: 120, life: .4, c: c[i * 2], r: 2 + i });
   },
+  // คัมภีร์กางลอยข้างตัว: ผุดขึ้น ลอยขึ้นลง แล้วจาง
+  tome(v, p, f, k, c) { const g = 1 - (1 - Math.min(1, p.t / .16)) ** 3, a = Math.min(1, p.t * 9, (p.life - p.t) * 5), y = p.y + sin(p.t * 7) * 3; glow(k, c[1], p.x, y, p.w * .8, a * .6); View.pic(k, p.n, p.x, y, p.w, a, sin(p.t * 5) * .05, .5, .5, .4 + .6 * g); if (p.t < p.life - .3) v.add({ k: 'dot', x: p.x + rnd(-p.w * .35, p.w * .35), y: y - p.w * .2, vx: rnd(-20, 30), vy: rnd(-90, -40), life: .4, c: c[Math.random() * 3 | 0], r: 2 }); },
+  // หน้าคัมภีร์ปลิวจาก (x, y) ไปหมุนล้อม (cx, cy) แล้วหุบเข้าลุกไหม้ที่ p.hit
+  leafpage(v, p, f, k, c) {
+    const t = p.t, u = Math.min(1, t / .3), e = 1 - (1 - u) ** 2, z = Math.max(0, Math.min(1, (t - p.hit + .1) / .1)), o = p.a + t * 9, r = p.r * (1 - z * .75), X = p.cx + cos(o) * r, Y = p.cy + sin(o) * r * .42 + p.h * (1 - z), x = p.x + (X - p.x) * e, y = p.y + (Y - p.y) * e - sin(u * PI) * 34, a = t < p.hit ? Math.min(1, t * 12) * (sin(o) < 0 && u === 1 ? .6 : 1) : Math.max(0, 1 - (t - p.hit) / (p.life - p.hit));
+    if (t >= p.hit) return glow(k, c[0], X, Y, 26 * a, a); glow(k, c[1], x, y, 16, a * .5); k.save(); k.translate(x, y); k.rotate(sin(t * 11 + p.a) * .6); k.scale(Math.max(.25, Math.abs(cos(t * 8 + p.a * 2))), 1); View.pic(k, 'runepage', 0, 0, 22, a, 0, .5, .5); k.restore();
+    if (Math.random() < .5) v.add({ k: 'dot', x, y, vx: rnd(-20, 20), vy: rnd(-30, 20), life: .35, c: c[Math.random() * 3 | 0], r: 2 });
+  },
   // โซ่ติดไฟเส้นหนึ่ง: พุ่งขึ้นจากพื้น (x, y) ไปมัดที่ (tx, ty) ตึงและสั่นรอ แล้วแตกกระจายที่ p.hit  p.s = ขนาดข้อโซ่
   bind(v, p, f, k, c) {
     const t = p.t, s = p.s || 1, g = 1 - (1 - Math.min(1, t / .16)) ** 3, broke = t >= p.hit, a = Math.min(1, t * 14) * (broke ? Math.max(0, 1 - (t - p.hit) / (p.life - p.hit)) : 1), dx = p.tx - p.x, dy = p.ty - p.y, L = Math.hypot(dx, dy) || 1, n = Math.max(3, L / (9 * s) | 0), m = Math.ceil(n * g), r = Math.atan2(dy, dx), nx = -dy / L, ny = dx / L, pull = broke ? 0 : Math.min(1, t / p.hit) * 1.6;
@@ -174,6 +182,8 @@ const boomAt = (v, x, y, d, kind, r) => { v.add({ k: 'glow', x, y: y - 8, r: r *
 
 // ท่าของแต่ละ look: (v วิว, e เหตุการณ์, kind ธาตุ, big = อเวคแล้ว)
 const mini = (v, w, x, t, kind, a) => v.add({ k: 'weapon', w, x, y: GY + 6, a, thin: 1, delay: t - .3, life: .95, kind }); // อาวุธย่อส่วนปักลงมา (ร่างปกติ) t = เวลาปัก
+// ไออุ่นจากหม้อยาเมเดีย: ละอองทองลอยขึ้นรอบเพื่อนทุกคน
+const potion = (v, t, kind, n) => { for (const u of team(v)) { v.add({ k: 'shock', x: u.x, y: GY + u.y + 2, r: 32, kind, delay: t, life: .6 }); for (let i = 0; i < n; i++) v.add({ k: 'dot', x: u.x + rnd(-20, 20), y: GY + u.y - rnd(0, 20), vx: rnd(-8, 8), vy: rnd(-80, -40), delay: t + rnd(0, .3), life: rnd(.6, 1), c: i % 2 ? '#ffe9a0' : KIND[kind][0], r: 2 + i % 2 }); } };
 // โซ่ไขว้มัดศัตรูรอบ x: พุ่งขึ้นจากพื้นทีละคู่ แตกพร้อมกันที่ t
 const chains = (v, x, t, kind, s, h) => { [[-112, 62, 1], [112, -62, 1], [-78, 96, .55], [78, -96, .55]].forEach(([a, b, q], i) => { const d = .06 + i * .05; v.add({ k: 'bind', x: x + a, y: GY + 12 - i % 2 * 6, tx: x + b, ty: GY - h * q, s, hit: t - d, delay: d, life: t - d + .5, kind }); v.add({ k: 'shock', x: x + a, y: GY + 10, r: 34, kind, delay: d, life: .35 }); }); };
 const ULT = {
@@ -219,6 +229,13 @@ const ULT = {
     if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
     const x = hitX(v), y = GY - 34, n = e.n, end = .5 + (n - 1) * .25; for (const a of [PI, 0]) v.add({ k: 'orbit', x, y, x0: e.x + 20, y0: GY - 44, r: 84, a, n: 2, w: 62, delay: .2, life: end + .12, kind });
     for (let i = 0; i < n; i++) { const d = .5 + i * .25; v.add({ k: 'cut', x, y: y + (i % 2 ? 8 : -6), r: 120, h: 8, a: i % 2 ? .12 : -.12, delay: d, life: .32, kind }); v.add({ k: 'shock', x, y: GY + 4, r: 110, kind, delay: d, life: .45 }); for (let j = 0; j < 8; j++) v.add({ k: 'dot', x: x + rnd(-60, 60), y: GY - rnd(6, 60), vx: rnd(-110, 110), vy: rnd(-130, -20), g: 260, delay: d, life: .5, c: KIND[kind][j % 3], r: 2 + j % 2 }); }
+  },
+  // เมเดีย: หน้าคัมภีร์ปลิวออกจากเล่มเป็นสาย หมุนล้อมศัตรูทั้งกลุ่ม แล้วลุกไหม้พร้อมกัน เพื่อนได้ไออุ่นจากหม้อยา
+  grimoire(v, e, kind, big) {
+    if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
+    const x = hitX(v), c = KIND[kind], bx = e.x + 34, by = GY - 62; v.add({ k: 'tome', n: 'grimoire_s', x: bx, y: by, w: 52, delay: 0, life: .95, kind });
+    for (let i = 0; i < 14; i++) { const d = .04 + i * .014; v.add({ k: 'leafpage', x: bx, y: by, cx: x, cy: GY - 34, a: i * 2.4, r: 46 + i % 3 * 22, h: (i % 5 - 2) * 13, hit: .5 - d, delay: d, life: .5 - d + .25, kind }); }
+    for (let i = 0; i < 7; i++) { const o = i - 3; v.add({ k: 'geyser', x: x + o * 30, y: GY + 8 + i % 2 * 4, h: 88 - Math.abs(o) * 16, delay: .5 + Math.abs(o) * .03, life: .65, kind }); } v.add({ k: 'shock', x, y: GY + 8, r: 140, kind, delay: .5, life: .45 }); potion(v, .5, kind, 6);
   },
   // โพรมีธีอุส: โซ่ติดไฟพุ่งขึ้นจากพื้นสองข้างมัดศัตรูไขว้กัน รัดแน่นแล้วระเบิด โล่ศิลาผุดหน้าเพื่อนทุกคน
   shackle(v, e, kind, big) {
@@ -281,7 +298,7 @@ const MINI = { eos: ['sun_s', 138], asteria: ['astrolabe_s', 138], selene: ['moo
 const CARE = ['bloom', 'song', 'moonbeam', 'vines', 'dawn']; // ท่าช่วยทีม
 const ORB = { slash: 'sun', meteor: 'moon', eclipse: 'dark', moonbeam: 'moon', claw: 'moon', inferno: 'sun', dawn: 'sun' };
 
-View.fx = { DRAW, chains, GY, glow, crescent, env, rnd, team, hitX, first, boomAt };
+View.fx = { DRAW, chains, potion, GY, glow, crescent, env, rnd, team, hitX, first, boomAt };
 
 // วงแสงที่ตัวและจุดที่โดน แทนภาพท่า ใช้ตอนตั้งต่ำ (มีแค่นี้) และกลาง (บวกแสงระเบิดกับประกาย)
 const plain = (v, e, kind) => {
