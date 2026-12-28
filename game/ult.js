@@ -152,7 +152,7 @@ const ULT = {
     for (let i = 0; i < (clean ? 0 : 30); i++) v.add({ k: 'dot', x: e.x + 40 + i * 9, y: GY + rnd(-6, 8), vx: rnd(-10, 40), vy: rnd(-90, -20), delay: .42 + i * .012, life: rnd(.4, .8), c: KIND[kind][i % 3], r: 2 + i % 2 });
     if (!clean) boomAt(v, hitX(v), GY + 2, .5, kind, 110);
   },
-  wave(v, e, kind, big) { if (!big) mini(v, 'trident_s', hitX(v), .5, kind); for (let i = 0; i < (big ? 2 : 1); i++) v.add({ k: 'tide', x: e.x - 10, y: GY + 16 + i * 4, go: 470, h: (big ? 128 : 104) - i * 24, delay: .18 + i * .24, life: .95, kind }); for (const u of team(v)) v.add({ k: 'shock', x: u.x, y: GY + u.y, r: 34, delay: .4, life: .6, kind }); },
+  wave(v, e, kind, big) { if (!big) mini(v, 'trident_s', hitX(v), .5, kind); for (let i = 0; i < (big ? View.clean(e.id) ? 0 : 2 : 1); i++) v.add({ k: 'tide', x: e.x - 10, y: GY + 16 + i * 4, go: 470, h: (big ? 128 : 104) - i * 24, delay: .18 + i * .24, life: .95, kind }); for (const u of team(v)) v.add({ k: 'shock', x: u.x, y: GY + u.y, r: 34, delay: .4, life: .6, kind }); },
   meteor(v, e, kind) { for (let i = 0; i < e.n; i++) { const x = 270 + i % 4 * 48 + rnd(0, 20), d = .1 + i * .22; v.add({ k: 'comet', x, y: GY, delay: d, life: .36, kind }); boomAt(v, x, GY, d + .36, kind, 62); } for (let i = 0; i < 16; i++) v.add({ k: 'spark', x: rnd(0, 480), y: rnd(-v.top + 40, 80), r: rnd(3, 8), delay: rnd(0, .8), life: rnd(.3, .6), c: KIND[kind][i % 2 * 2] }); },
   rain(v, e, kind) {
     for (let i = 0; i < 6; i++) v.add({ k: 'arrow', x: e.x + 60 + i * 12, y: -60 - i * 8, dx: 60 + i * 8, dy: -230, delay: i * .03, life: .26, kind });
