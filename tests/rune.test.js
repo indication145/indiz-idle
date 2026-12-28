@@ -43,3 +43,14 @@ test('ถอดรูนทั้งหมด: เฉพาะของฮีโ
   assert.ok(g.stat('suriyan').hp > base); assert.equal(g.unequipAll('suriyan'), L.length); assert.equal(g.worn('suriyan').filter(Boolean).length, 0); assert.equal(g.stat('suriyan').hp, base);
   assert.equal(g.worn('triton').filter(Boolean).length, L.length); assert.equal(g.s.runes.list.length, L.length * 2); assert.equal(g.unequipAll('suriyan'), 0);
 });
+test('ลองเทียบรูนก่อนเปลี่ยน: ผลตรงกับใส่จริง และไม่แตะเซฟ', () => {
+  const H = { lv: 1, star: 1, dup: 0 }, g = new Game({ heroes: { suriyan: { ...H }, triton: { ...H } } }, rnd(5)), L = DATA.runes.slots;
+  L.forEach((c, i) => { const r = g.newRune(6, i < 4 ? 'rage' : 'life'); r.c = c; g.s.runes.list.push(r); g.equip(r.id, 'suriyan', i); });
+  const add = (set, c, by) => { const r = g.newRune(5, set); r.c = c; g.s.runes.list.push(r); if (by) g.equip(r.id, by, L.indexOf(c)); return r; };
+  const free = add('speed', 'red'), used = add('rage', 'red', 'triton'), own = g.worn('suriyan')[1]; // เม็ดว่าง เม็ดของคนอื่น และเม็ดของตัวเองจากอีกช่อง
+  for (const r of [free, used, own]) {
+    const was = JSON.stringify(g.s.runes), t = g.runeTry('suriyan', r.id, 0); assert.equal(JSON.stringify(g.s.runes), was); assert.deepEqual(t.now, g.runeStat('suriyan'));
+    g.equip(r.id, 'suriyan', 0); assert.deepEqual(t.next, g.runeStat('suriyan')); assert.deepEqual(t.sets, g.runeSets('suriyan')); g.s.runes = JSON.parse(was); g.runeChanged();
+  }
+  assert.equal(g.runeTry('suriyan', free.id, 2), null, 'คนละสี'); assert.equal(g.runeTry('suriyan', 999, 0), null);
+});

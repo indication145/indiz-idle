@@ -608,9 +608,23 @@ function pickSlot(i) {
   at = i; const c = RU.slots[i], cur = game.worn(hid)[i]; if (cur) return runeInfo(cur.id);
   slotList(i, c);
 }
-function slotList(i, c) {
-  const l = sortRunes(game.s.runes.list.filter(r => r.c === c && !(r.by === hid && r.at === i))).sort((a, b) => !!a.by - !!b.by);
-  show('เลือก' + RU.colors[c].name, l.length ? `<div class="bag">${l.map(r => tile(r)).join('')}</div><p class="note">เม็ดที่มีรูปฮีโร่คือมีคนใส่อยู่ ถ้าเลือกจะย้ายมาให้${H[hid].name}</p>` : `<p style="margin:0;text-align:center">ยังไม่มี${RU.colors[c].name}ว่าง</p><button class="btn gold" data-go="dungeon">ไปดันเจี้ยนรูน</button>`);
+// เลือกรูนให้ช่อง: แตะเม็ดในรายการ = เทียบกับเม็ดที่ใส่อยู่ในแผงด้านบน (ผู้ใช้ให้เพิ่ม 2026-12-28) แล้วกดใส่จากหน้านี้ได้เลย
+let picked = null;
+function slotList(i, c, sel = null) {
+  at = i; picked = sel; const l = sortRunes(game.s.runes.list.filter(r => r.c === c && !(r.by === hid && r.at === i))).sort((a, b) => !!a.by - !!b.by);
+  show('เลือก' + RU.colors[c].name, l.length ? `<div class="rcp" id="rcp" role="status"></div><div class="bag rpick">${l.map(r => tile(r, `data-cmp="${r.id}" aria-pressed="${r.id === sel}"`)).join('')}</div><div class="go two" id="rgo"></div>` : `<p style="margin:0;text-align:center">ยังไม่มี${RU.colors[c].name}ว่าง</p><button class="btn gold" data-go="dungeon">ไปดันเจี้ยนรูน</button>`);
+  if (l.length) drawCmp();
+}
+function drawCmp() {
+  const old = game.worn(hid)[at], r = game.rune(picked), t = r && game.runeTry(hid, picked, at), main = RU.colors[RU.slots[at]].stat;
+  const val = (q, k) => q ? (k === main ? game.runeMain(q) : 0) + q.sub.reduce((a, [n, v]) => a + (n === k ? v : 0), 0) : 0, keys = [main, ...Object.keys(RU.stats).filter(k => k !== main && (val(old, k) || val(r, k)))];
+  const cls = d => Math.abs(d) < 1e-9 ? '' : d > 0 ? 'up' : 'dn', head = (q, n) => `<th scope="col">${q ? tile(q, 'disabled') : '<span class="rune none"></span>'}<small>${n}</small></th>`, setN = q => q ? RU.sets[q.set].name : '-';
+  const diff = t ? Object.keys(RU.stats).map(k => [k, t.next[k] - t.now[k]]).filter(q => cls(q[1])) : [], was = game.runeSets(hid), lost = t ? was.filter(q => q.on > (t.sets.find(b => b.id === q.id)?.on || 0)) : [], got = t ? t.sets.filter(q => q.on > (was.find(b => b.id === q.id)?.on || 0)) : [];
+  $('rcp').innerHTML = `<table><thead><tr><td></td>${head(old, old ? 'ใส่อยู่' : 'ช่องว่าง')}${head(r, r ? 'เม็ดใหม่' : 'ยังไม่เลือก')}</tr></thead><tbody>${keys.map(k => { const a = val(old, k), b = val(r, k); return `<tr><th scope="row">${RU.stats[k].name}</th><td>${a ? p2(a) : '-'}</td><td class="${r ? cls(b - a) : ''}">${b ? p2(b) : '-'}</td></tr>`; }).join('')}<tr><th scope="row">ชุด</th><td>${setN(old)}</td><td>${setN(r)}</td></tr></tbody></table>
+    <div class="rtot"><p class="rsum">${!r ? 'แตะเม็ดในรายการเพื่อเทียบ' : `<b>รวมทั้งตัว</b> ${diff.map(([k, d]) => `<span class="${cls(d)}">${RU.stats[k].name} ${d > 0 ? '+' : '-'}${p2(Math.abs(d))}</span>`).join(' ') || 'เท่าเดิม'}`}</p>
+    ${got.length || lost.length || r?.by ? `<p class="rsum">${got.map(q => `<span class="up">ครบชุด${RU.sets[q.id].name}</span> `).join('')}${lost.map(q => `<span class="dn">เสียโบนัสชุด${RU.sets[q.id].name}</span> `).join('')}${r?.by ? r.by === hid ? 'ย้ายมาจากอีกช่อง' : `ย้ายมาจาก${H[r.by].name}` : ''}</p>` : ''}</div>`;
+  $('rgo').innerHTML = `<button class="btn quiet" data-rune="${picked}" ${r ? '' : 'disabled'}>รายละเอียด</button><button class="btn gold" data-put="${picked}" ${r ? '' : 'disabled'}>${old ? 'เปลี่ยนเม็ด' : 'ใส่เม็ดนี้'}</button>`;
+  dlg.querySelectorAll('[data-cmp]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.cmp === picked));
 }
 function runeInfo(id, msg = '') {
   const r = game.rune(id); if (!r) return dlg.close();
@@ -621,7 +635,7 @@ function runeInfo(id, msg = '') {
     <button class="plain mini" style="width:100%" data-rsub="${id}:0">${ico('rune')}สุ่มออปชันใหม่</button>
     <p class="rmsg" role="status">${msg}</p>
     ${max ? '<p class="note">ตีบวกเต็มแล้ว</p>' : `<button class="btn gold" data-enh="${id}" ${poor ? 'disabled' : ''}>ตีบวก +${r.lv + 1} (${pct(RU.rate[r.lv])})<small>${ico('stone')}${c.stone}/${fmt(s.runes.stone)} <i class="coin"></i>${fmt(c.gold)}</small></button><p class="note">ทุก +${RU.subEvery} เพิ่มออปชันรองสุ่ม 1 อย่าง ถ้าพลาดเสียหินกับทอง แต่เลเวลไม่ลด</p>`}
-    ${here ? `<div class="two"><button class="btn blue" data-swap="${at}">เปลี่ยนเม็ด</button><button class="btn quiet" data-off="${id}">ถอด</button></div>` : at !== null ? `<button class="btn blue" data-put="${id}">ใส่ให้${H[hid].name}</button>` : ''}
+    ${here ? `<div class="two"><button class="btn blue" data-swap="${at}">เปลี่ยนเม็ด</button><button class="btn quiet" data-off="${id}">ถอด</button></div>` : at !== null ? `<div class="two"><button class="btn quiet" data-swap="${at}" data-sel="${id}">กลับไปเทียบ</button><button class="btn blue" data-put="${id}">ใส่เม็ดนี้</button></div>` : ''}
     <div class="two"><button class="plain" data-lock="${id}">${r.lock ? 'ปลดล็อก' : 'ล็อกไว้'}</button><button class="plain warn" data-melt="${id}" ${r.by || r.lock ? 'disabled' : ''}>${r.by ? 'ใส่อยู่ แยกไม่ได้' : r.lock ? 'ล็อกอยู่' : `แยกได้หิน ${game.runeStones(r)}`}</button></div>`);
 }
 // สุ่มออปชันรองใหม่: เลือกช่อง > สุ่ม > เทียบของเดิมกับของใหม่  ปิดหน้าต่าง = เก็บของเดิม
@@ -1360,7 +1374,8 @@ document.addEventListener('click', e => {
   else if (d.slot) pickSlot(+d.slot);
   else if (d.autorune) { const was = game.runeSets(d.autorune), n = game.autoEquip(d.autorune); if (n) { SND.first(); after(); } toast(n ? newSets(d.autorune, was) || `ใส่รูนใหม่ ${n} เม็ด` : game.s.runes.list.some(r => !r.by || r.by === hid) ? 'ชุดนี้ดีที่สุดแล้ว' : 'ยังไม่มีรูนว่าง หาได้จากดันเจี้ยนรูน'); }
   else if (d.rune) { if (!b.closest('dialog') || b.closest('.won')) at = null; runeInfo(+d.rune); }
-  else if (d.swap) slotList(+d.swap, RU.slots[+d.swap]);
+  else if (d.swap) slotList(+d.swap, RU.slots[+d.swap], +d.sel || null);
+  else if (d.cmp) { picked = +d.cmp; drawCmp(); }
   else if (d.put) { const was = game.runeSets(hid); if (game.equip(+d.put, hid, at)) { SND.first(); after(); dlg.close(); const m = newSets(hid, was); if (m) toast(m); } }
   else if (d.offall) { if (!twice(b, 'กดอีกครั้ง')) return; const n = game.unequipAll(d.offall); if (n) { after(); toast(`ถอดรูน ${n} เม็ดกลับเข้าคลังแล้ว`); } }
   else if (d.off) { game.unequip(+d.off); after(); dlg.close(); }

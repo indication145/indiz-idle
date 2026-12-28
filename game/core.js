@@ -1366,6 +1366,11 @@ class Game {
     for (const q of this.runeSets('', l)) o[DATA.runes.sets[q.id].stat] += DATA.runes.sets[q.id].v * q.on;
     return o;
   }
+  // ผลรวมรูนถ้าเอาเม็ด id มาใส่ช่อง at (ไม่แตะเซฟ) ใช้เทียบก่อนเปลี่ยน  คืน { now, next, sets: ชุดหลังเปลี่ยน }
+  runeTry(hid, id, at) {
+    const r = this.rune(id), l = this.worn(hid).slice(); if (!r || DATA.runes.slots[at] !== r.c) return null; const now = this.runeSum(l), i = l.indexOf(r);
+    if (i >= 0) delete l[i]; l[at] = r; return { now, next: this.runeSum(l), sets: this.runeSets(hid, l) };
+  }
   runeChanged() {
     this.rb = {};
     for (const u of this.units) { const m = this.stat(u.id).hp; if (m !== u.max) { u.hp = u.dead ? 0 : u.hp / u.max * m; u.max = m; } }
