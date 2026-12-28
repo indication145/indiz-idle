@@ -204,7 +204,7 @@ const DATA = {
   starUp: { purple: { mat: 'seal', slot: [1, 1, 2, 3, 3, 4], own: { SSR: [0, 1, 0, 1, 0, 2] }, n: [80, 120, 180, 250, 350, 450] }, red: { mat: 'soul', slot: [9, 6, 4, 7, 5, 10], own: { N: [0, 2, 0, 2, 0, 4], R: [0, 2, 0, 2, 0, 4], SR: [0, 2, 0, 2, 0, 4], SSR: [0, 2, 0, 2, 0, 4] }, n: [700, 350, 375, 400, 425, 450] } },
   // ย่อยตัวซ้ำ 1 ตัวได้หินกี่ก้อน: N R SR ได้หินธาตุของฮีโร่ตัวนั้น SSR ได้หินอเวค
   melt: { N: 10, R: 15, SR: 25, SSR: 50 },
-  // รีเซ็ตดาว (ตั้งแต่ม่วงขึ้นไป): คืนตามที่ใช้จริง (h.used)  mat = สัดส่วนหินที่คืน (1 = คืนครบ 0 = ไม่คืน)
+  // รีเซ็ตดาว (ตั้งแต่ม่วงขึ้นไป ระดับใน full ตั้งแต่เหลือง 5): คืนตามที่ใช้จริง (h.used)  mat = สัดส่วนหินที่คืน (1 = คืนครบ 0 = ไม่คืน)
   // full = ระดับที่กลับไปดาวแรกและได้ตัวซ้ำของตัวเองคืนเป็นตัวซ้ำครบ ที่เหลือเป็นการ์ดธาตุ  ระดับอื่นกลับไปเหลืองเต็ม ทุกตัวคืนเป็นการ์ดธาตุ
   // old = ราคาดาวแดงก่อน 26 ธ.ค. 2026 ใช้ประเมินฮีโร่ที่อัพไว้ก่อนเริ่มจด
   // gems = เพชรที่ต้องจ่ายถ้ารีเซ็ตตอนเป็นดาวแดง (ดาวม่วงฟรี)  gold = สัดส่วนทองที่คืนตอนรีเซ็ตเลเวล
@@ -791,10 +791,10 @@ class Game {
     const u = usedOf(id, h), own = pick.filter(k => k === id).length; u.own += own; u.el += pick.length - own; if (c.mat) u[c.mat === 'soul' ? 'soul' : 'seal'] += c.n; u.at = ++h.star; h.used = u;
     this.runeChanged(); return { id, from, star: h.star, tierUp: starInfo(h.star).tier > starInfo(from).tier, a, b: this.stat(id) };
   }
-  // รีเซ็ตดาวจะได้อะไรคืน: { star: ดาวหลังรีเซ็ต, dup: ตัวซ้ำของตัวเอง, card, n: จำนวนการ์ด, mats }  null = ยังไม่ถึงดาวม่วง
+  // รีเซ็ตดาวจะได้อะไรคืน: { star: ดาวหลังรีเซ็ต, dup: ตัวซ้ำของตัวเอง, card, n: จำนวนการ์ด, mats }  null = ไม่มีดาวให้รีเซ็ต
   resetGain(id) {
-    const h = this.s.heroes[id]; if (!h || h.star <= GOLD) return null;
-    const full = DATA.reset.full.includes(DATA.heroes[id].rare), u = usedOf(id, h), o = { star: full ? 1 : GOLD, dup: full ? u.own : 0, card: DATA.heroes[id].kind, n: u.el + (full ? 0 : u.own - GOLD + 1), mats: {}, gems: this.awake(id) ? DATA.reset.gems : 0 }; // gems = ค่ารีเซ็ต
+    const h = this.s.heroes[id], full = !!h && DATA.reset.full.includes(DATA.heroes[id].rare); if (!h || h.star <= (full ? 1 : GOLD)) return null;
+    const u = usedOf(id, h), o = { star: full ? 1 : GOLD, dup: full ? u.own : 0, card: DATA.heroes[id].kind, n: u.el + (full ? 0 : u.own - GOLD + 1), mats: {}, gems: this.awake(id) ? DATA.reset.gems : 0 }; // gems = ค่ารีเซ็ต
     for (const [k, v] of [[o.card, u.seal], ['soul', u.soul]]) { const n = Math.floor(v * DATA.reset.mat); if (n) o.mats[k] = n; }
     return o;
   }

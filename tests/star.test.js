@@ -86,7 +86,7 @@ test('ย่อยฮีโร่: เฉพาะตัวซ้ำ N R SR ไ�
 });
 test('หน้าย่อย: เรียง N ไป SSR แล้วตามธาตุ', () => { const g = make(1); for (const id of Object.keys(DATA.heroes)) g.s.heroes[id] = { lv: 1, star: 1, dup: 1 }; const l = g.meltList().map(x => DATA.heroes[x.id]), R = ['N', 'R', 'SR', 'SSR'], E = Object.keys(DATA.elements), k = h => R.indexOf(h.rare) * 10 + E.indexOf(h.kind); assert.equal(l.length, Object.keys(DATA.heroes).length); assert.ok(l.every((h, i) => !i || k(l[i - 1]) <= k(h))); });
 test('รีเซ็ตดาว SSR: กลับเหลือง 4 ได้ตัวซ้ำของตัวเองคืนครบ ที่เหลือเป็นภูตธาตุ และหินคืนครบ', () => {
-  for (const star of [1, 3]) { const g = make(star); assert.equal(g.resetGain('suriyan'), null); assert.equal(g.resetStar('suriyan'), null); }
+  { const g = make(1); assert.equal(g.resetGain('suriyan'), null); assert.equal(g.resetStar('suriyan'), null); }
   const sum = (l, n = 6) => l.slice(0, n).reduce((a, x) => a + x, 0), g = make(1, { heroes: { suriyan: { lv: 9, star: 1, dup: 99 }, hestia: { lv: 1, star: 1, dup: 20 } }, mats: { ...ALL } }), hp = g.stat('suriyan').hp, was = { ...g.s.mats };
   while (g.s.heroes.suriyan.star < 11) assert.ok(g.starUp('suriyan')); const used = 99 - g.s.heroes.suriyan.dup, el = 20 - g.s.heroes.hestia.dup; // แดง 2 มีทั้งตัวซ้ำที่บังคับและที่ใส่เอง
   assert.equal(used + el, 2 + sum(U.purple.slot) + sum(U.red.slot, 2)); assert.ok(el === 20 && used > 8); const again = new Game(cleanSave(JSON.parse(JSON.stringify(g.s))), () => .5); assert.deepEqual(again.resetGain('suriyan'), g.resetGain('suriyan')); // จำผ่านเซฟ
@@ -98,6 +98,10 @@ test('รีเซ็ตดาว SSR: กลับเหลือง 4 ได�
 test('รีเซ็ตดาว N R SR: กลับเหลือง 6 ทุกตัวเป็นภูตธาตุ', () => {
   const g = make(1, { heroes: { hestia: { lv: 9, star: 3, dup: 60 } }, mats: { ...ALL } }), was = { ...g.s.mats }; while (g.s.heroes.hestia.star < 12) assert.ok(g.starUp('hestia'));
   const used = 60 - g.s.heroes.hestia.dup, o = (g.s.gems = 1000, g.resetStar('hestia')); assert.deepEqual([o.star, o.dup, o.n, g.s.heroes.hestia], [3, 0, used, { lv: 9, star: 3, dup: 60 - used }]); assert.deepEqual(g.s.mats, was);
+});
+test('SSR ดาวเหลืองรีเซ็ตได้ฟรี ตัวซ้ำคืนครบ ไม่มีของงอก  N R SR ดาวเหลืองรีเซ็ตไม่ได้', () => {
+  const g = make(1, { heroes: { suriyan: { lv: 9, star: 1, dup: 2 }, hestia: { lv: 9, star: 3, dup: 0 } } }), all = () => JSON.stringify([g.s.heroes, g.s.cards, g.s.mats, g.s.gems]), was = all(); assert.equal(g.resetGain('hestia'), null);
+  for (const n of [1, 2]) { for (let i = 0; i < n; i++) assert.ok(g.starUp('suriyan')); assert.equal(g.s.heroes.suriyan.star, n + 1); const o = g.resetStar('suriyan'); assert.deepEqual([o.star, o.dup, o.n, o.mats, o.gems], [1, n, 0, {}, 0]); assert.equal(all(), was); }
 });
 test('รีเซ็ตดาวม่วงฟรี ดาวแดงเสียเพชร', () => { const g = make(9), r = make(10); g.s.gems = 0; assert.equal(DATA.reset.gems, 1000); assert.equal(g.resetGain('suriyan').gems, 0); assert.ok(g.resetStar('suriyan')); assert.equal(g.s.gems, 0); assert.equal(r.resetGain('suriyan').gems, 1000); });
 test('รีเซ็ตเลเวล: ทองคืนเท่าที่จ่าย ดาว รูน และเพชรดาวไม่ขยับ', () => {
