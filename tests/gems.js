@@ -1,5 +1,5 @@
 // จำลองรายได้เพชรและการสุ่ม เล่นวันละ N นาที: node tests/gems.js [นาทีต่อวัน] [จำนวนวัน] [รอบดันเจี้ยนวัตถุดิบต่อวัน]
-// ทำภารกิจวัน สัปดาห์ เดือน และรับเพชรดาวฮีโร่ (ปิด: DEEDS=0) อารีน่าวันละ 5 ครั้ง ชนะ 60% (ปิด: ARENA=0)
+// ทำภารกิจวัน สัปดาห์ เดือน และรับเพชรดาวฮีโร่ (ปิด: DEEDS=0) อารีน่าวันละ 10 ครั้ง ชนะ 60% (ปิด: ARENA=0 สู้จำนวนอื่น: ARENA=24)
 // ลงดันเจี้ยนทองครบทุกวัน (ปิด: GOLD=0) เช็คอินทุกวัน (ปิด: CHECK=0) ขึ้นหอคอยเมื่อด่านตันจนแพ้ (ปิด: TOWER=0) แต่ละรอบจำลองรันขนานกัน
 const Core = require('../game/core.js'), { Game, DATA, towerFloor, raidPrize, fmt } = Core, T0 = Date.parse('2027-01-04T05:00:00Z'), MIN = +process.argv[2] || 60, DAYS = +process.argv[3] || 30, DG = +process.argv[4] || 0, RUNS = 4, N = Object.keys(DATA.heroes).length, log = {}, done = [];
 if (process.env.LVCAP === '0') DATA.lvCap.base = [1e6, 1e6, 1e6]; else if (process.env.LVCAP) Object.assign(DATA.lvCap, JSON.parse(process.env.LVCAP)); // ลองเพดานเลเวลอื่น: LVCAP='{"gold":2}' ปิด: LVCAP=0
@@ -8,7 +8,7 @@ function run(k) {
   g.pull(1, 'd1'); // ฮีโร่คนแรก SSR
   for (let d = 1; d <= DAYS; d++) {
     Core.clock = () => T0 + (d - 1) * 864e5; const t = Core.arenaDay(Core.clock()).day; let climb = 0, hit = 0; g.quest(t);
-    if (process.env.ARENA !== '0' && g.arenaOpen()) while (g.arenaLeft()) g.arenaDone('', g.rnd() < .6, g.s.arena.pts);
+    if (process.env.ARENA !== '0' && g.arenaOpen()) for (let i = +process.env.ARENA || DATA.arena.cap; i > 0; i--) { g.s.arena.n = 0; g.arenaDone('', g.rnd() < .6, g.s.arena.pts); }
     if (process.env.ARENA !== '0' && g.arenaOpen()) while (g.arenaBuy('gold')?.gold); // แลกเหรียญอารีน่าเป็นทองเท่าที่ซื้อได้
     if (g.dungeonOpen()) g.count('dungeon', DATA.dungeon.keyCap * 2 - DG); // ใช้กุญแจครบ (ของที่ได้จากดันไม่นับที่นี่)
     g.offline(8 * 3600); if (process.env.CHECK !== '0') g.claimCheck(t); if (process.env.RAID !== '0' && d % 7 === 0 && g.raidOpen()) for (const q of [...DATA.raid.mine.slice(0, d < 30 ? 4 : 5), ...DATA.raid.team]) g.gain(raidPrize(q, '')); // บอสโลกล้มทุกสัปดาห์ (ปิด: RAID=0)

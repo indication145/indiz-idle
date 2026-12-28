@@ -56,7 +56,7 @@ window.ArenaUI = function (ui) {
     show('แนะนำรางวัล', `<div class="seg wide" role="group" aria-label="ประเภทรางวัล">${[['week', 'จบสัปดาห์'], ['first', 'ถึงขั้นครั้งแรก'], ['day', 'รายวัน']].map(([k, n]) => `<button data-aprize="${k}" class="${k === 'first' && ready.length ? 'dot' : ''}" aria-pressed="${k === t}">${n}</button>`).join('')}</div>
       ${t === 'week' ? desc.map(([q]) => row(q, q === now, `<span class="qp">${gems(q.gems)}${coins(q.coin)}</span>`)).join('') + `<p class="note">นับขั้นตอนจบสัปดาห์ เหลืออีก ${left0()} ต้องสู้อย่างน้อย 1 ครั้ง</p>`
       : t === 'first' ? desc.filter(([q]) => q.first).map(([q, i]) => row(q, ready.includes(q), `<span class="qp">${i < a.first ? 'รับแล้ว' : gems(q.first)}</span>`)).join('') + '<p class="note">รับได้ขั้นละครั้ง</p>'
-      : `<div class="apz ${won1() ? '' : 'on'}"><div><b>ชนะครั้งแรกของวัน</b><small>${won1() ? 'วันนี้รับแล้ว' : 'ได้ทันทีเมื่อชนะ'}</small></div><span class="qp">${ui.prizeRow(g.prize(A.win1))}</span></div><div class="apz"><div><b>ชนะทุกครั้ง</b></div><span class="qp">${coins(A.win)}</span></div><div class="apz"><div><b>แพ้</b></div><span class="qp">${coins(A.lose)}</span></div>`}
+      : `<div class="apz ${won1() ? '' : 'on'}"><div><b>ชนะครั้งแรกของวัน</b><small>${won1() ? 'วันนี้รับแล้ว' : 'ได้ทันทีเมื่อชนะ'}</small></div><span class="qp">${ui.prizeRow(g.prize(A.win1))}</span></div><div class="apz"><div><b>ชนะทุกครั้ง</b></div><span class="qp">${gems(A.win.gems)}${coins(A.win.coin)}</span></div><div class="apz"><div><b>แพ้</b></div><span class="qp">${gems(A.lose.gems)}${coins(A.lose.coin)}</span></div>`}
       <div class="go">${t === 'first' && ready.length ? `<button class="btn gold" data-act="firstGet">รับ <i class="gem"></i> ${ready.reduce((s, q) => s + q.first, 0)}</button>` : ui.OK('ปิด')}</div>`);
   }
   const gain = f => `+${Core.arenaDelta(me().s.arena.pts, f.pts, true)}`;
@@ -116,7 +116,7 @@ window.ArenaUI = function (ui) {
   }
   function result() {
     if (!live) return; const { out, f, cv } = live, other = dlg.open && !cv.isConnected; live = null; const a = me().s.arena; load(true); ui.redraw(); if (other) return toast(`อารีน่า: ${out.win ? 'ชนะ' : 'แพ้'} ${f.name}`); // มีหน้าต่างอื่นขึ้นแทน ห้ามทับ
-    if (out.win) SND.first(); show(out.win ? 'ชนะ!' : 'แพ้', `<div class="ares ${out.win ? 'w' : ''}">${ico('arena')}<b>${out.delta >= 0 ? '+' : ''}${out.delta} คะแนน</b><p>${badge(a.pts)} ${fmt(a.pts)} คะแนน</p><p>${coin} เหรียญอารีน่า +${out.coin} (มี ${fmt(a.coin)})</p>${out.first ? `<p>ชนะครั้งแรกของวัน <span class="qp">${ui.prizeRow(out.first)}</span></p>` : ''}${out.win ? '' : '<p class="note">ลองสลับธาตุให้ได้เปรียบ เปลี่ยนคนยืนหน้า หรือใส่รูนให้ครบชุด</p>'}</div>${ui.OK('ตกลง')}`);
+    if (out.win) SND.first(); show(out.win ? 'ชนะ!' : 'แพ้', `<div class="ares ${out.win ? 'w' : ''}">${ico('arena')}<b>${out.delta >= 0 ? '+' : ''}${out.delta} คะแนน</b><p>${badge(a.pts)} ${fmt(a.pts)} คะแนน</p><p><i class="gem"></i> เพชร +${out.gems}</p><p>${coin} เหรียญอารีน่า +${out.coin} (มี ${fmt(a.coin)})</p>${out.first ? `<p>ชนะครั้งแรกของวัน <span class="qp">${ui.prizeRow(out.first)}</span></p>` : ''}${out.win ? '' : '<p class="note">ลองสลับธาตุให้ได้เปรียบ เปลี่ยนคนยืนหน้า หรือใส่รูนให้ครบชุด</p>'}</div>${ui.OK('ตกลง')}`);
   }
   function rankShow() {
     ui.peerList(rankShow);
@@ -125,7 +125,7 @@ window.ArenaUI = function (ui) {
   }
   function shop(msg = '') {
     const g = me(), a = g.arenaBox(), pic = { rune: `<img src="assets/rune_rage_red.png" alt="">`, soul: '<img src="assets/mat_soul.png" alt="">', keys: ico('key'), stone: ico('stone'), gold: '<i class="coin"></i>' };
-    show('ร้านอารีน่า', `<div class="row"><span>ซื้อได้จำกัดต่อสัปดาห์</span><span class="keys">${coin}<b>${fmt(a.coin)}</b></span></div>${Object.entries(A.shop).map(([k, q]) => `<div class="qrow ashop"><span class="aimg">${pic[k]}</span><div>${q.name}<small>เหลือ ${q.max - (a.buy[k] || 0)}/${q.max} ครั้ง</small></div><button class="btn gold" data-abuy="${k}" ${g.arenaCan(k) ? '' : 'disabled'}>${(a.buy[k] || 0) < q.max ? `${coin} ${q.cost}` : 'หมดแล้ว'}</button></div>`).join('')}<p class="rmsg" role="status">${msg}</p>`);
+    show('ร้านอารีน่า', `<div class="row"><span>ซื้อได้จำกัดต่อสัปดาห์<small class="ahow">เหรียญได้จากการสู้และรางวัลจบสัปดาห์</small></span><span class="keys">${coin}<b>${fmt(a.coin)}</b></span></div>${Object.entries(A.shop).map(([k, q]) => `<div class="qrow ashop"><span class="aimg">${pic[k]}</span><div>${q.name}<small>เหลือ ${q.max - (a.buy[k] || 0)}/${q.max} ครั้ง</small></div><button class="btn gold" data-abuy="${k}" ${g.arenaCan(k) ? '' : 'disabled'}>${(a.buy[k] || 0) < q.max ? `${coin} ${q.cost}` : 'หมดแล้ว'}</button></div>`).join('')}<p class="rmsg" role="status">${msg}</p>`);
   }
   function buy(k) {
     const o = me().arenaBuy(k); if (!o) return; if (o.full) return shop(k === 'rune' ? 'คลังรูนเต็ม แยกรูนก่อน' : 'กุญแจเกือบเต็มแล้ว ใช้ก่อนค่อยซื้อ');
@@ -135,7 +135,7 @@ window.ArenaUI = function (ui) {
     const g = me(), cur = g.arenaTeam().join(); const same = g.s.teams.findIndex(t => t.join() === cur);
     show('ทีมตั้งรับ', `<p class="note">ทีมนี้สู้แทนคุณตอนคนอื่นมาบุก กันได้ +5 คะแนน กันไม่ได้ -5 คะแนน</p>${faces(snapOf(g.s, g.arenaTeam()), 1)}<h3 class="shead">เปลี่ยนเป็น</h3>${g.s.teams.map((t, i) => t.length ? `<div class="adef">${faces(snapOf(g.s, t))}<button class="btn ${i === same ? 'quiet' : 'gold'}" data-adef="${i}" ${i === same ? 'disabled' : ''}>${i === same ? 'ใช้อยู่' : 'ใช้ทีม ' + (i + 1)}</button></div>` : '').join('')}<p class="note">จัดทีม 1-3 ได้ที่ปุ่มจัดทีมในหน้าผจญภัย</p>`);
   }
-  const help = () => show('กติกาอารีน่า', `<ul class="ahelp"><li>สู้กับทีมตั้งรับของผู้เล่นอื่น สะสมสิทธิ์ได้ ${A.cap} ครั้ง คืนชั่วโมงละ 1 ครั้ง แม้ปิดเกม</li><li>ทุกคนเลเวลเท่ากัน ไม่นับสมบัติ นับดาว รูน ธาตุ และโบนัสทีม</li><li>ชีวิตในอารีน่า x${A.hp} อัลติออกเองทั้งสองฝั่ง</li><li>หลัง ${A.rage} วินาที ดาเมจเพิ่มขึ้นเรื่อยๆ ครบ ${A.limit} วินาทีฝ่ายรับชนะ</li><li>ชนะได้ ${A.win} เหรียญ แพ้ได้ ${A.lose} เหรียญ</li><li>ชนะคนคะแนนสูงกว่าได้คะแนนมากกว่า</li><li>เริ่มสัปดาห์ใหม่ทุกวันจันทร์ รับเหรียญตามขั้น (ต้องสู้อย่างน้อย 1 ครั้ง) แล้วคะแนนขยับกลับเข้าหา ${A.pts} ครึ่งทาง</li><li>คู่ซ้อมคือทีมที่เกมจัดให้ เมื่อผู้เล่นจริงไม่พอ</li></ul>${ui.OK('เข้าใจแล้ว')}`);
+  const help = () => show('กติกาอารีน่า', `<ul class="ahelp"><li>สู้กับทีมตั้งรับของผู้เล่นอื่น สะสมสิทธิ์ได้ ${A.cap} ครั้ง คืนชั่วโมงละ 1 ครั้ง แม้ปิดเกม</li><li>ทุกคนเลเวลเท่ากัน ไม่นับสมบัติ นับดาว รูน ธาตุ และโบนัสทีม</li><li>ชีวิตในอารีน่า x${A.hp} อัลติออกเองทั้งสองฝั่ง</li><li>หลัง ${A.rage} วินาที ดาเมจเพิ่มขึ้นเรื่อยๆ ครบ ${A.limit} วินาทีฝ่ายรับชนะ</li><li>ชนะได้ ${A.win.gems} เพชร ${A.win.coin} เหรียญ แพ้ได้ ${A.lose.gems} เพชร ${A.lose.coin} เหรียญ</li><li>ชนะคนคะแนนสูงกว่าได้คะแนนมากกว่า</li><li>เริ่มสัปดาห์ใหม่ทุกวันจันทร์ รับเพชรและเหรียญตามขั้น (ต้องสู้อย่างน้อย 1 ครั้ง) แล้วคะแนนขยับกลับเข้าหา ${A.pts} ครึ่งทาง</li><li>คู่ซ้อมคือทีมที่เกมจัดให้ เมื่อผู้เล่นจริงไม่พอ</li></ul>${ui.OK('เข้าใจแล้ว')}`);
   return {
     panel, load, frame, get on() { return !!live; },
     // รางวัลจบสัปดาห์: เรียกจาก refresh()

@@ -5,7 +5,7 @@
 const { Game, DATA } = require('../game/core.js'), N = +process.argv[2] || 200, DAYS = 150;
 if (process.env.RATES) { const r = process.env.RATES.split(',').map(Number); Object.keys(DATA.pull.rates).forEach((k, i) => DATA.pull.rates[k] = r[i]); if (r[4]) DATA.pull.ssr = r[4]; }
 if (process.env.STAR) for (const [k, v] of Object.entries(JSON.parse(process.env.STAR))) Object.assign(DATA.starUp[k], v); // ลองราคาอื่น: STAR='{"red":{"slot":[...]}}' ดูตัวเดียว: HERO=chandra เฉพาะระดับ: RARE=SSR
-const PULLS = [[0, 0], [1, 95], [2, 149], [3, 172], [5, 205], [7, 250], [10, 286], [14, 354], [21, 449], [30, 558], [60, 886], [90, 1237], [150, 1945]], BEST = [[0, 1], [1, 45], [2, 83], [3, 106], [5, 139], [7, 156], [10, 186], [14, 221], [21, 252], [30, 278], [60, 325], [90, 411], [150, 590]];
+const PULLS = [[0, 0], [1, 95], [2, 157], [3, 187], [5, 235], [7, 297], [10, 354], [14, 463], [21, 605], [30, 776], [60, 1334], [90, 1904], [150, 3044]], BEST = [[0, 1], [1, 45], [2, 83], [3, 106], [5, 139], [7, 156], [10, 186], [14, 221], [21, 252], [30, 278], [60, 325], [90, 411], [150, 590]];
 const TOWER = [[0, 0], [1, 11], [2, 23], [3, 30], [5, 38], [7, 43], [10, 50], [14, 58], [21, 63], [30, 68], [60, 78], [90, 90], [151, 100]]; // ชั้นหอคอยที่ถึง (จาก gems.js) ได้หินอเวคทุก 10 ชั้น หินธาตุคละธาตุจึงไม่นับ
 const at = (t, d) => { const i = Math.max(1, t.findIndex(r => r[0] >= d)), [a, b] = [t[i - 1], t[i]]; return a[1] + (b[1] - a[1]) * (d - a[0]) / (b[0] - a[0]); };
 const TOP = DATA.dungeon.floors.length; // ระดับสูงสุดของดันเจี้ยน
@@ -21,7 +21,7 @@ function run(seed, perDay, k) {
     while (g.s.pulls < Math.floor(at(PULLS, d) * k + more * d)) for (const r of g.pull(1, 'x')) if (!r.isNew) dup[r.id] = (dup[r.id] || 0) + 1;
     const ci = process.env.CHECK === '0' ? {} : DATA.checkin[(d - 1) % DATA.checkin.length]; if (ci.hero) { const r = g.giveHero(ci.hero); if (!r.isNew) dup[r.id] = (dup[r.id] || 0) + 1; } gift += (ci.card || 0) / 4; if (ci.mat) power += (ci.mat.soul || 0) / D.soul(TOP) + (ci.mat.fire || 0) / D.seal(TOP); // เช็คอิน: ฮีโร่ ภูตธาตุ หิน
     const fl = D.floors.filter(f => f.lv <= at(BEST, d) * .8).length; power += fl ? (perDay + bank) * avg * D.seal(fl) / D.seal(TOP) : 0; if (fl) bank = 0;
-    if (perDay && fl) power += S.max * 10 / D.soul(TOP) / 7; // หินอเวคจากร้านอารีน่า ซื้อครบทุกสัปดาห์
+    if (perDay && fl) power += S.max * S.n / D.soul(TOP) / 7; // หินอเวคจากร้านอารีน่า ซื้อครบทุกสัปดาห์ (สู้วันละราว 6 ครั้งขึ้นไป)
     if (perDay && fl && process.env.RAID !== '0') { const l = [...DATA.raid.mine.slice(0, d < 30 ? 4 : 5), ...DATA.raid.team], q = k => l.reduce((a, p) => a + (p[k] || 0), 0); power += (q('soul') / D.soul(TOP) + q('seal') / 4 / D.seal(TOP)) / 7; } // บอสโลก รับครบทุกสัปดาห์ หินธาตุตรงธาตุ 1 ใน 4 สัปดาห์ (ปิด: RAID=0)
     power += (Math.floor(at(TOWER, d) / 10) - Math.floor(at(TOWER, d - 1) / 10)) * DATA.tower.prize(10).soul / D.soul(TOP);
     for (const [name, n] of Object.entries(goals)) if (!out[name]) for (const h of process.env.HERO ? [process.env.HERO] : g.owned().filter(q => !process.env.RARE || H[q].rare === process.env.RARE)) {

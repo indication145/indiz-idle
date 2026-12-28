@@ -174,7 +174,7 @@ const DATA = {
   // stat: atk โจมตี, hp ชีวิต, crit โอกาสคริ, guard เจ็บน้อยลง, cd รออัลติสั้นลง
   bonds: {
     cls: { attack: { stat: 'atk', v: [.08, .15] }, defense: { stat: 'guard', v: [.08, .15] }, hybrid: { stat: 'crit', v: [.05, .1] }, support: { stat: 'cd', v: [.08, .15] } },
-    same: { stat: 'atk', v: [.05, .1] },
+    same: { stat: 'atk', v: [.05, .1, .15] }, // 2 3 4 คน (คนที่ 4 ผู้ใช้ให้เพิ่ม 2026-12-28)
     allCls: { atk: .1, hp: .1 }, allEl: { hp: .1 },
   },
   // boss = บอสใหญ่ด่าน x-10, mid = บอสกลางบทด่าน x-5 (ธาตุเดียวกับบอสใหญ่ ความยากจึงเท่าเดิม) อ่านผ่าน game.biome(ด่าน) จะได้บอสของด่านนั้นเอง
@@ -425,18 +425,19 @@ const DATA = {
       triton: [1.11, 1.19], hestia: [1.44, 1.57], thetis: [1.34, 1.24], nyx: [1.09, 1.08], hephaestus: [0.78, 0.86], selene: [0.61, 0.67], lycaon: [0.86, 1.05], hypnos: [0.88, 1.01],
       eos: [1.45, 1.17], proteus: [1.1, 1.13], atalanta: [1.02, 1.03], glaucus: [1.06, 1.1], asteria: [1.7, 1.53],
     },
-    pts: 900, floor: 800, win: 150, lose: 50, // win/lose = เหรียญอารีน่าต่อครั้ง
+    pts: 900, floor: 800, win: { gems: 200, coin: 150 }, lose: { gems: 100, coin: 50 }, // เพชรและเหรียญอารีน่าต่อครั้ง (ผู้ใช้กำหนด 2026-12-28)
     // from = คะแนนขั้นต่ำ, coin กับ gems = รางวัลจบสัปดาห์, first = เพชรตอนถึงขั้นนี้ครั้งแรก (ครั้งเดียวต่อเซฟ)  คะแนนปลอมได้ที่เครื่องผู้เล่น ผู้ใช้ให้เพิ่ม 5 เท่า 2026-12-27 อย่าให้มากกว่านี้จนกว่าเซิร์ฟเวอร์จะคิดผลเอง
     tiers: [
       { id: 'bronze', name: 'บรอนซ์', from: 0, coin: 500, gems: 150, first: 0 }, { id: 'silver', name: 'ซิลเวอร์', from: 1000, coin: 1000, gems: 300, first: 400 }, { id: 'gold', name: 'โกลด์', from: 1150, coin: 1500, gems: 450, first: 600 },
       { id: 'plat', name: 'แพลทินัม', from: 1350, coin: 2250, gems: 650, first: 900 }, { id: 'god', name: 'เทพ', from: 1600, coin: 3000, gems: 900, first: 1500 },
     ],
     win1: { gold: 500, stone: 150 }, // ชนะครั้งแรกของวัน
-    shop: { // max = ซื้อได้กี่ครั้งต่อสัปดาห์
-      rune:  { name: 'รูน 6 ดาว สุ่มชุด', cost: 250, max: 1 },
-      soul:  { name: 'หินอเวค 10 ก้อน', cost: 150, max: 2 },
-      keys:  { name: 'กุญแจดันรูน 1 ดอก', cost: 60, max: 3 },
-      stone: { name: 'หินเสริมรูน 200 ก้อน', cost: 80, max: 3 },
+    // max = ซื้อได้กี่ครั้งต่อสัปดาห์, n = ได้กี่ก้อน/ดอกต่อครั้ง  หินอเวคเป็นของหลัก (ผู้ใช้กำหนด 2026-12-28) ซื้อครบทั้งร้าน 5,820 เหรียญ สู้วันละ 10 ครั้งได้ราวสัปดาห์ละ 7,700
+    shop: {
+      soul:  { name: 'หินอเวค 50 ก้อน', n: 50, cost: 500, max: 8 },
+      rune:  { name: 'รูน 6 ดาว สุ่มชุด', cost: 300, max: 3 },
+      keys:  { name: 'กุญแจดันรูน 1 ดอก', n: 1, cost: 60, max: 5 },
+      stone: { name: 'หินเสริมรูน 500 ก้อน', n: 500, cost: 100, max: 5 },
       gold:  { name: 'ทอง 30 นาที', min: 30, cost: 40, max: 3 }, // min = ทองเท่ากับที่ทีมหาได้กี่นาที
     },
   },
@@ -1630,20 +1631,20 @@ class Game {
   setArenaTeam(ids) { const l = [...new Set(ids)]; if (!l.length || l.length > DATA.slots.length || l.some(id => !this.s.heroes[id])) return false; this.s.arena.def = l; return true; }
   // ใช้สิทธิ์ 1 ครั้งแล้วบันทึกผล  delta = คะแนนที่เซิร์ฟเวอร์คิดให้ (ไม่ใส่ = คิดเอง)
   arenaDone(name, win, foePts, delta, now) {
-    const a = this.arenaBox(now), D = DATA.arena, coin = win ? D.win : D.lose; if (a.n >= D.cap) return null;
+    const a = this.arenaBox(now), D = DATA.arena, { gems, coin } = win ? D.win : D.lose; if (a.n >= D.cap) return null;
     const d = delta === undefined ? Math.max(D.floor - a.pts, arenaDelta(a.pts, foePts, win)) : delta;
-    a.n++; a.pts += d; a[win ? 'win' : 'lose']++; a.coin += coin; a.log = [[cleanName(name), win, d], ...a.log].slice(0, 10); this.count('arena');
-    const first = win && a.won !== a.day ? this.gain(D.win1) : null; if (first) a.won = a.day; return { win, delta: d, coin, first };
+    a.n++; a.pts += d; a[win ? 'win' : 'lose']++; a.coin += coin; this.s.gems += gems; a.log = [[cleanName(name), win, d], ...a.log].slice(0, 10); this.count('arena');
+    const first = win && a.won !== a.day ? this.gain(D.win1) : null; if (first) a.won = a.day; return { win, delta: d, gems, coin, first };
   }
   arenaCan(k, now) { const q = DATA.arena.shop[k], a = this.arenaBox(now); return !!q && a.coin >= q.cost && (a.buy[k] || 0) < q.max; }
   arenaBuy(k, now) {
-    if (!this.arenaCan(k, now)) return null; const a = this.s.arena, r = this.s.runes, out = {};
+    if (!this.arenaCan(k, now)) return null; const a = this.s.arena, r = this.s.runes, { n } = DATA.arena.shop[k], out = {};
     if (k === 'rune' && r.list.length >= DATA.runes.bag || k === 'keys' && this.keys('rune', now) >= DATA.dungeon.keyCap) return { full: true }; // ไม่มีที่เก็บ ไม่เสียเหรียญ
     a.coin -= DATA.arena.shop[k].cost; a.buy[k] = (a.buy[k] || 0) + 1;
     if (k === 'rune') { const l = Object.keys(DATA.runes.sets); out.rune = this.newRune(6, l[Math.floor(this.rnd() * l.length)]); r.list.push(out.rune); }
-    else if (k === 'soul') this.s.mats.soul = this.mat('soul') + 10;
-    else if (k === 'keys') r.keys = this.keys('rune', now) + 1;
-    else if (k === 'stone') r.stone += 200;
+    else if (k === 'soul') this.s.mats.soul = this.mat('soul') + n;
+    else if (k === 'keys') r.keys = this.keys('rune', now) + n;
+    else if (k === 'stone') r.stone += n;
     else if (k === 'gold') this.s.gold += out.gold = Math.max(this.s.rate, this.killGold(this.s.best) / 3) * DATA.arena.shop.gold.min * 60;
     return out;
   }
