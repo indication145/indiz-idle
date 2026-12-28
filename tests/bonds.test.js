@@ -41,6 +41,7 @@ test('โบนัสสายและธาตุ', () => {
   assert.deepEqual(kinds(['suriyan', 'chandra', 'triton']), ['cls:attack3']);
   assert.deepEqual(kinds(['suriyan', 'tharawadi', 'chandra', 'phana']), ['cls:attack2', 'allEl:4']);
   assert.deepEqual(kinds(['suriyan', 'hestia', 'hephaestus', 'thetis']), ['same:fire3', 'allCls:4']);
+  assert.deepEqual([2, 3, 4].map(n => make(['suriyan', 'hestia', 'circe', 'eos'].slice(0, n)).bonds().find(b => b.type === 'same').add.atk), [.05, .1, .15]);
 });
 test('โบนัสมีผลเฉพาะคนในทีม และไม่ทำให้เลือดเพี้ยนตอนทีมเปลี่ยน', () => {
   const own = ['suriyan', 'chandra', 'thetis', 'selene', 'pan', 'hephaestus'], solo = make(['suriyan'], own).stat('suriyan'), g = make(['suriyan', 'chandra'], own);

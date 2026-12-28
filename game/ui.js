@@ -42,7 +42,8 @@ const elText = k => EL[k].beats ? `ชนะ${EL[EL[k].beats].name} แพ้${E
 const BOND = { atk: 'โจมตี +', hp: 'ชีวิต +', crit: 'โอกาสคริ +', guard: 'เจ็บน้อยลง ', cd: 'รออัลติสั้นลง ' };
 const bondAdd = o => Object.keys(o).map(k => BOND[k] + pct(o[k])).join(' ');
 const bondName = b => b.type === 'cls' ? `สาย${DATA.classes[b.key].name} ${b.n} คน` : b.type === 'same' ? `ธาตุ${EL[b.key].name} ${b.n} คน` : b.type === 'allCls' ? 'ครบ 4 สาย' : 'ครบ 4 ธาตุ';
-const bondIco = b => b.type === 'cls' ? ico(CLS[b.key]) : b.type === 'same' ? elk(b.key) : ico(b.type === 'allCls' ? 'hero' : 'form');
+const el4 = () => `<span class="els">${Object.keys(EL).map(elk).join('')}</span>`; // ครบ 4 ธาตุ
+const bondIco = b => b.type === 'cls' ? ico(CLS[b.key]) : b.type === 'same' ? elk(b.key) : b.type === 'allCls' ? ico('hero') : el4();
 const bondList = ids => game.bonds(ids).map(b => `<span class="bond">${bondIco(b)}<b>${bondName(b)}</b> ${bondAdd(b.add)}</span>`).join('') || '<span class="bond none">ยังไม่มีโบนัสทีม ลองใส่สายหรือธาตุเดียวกัน 2 คน</span>';
 const rar = id => `<span class="rar ${H[id].rare}">${H[id].rare}</span>`; // ป้ายความหายาก
 const rim = (id, sq) => `<i class="fr ${H[id].rare}${sq ? ' sq' : ''}"></i>`; // กรอบตามความหายาก (frame_*.svg) sq = ช่องจัตุรัส
@@ -558,7 +559,7 @@ function bondInfo() {
   const B = DATA.bonds, row = (i, name, v) => `<tr><td>${i}${name}</td><td>${v}</td></tr>`, two = d => d.v.map((v, i) => `${i + 2} คน: ${BOND[d.stat]}${pct(v)}`).join('<br>');
   show('ธาตุและโบนัสทีม', `<h3 class="shead">ธาตุแพ้ทาง</h3><table class="btab"><tbody>${Object.keys(EL).map(k => row(elk(k), EL[k].name, EL[k].beats ? `ชนะ ${elk(EL[k].beats)} แพ้ ${elk(loses(k))}` : 'เป็นกลาง')).join('')}</tbody></table>
     <p class="note">ตีธาตุที่ชนะแรง x${DATA.elemMul.adv} (เลข ▲) ตีธาตุที่แพ้เหลือ x${DATA.elemMul.weak} (เลข ▼) ตอนมอนสเตอร์ตีเราก็คิดแบบเดียวกัน ดูธาตุมอนสเตอร์ได้จากเม็ดสีข้างแถบเลือด</p>
-    <h3 class="shead">โบนัสทีม</h3><table class="btab"><tbody>${Object.keys(B.cls).map(k => row(ico(CLS[k]), 'สาย' + DATA.classes[k].name, two(B.cls[k]))).join('')}${row(ico('form'), 'ธาตุเดียวกัน', two(B.same))}${row(ico('hero'), 'ครบ 4 สาย', bondAdd(B.allCls))}${row(ico('form'), 'ครบ 4 ธาตุ', bondAdd(B.allEl))}</tbody></table>
+    <h3 class="shead">โบนัสทีม</h3><table class="btab"><tbody>${Object.keys(B.cls).map(k => row(ico(CLS[k]), 'สาย' + DATA.classes[k].name, two(B.cls[k]))).join('')}${row(`<span class="els">${elk('fire').repeat(2)}</span>`, 'ธาตุเดียวกัน<small>ธาตุไหนก็ได้</small>', two(B.same))}${row(ico('hero'), 'ครบ 4 สาย', bondAdd(B.allCls))}${row(el4(), 'ครบ 4 ธาตุ', bondAdd(B.allEl))}</tbody></table>
     <p class="note">มีผลกับทุกคนในทีม และได้หลายโบนัสพร้อมกันได้</p><div class="go"><button class="btn gold" data-act="teamBack">กลับไปจัดทีม</button></div>`);
 }
 // วาดหน้าจัดทีมใหม่โดยไม่ให้จอเลื่อน
