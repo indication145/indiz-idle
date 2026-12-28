@@ -16,7 +16,7 @@ const img = {};
 const ready = Promise.all(names.map(n => new Promise(r => { const i = img[n] = new Image(); i.onload = i.onerror = () => r(); i.src = `assets/${n}.png`; })));
 for (const n of late) (img[n] = new Image()).src = `assets/${n}.png`;
 // ภาพเอฟเฟกต์อัลติ (sprites/fx/make_fx.py) โหลดตามหลัง ไม่ให้หน้าเข้าเกมรอนาน
-const FX = 'axe axe_s dragon dragon_s dragon_back bear sun sunblade lavaspike lavadragon tidelance whirl icespout hammer arrow scythe saber bow meteor lava hippocampus moon stag treant flower shark brazier lyre owl golem moonwing ram wolf phoenix phoenix_back slash wave flame vine blossom bomb burst claws sword_s trident_s hammer_s arrow_s scythe_s saber_s bow_s anchor anchor_s whale astrolabe astrolabe_s star star_s meteor_s moonwing_s ram_s lyre_s sun_s flower_s nscythe scales chain orb judge'.split(' ');
+const FX = 'axe axe_s dragon dragon_s dragon_back bear sun sunblade lavaspike lavadragon tidelance whirl icespout forgehammer slab hammer arrow scythe saber bow meteor lava hippocampus moon stag treant flower shark brazier lyre owl golem moonwing ram wolf phoenix phoenix_back slash wave flame vine blossom bomb burst claws sword_s trident_s hammer_s arrow_s scythe_s saber_s bow_s anchor anchor_s whale astrolabe astrolabe_s star star_s meteor_s moonwing_s ram_s lyre_s sun_s flower_s nscythe scales chain orb judge'.split(' ');
 ready.then(() => { for (const n of FX) (img['fx_' + n] = new Image()).src = `assets/fx_${n}.webp`; });
 
 // แถวและจำนวนเฟรมในสไปรต์ชีต  [แถว, จำนวนเฟรม, วินาทีต่อเฟรม]

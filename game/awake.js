@@ -41,6 +41,12 @@ Object.assign(DRAW, {
     k.save(); k.lineWidth = 3; for (let i = 0; i < 4; i++) { const X = x - (215 - i * 42) * m, u = t * 16 + i * 1.3; k.globalAlpha = a * .8; k.strokeStyle = c[i % 2 ? 2 : 0]; k.beginPath(); k.ellipse(X, y, 7 * m, 20 * m * back, 0, u, u + 3.4); k.stroke(); } k.restore();
     if (e > 0 && t < p.hit + .12) for (let i = 0; i < 3; i++) v.add({ k: 'dot', x: x - rnd(0, 90), y: y + rnd(-14, 14), vx: rnd(-40, 90), vy: rnd(-130, 10), g: 320, life: .5, c: c[i], r: 2 + i % 2 });
   },
+  // ค้อนยักษ์ในมือ เหวี่ยงจากหลังข้ามหัวลงทุบพื้นข้างหน้า (ถึงพื้นที่ p.hit) แล้วค้างไว้ครู่หนึ่ง
+  smash(v, p, f, k, c) {
+    const t = p.t, w0 = p.hit - .16, e = t < w0 ? 0 : Math.min(1, (t - w0) / .16), A = -3.5 - .25 * Math.min(1, t / w0), q = A + (.42 - A) * e * e, a = Math.min(1, t * 9, (p.life - t) * 4.5), L = 118;
+    const z = e ? Math.max(0, 1 - Math.max(0, t - p.hit) * 5) : 0; if (z) { const from = q - Math.min(q - A, 1.9 * z); k.save(); for (const [col, m, o] of [[c[1], .55, .45], [c[0], .74, .5], [c[2], .92, .7]]) { k.globalAlpha = a * z * o; k.fillStyle = col; k.beginPath(); for (let i = 0; i <= 16; i++) { const u = from + (q - from) * i / 16; k.lineTo(p.x + cos(u) * L, p.y + sin(u) * L); } for (let i = 16; i >= 0; i--) { const u = from + (q - from) * i / 16, R = L * (1 - (1 - m) * i / 16); k.lineTo(p.x + cos(u) * R, p.y + sin(u) * R); } k.fill(); } k.restore(); }
+    View.pic(k, 'forgehammer', p.x, p.y, 0, a, q - PI / 2, .5, 0, .78);
+  },
   // แสงวาบทั้งจอ (ครั้งเดียวต่ออัลติ ลดความแรงเมื่อผู้เล่นตั้งลดการเคลื่อนไหว)
   flash(v, p, f, k, c) { k.globalAlpha = (1 - f) ** 2 * (calm.matches ? .15 : p.a); k.fillStyle = c[2]; k.fillRect(-v.ox - 10, -v.top - 10, v.w + 20, 300 + v.top); k.globalAlpha = 1; },
   // เส้นพุ่งเข้าหาจุดปะทะจากขอบจอ
@@ -89,7 +95,14 @@ const FINISH = {
   },
   meteor(v, e, kind, t) { const x = hitX(v); v.add({ k: 'mega', x, y: GY, r: 36, kind, delay: t - .42, life: .42 }); slam(v, x, t, kind, 170); v.add({ k: 'pillar', x, y: GY + 6, w: 50, delay: t, life: .6, kind }); },
   rain(v, e, kind, t) { const x = hitX(v); v.add({ k: 'weapon', w: 'arrow', x, y: GY + 8, a: -.18, kind, delay: t - .3, life: .95 }); slam(v, x, t, kind, 130); v.add({ k: 'twister', x, y: GY + 10, h: 190, r: 60, delay: t + .02, life: .75, kind }); for (let i = 0; i < 24; i++) v.add({ k: 'dot', x: rnd(200, 480), y: rnd(-40, GY), vx: rnd(90, 190), vy: rnd(-20, 40), delay: rnd(.2, t), life: rnd(.5, .9), c: KIND[kind][i % 3], r: 2 + i % 3 }); },
-  quake(v, e, kind, t) { const x = hitX(v); v.add({ k: 'weapon', w: 'hammer', x, y: GY + 8, kind, delay: t - .3, life: 1.1 }); slam(v, x, t, kind, 165); for (let i = 0; i < 6; i++) { const d = t + .05 + i * .05; v.add({ k: 'mega', x: x - 130 + i * 52, y: GY + 4, r: 9, kind, delay: d + .15, life: .36 }); } },
+  // เฮเฟสตัส: ทุบพื้นด้วยค้อนในมือ แผ่นดินยกตัวเป็นคลื่นวิ่งไปหาศัตรู แผ่นหน้าจมแล้วแผ่นถัดไปสูงขึ้นเรื่อยๆ
+  quake(v, e, kind, t) {
+    const x0 = e.x + 118, end = Math.min(478 + v.ox, hitX(v) + 96), n = Math.max(4, Math.min(8, Math.round((end - x0) / 28) + 1));
+    v.add({ k: 'smash', x: e.x + 12, y: GY - 46, hit: t - .04, kind, delay: .04, life: t + .42 });
+    v.add({ k: 'shock', x: x0, y: GY + 8, r: 150, kind, delay: t, life: .5 }); v.add({ k: 'dome', x: x0, y: GY + 6, r: 58, a: .45, delay: t, life: .35, kind });
+    for (let i = 0; i < 14; i++) v.add({ k: 'dot', x: x0 + rnd(-24, 24), y: GY, vx: rnd(-150, 190), vy: rnd(-300, -120), g: 620, delay: t, life: rnd(.5, .8), c: i % 3 ? '#5a3a2c' : KIND[kind][1], r: rnd(3, 7) | 0 });
+    for (let i = 0; i < n; i++) { const u = i / (n - 1), x = x0 + (end - x0) * u, w = 56 + 80 * u, d = t + .04 + i * .055; v.add({ k: 'spike', n: 'slab', h: .95, x, y: GY + 9 + i % 2 * 5, w, delay: d, life: .6 + .34 * u, kind }); v.add({ k: 'shock', x, y: GY + 8, r: w * .6, kind, delay: d, life: .35 }); }
+  },
   inferno(v, e, kind, t) { const x = hitX(v); v.add({ k: 'bird', x, y: GY, s: 1.15, kind, delay: t - .4, life: .84 }); slam(v, x, t, kind, 170); v.add({ k: 'pillar', x, y: GY + 6, w: 56, delay: t, life: .7, kind }); for (const o of [-96, 96]) v.add({ k: 'twister', x: x + o, y: GY + 10, h: 165, r: 32, delay: t + .06, life: .95, kind }); },
   // ศรยักษ์ทะลุทั้งจอ แล้วปักลงจากฟ้าอีกดอก
   starbow(v, e, kind, t) { const x = hitX(v); v.add({ k: 'lance', x: e.x - 20, y: GY - 54, go: 620, w: 34, delay: t - .14, life: .7, kind }); v.add({ k: 'weapon', w: 'arrow', x, y: GY + 8, kind, delay: t - .1, life: 1.05 }); slam(v, x, t, kind, 165); slam(v, x, t + .22, kind, 110); v.add({ k: 'pillar', x, y: GY + 6, w: 48, delay: t + .2, life: .65, kind }); for (let i = 0; i < 9; i++) v.add({ k: 'comet', x: x - 130 + i * 33, y: GY + 4, delay: t + .1 + (i * 5 % 9) * .045, life: .3, kind }); },
@@ -131,7 +144,7 @@ View.awakeStart = function (v, e, q, kind) {
 const SPIRIT = {
   suriyan: { n: 'lavadragon', dx: -62, c: '#c8321a', a: .3, solo: 1, clean: 1 }, tharawadi: { n: 'hippocampus', dx: -50, a: .35, solo: 1, clean: 1 }, chandra: { n: 'moon', up: 128, solo: 1 }, phana: { n: 'stag' }, orion: { n: 'bow', up: 128, dx: 10, c: '#ffd24a' }, circe: { n: 'phoenix_back', up: 116 },
   pan: { n: 'treant' }, chloris: { n: 'flower', up: 118, c: '#ff8fc0' }, triton: { n: 'shark', up: 80 }, hestia: { n: 'brazier' }, thetis: { n: 'lyre', up: 122 }, nyx: { n: 'owl', up: 96 },
-  hephaestus: { n: 'golem' }, selene: { n: 'moonwing', up: 128, solo: 1, c: '#fff1b8' }, lycaon: { n: 'wolf', dx: 40, c: '#ff4f5c' }, hypnos: { n: 'ram', up: 158, dx: -44 },
+  hephaestus: { n: 'golem', dx: -88, a: .35, clean: 1 }, selene: { n: 'moonwing', up: 128, solo: 1, c: '#fff1b8' }, lycaon: { n: 'wolf', dx: 40, c: '#ff4f5c' }, hypnos: { n: 'ram', up: 158, dx: -44 },
   eos: { n: 'sun', up: 140, c: '#ff8fc0' }, proteus: { n: 'dragon_back', dx: -6 }, atalanta: { n: 'bear', dx: 6, c: '#ffd24a' }, glaucus: { n: 'whale', up: 96 }, asteria: { n: 'astrolabe', up: 128, solo: 1, c: '#fff1b8' },
 };
 View.clean = id => !!(SPIRIT[id] && SPIRIT[id].clean);
