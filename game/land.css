@@ -181,6 +181,7 @@ dialog:has(.aprep){width:min(800px,calc(100vw - 16px - var(--sl) - var(--sr)))}
 /* ---------- ฉากสู้อารีน่า: ฉากเต็มจอ แถบชื่อทับด้านบน ปุ่มมุมล่าง ---------- */
 .arena{grid-template:minmax(0,1fr)/minmax(0,1fr)}.arena>*{grid-area:1/1}.afield{grid-area:1/1!important}
 .aside{z-index:1;align-self:start;width:min(38%,320px);padding:8px 10px 14px calc(12px + var(--sl));background:linear-gradient(#120a22d0,#120a2200);text-shadow:0 1px 3px #000}.aside.r{justify-self:end;padding:8px calc(12px + var(--sr)) 14px 10px}
+.adps{top:calc(100% - 10px);left:calc(10px + var(--sl));width:118px;margin:0;padding:2px 5px 4px}.r .adps{right:calc(10px + var(--sr))}.adr{grid-template-columns:18px minmax(0,1fr)}.adr+.adr{margin-top:2px}.adr .ppic{width:18px;height:18px}.adr .i,.adr .h,.adr em{display:none!important}.adr div>span{grid-template-columns:minmax(0,1fr) 38px} /* จอเตี้ย: เหลือเฉพาะดาเมจที่ทำ ไม่ให้บังตัวละคร */
 .atime{z-index:1;align-self:start;justify-self:center;margin-top:12px;font-size:30px;text-shadow:0 2px 3px #000,0 0 6px #000}
 .abar{z-index:1;align-self:end;justify-self:end;display:flex;padding:0 calc(12px + var(--sr)) calc(8px + var(--sb)) 0}.abar .btn{min-height:44px;font-size:15px}
 .rhud{z-index:1;align-self:start;padding:8px calc(12px + var(--sr)) 14px calc(12px + var(--sl));background:linear-gradient(#120a22d0,#120a2200);text-shadow:0 1px 3px #000}.rhud .atime{margin-top:0}
