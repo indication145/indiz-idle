@@ -262,14 +262,14 @@ const DATA = {
     arena: { text: 'สู้ในอารีน่า', n: 1, gems: 125, stone: 150 },
   },
   // ภารกิจรายสัปดาห์และรายเดือน: นับจากการเล่นจริงผ่าน count() เริ่มใหม่วันจันทร์และวันที่ 1 (เวลา resetHour)  รางวัลรูปแบบเดียวกับ gain()
-  // เป้ารายสัปดาห์ตั้งไว้ราว 5 วันของคนเล่นวันละ 1 ชม. (ดันวันละ 22 รอบ อารีน่าวันละ 5) ห้ามให้ครบในวันเดียว รายเดือนราว 4 เท่า
+  // เป้ารายสัปดาห์ตั้งไว้ราว 5 วันของคนเล่นวันละ 1 ชม. (ดันวันละ 22 รอบ อารีน่าวันละ 10) ห้ามให้ครบในวันเดียว รายเดือนราว 4 เท่า
   missions: {
     week: {
       check:   { text: 'เช็คชื่อ', n: 5, gems: 250 },
       kill:    { text: 'กำจัดมอนสเตอร์', n: 3000, gems: 250 },
       boss:    { text: 'ชนะบอส', n: 30, gems: 250 },
       dungeon: { text: 'ลงดันเจี้ยน', n: 100, gems: 250, gold: 1500 },
-      arena:   { text: 'สู้ในอารีน่า', n: 25, gems: 250, stone: 500 },
+      arena:   { text: 'สู้ในอารีน่า', n: 50, gems: 250, stone: 500 },
       pull:    { text: 'อัญเชิญ', n: 30, gems: 250 },
     },
     month: {
@@ -277,7 +277,7 @@ const DATA = {
       kill:    { text: 'กำจัดมอนสเตอร์', n: 12000, gems: 500 },
       boss:    { text: 'ชนะบอส', n: 120, gems: 500 },
       dungeon: { text: 'ลงดันเจี้ยน', n: 400, gems: 500, gold: 5000 },
-      arena:   { text: 'สู้ในอารีน่า', n: 100, gems: 500, stone: 1500 },
+      arena:   { text: 'สู้ในอารีน่า', n: 200, gems: 500, stone: 1500 },
       pull:    { text: 'อัญเชิญ', n: 120, gems: 500, ticket: 5 },
     },
   },
@@ -417,7 +417,7 @@ const DATA = {
   // อารีน่า: สู้กับทีมที่ผู้เล่นอื่นตั้งรับไว้ (ระบบสู้อยู่ใน arena.js) ทุกคนเลเวลเท่ากันและไม่นับสมบัติ วัดกันที่ดาว รูน และการจัดทีม
   // pts/floor = คะแนนตั้งต้น/ต่ำสุด ใช้ค่าเดียวกันใน supabase/arena.sql  หินใน shop มีผลกับวันได้ดาวแดง แก้แล้วรัน node tests/red.js
   arena: {
-    need: 10, daily: 5, hp: 3, rage: 25, rageUp: .06, limit: 90, ultGap: .9, // hp = ชีวิตคูณกี่เท่า, หลัง rage วินาทีดาเมจเพิ่มวินาทีละ rageUp, เกิน limit วินาทีฝ่ายรับชนะ, ultGap = อัลติเว้นกันกี่วินาที
+    need: 10, cap: 10, every: 3600, hp: 3, rage: 25, rageUp: .06, limit: 90, ultGap: .9, // cap = สะสมสิทธิ์ได้กี่ครั้ง, every = คืน 1 ครั้งทุกกี่วินาที (ผู้ใช้กำหนด 2026-12-28 ต้องตรงกับ arena.sql), hp = ชีวิตคูณกี่เท่า, หลัง rage วินาทีดาเมจเพิ่มวินาทีละ rageUp, เกิน limit วินาทีฝ่ายรับชนะ, ultGap = อัลติเว้นกันกี่วินาที
     // tune = ตัวคูณพลังโจมตีและชีวิตรายตัว [ก่อนอเวค, หลังอเวค] ใช้เฉพาะอารีน่า ให้ทุกตัวอัตราชนะใกล้กัน (SSR สูงกว่าเล็กน้อย)
     // เพิ่มฮีโร่หรือแก้สกิล: รัน node tests/arena-tune.js แล้ววางค่าที่ได้ที่นี่
     tune: {
@@ -584,7 +584,7 @@ const newSave = () => ({
   mats: {}, // วัตถุดิบอัพดาว (ชื่อใน DATA.mats)  ตัวซ้ำที่ยังไม่ใช้อยู่ใน heroes.<id>.dup
   runes: { list: [], next: 1, stone: 0, keys: DATA.dungeon.keyCap, keyT: 0, floor: {}, tiers: 4 }, // floor = ระดับสูงสุดที่ผ่านแล้วของแต่ละดันเจี้ยน (1-4), tiers = แปลงจาก 10 ชั้นแล้ว
   // อารีน่า: day/n = วันนี้สู้ไปแล้วกี่ครั้ง, week = สัปดาห์ของ pts win lose buy, def = ทีมตั้งรับ (ว่าง = ใช้ทีมลงด่าน), log = ผลล่าสุด [ชื่อคู่, ชนะ, คะแนนที่เปลี่ยน]
-  arena: { day: '', n: 0, week: '', pts: DATA.arena.pts, win: 0, lose: 0, coin: 0, def: [], buy: {}, log: [], top: 0, first: 0, won: '' }, // top = คะแนนสูงสุดที่เคยถึง, first = รับรางวัลขั้นแรกถึงไปแล้วกี่ขั้น, won = วันที่รับรางวัลชนะครั้งแรกล่าสุด
+  arena: { day: '', n: 0, at: 0, week: '', pts: DATA.arena.pts, win: 0, lose: 0, coin: 0, def: [], buy: {}, log: [], top: 0, first: 0, won: '' }, // n = สิทธิ์ที่ใช้ไปและยังไม่คืน, at = เวลาที่เริ่มนับคืนครั้งถัดไป, top = คะแนนสูงสุดที่เคยถึง, first = รับรางวัลขั้นแรกถึงไปแล้วกี่ขั้น, won = วันที่รับรางวัลชนะครั้งแรกล่าสุด
   raid: { day: '', n: 0, week: '', dmg: 0, best: 0, part: 1, mine: 0, team: 0, old: null }, used: { tower: [], raid: [] }, // used = ทีมล่าสุดที่ผ่านหอคอย และทีมที่ทำดาเมจบอสโลกสูงสุดของสัปดาห์ (ใช้สรุปเมต้าในหน้าแอดมิน)  บอสโลก: old = { week, team } สัปดาห์ก่อนที่รอเลือดสุดท้ายจากเซิร์ฟเวอร์, n = ตีไปแล้ววันนี้, dmg/best = ดาเมจรวม/สูงสุดของสัปดาห์, part = เลือดบอสที่เห็นล่าสุด, mine/team = รับรางวัลไปแล้วกี่ขั้น
   swap: 0, swap2: 0, // ของชดเชย DATA.swaps: 1 = รอรับ, 0 = รับแล้วหรือไม่มีสิทธิ์ (เซฟเก่าที่ยังไม่มีช่องนี้คิดใน oldSwap)
   book: [], // สมุดฮีโร่: id ฮีโร่ที่รับเพชรครั้งแรกไปแล้ว
@@ -655,7 +655,7 @@ function cleanSave(j) {
   const gr = obj(j.goldRun); s.goldRun = { day: day(gr.day), n: int(gr.n, 0, 0, DATA.dungeon.goldDaily + DATA.plus.gold) };
   const so = obj(j.soul); s.soul = { id: has(SOUL, so.id) ? so.id : '', start: day(so.start), day: day(so.day), n: int(so.n, 0, 0, DATA.souls.daily), win: int(so.win, 0, 0, 1e4), miss: int(so.miss, 0, 0, DATA.souls.pity - 1), help: [...new Set(arr(so.help).filter(palCode))].slice(0, DATA.souls.daily) };
   const ci = obj(j.checkin); s.checkin = oldCheck({ day: day(ci.day), n: int(ci.n, 0, 0, 1e6), r: int(ci.r) }); s.tower = int(j.tower, 0, 0, DATA.tower.max);
-  const ar = obj(j.arena); s.arena = { day: day(ar.day), n: int(ar.n, 0, 0, DATA.arena.daily), week: day(ar.week), pts: int(ar.pts, DATA.arena.pts, DATA.arena.floor, 1e5), win: int(ar.win, 0, 0, 1e6), lose: int(ar.lose, 0, 0, 1e6), coin: int(ar.coin, 0, 0, 1e9),
+  const ar = obj(j.arena); s.arena = { day: day(ar.day), n: int(ar.n, 0, 0, DATA.arena.cap), at: num(ar.at), week: day(ar.week), pts: int(ar.pts, DATA.arena.pts, DATA.arena.floor, 1e5), win: int(ar.win, 0, 0, 1e6), lose: int(ar.lose, 0, 0, 1e6), coin: int(ar.coin, 0, 0, 1e9),
     def: [...new Set(arr(ar.def).filter(k => has(heroes, k)))].slice(0, DATA.slots.length), buy: pick(ar.buy, DATA.arena.shop, v => int(v, 0, 0, 99)), log: arr(ar.log).filter(Array.isArray).slice(0, 10).map(l => [cleanName(l[0]), l[1] === true, int(l[2], 0, -999, 999)]),
     top: int(ar.top, 0, 0, 1e5), first: int(ar.first, 0, 0, DATA.arena.tiers.length), won: day(ar.won) };
   const us = obj(j.used); s.used = Object.fromEntries(['tower', 'raid'].map(k => [k, [...new Set(arr(us[k]).filter(id => has(heroes, id)))].slice(0, DATA.slots.length)]));
@@ -740,11 +740,11 @@ class Game {
       cd: d.cd * (1 - this.relic('bell')) * (1 - bo.cd),
     };
   }
-  // สเตตัสรวมของฮีโร่ 1 ตัวให้หน้าจอแสดง  v = ค่าจริงตอนสู้, r = ส่วนที่ได้จากรูน  สูตรต้องตรงกับ stat() land() unitAct() และตอนโดนตีใน fight()
+  // สเตตัสรวมของฮีโร่ 1 ตัวให้หน้าจอแสดง  v = ค่าจริงตอนสู้, r = ส่วนที่ได้จากรูน (ค่าก่อนใส่รูน = v - r เสมอ)  สูตรต้องตรงกับ stat() land() unitAct() และตอนโดนตีใน fight()
   sheet(id) {
     const d = DATA.heroes[id], t = this.stat(id), r = this.runeStat(id), p = this.sk(id, 'passive') || {}, n = this.sk(id, 'normal'), bo = this.bondSum(this.s.team.includes(id) ? this.s.team : []);
     const add = (v, k) => ({ v: v + r[k], r: r[k] }), crit = add((p.crit || (d.melee ? .08 : 0)) + (n.crit || 0) + bo.crit, 'crit'), multi = add(n.multi || 0, 'multi'), every = d.every / (1 + r.aspd);
-    crit.v = Math.min(1, crit.v); multi.v = Math.min(1, multi.v);
+    for (const q of [crit, multi]) { const base = Math.min(1, q.v - q.r); q.v = Math.min(1, q.v); q.r = q.v - base; } // โอกาสไม่เกิน 100%
     return { atk: { v: t.atk, r: t.atk - t.atk / (1 + r.atk) }, hp: { v: t.hp, r: t.hp - t.hp / (1 + r.hp) }, def: add(0, 'def'), every: { v: every, r: every - d.every }, cd: { v: t.cd, r: 0 },
       crit, cdmg: add(p.critMul || 2, 'cdmg'), multi, counter: add(p.counter || 0, 'counter'), regen: add(n.healSelf || 0, 'regen'), boss: add(0, 'boss') };
   }
@@ -1538,19 +1538,22 @@ class Game {
     if (p.days) w.until = Math.max(now, w.until) + p.days * 864e5;
     const fresh = p.plus && !this.plus(now); if (fresh) for (const k of ['rune', 'mat']) this.keys(k, now);
     if (p.plus) w.plus = Math.max(now, w.plus || 0) + p.days * 864e5; // ใช้พรีเมียม+ ก่อน วันพรีเมียมเดิมต่อท้าย
-    if (fresh) for (const k of ['rune', 'mat']) this.keyBox(k).keys += DATA.plus.keys; // เพิ่งเริ่มพรีเมียม+ ได้กุญแจของวันนี้ทันที ไม่ต้องรอ 23:00
+    if (fresh) this.plusKeys();
     this.s.gems += p.gems; this.s.gold += gold;
     return { gems: p.gems, gold, days: p.days || 0, plus: !!p.plus };
   }
+  // เพิ่งเริ่มพรีเมียม+ (ซื้อ หรือรับจากจดหมาย) ได้กุญแจของวันนี้ทันที ไม่ต้องรอ 23:00
+  plusKeys() { for (const k of ['rune', 'mat']) this.keyBox(k).keys += DATA.plus.keys; }
   // ของแจกและการแก้ค่าจากแอดมิน: แต่ละเลขทำครั้งเดียวต่อเซฟ  คืน [{ note, list }] ของรายการที่เพิ่งทำ
   takeMail(mail) {
-    const out = [], st = this.s.stage;
+    const out = [], st = this.s.stage, had = this.plus(); if (Array.isArray(mail) && mail.length) for (const k of ['rune', 'mat']) this.keys(k);
     for (const m of Array.isArray(mail) ? mail : []) {
       if (!m || !Number.isSafeInteger(m.id) || m.id < 1 || this.s.mail.includes(m.id)) continue;
       const r = applyOps(this.s, m.ops); if (!r) continue;
       for (const k in r.save) if (k !== 'team' && k !== 'teams') this.s[k] = r.save[k];
       this.s.mail = [...this.s.mail, m.id].slice(-200); out.push({ note: typeof m.note === 'string' ? m.note.slice(0, 500) : '', list: r.list });
     }
+    if (!had && this.plus()) this.plusKeys();
     if (out.length) { this.joinElves(); this.syncUnits(); this.runeChanged(); if (!this.dg && this.s.stage !== st) this.startStage(this.s.stage); }
     return out;
   }
@@ -1608,19 +1611,26 @@ class Game {
   arenaOpen() { return this.s.best > DATA.arena.need; }
   // อัปเดตวันและสัปดาห์ ถ้าขึ้นสัปดาห์ใหม่ รับเหรียญของสัปดาห์ก่อนให้เอง -> { coin, tier } อยู่ใน this.arenaWon จนกว่าหน้าจอจะหยิบไปแสดง
   arenaBox(now = api.clock()) {
-    const a = this.s.arena, { day, week } = arenaDay(now); a.top = Math.max(a.top, a.pts); if (a.day !== day) { a.day = day; a.n = 0; }
+    const a = this.s.arena, { day, week } = arenaDay(now); a.top = Math.max(a.top, a.pts); a.day = day;
+    const step = DATA.arena.every * 1000; if (!a.n || !a.at || a.at > now) a.at = now; else { const k = Math.min(a.n, Math.floor((now - a.at) / step)); a.n -= k; a.at = a.n ? a.at + k * step : now; } // คืนสิทธิ์ตามเวลา รวมตอนปิดเกม
     if (a.week !== week) {
       if (a.week && a.win + a.lose) { const t = arenaTier(a.pts); a.coin += t.coin; this.s.gems += t.gems; this.arenaWon = { coin: t.coin, gems: t.gems, tier: t.name }; }
       if (a.week) a.pts = arenaSoft(a.pts); a.week = week; a.win = a.lose = 0; a.buy = {};
     }
     return a;
   }
-  arenaLeft(now) { return Math.max(0, DATA.arena.daily - this.arenaBox(now).n); }
+  arenaLeft(now) { return Math.max(0, DATA.arena.cap - this.arenaBox(now).n); }
+  arenaWait(now = api.clock()) { const a = this.arenaBox(now); return a.n ? Math.max(1, Math.ceil((a.at + DATA.arena.every * 1000 - now) / 1000)) : 0; } // อีกกี่วินาทีได้คืน 1 ครั้ง (0 = เต็ม)
+  // ยึดคะแนนและสิทธิ์ตามเซิร์ฟเวอร์  r = คำตอบของ indiz_arena (wait = อีกกี่วินาทีได้คืน 1 ครั้ง)
+  arenaSync(r, now = api.clock()) {
+    const a = this.arenaBox(now), D = DATA.arena, int = v => Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0;
+    a.pts = Math.max(D.floor, int(r.pts)); a.win = int(r.win); a.lose = int(r.lose); a.n = Math.min(D.cap, int(r.n)); a.at = now - (D.every - Math.min(D.every, int(r.wait) || D.every)) * 1000; return a;
+  }
   arenaTeam() { const l = this.s.arena.def.filter(id => this.s.heroes[id]); return l.length ? l : this.s.teams[this.s.teamNo]; }
   setArenaTeam(ids) { const l = [...new Set(ids)]; if (!l.length || l.length > DATA.slots.length || l.some(id => !this.s.heroes[id])) return false; this.s.arena.def = l; return true; }
   // ใช้สิทธิ์ 1 ครั้งแล้วบันทึกผล  delta = คะแนนที่เซิร์ฟเวอร์คิดให้ (ไม่ใส่ = คิดเอง)
   arenaDone(name, win, foePts, delta, now) {
-    const a = this.arenaBox(now), D = DATA.arena, coin = win ? D.win : D.lose; if (a.n >= D.daily) return null;
+    const a = this.arenaBox(now), D = DATA.arena, coin = win ? D.win : D.lose; if (a.n >= D.cap) return null;
     const d = delta === undefined ? Math.max(D.floor - a.pts, arenaDelta(a.pts, foePts, win)) : delta;
     a.n++; a.pts += d; a[win ? 'win' : 'lose']++; a.coin += coin; a.log = [[cleanName(name), win, d], ...a.log].slice(0, 10); this.count('arena');
     const first = win && a.won !== a.day ? this.gain(D.win1) : null; if (first) a.won = a.day; return { win, delta: d, coin, first };

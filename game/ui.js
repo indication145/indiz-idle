@@ -118,14 +118,14 @@ const qtySeg = () => `<div class="seg qseg"><span role="group" aria-label="จ�
 // ท่าทั้ง 3 ในแท็บข้อมูล
 const skRows = id => H[id].elf ? `<div class="skrow"><img src="${skImg(id, 'normal')}" alt=""><div><small>${KINDS.normal}</small><b>${H[id].skills.normal.name}</b><p>${H[id].skills.normal.text}</p></div></div>` : Object.keys(KINDS).map(k => { const s = H[id].skills[k], on = game.awake(id); return `<div class="skrow"><img src="${skImg(id, k)}" alt=""><div><small>${KINDS[k]}</small><b>${on ? s.awake.name : s.name}</b><p>${s.text}</p><p class="aw ${on ? 'on' : ''}">${skAw(id, k)}</p>${skUps(id, k)}</div></div>`; }).join('');
 const elfNote = id => `<p class="skt"><b>ภูตธาตุ</b> มีแค่โจมตีปกติ อัพดาวและย่อยไม่ได้ ได้จากการรีเซ็ตดาวฮีโร่ มีไว้ใส่ช่องอัพดาวม่วงและแดงของฮีโร่${H[id].element} ตอนนี้มี <b>${fmt(game.s.cards[H[id].kind] || 0)} ตัว</b> ใช้หมดแล้วตัวที่ลงสนามไม่หาย</p>`;
-// สเตตัสรวม: ค่าใหญ่ = รวมทุกอย่างแล้ว เลขเขียว = ส่วนที่ได้จากรูน (ผู้ใช้ให้ทำใหม่ 2026-12-28) ค่ามาจาก game.sheet() ที่เดียว
+// สเตตัสรวม: เลขขาว = ค่าก่อนใส่รูน เลขเขียว = ส่วนที่ได้จากรูน (ผู้ใช้กำหนด 2026-12-28 ห้ามโชว์ยอดรวมเป็นสีขาว) เลขทองของโจมตีกับชีวิต = รวมแล้ว ค่ามาจาก game.sheet() ที่เดียว
 function statRows(id) {
   const d = H[id], t = game.withAlly(null, () => game.sheet(id)), sec = v => v.toFixed(2).replace(/0$/, '') + ' วิ';
-  const big = (k, n) => `<div class="big">${ico(k)}<span>${n}</span><b>${fmt(t[k].v)}</b><small>${t[k].r ? `ก่อนใส่รูน ${fmt(t[k].v - t[k].r)} <em>รูน +${fmt(t[k].r)}</em>` : 'ยังไม่มีโบนัสจากรูน'}</small></div>`;
-  const cell = (n, v, r, z) => `<div class="${z ? 'z' : ''}"><span>${n}</span><p><b>${v}</b>${r ? `<em>${r}</em>` : ''}</p></div>`, per = (k, n) => cell(n, t[k].v ? p2(t[k].v) : '0%', t[k].r && '+' + p2(t[k].r), !t[k].v);
+  const big = (k, n) => `<div class="big">${ico(k)}<span>${n}</span><b>${fmt(t[k].v)}</b><small>${t[k].r ? `<i>${fmt(t[k].v - t[k].r)}</i> <em>รูน +${fmt(t[k].r)}</em>` : 'ยังไม่มีโบนัสจากรูน'}</small></div>`;
+  const cell = (n, v, r, z) => `<div class="${z ? 'z' : ''}"><span>${n}</span><p><b>${v}</b>${r ? `<em>${r}</em>` : ''}</p></div>`, per = (k, n) => { const b = t[k].v - t[k].r; return cell(n, b > 1e-9 ? p2(b) : '0%', t[k].r > 1e-9 && '+' + p2(t[k].r), !t[k].v); };
   return `<p class="kin"><span>${ico('hero')}${d.role}</span><span>${ico(ELEM[id])}${EL[d.kind].name} <small>${elText(d.kind)}</small></span></p>${big('atk', 'โจมตี')}${big('hp', 'ชีวิต')}
-    ${cell('ตีทุก', sec(t.every.v), t.every.r && '-' + sec(-t.every.r).replace(' วิ', ''))}${d.elf ? cell('ใช้อัพดาว', fmt(game.s.cards[d.kind] || 0) + ' ตัว') : cell('รออัลติ', sec(t.cd.v))}${per('def', 'ป้องกัน')}${per('crit', 'โอกาสคริ')}${per('cdmg', 'ความแรงคริ')}${per('multi', 'โอกาสตีซ้ำ')}${per('counter', 'สวนกลับ')}${per('regen', 'ตีแล้วฟื้นเลือด')}${per('boss', 'แรงใส่บอส')}
-    <p class="key"><em>เลขสีเขียว</em> = ส่วนที่ได้จากรูน (รวมอยู่ในค่าสีขาวแล้ว)</p>`;
+    ${cell('ตีทุก', sec(t.every.v - t.every.r), t.every.r && '-' + sec(-t.every.r).replace(' วิ', ''))}${d.elf ? cell('ใช้อัพดาว', fmt(game.s.cards[d.kind] || 0) + ' ตัว') : cell('รออัลติ', sec(t.cd.v))}${per('def', 'ป้องกัน')}${per('crit', 'โอกาสคริ')}${per('cdmg', 'ความแรงคริ')}${per('multi', 'โอกาสตีซ้ำ')}${per('counter', 'สวนกลับ')}${per('regen', 'ตีแล้วฟื้นเลือด')}${per('boss', 'แรงใส่บอส')}
+    <p class="key"><b>สีขาว</b> = ค่าพื้นฐาน <em>สีเขียว</em> = เพิ่มจากรูน</p>`;
 }
 const SUB = {
   stat(id) { const d = H[id], h = game.s.heroes[id];
@@ -499,7 +499,7 @@ function refresh() {
   for (const [t, k] of Object.entries(DTYPE)) { const b = $('seg-' + t); if (b) b.classList.toggle('dot', full(k)); set('fk-' + k, `${game.keys(k)}/${game.keyMax(k)}`); }
   if ($('seg-dgall')) $('seg-dgall').classList.toggle('dot', soulOn || full('rune') || full('mat') || full('gold'));
   if (DTYPE[tab]) { const k = DTYPE[tab], wait = game.keyWait(k); set('keyN', `${game.keys(k)}/${game.keyMax(k)}`); set('keyT', wait ? `เต็มใน ${wait >= 3600 ? `${Math.floor(wait / 3600)}:${String(Math.floor(wait % 3600 / 60)).padStart(2, '0')} ชม.` : Math.ceil(wait / 60) + ' นาที'}` : 'เต็มแล้ว'); }
-  arenaUI.weekly(); const ar = game.arenaOpen() && game.arenaLeft() > 0; $('ribArena').classList.toggle('dot', ar); raidUI.weekly(); const rd = game.raidOpen() && (game.raidLeft() > 0 || game.raidReady() > 0); $('ribRaid').classList.toggle('dot', rd); $('ribTog').classList.toggle('dot', ar || rd || full('rune') || full('mat') || full('gold')); if ($('seg-arena')) $('seg-arena').classList.toggle('dot', ar); if ($('seg-raid')) $('seg-raid').classList.toggle('dot', rd);
+  arenaUI.weekly(); const ar = game.arenaOpen() && game.arenaLeft() >= DATA.arena.cap; if (tab === 'arena') arenaUI.tick(); $('ribArena').classList.toggle('dot', ar); raidUI.weekly(); const rd = game.raidOpen() && (game.raidLeft() > 0 || game.raidReady() > 0); $('ribRaid').classList.toggle('dot', rd); $('ribTog').classList.toggle('dot', ar || rd || full('rune') || full('mat') || full('gold')); if ($('seg-arena')) $('seg-arena').classList.toggle('dot', ar); if ($('seg-raid')) $('seg-raid').classList.toggle('dot', rd);
   drawGuide();
   $('t-gacha').classList.toggle('dot', !!game.canPull(1, today()));
   $('t-heroes').classList.toggle('dot', s.team.some(id => !game.isAlly(id) && (game.cost(id, Math.min(10, game.lvRoom(id) || 1)) <= s.gold || game.capCost(id)?.ok)) || ids.some(id => game.starReady(id))); $('ribBook').classList.toggle('dot', game.bookReady().length > 0); $('ribTogR').classList.toggle('dot', ['openQuest', 'openMail', 'ribPal', 'ribBook'].some(k => $(k).classList.contains('dot')));

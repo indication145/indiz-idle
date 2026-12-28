@@ -1,5 +1,5 @@
 // พรีเมียม+ และความเร็ว x3: node --test tests/plus.test.js
-const { test } = require('node:test'), A = require('node:assert'), { Game, DATA, cleanSave, applyOps } = require('../game/core.js');
+const { test } = require('node:test'), A = require('node:assert'), { Game, DATA, cleanSave, applyOps, newSave } = require('../game/core.js');
 const DAY = 864e5, T = Date.now(), make = (o = {}) => new Game({ heroes: { suriyan: { lv: 5, star: 1, dup: 0 } }, team: ['suriyan'], ...o }), copy = s => cleanSave(JSON.parse(JSON.stringify(s))), P = DATA.shop.find(p => p.id === 'plus');
 const cycle = g => { g.s.speed = 1; return Array.from({ length: 4 }, () => g.nextSpeed()); };
 test('x3 ใช้ได้เฉพาะพรีเมียม+ พรีเมียมธรรมดาและคนทั่วไปได้ถึง x2', () => {
@@ -34,4 +34,9 @@ test('ของรายวัน: ตั๋ว 3 กุญแจ +2 ดัน�
 test('รับของรายวัน: เพชรกับตั๋วนับแยกวัน รับซ้ำไม่ได้', () => {
   const g = make(); g.s.ticket = 0; A.equal(g.claimDaily('2026-1-1'), null); g.deliver('premium', 'x'); A.deepEqual(g.claimDaily('2026-1-1'), { gems: DATA.premium.daily, ticket: 0 }); A.equal(g.claimDaily('2026-1-1'), null);
   g.deliver('plus', 'y'); A.deepEqual(g.claimDaily('2026-1-1'), { gems: 0, ticket: 3 }); A.equal(g.s.ticket, 3); A.equal(g.claimDaily('2026-1-1'), null); A.deepEqual(copy(g.s).shop.plusDay, '2026-1-1'); A.deepEqual(g.claimDaily('2026-1-2'), { gems: DATA.premium.daily, ticket: 3 }); A.equal(g.s.ticket, 6);
+});
+test('พรีเมียม+ จากกล่องจดหมาย: ใช้กุญแจหมดแล้วกดรับ ได้กุญแจของวันนี้ทันที และไม่ได้ซ้ำเมื่อต่อวัน', () => {
+  const D = DATA.dungeon, X = DATA.plus, now = Date.now(), g = new Game({ heroes: { suriyan: { lv: 1, star: 1, dup: 0 } }, runes: { ...newSave().runes, keys: 0, keyT: now }, matKeys: { keys: 0, keyT: now } }), all = () => ['rune', 'mat'].map(k => [g.keys(k), g.keyMax(k)]);
+  A.deepEqual(all(), [[0, D.keyCap], [0, D.keyCap]]); g.putMail([{ id: 1, ops: { add: { plus: 30 } } }, { id: 2, ops: { add: { plus: 30 } } }]); g.claimMail(1);
+  A.deepEqual(all(), [[X.keys, D.keyCap + X.keys], [X.keys, D.keyCap + X.keys]]); g.claimMail(2); A.equal(g.keys('rune'), X.keys);
 });

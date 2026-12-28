@@ -1,11 +1,12 @@
--- อารีน่าของ Indiz Idle บน Supabase: คู่ต่อสู้ คะแนน อันดับรายสัปดาห์ และจำกัดจำนวนครั้งต่อวัน
+-- อารีน่าของ Indiz Idle บน Supabase: คู่ต่อสู้ คะแนน อันดับรายสัปดาห์ และจำกัดจำนวนครั้งที่สู้
 -- วิธีใช้: รัน setup.sql ก่อน แล้ววางไฟล์นี้ใน SQL Editor > Run (รันซ้ำได้ ข้อมูลเดิมไม่หาย)
--- ตัวเลขต้องตรงกับ DATA.arena ใน game/core.js: ตั้งต้น 900 ต่ำสุด 800 วันละ 5 ครั้ง เปิดเมื่อผ่านด่าน 10
+-- ตัวเลขต้องตรงกับ DATA.arena ใน game/core.js: ตั้งต้น 900 ต่ำสุด 800 สะสมสิทธิ์ได้ 10 ครั้ง คืนชั่วโมงละ 1 (cap กับ every) เปิดเมื่อผ่านด่าน 10
 -- ผลแพ้ชนะคิดที่เครื่องผู้เล่น (seed มาจากที่นี่) จึงยังปลอมได้ ห้ามผูกรางวัลใหญ่กับอันดับจนกว่าเซิร์ฟเวอร์จะคิดผลเอง
 create table if not exists indiz.arena (
   email text primary key references indiz.members on delete cascade, id uuid not null unique default gen_random_uuid(), -- id = รหัสที่ส่งให้ผู้เล่นอื่นแทนอีเมล
   week date not null, pts int not null default 900, win int not null default 0, lose int not null default 0, day date not null, n int not null default 0,
   match uuid, seed int, foe text, foe_pts int); -- match = ครั้งที่กดสู้แล้วแต่ยังไม่ส่งผล
+alter table indiz.arena add column if not exists n_at timestamptz not null default now(); -- n = สิทธิ์ที่ใช้ไปและยังไม่คืน, n_at = เวลาที่เริ่มนับคืนครั้งถัดไป
 create table if not exists indiz.fights (
   id bigint generated always as identity primary key, email text not null references indiz.members on delete cascade, foe text not null references indiz.members on delete cascade,
   day date not null, win boolean not null, delta int not null, foe_delta int not null, at timestamptz not null default now());
@@ -28,7 +29,8 @@ begin
   select * into t from indiz.arena_now();
   insert into indiz.arena (email, week, day) values (who, t.w, t.d) on conflict (email) do nothing;
   update indiz.arena x set pts = indiz.arena_pts(x, t.w), win = case when x.week = t.w then x.win else 0 end, lose = case when x.week = t.w then x.lose else 0 end, week = t.w,
-    n = case when x.day = t.d then x.n else 0 end, day = t.d where x.email = who returning * into a;
+    n = greatest(0, x.n - floor(extract(epoch from now() - x.n_at) / 3600)::int), day = t.d,
+    n_at = case when x.n <= floor(extract(epoch from now() - x.n_at) / 3600) then now() else x.n_at + floor(extract(epoch from now() - x.n_at) / 3600) * interval '1 hour' end where x.email = who returning * into a;
   return a;
 end $$;
 -- ทีมตั้งรับจากเซฟ: เฉพาะชื่อ รูป ดาว และรูนที่ทีมใส่อยู่  ห้ามส่งอีเมลหรือช่องอื่นในเซฟ
@@ -62,7 +64,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(q.name, ''), 16), 'def', q.def, 'win', q.win, 'delta', q.delta) order by q.id desc), '[]'::jsonb) into log from (
     select f.id, f.foe = u.email as def, m.save->>'name' as name, f.win <> (f.foe = u.email) as win, case when f.foe = u.email then f.foe_delta else f.delta end as delta
       from indiz.fights f join indiz.members m on m.email = case when f.foe = u.email then f.email else f.foe end where f.email = u.email or f.foe = u.email order by f.id desc limit 10) q;
-  return jsonb_build_object('pts', a.pts, 'win', a.win, 'lose', a.lose, 'n', a.n, 'rank', case when a.win + a.lose > 0 then pos end, 'foes', foes, 'top', top, 'log', log);
+  return jsonb_build_object('pts', a.pts, 'win', a.win, 'lose', a.lose, 'n', a.n, 'wait', case when a.n > 0 then greatest(1, ceil(3600 - extract(epoch from now() - a.n_at))::int) else 0 end, 'rank', case when a.win + a.lose > 0 then pos end, 'foes', foes, 'top', top, 'log', log);
 end $$;
 
 -- กดสู้: เสียสิทธิ์ทันที แล้วได้ seed ไปคิดผล  foe = null คือคู่ซ้อม (pts = คะแนนของคู่ซ้อม)
@@ -70,7 +72,7 @@ create or replace function public.indiz_arena_fight(token text, foe uuid, pts in
 declare u indiz.members := indiz.auth($1); a indiz.arena; f indiz.arena; m uuid := gen_random_uuid(); s int := floor(random() * 2000000000)::int;
 begin
   if u.best <= 10 then perform indiz.bad(400, 'ผ่านด่าน 1-10 ก่อน'); end if;
-  a := indiz.arena_row(u.email); if a.n >= 5 then perform indiz.bad(409, 'วันนี้ครบแล้ว กลับมาใหม่พรุ่งนี้'); end if;
+  a := indiz.arena_row(u.email); if a.n >= 10 then perform indiz.bad(409, 'สิทธิ์หมดแล้ว ได้คืนชั่วโมงละ 1 ครั้ง'); end if;
   if $2 is not null then
     select x.* into f from indiz.arena x join indiz.members q on q.email = x.email where x.id = $2 and x.email <> u.email and q.banned is null and not q.hidden and q.save is not null;
     if f.email is null or exists (select 1 from indiz.fights q where q.email = u.email and q.foe = f.email and q.day = a.day) then perform indiz.bad(404, 'คู่นี้สู้ไม่ได้แล้ว เลือกคู่ใหม่'); end if;
