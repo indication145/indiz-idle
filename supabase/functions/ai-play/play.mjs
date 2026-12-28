@@ -13,8 +13,8 @@ export const STYLES = {
   rune: { fav: ['hephaestus', 'chandra', 'asteria'], team: 'class', dg: ['rune', 'gold', 'mat'], push: 180, rune: [15, .3], gold: { hero: 1.5, relic: 1.5 }, buy: ['rune', 'keys', 'stone'] }, // ทุ่มทองกับการตีบวก
   solo: { fav: ['nyx', 'eos'], team: 'main', gold: { main: .2 }, rune: [12, .1], push: 100 },                                                             // ปั้นตัวเดียว
   collect: { fav: ['proteus'], team: 'fresh', star: 'spread', push: 180, gold: { relic: .7 }, spend: 10 },                                            // อัพทุกตัว สลับตัวที่เลเวลน้อยลงสนาม
-  save: { fav: ['orion', 'atalanta'], team: 'class', hold: 20000, banner: 'up_orion', push: 120, gold: { relic: .5 } },                                                         // เก็บเพชรครบแล้วเทตู้เรทอัพทีเดียว เน้นสมบัติ
-  water: { fav: ['tharawadi'], team: 'water', star: 'water', banner: 'up_tharawadi', push: 120 },                                                        // ทีมน้ำล้วน
+  save: { fav: ['orion', 'atalanta'], team: 'class', hold: 20000, banner: 'up_artemis', push: 120, gold: { relic: .5 } },                                                         // เก็บเพชรครบแล้วเทตู้เรทอัพทีเดียว เน้นสมบัติ
+  water: { fav: ['tharawadi'], team: 'water', star: 'water', banner: 'up_achilles', push: 120 },                                                        // ทีมน้ำล้วน
   chill: { fav: ['hypnos', 'chloris', 'hestia'], todo: ['dungeon'], dg: ['gold'], push: 400, rune: [3, .02], spend: 120, arena: 1, raid: 0, buy: ['gold'] },               // เปิดทิ้งไว้ นานๆ กดที
 };
 export function play(Core, { save, mail = [], name, min, now, rnd, style }) {

@@ -243,12 +243,14 @@ const DATA = {
   // กาชาออกฮีโร่ทุกครั้ง  pity = ถ้ายังไม่ครบทุกตัว ได้ตัวใหม่แน่นอนภายในกี่ครั้ง (ครั้งแรกสุดได้ตัวใหม่เสมอ)
   // rates = โอกาสออกของแต่ละระดับ (%) รวมกันต้องได้ 100 ในระดับเดียวกันทุกตัวออกเท่ากัน  ssr = ได้ SSR แน่นอนภายในกี่ครั้ง
   resetHour: 23, // ขึ้นวันใหม่กี่โมง (เวลาไทย): รอบดันเจี้ยนและอารีน่ากลับมาเต็ม ภารกิจ เช็คอิน และสุ่มฟรีเริ่มใหม่
-  news: 30, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
-  // ตู้กาชา: ทุกตู้ออกได้ทุกตัว (ยกเว้นฮีโร่ประจำดันเจี้ยนพิเศษใน souls) และ SSR รวม 6% เท่ากัน ตัวในระดับเดียวกันแบ่งเท่ากัน ยกเว้นตู้ที่มี up
-  // up = SSR ที่ได้เรท mul เท่าของตู้รวม (ที่เหลือแบ่งกันใน 6% เดิม) id ตู้ห้ามใช้ชื่อฮีโร่ล้วน (เซฟเก่ามีค่านั้นค้างอยู่)
+  news: 31, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
+  // ตู้กาชา: SSR รวม 6% เท่ากันทุกตู้ N R SR ออกได้ครบทุกตู้ (ฮีโร่ประจำดันเจี้ยนพิเศษใน souls ไม่ออก)
+  // ตู้เรทอัพ: ssr = SSR ที่ออกในตู้นี้เท่านั้น (รวมตัว up), up = ตัวที่ออกมากกว่าองค์อื่นในตู้ mul เท่า  id ตู้ห้ามใช้ชื่อฮีโร่ล้วน (เซฟเก่ามีค่านั้นค้างอยู่)
   // ชดเชยฮีโร่ที่ลดเป็น SR: คนที่มี had อยู่ก่อนอัปเดตรับ get 1 ตัว ครั้งเดียว  key = ช่องในเซฟ (ต้องมีใน newSave ด้วย), was = ชื่อเดิมถ้าเปลี่ยนชื่อ
   swaps: [{ key: 'swap', had: 'chandra', get: 'circe' }, { key: 'swap2', had: 'phana', get: 'orion', was: 'โอไรออน' }],
-  banners: { all: { name: 'ประตูแห่งโอลิมปัส' }, up_orion: { name: 'นายพรานดารา', up: 'orion', mul: 2 }, up_tharawadi: { name: 'ราชินีเจ็ดสมุทร', up: 'tharawadi', mul: 2 }, up_artemis: { name: 'เทพีล่าจันทร์', up: 'artemis', mul: 2 }, up_achilles: { name: 'วีรบุรุษแห่งทรอย', up: 'achilles', mul: 2 } },
+  banners: { all: { name: 'ประตูแห่งโอลิมปัส' }, 
+    up_artemis: { name: 'เทพีล่าจันทร์', up: 'artemis', mul: 2, ssr: ['artemis', 'orion', 'selene', 'lycaon', 'suriyan'] },
+    up_achilles: { name: 'วีรบุรุษแห่งทรอย', up: 'achilles', mul: 2, ssr: ['achilles', 'tharawadi', 'suriyan', 'orion', 'selene'] } },
   // shout = สุ่ม 10 ครั้งได้ SSR ตั้งแต่กี่ตัวจึงประกาศให้ทุกคนเห็น
   pull: { cost1: 220, cost10: 2000, pity: 5, ssr: 20, shout: 2, rates: { SSR: 6, SR: 38, R: 28, N: 28 } },
   // ดันเจี้ยนพิเศษ: ตู้ตามช่วงเวลา บอสคือฮีโร่ประจำตู้ ชนะแล้วมีโอกาสได้ตัวนั้น  ฮีโร่ในตารางนี้ไม่ออกจากกาชาทุกตู้และฮีโร่แจกฟรี
@@ -1492,14 +1494,15 @@ class Game {
     return out;
   }
   setBanner(id) { if (Object.hasOwn(DATA.banners, id)) this.s.banner = id; }
-  // น้ำหนักของฮีโร่ในระดับตัวเองตามตู้ที่เลือก: ตัวเรทอัพได้ mul/n ของระดับพอดีเมื่อออกได้ครบทุกตัว (n = จำนวนตัวในระดับ)
-  weight(id, banner = this.s.banner) { const b = DATA.banners[banner]; if (!b || b.up !== id) return 1; const n = this.pullIds().filter(i => DATA.heroes[i].rare === DATA.heroes[id].rare).length; return b.mul * (n - 1) / (n - b.mul); }
-  // ฮีโร่ที่ออกได้ในตู้
-  pullIds() { return Object.keys(DATA.heroes).filter(id => !soulOnly(id)); }
-  // เหลืออีกกี่ครั้งจะได้ฮีโร่ใหม่แน่นอน (0 = มีครบทุกตัวแล้ว)
+  // น้ำหนักของฮีโร่ในระดับตัวเองตามตู้ที่เลือก: ตัวเรทอัพออกมากกว่าองค์อื่นในตู้ mul เท่า
+  weight(id, banner = this.s.banner) { const b = DATA.banners[banner]; return b && b.up === id ? b.mul : 1; }
+  // ฮีโร่ที่ออกได้ในตู้ ไม่ระบุตู้ = ทุกตัวที่ออกจากกาชา (ของแจกและดันเจี้ยนใช้แบบนี้)
+  pullIds(banner = 'all') { const l = DATA.banners[banner]?.ssr; return Object.keys(DATA.heroes).filter(id => !soulOnly(id) && (!l || DATA.heroes[id].rare !== 'SSR' || l.includes(id))); }
+  // เหลืออีกกี่ครั้งจะได้ฮีโร่ใหม่แน่นอน (0 = มีครบทุกตัวในตู้ที่เลือกแล้ว)
   pityLeft() {
-    if (this.pullIds().every(i => this.s.heroes[i])) return 0;
-    return this.s.pulls ? Math.max(1, DATA.pull.pity - this.s.pity) : 1;
+    const fresh = this.pullIds(this.s.banner).filter(i => !this.s.heroes[i]); if (!fresh.length) return 0;
+    const n = this.s.pulls ? Math.max(1, DATA.pull.pity - this.s.pity) : 1;
+    return n === 1 && this.ssrLeft() === 1 && !fresh.some(i => DATA.heroes[i].rare === 'SSR') ? 2 : n; // สลับมาจากตู้ที่มีครบแล้วการันตีชนกันได้: ครั้งนี้ออก SSR ครั้งถัดไปเป็นตัวใหม่
   }
   hasNews() { return !this.noHero() && this.s.news < DATA.news; }
   noHero() { return !this.owned().some(id => !DATA.heroes[id].elf); }
@@ -1507,14 +1510,16 @@ class Game {
   ssrLeft() { return this.noHero() ? 1 : Math.max(1, DATA.pull.ssr - this.s.ssr); }
   // โอกาสออก (%) ของฮีโร่แต่ละตัวในรายชื่อ ids: แบ่งตามระดับก่อน แล้วแบ่งในระดับตาม weight (ระดับที่ไม่มีตัวให้ออกถูกตัดออก)
   odds(ids = this.pullIds(), banner = this.s.banner) {
+    const l = DATA.banners[banner]?.ssr; if (l) ids = ids.filter(id => DATA.heroes[id].rare !== 'SSR' || l.includes(id)); // ตัด SSR ที่ไม่ออกในตู้นี้
     const n = {}; for (const id of ids) n[DATA.heroes[id].rare] = (n[DATA.heroes[id].rare] || 0) + this.weight(id, banner);
     const all = Object.keys(n).reduce((a, k) => a + DATA.pull.rates[k], 0);
     return Object.fromEntries(ids.map(id => [id, DATA.pull.rates[DATA.heroes[id].rare] * this.weight(id, banner) / n[DATA.heroes[id].rare] / all * 100]));
   }
   // รายชื่อที่ออกได้ในครั้งถัดไป ตามการันตีตัวใหม่และการันตี SSR
   pullPool() {
-    const ids = this.pullIds(), ssr = id => DATA.heroes[id].rare === 'SSR', fresh = ids.filter(id => !this.s.heroes[id]), nw = this.pityLeft(), sr = this.ssrLeft();
+    const ids = this.pullIds(this.s.banner), ssr = id => DATA.heroes[id].rare === 'SSR', fresh = ids.filter(id => !this.s.heroes[id]), nw = this.pityLeft(), sr = this.ssrLeft();
     // การันตีสองแบบจะมาชนกัน: ออก SSR ก่อน 1 ครั้ง ครั้งถัดไปจึงเป็นตัวใหม่ ได้ครบทั้งสองอย่าง
+    if (sr === 1 && nw === 1) return fresh.filter(ssr);
     if (sr === 1 || sr === 2 && nw === 2) return ids.filter(ssr);
     return nw === 1 ? fresh : ids;
   }
