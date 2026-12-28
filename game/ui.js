@@ -943,6 +943,7 @@ function settings(msg = '') {
 // จบ CBT ล้างเซฟ: บอกทั้งในประกาศ หน้าสมัคร และตอนรับของขวัญ เพราะผู้เล่นใหม่ไม่เห็นประกาศเก่า
 const wipeNote = () => DATA.cbt && DATA.cbt.wipe ? `<p class="warnt"><b>ช่วง CBT เป็นช่วงทดสอบ</b> จบ CBT แล้วเซฟทุกคนจะถูกล้าง รวมถึงเพชรของขวัญ แจ้งวันล่วงหน้าอย่างน้อย ${DATA.cbt.wipe} วัน</p>` : '';
 function newsShow() {
+  const CAP = DATA.lvCap;
   const B = DATA.banners, ids = game.pullIds(), P = DATA.pull, own = DATA.starUp.purple.own.SSR, slot = DATA.starUp.purple.slot;
   const ban = Object.keys(B).map(k => { const o = game.odds(ids, k), up = B[k].up, other = SSRS.find(id => id !== up); return `<li><b>${B[k].name}</b> ${up ? `เรทอัพ ${H[up].name} ${p4(o[up])} องค์อื่นองค์ละ ${p4(o[other])}` : `ตู้รวม SSR ${SSRS.length} องค์ องค์ละ ${p4(o[other])}`}</li>`; }).join('');
   const T = DATA.tower, duel = Core.towerFloor(95), C = DATA.checkin, last = C[C.length - 1], from = 3, zones = DATA.biomes.slice(from).map((b, i) => { const el = DATA.monEl[b.boss], win = Object.keys(EL).find(k => EL[k].beats === el); // บท 4 เป็นต้นไป
@@ -960,14 +961,24 @@ function newsShow() {
   const sumG = l => Object.values(l).reduce((a, q) => a + (q.gems || 0), 0), bookG = ['N', 'R', 'SR', 'SSR'].map(r => DATA.book[r]).join(' ');
   const oldM = new Set(Object.values(DG).flatMap(d => d.mons)), newM = DATA.biomes.map(b => b.mons.filter(m => !oldM.has(m))); // มอนสเตอร์ใหม่ = ตัวที่ดันเจี้ยนไม่ได้ใช้
   const foeNew = DATA.biomes.map((b, i) => { const el = DATA.monEl[b.mid], win = Object.keys(EL).find(k => EL[k].beats === el); return `<div class="nz"><img src="assets/map_boss_${b.mid}.png" alt=""><div><b>${b.midName}</b><span>ด่าน ${stg(i * CH + DATA.bossEvery)} ${b.name}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div><span class="nms">${newM[i].map(m => `<i style="background-image:url(assets/m_${m}.png)" role="img" aria-label="${DATA.monsters[m]}"></i>`).join('')}</span></div>`; }).join('');
-  show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 27 ธ.ค. 2026</p>
+  show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 28 ธ.ค. 2026</p>
+    <h3 class="shead">ฮีโร่มีเลเวลสูงสุดตามดาว</h3><p>ถึงแล้วกด<b>ปลดขีดจำกัด</b> ใช้ทองกับหินธาตุ เพิ่มครั้งละ ${CAP.step} เลเวล หรืออัพดาวให้เลเวลสูงสุดขึ้นฟรี</p>
+    <table class="nlv"><thead><tr><th>ดาว</th><th>เลเวลสูงสุด</th></tr></thead><tbody>${['เหลือง', 'ม่วง', 'แดง'].map((n, i) => `<tr><td><b>${n}</b></td><td>${CAP.base[i]}</td></tr>`).join('')}<tr><td><b>แดง 6</b></td><td>ไม่จำกัด</td></tr></tbody></table>
+    <p>ฮีโร่ที่เลเวลเกินอยู่แล้วไม่ถูกลด</p>
+    <h3 class="shead">สมบัติมีเลเวลสูงสุดทุกชิ้น</h3><div class="nrel">${Object.entries(R).map(([id, q]) => `<span><img src="assets/relic_${id}.png" alt=""><b>${q.max}</b><small>${q.name}</small></span>`).join('')}</div>
+    <p>ชิ้นที่เลเวลเกินอยู่แล้วไม่ถูกลด แต่อัปต่อไม่ได้ ราคาอัป${R.fang.name}และ${R.phoenix.name}แพงขึ้น</p>
+    <h3 class="shead">ด่านยากขึ้น</h3><p>มอนสเตอร์และบอสในด่านเลือดเยอะขึ้นและตีแรงขึ้น ยิ่งด่านสูงยิ่งต่างมาก ดันเจี้ยนและหอคอยยากเท่าเดิม ถ้าติดด่าน ลอง<b>ตีบวกรูน</b>ให้ทีม</p>
+    <h3 class="shead">ทองที่แจกลดลง</h3>
+    <table class="nlv"><thead><tr><th>ได้จาก</th><th>เดิม</th><th>ใหม่</th></tr></thead><tbody><tr><td><b>ดันเจี้ยนทอง</b></td><td>100%</td><td>40%</td></tr><tr><td><b>หอคอย ชั้นที่แจกทอง</b></td><td>100%</td><td>30%</td></tr><tr><td><b>แลกทองในร้านอารีน่า</b></td><td>2 ชั่วโมง<br>สัปดาห์ละ 7 ครั้ง</td><td>${DATA.arena.shop.gold.min} นาที<br>สัปดาห์ละ ${DATA.arena.shop.gold.max} ครั้ง</td></tr></tbody></table>
+    <p>ทองที่มีอยู่ในกระเป๋าไม่หาย</p>
+    <details ${game.s.news < 25 ? 'open' : ''}><summary>ประกาศก่อนหน้า: รางวัลอัพดาวและภารกิจ</summary>
     <h3 class="shead">${SOUL.s_circe.name}${game.soulAt('s_circe').open ? 'เปิดแล้ว' : ''}</h3><p>${game.soulAt('s_circe').open ? `${soulEnd('s_circe')} เข้าได้ที่หน้าแผนที่ แท็บดันเจี้ยน ` : ''}บอส${H.circe.name}<b>เก่งขึ้นกว่าเดิมมาก</b> ควรพาฮีโร่ตามข้อมูลบุกยึดไปให้ครบ แพ้ไม่เสียรอบ</p>
     <h3 class="shead">อัพดาวฮีโร่ รับเพชร</h3><p>ฮีโร่แต่ละตัวถึงดาวนี้ครั้งแรก รับที่ภารกิจ แท็บท้าทาย ตัวที่ถึงแล้วรับย้อนหลังได้</p>
     <table class="nlv"><tbody>${DATA.starGift.map(g => `<tr><td><b>ดาว${sgName(g)}</b></td><td><i class="gem"></i> ${g.gems.toLocaleString('en')}</td></tr>`).join('')}</tbody></table>
     <p>รางวัลนี้ใช้แทนรางวัลเลเวลฮีโร่ เพชรเลเวลที่ถึงแล้วแต่ยังไม่ได้กดรับ เข้ากระเป๋าให้แล้ว</p>
     <h3 class="shead">ภารกิจรายสัปดาห์และรายเดือน</h3><p>เป้าหมายสูงขึ้น เพชรเท่าเดิม ข้อที่กดรับไปแล้วไม่กระทบ</p>
     <table class="nlv"><thead><tr><th>ภารกิจ</th><th>สัปดาห์</th><th>เดือน</th></tr></thead><tbody>${Object.entries(DATA.missions.week).map(([k, d]) => `<tr><td><b>${d.text}</b></td><td>${d.n.toLocaleString('en')}</td><td>${DATA.missions.month[k].n.toLocaleString('en')}</td></tr>`).join('')}</tbody></table>
-    <h3 class="shead">ใช้ง่ายขึ้น</h3><ul><li>หน้าฮีโร่บอกว่าทีมไหนลงด่านอยู่ และแต่ละตัวอยู่ทีมไหน สลับทีมได้จากหน้านี้</li><li>สมุดฮีโร่ย้ายไปอยู่แถบขวาของสนามรบ</li><li>จอแนวนอนเห็นสนามรบกว้างขึ้น</li></ul>
+    <h3 class="shead">ใช้ง่ายขึ้น</h3><ul><li>หน้าฮีโร่บอกว่าทีมไหนลงด่านอยู่ และแต่ละตัวอยู่ทีมไหน สลับทีมได้จากหน้านี้</li><li>สมุดฮีโร่ย้ายไปอยู่แถบขวาของสนามรบ</li><li>จอแนวนอนเห็นสนามรบกว้างขึ้น</li></ul></details>
     <details ${game.s.news < 24 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ${DNAME.soul} ${SOUL.s_circe.name}</summary>
     <h3 class="shead">${DNAME.soul} ${SOUL.s_circe.name}</h3><div class="dgb">${soulBan('s_circe')}</div>
     <p>ชนะ${H.circe.name}แล้วรับฮีโร่${H.circe.name} ${rar('circe')} ชนะครั้งแรกได้แน่นอน หลังจากนั้นโอกาส ${pct(SO.rate)} ต่อครั้ง และได้แน่นอนทุก ${SO.pity} ครั้งที่ชนะ</p>

@@ -743,3 +743,5 @@ dialog.full #dlgBody{flex:1}
 /* ปลดขีดจำกัดเลเวล */
 .kcv.one{display:flex;justify-content:center}.kcv.one .hc{width:96px;flex:none}
 .capn{margin:8px 0;text-align:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}.capn span{display:block;font-size:13px;font-weight:400}.capn b{color:#1f7a3a}.rgain .low{color:#b3261e}
+/* ประกาศ: สมบัติกับเลเวลสูงสุด */
+.nrel{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 4px;text-align:center}.nrel span{display:grid;justify-items:center;gap:2px}.nrel img{width:40px;height:40px;image-rendering:pixelated}.nrel small{font-size:.75rem;line-height:1.3}
