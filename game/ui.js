@@ -74,7 +74,21 @@ const setChip = q => { const s = RU.sets[q.id]; return `<div class="rset ${q.on 
 // ชุดที่เพิ่งครบหลังเปลี่ยนรูน (before = runeSets ก่อนเปลี่ยน)
 const newSets = (id, before) => game.runeSets(id).filter(q => q.on > ((before.find(b => b.id === q.id) || {}).on || 0)).map(q => `ครบชุด${RU.sets[q.id].name}! ${statUp(RU.sets[q.id].stat, RU.sets[q.id].v * q.on)}`).join(' ');
 const runeName = r => `${RU.colors[r.c].name}${RU.sets[r.set].name}`;
-const tile = (r, attr = `data-rune="${r.id}"`) => `<button class="rune ${r.c} s${r.star}" ${attr} aria-label="${runeName(r)} ${r.star} ดาว +${r.lv}${r.by ? ' ใส่อยู่กับ' + H[r.by].name : ''}${r.lock ? ' ล็อกไว้' : ''}"><img class="gemr" src="assets/rune_${r.set}_${r.c}.png" alt=""><i>${'★'.repeat(r.star)}</i>${r.lv ? `<b>+${r.lv}</b>` : ''}${r.by ? `<img class="face" src="${face(r.by)}" alt="">` : ''}${r.lock ? ico('lock') : ''}</button>`;
+const tile = (r, attr = `data-rune="${r.id}"`) => `<button class="rune ${r.c} s${r.star}" ${attr} data-tip="${r.id}" aria-label="${runeName(r)} ${r.star} ดาว +${r.lv}${r.by ? ' ใส่อยู่กับ' + H[r.by].name : ''}${r.lock ? ' ล็อกไว้' : ''}"><img class="gemr" src="assets/rune_${r.set}_${r.c}.png" alt=""><i>${'★'.repeat(r.star)}</i>${r.lv ? `<b>+${r.lv}</b>` : ''}${r.by ? `<img class="face" src="${face(r.by)}" alt="">` : ''}${r.lock ? ico('lock') : ''}</button>`;
+// เอาเมาส์ชี้รูน = กล่องบอกออปชันของเม็ดนั้น (ผู้ใช้ให้เพิ่ม 2026-12-28) เฉพาะเมาส์ จอสัมผัสแตะดูรายละเอียดตามเดิม  ใช้ popover เพราะต้องลอยเหนือหน้าต่าง dialog
+const tipHtml = r => { const w = r.by ? game.worn(r.by).filter(q => q && q.set === r.set).length : 0, S = RU.sets[r.set];
+  return `<b>${runeName(r)}${r.lv ? ' +' + r.lv : ''}</b><i>${'★'.repeat(r.star)}</i><p class="m"><span>${RU.stats[RU.colors[r.c].stat].name}</span><span>+${p2(game.runeMain(r))}</span></p>${r.sub.map(q => `<p><span>${RU.stats[q[0]].name}</span><span>+${p2(q[1])}</span></p>`).join('') || '<small>ยังไม่มีออปชันรอง</small>'}<small>ชุด${S.name} ${setText(r.set)}${w ? ` (ใส่แล้ว ${w})` : ''}</small>${r.by ? `<small>ใส่อยู่กับ${H[r.by].name}</small>` : ''}`; };
+let tipEl = null, tipOff = null; // tipOff = เม็ดที่เพิ่งกด ไม่ขึ้นกล่องซ้ำจนกว่าเมาส์จะออกไปก่อน
+const tipHide = () => { if (tipEl) { tipEl = null; $('tip').hidePopover(); } };
+function tipShow(el) {
+  const r = game.rune(+el.dataset.tip), t = $('tip'); tipHide(); if (!r || !t.showPopover) return;
+  t.className = 's' + r.star; t.innerHTML = tipHtml(r); t.showPopover(); tipEl = el;
+  const a = el.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight, top = a.top - h - 8, low = a.bottom + 8, under = innerHeight - h - 6; // หน้าเทียบรูนวางใต้เม็ด ไม่ให้บังแผงเทียบด้านบน
+  t.style.left = Math.max(6, Math.min(innerWidth - w - 6, a.left + a.width / 2 - w / 2)) + 'px';
+  t.style.top = Math.max(6, el.dataset.cmp && low <= under ? low : top >= 6 ? top : Math.min(under, low)) + 'px';
+}
+addEventListener('pointerover', e => { const el = e.pointerType === 'mouse' && e.target.closest ? e.target.closest('[data-tip]') : null; if (el !== tipOff) tipOff = null; if (el !== tipEl && !tipOff) el ? tipShow(el) : tipHide(); });
+document.documentElement.addEventListener('pointerleave', tipHide); addEventListener('pointerdown', () => { tipOff = tipEl; tipHide(); }, true); addEventListener('scroll', tipHide, true);
 const sortRunes = l => l.slice().sort((a, b) => b.star - a.star || b.lv - a.lv || a.set.localeCompare(b.set) || a.id - b.id);
 
 let toastT; const toast = (m, y, rich) => { const t = $('toast'); if (rich) t.innerHTML = m; else t.textContent = m; // rich = มีไอคอน (ค่า = แสดงกี่มิลลิวินาที) ใช้กับข้อความของเกมเท่านั้น ห้ามใส่ชื่อผู้เล่น
