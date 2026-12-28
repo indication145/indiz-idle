@@ -2,7 +2,7 @@
 -- ผู้เล่น AI ที่เล่นเองบนเซิร์ฟเวอร์ (รันหลัง setup.sql arena.sql raid.sql และ admin.sql รันซ้ำได้ เซฟเดิมไม่หาย)  สมองอยู่ใน supabase/functions/ai-play/
 -- ชื่อต้องขึ้นต้นด้วย "AI " เสมอ ผู้เล่นจะได้รู้ว่าไม่ใช่คนจริง  อีเมลลงท้าย @ai.indiz จึงไม่มีใครล็อกอินได้
 -- หยุดตัวเดียว: ระงับในหน้าแอดมิน   หยุดทั้งหมด: select cron.unschedule('indiz2-ai');   ลบทั้งหมด: delete from indiz2.members where email like '%@ai.indiz';
--- เพิ่มตัว: เพิ่มแถวใน insert ด้านล่าง  plays = ช่วงที่เล่นต่อวัน [[เริ่มนาทีที่เท่าไรของวันตามเวลาไทย, นานกี่นาที]] เลื่อนวันละไม่เกิน 40 นาทีเอง ห้ามข้ามเที่ยงคืน
+-- ไฟล์นี้เป็นต้นแบบของ ai2.sql ด้วย (แก้แล้วรัน node supabase/make_server2.js)  plays = ช่วงที่เล่นต่อวัน [[เริ่มนาทีที่เท่าไรของวันตามเวลาไทย, นานกี่นาที]] เลื่อนวันละไม่เกิน 40 นาทีเอง ห้ามข้ามเที่ยงคืน
 create table if not exists indiz2.ai (email text primary key references indiz2.members on delete cascade, name text not null check (name like 'AI %'), plays jsonb not null, ran timestamptz);
 create table if not exists indiz2.ai_key (one boolean primary key default true check (one), key text not null);
 alter table indiz2.ai add column if not exists style text not null default ''; -- สไตล์การเล่น ดู STYLES ใน functions/ai-play/play.mjs (ว่าง = แบบกลางๆ)
@@ -58,11 +58,17 @@ grant execute on function public.indiz2_ai_take(text, text), public.indiz2_ai_pu
   public.indiz2_arena(text), public.indiz2_arena_fight(text, uuid, int), public.indiz2_arena_end(text, uuid, boolean), public.indiz2_raid(text), public.indiz2_raid_fight(text), public.indiz2_raid_end(text, uuid, bigint) to service_role;
 notify pgrst, 'reload schema';
 
--- ทุก 10 นาที เรียก Edge Function เฉพาะตัวที่ถึงเวลาเล่น แยกครั้งละตัว (ฐานทดลองที่ไม่มี pg_cron ข้ามส่วนนี้)
+-- ตัวละ 1 รอบทุก 10 นาที แต่ละตัวได้นาทีของตัวเอง (no 0-9) เพราะตัวที่เรียกพร้อมกันใช้โควตา CPU ก้อนเดียวกัน รวมเกิน 2 วินาทีแล้วล่มทั้งกลุ่ม (รหัส 546)  จึงไม่ควรเกิน 10 ตัว
+-- ไม่มีผู้เล่น AI = เลิกตั้งเวลา  (ฐานทดลองที่ไม่มี pg_cron ข้ามส่วนนี้)
+create or replace function indiz2.ai_due(t timestamptz) returns setof text language sql stable set search_path = '' as $$
+  select a.email from (select x.*, (row_number() over (order by length(x.email), x.email) - 1) % 10 as no from indiz2.ai x) a join indiz2.members m on m.email = a.email
+    where a.no = extract(minute from t)::int % 10 and m.banned is null and (m.save is null or indiz2.ai_on(a.email, a.plays, t)) $$;
+revoke all on function indiz2.ai_due(timestamptz) from public;
 do $do$ begin
   if not exists (select 1 from pg_available_extensions where name = 'pg_cron') then return; end if;
   create extension if not exists pg_cron; create extension if not exists pg_net;
-  perform cron.schedule('indiz2-ai', '5-59/10 * * * *', $c$
-    select net.http_post(url := 'https://anbsrjorkfqbsrbtvlzk.supabase.co/functions/v1/ai-play', headers := jsonb_build_object('Content-Type', 'application/json', 'x-ai-key', (select k.key from indiz2.ai_key k)), body := jsonb_build_object('who', a.email, 'db', 'indiz2'), timeout_milliseconds := 20000)
-    from indiz2.ai a join indiz2.members m on m.email = a.email where m.banned is null and (m.save is null or indiz2.ai_on(a.email, a.plays, now())) $c$);
+  if not exists (select 1 from indiz2.ai) then perform cron.unschedule(j.jobname) from cron.job j where j.jobname = 'indiz2-ai'; return; end if;
+  perform cron.schedule('indiz2-ai', '* * * * *', $c$
+    select net.http_post(url := 'https://anbsrjorkfqbsrbtvlzk.supabase.co/functions/v1/ai-play', headers := jsonb_build_object('Content-Type', 'application/json', 'x-ai-key', (select k.key from indiz2.ai_key k)), body := jsonb_build_object('who', d, 'db', 'indiz2'), timeout_milliseconds := 20000)
+    from indiz2.ai_due(now()) d $c$);
 end $do$;

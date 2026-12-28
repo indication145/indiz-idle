@@ -3,6 +3,7 @@ const test = require('node:test'), A = require('node:assert'), { execFileSync } 
 const sql = q => execFileSync('psql', [PG_URL, '-v', 'ON_ERROR_STOP=1', '-qAtc', q], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(), fails = (q, re) => A.throws(() => sql(q), e => re.test(e.stderr)), W = 'ai1@ai.indiz';
 test('ขอเล่นและส่งเซฟได้เฉพาะ AI ที่มีรหัส', o, async () => {
   const { play } = await import('./functions/ai-play/play.mjs'), key = sql('select key from indiz.ai_key'), take = (k = key, w = W) => sql(`set role service_role; select public.indiz_ai_take('${k}', '${w}')`), put = (w, s) => sql(`set role service_role; select public.indiz_ai_put('${key}', '${w}', '${JSON.stringify(s)}')`);
+  sql(`insert into indiz.members (email) values ('${W}') on conflict do nothing; insert into indiz.ai (email, name, plays) values ('${W}', 'AI ทดสอบ', '[[1200,30]]') on conflict do nothing`); // เซิร์ฟเวอร์ 1 ไม่มี AI แล้ว ใส่เองเพื่อทดสอบฟังก์ชัน
   sql(`update indiz.members set save = null, best = 0, banned = null where email = '${W}'; update indiz.ai set ran = null, plays = '[[1200,30]]' where email = '${W}'; delete from indiz.mail where email = '${W}'`);
   for (const r of ['anon', 'authenticated']) fails(`set role ${r}; select public.indiz_ai_take('${key}', '${W}')`, /permission denied/);
   A.throws(() => take('x'.repeat(64)), e => /รหัสไม่ถูกต้อง/.test(e.stderr)); sql(`insert into indiz.mail (email, ops) values ('${W}', '{"add": {"gems": 7}}')`);
@@ -28,4 +29,8 @@ test('เซิร์ฟเวอร์ 2 (รัน server2.sql กับ ai2.s
   const T = { foe: 'uuid', pts: 'int', match: 'uuid', win: 'boolean', dmg: 'bigint' }, call = async (fn, x) => JSON.parse(svc(`select public.indiz2_${fn}('${b.token}'${Object.entries(x).map(([k, v]) => `, ${k} => ${v === null ? 'null' : `'${v}'`}::${T[k]}`).join('')})`)), err = [];
   s.best = Math.max(s.best, 40); s = await versus({ Core, Arena: require('../game/arena.js'), Raid: require('../game/raid.js') }, { save: s, now: Date.now(), call, style: b.style, log: e => err.push(e) }); put(); A.deepEqual(err, []); A.equal(s.raid.n, 3); A.equal(s.arena.n, 1);
   A.throws(() => svc(`select public.indiz_raid('${b.token}')`)); A.equal(sql(`select md5(string_agg(m::text, '' order by email)) from indiz.members m`), was, 'เซิร์ฟเวอร์ 1 ไม่เปลี่ยน');
+});
+test('AI แต่ละตัวได้นาทีของตัวเอง ไม่ถูกเรียกพร้อมกัน และยังได้เล่นทุก 10 นาที', o, () => {
+  const all = sql(`begin; update indiz2.members set banned = null, save = null where email like '%@ai.indiz'; select string_agg(t || '=' || (select coalesce(string_agg(d, ','), '') from indiz2.ai_due('2026-12-28 20:00+07'::timestamptz + make_interval(mins => t)) d), ' ' order by t) from generate_series(0, 19) t; rollback`).split(' ').map(x => x.split('=')[1]);
+  A.ok(all.every(x => x && !x.includes(',')), 'นาทีละตัวเดียว'); A.equal(new Set(all.slice(0, 10)).size, 10); A.deepEqual(all.slice(0, 10), all.slice(10));
 });

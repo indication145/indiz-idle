@@ -29,7 +29,7 @@ ${list.map(([n, st, p], i) => `  (${mail(i)}, '${n}', '${st}', '${JSON.stringify
   on conflict (email) do update set name = excluded.name, style = excluded.style, plays = excluded.plays;
 `;
   const q = read('ai.sql').replace(/-- รายชื่อเริ่ม[\s\S]*?(?=-- รายชื่อจบ)/, () => rows).replace(/\bschema indiz\b/g, `schema ${s}`).replace(/\bindiz\./g, s + '.').replace(/\bindiz_/g, s + '_')
-    .replace(/'indiz-ai'/g, `'${s}-ai'`).replace("'*/10 * * * *'", "'5-59/10 * * * *'").replace("jsonb_build_object('who', a.email)", `jsonb_build_object('who', a.email, 'db', '${s}')`); // เหลื่อม 5 นาทีจากเซิร์ฟเวอร์ 1
+    .replace(/'indiz-ai'/g, `'${s}-ai'`).replace("jsonb_build_object('who', d)", `jsonb_build_object('who', d, 'db', '${s}')`);
   return `-- ผู้เล่น AI ของเซิร์ฟเวอร์ ${no}  ไฟล์นี้สร้างจาก supabase/make_server2.js ห้ามแก้เอง (รันหลัง server2.sql และต้อง deploy ai-play รุ่นที่รู้จัก db ก่อน)\n${q}`;
 };
 module.exports = { make, makeAi, AI, read };
