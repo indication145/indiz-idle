@@ -208,6 +208,7 @@ const ULT = {
   },
   // สมอเรือทิ้งดิ่งลงกลางศัตรู น้ำพุ่งไล่ออกสองข้าง
   anchor(v, e, kind, big) {
+    if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าโซ่ใน awake.js
     const x = hitX(v), n = big ? 9 : 7; if (!big) mini(v, 'anchor_s', x, .5, kind); v.add({ k: 'tide', x: e.x - 10, y: GY + 18, go: 460, h: big ? 84 : 64, delay: .3, life: .9, kind });
     for (let i = 0; i < n; i++) { const o = i - (n - 1) / 2; v.add({ k: 'geyser', x: x + o * 32, y: GY + 8 + i % 2 * 4, h: 112 - Math.abs(o) * 16 + (big ? 24 : 0), delay: .5 + Math.abs(o) * .05, life: .75, kind }); }
     for (let i = 0; i < 16; i++) v.add({ k: 'bubble', x: x + rnd(-120, 120), y: GY - rnd(0, 30), vy: rnd(-95, -40), delay: rnd(.5, .85), life: .9, r: rnd(2, 7) | 0 }); boomAt(v, x, GY + 2, .5, kind, 118);
