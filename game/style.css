@@ -609,7 +609,7 @@ dialog.full #dlgBody{flex:1}
 .melts>div{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--pline)}.melts .tile{width:50px;height:50px}.melts .rar{position:absolute;right:1px;bottom:1px;font-size:10px;line-height:1.35;padding:0 4px;border-radius:4px}
 .mname{line-height:1.35}.mname small{display:flex;align-items:center;gap:3px;color:var(--pdim)}.mname .mat,.mgain .mat{width:20px;height:20px}.mstep{display:flex;align-items:center;gap:2px}.mstep b{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}.mstep .plain{width:44px;min-height:44px;margin:0;padding:0;font-size:20px}
 .mgain{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 10px;min-height:26px;margin:0;padding-top:8px;font-weight:600}.mgain span{display:flex;align-items:center;gap:2px}.warnt{color:#a02a14}
-@media (max-width:420px){.hbar .mini:not([data-act=starAll]) .ico{display:none}}
+@media (max-width:420px){.hbar .mini .ico{display:none}}
 /* รีเซ็ตดาวและการ์ดธาตุ */
 
 .kcv.rs{grid-template-columns:96px auto 96px;justify-content:center;gap:14px}.kcv.rs .hc.hc{box-shadow:0 0 0 2px var(--dark)}.kcv.rs .stars.stars{font-size:13px}
