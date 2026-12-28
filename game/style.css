@@ -492,7 +492,7 @@ dialog.full #dlgBody{flex:1}
 .starup .skt{margin-top:4px;font-size:13px}.starup .mini{color:var(--dark);min-height:30px;margin-left:6px;padding:0 10px;font-size:13px}
 
 /* หน้าปก: --u คือหน่วยขนาดตัวละคร ปรับตามจอ */
-#cover{position:fixed;inset:0;z-index:10;overflow:hidden;background:#2a1545;transition:opacity .5s,visibility .5s}
+#cover{position:fixed;inset:0;z-index:10;overflow:hidden;container-type:size;background:#2a1545;transition:opacity .5s,visibility .5s}
 #cover picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 38%;animation:enter .9s cubic-bezier(.2,.8,.3,1) both}@keyframes enter{from{opacity:0;scale:1.04}}
 #cover.off{opacity:0;visibility:hidden}
 #cover::before{content:"";position:absolute;inset:0;background:radial-gradient(2px 2px at 40px 60px,#fff,#0000),radial-gradient(3px 3px at 130px 190px,#ffe7a6,#0000),radial-gradient(2px 2px at 210px 100px,#ffd0e6,#0000);background-size:250px 260px;animation:rise2 16s linear infinite}@keyframes rise2{to{background-position:0 -260px}}
@@ -513,7 +513,7 @@ dialog.full #dlgBody{flex:1}
 #start:disabled #startText{opacity:.7;animation:none}
 @keyframes breathe{to{transform:scale(1.06);filter:brightness(1.12)}}
 /* แนวตั้ง: ภาพชิดล่าง กว้างตามความสูงจอ โลโก้อยู่เหนือหัวทีมเสมอ ท้องฟ้าที่เหลือต่อด้วยภาพ bg_login_tall */
-@media (max-aspect-ratio:1/1){#cover{--w:min(113vw,52.6vh);background:#2a1545 url(assets/bg_login_tall.webp) 50% 100%/cover}#cover picture img{inset:auto auto 0 50%;translate:-50% 0;width:var(--w);height:auto;-webkit-mask:linear-gradient(#0000,#000 22%),linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(#0000,#000 22%) intersect,linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000)}#cover::after{background:linear-gradient(#2a1545 2%,#1d123800 36%,#1d123800 78%,#150c2ce0)}#cover .logo{top:max(.7vh,4px)}#cover h2 img{width:min(82vw,36vh)}}
+@media (max-aspect-ratio:1/1){#cover{--w:min(113vw,52.6vh);background:#2a1545 url(assets/bg_login_tall.webp) 50% 100%/cover}#cover picture img{inset:auto auto 0 50%;translate:-50% 0;width:var(--w);width:min(113cqw,52.6cqh);height:auto;-webkit-mask:linear-gradient(#0000,#000 22%),linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(#0000,#000 22%) intersect,linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000)}#cover::after{background:linear-gradient(#2a1545 2%,#1d123800 36%,#1d123800 78%,#150c2ce0)}#cover .logo{top:4px}#cover h2 img{width:min(76vw,33vh);width:min(76cqw,33cqh)}} /* cqh = ความสูงจริงของหน้าเข้าเกม: เปิดจากไอคอนบนจอ iPhone หน้าเริ่มใต้แถบเวลา แต่ vh นับทั้งจอ โลโก้จึงเคยลงมาบังหน้าเซเลเน่ */
 /* ธาตุและโบนัสทีม */
 .bonds{display:grid;gap:4px;margin:6px 0}.bond{display:flex;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:#2a1b50;color:#fff;font-size:13px;line-height:1.5}.bond b{color:#ffcf5a}.bond .ico{width:18px;height:18px;flex:none}.bond .el .ico,.foes .el .ico,.btab .el .ico{width:14px;height:14px}.bond.none{background:none;color:var(--pdim);padding-inline:0}
 .btab small{display:block;font-size:12px;color:var(--pdim)}
