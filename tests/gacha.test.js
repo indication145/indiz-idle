@@ -55,6 +55,12 @@ test('การันตีตัวใหม่และ SSR ทำงานค
     }
   }
 });
+test('การันตีตัวใหม่บอกโอกาสของแต่ละตัวที่ยังไม่มีตรงกับที่สุ่มจริง', () => {
+  const b = Object.keys(DATA.banners).find(k => DATA.banners[k].up), up = DATA.banners[b].up, sr = IDS.find(i => rare(i) === 'SR');
+  const s = () => ({ heroes: Object.fromEntries(IDS.filter(i => i !== up && i !== sr).map(i => [i, { lv: 1, star: 1 }])), banner: b, pulls: 50, pity: 300, ssr: 3 });
+  const o = new Game(s()).freshOdds(), R = DATA.pull.rates; assert.deepEqual(Object.keys(o).sort(), [up, sr].sort()); assert.ok(Math.abs(o[up] - R.SSR / (R.SSR + R.SR) * 100) < 1e-6);
+  const r = rng(5); let n = 0; for (let i = 0; i < 3000; i++) { const g = new Game(s(), r), x = g.grantHero(); assert.ok(x.isNew); if (x.id === up) n++; } assert.ok(Math.abs(n / 30 - o[up]) < 2.5, `${n / 30} ควรเป็น ${o[up]}`);
+});
 test('เซฟเก่าเล่นต่อได้ และได้เพชรเลเวลผู้เล่นย้อนหลังครั้งเดียว', () => {
   const old = { v: 1, gold: 5, gems: 100, stage: 7, best: 7, heroes: { suriyan: { lv: 20, star: 3 }, pan: { lv: 9, star: 1 } }, team: ['suriyan', 'pan'], relics: {}, pity: 4, pulls: 9, kills: 700 };
   const g = new Game(JSON.parse(JSON.stringify(old)), rng(3)); assert.equal(g.ssrLeft(), DATA.pull.ssr); assert.equal(g.pityLeft(), 1);

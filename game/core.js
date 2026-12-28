@@ -1509,6 +1509,8 @@ class Game {
     const n = this.s.pulls ? Math.max(1, DATA.pull.pity - this.s.pity) : 1;
     return n === 1 && this.ssrLeft() === 1 && !fresh.some(i => DATA.heroes[i].rare === 'SSR') ? 2 : n; // สลับมาจากตู้ที่มีครบแล้วการันตีชนกันได้: ครั้งนี้ออก SSR ครั้งถัดไปเป็นตัวใหม่
   }
+  // ตัวที่ยังไม่มีในตู้ และโอกาสของแต่ละตัว (%) ในครั้งที่การันตีตัวใหม่
+  freshOdds() { const f = this.pullIds(this.s.banner).filter(i => !this.s.heroes[i]); return this.odds(this.pityLeft() === 1 ? this.pullPool() : f); }
   hasNews() { return !this.noHero() && this.s.news < DATA.news; }
   noHero() { return !this.owned().some(id => !DATA.heroes[id].elf); }
   // เหลืออีกกี่ครั้งจะได้ SSR แน่นอน (ยังไม่มีฮีโร่เลย = ครั้งแรกได้ SSR)
