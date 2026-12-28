@@ -1014,7 +1014,7 @@ class Game {
     this.meter = { st, dg: dg && { id: dg.id, f: dg.f }, t: 0, tap: 0, boss: 0, bossT: 0, end: '', gate: null, who: Object.fromEntries(this.units.map(u => [u.id, { out: 0, in: 0, block: 0, heal: 0, leech: 0 }])) };
   }
   meterAdd(id, k, v) { const w = this.meter.who; (w[id] = w[id] || { out: 0, in: 0, block: 0, heal: 0, leech: 0 })[k] += v; }
-  // เติมเลือดให้ w แล้วจดให้คนรักษา by  leech = ดูดเลือดคืนตัวเองตอนตี (อารีน่าและบอสโลกไม่มี meter)
+  // เติมเลือดให้ w แล้วจดให้คนรักษา by  leech = ดูดเลือดคืนตัวเองตอนตี (อารีน่าใช้ meter ของแต่ละฝั่งด้วย)
   mend(w, v, by, leech) { if (!leech) v *= 1 + this.raidSum('care'); const was = w.hp; w.hp = Math.min(w.max, w.hp + v); const got = w.hp - was; if (by && got > 0 && this.meter) { this.meterAdd(by, 'heal', got); if (leech) this.meterAdd(by, 'leech', got); } }
   // รวมผลให้หน้าจอ: dps = ดาเมจต่อวินาที, hurt = รับต่อวินาที, bossDps = เฉพาะช่วงสู้บอส (0 = ยังไม่ได้สู้บอสนานพอ)
   meterSum(m = this.meter) {

@@ -98,10 +98,19 @@ window.ArenaUI = function (ui) {
       ui.store(); foes = foes.filter(x => x !== f); stage(mine, f, seed, out);
     } finally { busy = false; }
   }
-  const side = (s, c) => `<div class="aside ${c}"><b>${esc(s.name || ui.NONAME)}</b><span class="ahp"><i></i></span><span class="aicons">${s.team.map(id => `<span class="ppic">${portrait(id, ui.formOf(s.heroes[id].star))}</span>`).join('')}</span></div>`;
+  const side = (s, c) => `<div class="aside ${c}"><b>${esc(s.name || ui.NONAME)}</b><span class="ahp"><i></i></span><span class="aicons">${s.team.map(id => `<span class="ppic">${portrait(id, ui.formOf(s.heroes[id].star))}</span>`).join('')}</span>${meterHtml(s)}</div>`;
+  // แผง DPS เล็กใต้รูปของแต่ละฝั่ง (ผู้ใช้ให้เพิ่ม 2026-12-28): แถบทอง = ทำดาเมจ แดง = รับ เขียว = รักษา  ตัวเลขจาก meterSum() ของฝั่งนั้น
+  const METER = [['o', 'ทำ'], ['i', 'รับ'], ['h', 'รักษา']];
+  const meterHtml = s => `<div class="adps"><p>DPS <b></b></p>${s.team.map(id => `<div class="adr"><span class="ppic">${portrait(id, ui.formOf(s.heroes[id].star))}</span><div>${METER.map(([c, n]) => `<span class="${c}"><em>${n}</em><i><i></i></i><b></b></span>`).join('')}</div></div>`).join('')}</div>`;
+  function meterDraw() {
+    [live.fight.me, live.fight.foe].forEach((s, i) => {
+      const o = s.meterSum(), q = live.meters[i], max = k => Math.max(1e-9, ...o.rows.map(r => r[k])), top = { out: max('out'), in: max('in'), heal: max('heal') }; q.all.textContent = fmt(o.dps) + '/วิ';
+      s.units.forEach((u, j) => { const r = o.rows.find(w => w.id === u.id); [['out', r.dps], ['in', r.in], ['heal', r.heal]].forEach(([k, v], n) => { const e = q.rows[j][n]; e.bar.style.transform = `scaleX(${r[k] / top[k]})`; e.num.textContent = fmt(v); }); });
+    });
+  }
   function stage(mine, f, seed, out) {
     open(`<div class="arena">${side(mine, 'l')}<span class="atime" id="aTime"></span>${side(f, 'r')}<div class="afield"><canvas width="480" height="330" role="img" aria-label="ทีมของคุณสู้กับทีม ${esc(f.name)}"></canvas></div><div class="abar"><button class="btn quiet" data-act="arenaFast">เร็ว x${me().pace()}</button><button class="btn gold" data-act="arenaSkip">ข้ามไปดูผล</button></div></div>`, true);
-    const fight = new Arena(mine, f, seed), cv = dlg.querySelector('canvas'); live = { fight, cv, view: new ArenaView(cv, fight), f, out, end: 0, hp: [...dlg.querySelectorAll('.ahp i')], faces: [...dlg.querySelectorAll('.aicons')].map(e => [...e.children]) }; fit();
+    const fight = new Arena(mine, f, seed), cv = dlg.querySelector('canvas'); live = { fight, cv, view: new ArenaView(cv, fight), f, out, end: 0, hp: [...dlg.querySelectorAll('.ahp i')], faces: [...dlg.querySelectorAll('.aicons')].map(e => [...e.children]), mt: 0, meters: [...dlg.querySelectorAll('.adps')].map(e => ({ all: e.querySelector('p b'), rows: [...e.querySelectorAll('.adr')].map(r => [...r.querySelectorAll('.o,.i,.h')].map(x => ({ bar: x.querySelector('i>i'), num: x.querySelector('b') }))) })) }; fit(); meterDraw();
   }
   function fit() { if (!live) return; const b = live.cv.parentNode, w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; if (ui.land.matches) { const [top, W, z] = ui.wide(w, h); live.view.resize(top, W); live.cv.style.width = W * z + 'px'; return; }
     const cw = Math.min(w, h * 480 / 330); live.view.resize(Math.max(60, Math.min(900, Math.ceil(h / cw * 480) - 270))); live.cv.style.width = cw + 'px'; }
@@ -112,6 +121,7 @@ window.ArenaUI = function (ui) {
     fight.tick(dt); for (const s of [fight.me, fight.foe]) for (const e of s.ev) if (SND[e.type]) SND[e.type](e, me().pace()); view.events(); view.draw(dt);
     [fight.me, fight.foe].forEach((s, i) => { hp[i].style.transform = `scaleX(${s.hpPart()})`; s.units.forEach((u, j) => live.faces[i][j].classList.toggle('down', u.dead)); });
     const t = String(Math.max(0, Math.ceil(A.limit - fight.t))); if ($('aTime').textContent !== t) $('aTime').textContent = t; $('aTime').classList.toggle('rage', fight.t > A.rage);
+    if ((live.mt -= real) <= 0) { live.mt = .25; meterDraw(); }
     if (fight.result && (live.end += real) > 1.1) result();
   }
   function result() {

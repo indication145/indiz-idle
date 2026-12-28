@@ -17,6 +17,10 @@ test('ดาว รูน และธาตุมีผล แต่เลเ�
   const r = T.flatMap(by => DATA.runes.slots.map((c, at) => ({ id: 1, set: 'rage', c, star: 6, lv: 9, sub: [], by, at }))); A.ok(rate(snap(T, 3, r), snap(T, 3)) >= 36);
   const g = player(); A.deepEqual(snapOf(g.s, T).heroes.pan, { star: 3 }); const p = new Arena(snapOf(g.s, T), snap(T), 1).me.stat('pan').hp; g.s.heroes.pan.lv = 900; g.s.relics.lotus = 50; A.equal(new Arena(snapOf(g.s, T), snap(T), 1).me.stat('pan').hp, p);
 });
+test('แผง DPS: ดาเมจที่ฝั่งหนึ่งทำ = ที่อีกฝั่งรับ และนับเวลาตามการปะทะ', () => {
+  const f = new Arena(snap(T, 4), snap(['hypnos', 'triton', 'nyx', 'thetis'], 4), 8); f.run(); const a = f.me.meterSum(), b = f.foe.meterSum();
+  A.ok(a.out > 0 && b.out > 0); A.ok(Math.abs(a.out - b.in) < 1e-6 * a.out); A.ok(Math.abs(b.out - a.in) < 1e-6 * b.out); A.equal(a.t, f.t); A.ok(Math.abs(a.dps - a.out / f.t) < 1e-6); A.deepEqual(a.rows.map(r => r.id).sort(), T.slice().sort()); A.ok(a.heal > 0);
+});
 test('ยั่วยุดึงเป้า และอัลติไม่ออกซ้อนกัน', () => {
   const f = new Arena(snap(T), snap(T), 5); while (f.t < 1) f.step(); f.foe.units[2].tauntT = 3; A.equal(f.me.nearest().id, f.foe.units[2].id); f.foe.units[2].tauntT = 0; A.equal(f.me.nearest().id, f.foe.units[0].id);
   const at = []; while (!f.result) { f.step(); for (const s of [f.me, f.foe]) { for (const e of s.ev) if (e.type === 'skill') at.push(f.t); s.ev.length = 0; } } A.ok(at.length > 3); for (let i = 1; i < at.length; i++) A.ok(at[i] - at[i - 1] > D.ultGap - .05);

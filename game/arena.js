@@ -42,7 +42,8 @@ class Side extends Game {
     if (!m || m.hp <= 0) return; const u = m.u, by = this.by, F = this.foe, basic = this.basic, r = F.runeStat(u.id), ps = F.sk(u.id, 'passive');
     if (m.vulnT > 0) dmg *= 1 + m.vuln; if (by && by.weakT > 0) dmg *= 1 - by.weak; if (o.crit) dmg *= o.critMul || 2;
     dmg *= (.92 + this.rnd() * .16) * this.arena.rage() * F.guard() * (1 - F.bondSum().guard) / (1 + r.def) * (ps.lowAt && u.hp / u.max < ps.lowAt ? 1 - ps.lowGuard : 1);
-    const block = Math.min(u.shield || 0, dmg); if (block) u.shield -= block; u.hp -= dmg - block; u.hurt = .16;
+    if (o.by) this.meterAdd(o.by, 'out', dmg); F.meterAdd(u.id, 'in', dmg); // สถิติบนจอ (meterSum) ไม่มีผลกับการสู้
+    const block = Math.min(u.shield || 0, dmg); if (block) { u.shield -= block; F.meterAdd(u.id, 'block', block); } u.hp -= dmg - block; u.hurt = .16;
     if (block >= dmg) F.emit('block', { x: u.x, y: u.y, v: block }); else this.emit('dmg', { x: m.x, y: m.y, v: dmg - block, crit: !!o.crit, boss: true, kind: o.kind, adv: o.adv || 0 });
     if (u.hp <= 0) { Object.assign(u, { hp: 0, dead: true, act: null, moving: false }); F.emit('down', { x: u.x, y: u.y, id: u.id }); return; }
     // สวนกลับเฉพาะตอนโดนโจมตีปกติ และการสวนกลับไม่ทำให้สวนกันไปมา
@@ -73,7 +74,7 @@ class Arena {
   }
   rage() { return 1 + Math.max(0, this.t - A.rage) * A.rageUp; } // t = เวลาตั้งแต่เริ่มปะทะ
   step() {
-    if (this.result) return; this.time += STEP; if (this.time >= 1.4) { if (!this.t) { this.me.begin(); this.foe.begin(); } this.t += STEP; }
+    if (this.result) return; this.time += STEP; if (this.time >= 1.4) { if (!this.t) { this.me.begin(); this.foe.begin(); } this.t += STEP; this.me.meter.t = this.foe.meter.t = this.t; }
     const l = Math.round(this.time / STEP) % 2 ? [this.me, this.foe] : [this.foe, this.me]; for (const s of l) s.step(STEP); // สลับกันได้ลงมือก่อน
     const a = this.me.up().length, b = this.foe.up().length;
     if (!b || !a || this.t >= A.limit) { this.result = a && !b ? 'win' : 'lose'; for (const s of l) { s.phase = 'end'; s.jobs = []; s.shots = []; } }
