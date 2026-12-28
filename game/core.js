@@ -222,9 +222,9 @@ const DATA = {
   costBase: 9, costGrow: [40, 5.8],
   // เพดานเลเวลตามดาว (ผู้ใช้เลือกแบบ Knights Chronicle 2026-12-27): base = เพดานของดาวเหลือง ม่วง แดง (แดง 6 ไม่มีเพดาน)
   // ถึงเพดานแล้วปลดขีดจำกัดได้ทีละ step เลเวล จ่ายทอง = gold เท่าของค่าอัป step เลเวลนั้น และหินธาตุของฮีโร่ stone ก้อนต่อทุก 100 เลเวล  ภูตธาตุปลดไม่ได้ (เป็นอาหาร)
-  // max = ปลดได้ไกลสุดของแต่ละสี ดาวเหลืองตันที่ 500 ต้องอัพเป็นม่วงก่อน (ผู้ใช้กำหนด 2026-12-28)
+  // max = ปลดได้ไกลสุดของแต่ละสี แต่ถ้ามีฮีโร่ในไอดีเลเวลสูงกว่านั้น ปลดตามได้ถึงเลเวลตัวที่สูงสุด (ผู้ใช้กำหนด 2026-12-28 อ่านผ่าน game.capMax)
   // แก้แล้วต้องรัน node tests/gems.js (ปิดเทียบด้วย LVCAP=0) กับ tests/red.js
-  lvCap: { base: [300, 600, 1000], max: [500, Infinity, Infinity], step: 50, gold: 1, stone: 5 },
+  lvCap: { base: [300, 600, 1000], max: [500, 900, Infinity], step: 50, gold: 1, stone: 5 },
   // stageGrow = ด่านยากขึ้นอีก [ชีวิต, โจมตี] เฉพาะด่านเนื้อเรื่อง (ยกกำลังเพิ่ม)  ดันเจี้ยน หอคอย ดันพิเศษไม่โดน
   stageGrow: [.4, .3],
   monHp: 26, monHpGrow: [40, 6], monAtk: 5, monAtkGrow: [40, 4.7], bossHp: 9, bossAtk: 2.2,
@@ -823,8 +823,11 @@ class Game {
   // เพดานเลเวลตอนนี้  h.lim = เพดานที่ปลดไว้ (เลขเลเวล ไม่บวกทบกับดาว)  คนที่เลเวลเกินอยู่ก่อนไม่โดนลด
   lvCap(id) { const h = this.s.heroes[id], t = starInfo(h.star); return h.star >= DATA.maxStar ? Infinity : Math.max(DATA.lvCap.base[t.tier], h.lim || 0, h.lv); }
   lvRoom(id) { return this.lvCap(id) - this.s.heroes[id].lv; }
-  // ปลดจนสุดของสีดาวนี้แล้ว ต้องอัพดาวก่อน
-  capFull(id) { const h = this.s.heroes[id]; return this.lvCap(id) >= DATA.lvCap.max[starInfo(h.star).tier]; }
+  // เลเวลสูงสุดของฮีโร่ในไอดี (ไม่นับตัวที่ยืมเพื่อน) และเลเวลที่ปลดไปได้ไกลสุดของฮีโร่ตัวนี้ (ลงตัวกับ step เสมอ)
+  topLv() { return Math.max(1, ...Object.values(this.s.heroes).map(h => h.lv)); }
+  capMax(id) { const C = DATA.lvCap; return Math.max(C.max[starInfo(this.s.heroes[id].star).tier], Math.floor(this.topLv() / C.step) * C.step); }
+  // ปลดจนสุดแล้ว ต้องอัพดาวหรือพาตัวนำขึ้นก่อน
+  capFull(id) { return this.lvCap(id) >= this.capMax(id); }
   // ปลดขีดจำกัด: null = ยังไม่ถึงเพดานหรือปลดไม่ได้
   capCost(id) {
     if (!this.s.heroes[id] || DATA.heroes[id].elf || this.lvRoom(id) || this.capFull(id)) return null; const C = DATA.lvCap, from = this.lvCap(id), to = (Math.floor(from / C.step) + 1) * C.step, mat = DATA.heroes[id].kind;

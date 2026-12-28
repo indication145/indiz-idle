@@ -104,7 +104,8 @@ function coolers() {
 
 // ---------- หน้าเมนู
 let tab = 'battle', qty = 1, hid = 'suriyan', sub = 'stat', page = 0; // page = บทที่เปิดดูในหน้าแผนที่
-const need = id => qty === 'max' ? Math.max(1, game.maxBuy(id)) : Math.min(qty, game.lvRoom(id) || 1); // ไม่เกินเพดานเลเวล
+const heroQty = () => qty === 'max' ? 10 : qty; // หน้าฮีโร่มีแค่ x1 x10 (ผู้ใช้ให้เปลี่ยนปุ่มสูงสุดเป็นปุ่ม i 2026-12-28) ปุ่มสูงสุดเหลือที่หน้าสมบัติ
+const need = id => Math.min(heroQty(), game.lvRoom(id) || 1); // ไม่เกินเพดานเลเวล
 let heroNo = null; // ทีมที่กำลังดูในหน้าฮีโร่ (null = ทีมที่ลงด่านอยู่)
 const seeNo = () => heroNo ?? game.s.teamNo, inTeams = id => game.s.teams.map((t, i) => t.includes(id) ? i : -1).filter(i => i >= 0);
 let line = ''; // สายที่กรองอยู่ในหน้าฮีโร่ ('' = ทั้งหมด)
@@ -113,7 +114,7 @@ const relicNeed = id => qty === 'max' ? Math.min(game.relicLeft(id), Math.max(1,
 const homeX = `<button class="orb x" data-tab="battle" aria-label="ปิด กลับหน้าผจญภัย">${ico('close')}</button>`; // ปุ่มปิดของทุกหน้าเมนู
 const sheet = (title, body, bar = '') => `<div class="sheet"><div class="plaque"><h2>${title}</h2></div>${homeX}<div class="paper">${bar && `<div class="side">${bar}</div>`}<div class="scroll">${body}</div></div></div>`;
 const qtyBar = () => `<div class="row"><span>เพิ่มครั้งละ</span><div class="seg" role="group" aria-label="จำนวนเลเวลต่อครั้ง">${[1, 10, 'max'].map(q => `<button data-qty="${q}" aria-pressed="${q === qty}">${q === 'max' ? 'สูงสุด' : 'x' + q}</button>`).join('')}</div></div>`;
-const qtySeg = () => qtyBar().replace(/^.*?(<div class="seg".*<\/div>)<\/div>$/, '$1');
+const qtySeg = () => `<div class="seg qseg"><span role="group" aria-label="จำนวนเลเวลต่อครั้ง">${[1, 10].map(q => `<button data-qty="${q}" aria-pressed="${q === heroQty()}">x${q}</button>`).join('')}</span><button data-act="capHelp" aria-label="เลเวลสูงสุดของฮีโร่">${ico('info')}</button></div>`;
 // ท่าทั้ง 3 ในแท็บข้อมูล
 const skRows = id => H[id].elf ? `<div class="skrow"><img src="${skImg(id, 'normal')}" alt=""><div><small>${KINDS.normal}</small><b>${H[id].skills.normal.name}</b><p>${H[id].skills.normal.text}</p></div></div>` : Object.keys(KINDS).map(k => { const s = H[id].skills[k], on = game.awake(id); return `<div class="skrow"><img src="${skImg(id, k)}" alt=""><div><small>${KINDS[k]}</small><b>${on ? s.awake.name : s.name}</b><p>${s.text}</p><p class="aw ${on ? 'on' : ''}">${skAw(id, k)}</p>${skUps(id, k)}</div></div>`; }).join('');
 const elfNote = id => `<p class="skt"><b>ภูตธาตุ</b> มีแค่โจมตีปกติ อัพดาวและย่อยไม่ได้ ได้จากการรีเซ็ตดาวฮีโร่ มีไว้ใส่ช่องอัพดาวม่วงและแดงของฮีโร่${H[id].element} ตอนนี้มี <b>${fmt(game.s.cards[H[id].kind] || 0)} ตัว</b> ใช้หมดแล้วตัวที่ลงสนามไม่หาย</p>`;
@@ -753,12 +754,23 @@ const feedPic = id => cardKind(id) ? cardPic(cardKind(id)) : portrait(id, '') + 
 const resetTabs = (k, id) => `<div class="seg wide" role="group" aria-label="รีเซ็ตอะไร">${[['star', 'ดาว', game.resetGain(id)], ['lv', 'เลเวล', game.lvBack(id)]].map(([t, n, on]) => `<button data-act="reset_${t}" aria-pressed="${k === t}" ${on ? '' : 'disabled'}>${n}</button>`).join('')}</div>`;
 const capNext = id => DATA.starTiers[Core.starInfo(game.s.heroes[id].star).tier + 1].name + ' 1'; // ดาวที่ต้องถึงก่อนอัปเลเวลต่อได้
 // ปลดขีดจำกัดเลเวล (DATA.lvCap): เปิดจากปุ่มอัปเลเวลเมื่อถึงเพดาน  ทองเพิ่มระหว่างเปิดค้างไว้ก็อัปเดตเอง
-const capBody = id => { const c = game.capCost(id), h = game.s.heroes[id]; if (!c) return ''; const t = Core.starInfo(h.star).tier, max = DATA.lvCap.max[t], up = DATA.starTiers[t + 1], base = DATA.lvCap.base[t + 1];
+const capBody = id => { const c = game.capCost(id), h = game.s.heroes[id]; if (!c) return ''; const t = Core.starInfo(h.star).tier, max = game.capMax(id), up = DATA.starTiers[t + 1], base = DATA.lvCap.base[t + 1];
   return `<p class="capn"><span>เลเวลสูงสุด</span>${c.from.toLocaleString('en')} ➜ <b>${c.to.toLocaleString('en')}</b></p>
     <div class="rgain"><div><span class="tile"><i class="coin"></i></span><b>ทอง</b><span class="${game.s.gold < c.gold ? 'low' : ''}">${fmt(game.s.gold)}/${fmt(c.gold)}</span></div><div><span class="tile">${matIco(c.mat)}</span><b>${DATA.mats[c.mat]}</b><span class="${c.have < c.n ? 'low' : ''}">${fmt(c.have)}/${fmt(c.n)}</span></div></div>
-    <p class="note">${max < Infinity ? `ดาว${DATA.starTiers[t].name.replace('ดาว', '')}ปลดได้ถึงเลเวล ${max} ` : ''}${up && base > c.from ? `อัพดาวถึง${up.name} 1 เลเวลสูงสุดขึ้นเป็น ${base} ให้ฟรี ` : ''}ดาวแดง ${DATA.starsPerTier} ไม่มีเพดาน</p>
+    <p class="note">${max < Infinity ? `ตอนนี้ปลดได้ถึงเลเวล ${max.toLocaleString('en')} ` : ''}${up && base > c.from ? `อัพดาวถึง${up.name} 1 เลเวลสูงสุดขึ้นเป็น ${base} ให้ฟรี ` : ''}ดาวแดง ${DATA.starsPerTier} ไม่มีเพดาน</p>
     <div class="go two"><button class="btn quiet" data-close>ปิด</button><button class="btn gold" data-act="capGo" data-id="${id}" ${c.ok ? '' : 'disabled'}>${c.ok ? 'ปลดขีดจำกัด' : 'ของยังไม่พอ'}</button></div>`; };
 const capShow = id => show('ปลดขีดจำกัด', `<div class="kc"><div class="kcv one">${card(id, game.s.heroes[id].star)}</div></div><div id="capBox" data-id="${id}">${capBody(id)}</div>`);
+// ตารางเพดานเลเวล (ใช้ในหน้าคำอธิบายและประกาศ)
+const capTable = () => { const C = DATA.lvCap, n = v => v < Infinity ? v.toLocaleString('en') : 'ไม่จำกัด'; return `<table class="nlv"><thead><tr><th>ดาว</th><th>เลเวลสูงสุด</th><th>ปลดได้ถึง</th></tr></thead><tbody>${['เหลือง', 'ม่วง', 'แดง'].map((t, i) => `<tr><td><b>${t}</b></td><td>${n(C.base[i])}</td><td><b>${n(C.max[i])}</b></td></tr>`).join('')}<tr><td><b>แดง ${DATA.starsPerTier}</b></td><td colspan="2">ไม่มีเพดาน</td></tr></tbody></table>`; };
+// คำอธิบายเงื่อนไขเพดานเลเวล เปิดจากปุ่ม i ในหน้าฮีโร่
+function capHelp() {
+  const C = DATA.lvCap, own = Object.keys(game.s.heroes), top = own.reduce((a, b) => game.s.heroes[b].lv > game.s.heroes[a].lv ? b : a), lv = game.topLv(), to = Math.floor(lv / C.step) * C.step, n = v => v.toLocaleString('en');
+  show('เลเวลสูงสุดของฮีโร่', `<div class="news caph">${capTable()}
+    <h3 class="shead">ถึงเลเวลสูงสุดแล้วทำอย่างไร</h3><ul><li><b>อัพดาวเป็นสีถัดไป</b> เลเวลสูงสุดขึ้นให้ฟรี</li><li><b>ปลดขีดจำกัด</b> เพิ่มครั้งละ ${C.step} เลเวล ใช้ทองกับหินธาตุของฮีโร่ ยิ่งเลเวลสูงยิ่งแพง</li></ul>
+    <h3 class="shead">ปลดตามฮีโร่ที่เลเวลสูงสุด</h3><p>มีฮีโร่ตัวไหนเลเวลสูงกว่าช่อง "ปลดได้ถึง" ตัวอื่นปลดตามได้ถึงเลเวลนั้น ทุกสีดาว</p>
+    <p class="capt"><span class="tile">${portrait(top)}</span><span>สูงสุดของคุณ <b>${H[top].name} เลเวล ${n(lv)}</b><br>${to > C.max[0] ? `ดาวเหลือง${to > C.max[1] ? 'และม่วง' : ''}ปลดได้ถึง <b>${n(to)}</b>` : `ถึงเลเวล ${n(C.max[0] + C.step)} เมื่อไร ตัวอื่นเริ่มปลดตามได้`}</span></p>
+    <p class="note">${own.some(id => H[id].elf) ? 'ภูตธาตุปลดไม่ได้ มีไว้ใช้อัพดาว ' : ''}ฮีโร่ที่เลเวลเกินอยู่แล้วไม่ถูกลด</p></div><div class="go"><button class="btn gold" data-close>เข้าใจแล้ว</button></div>`);
+}
 function resetLvShow() {
   const id = hid, h = game.s.heroes[id], n = game.lvBack(id); if (!n) return dlg.close();
   show('รีเซ็ตเลเวล', `${resetTabs('lv', id)}<div class="kc"><div class="kcv rs">${card(id, h.star)}<b class="arr">➜</b><b class="lv1">เลเวล 1</b></div></div>
@@ -944,7 +956,6 @@ function settings(msg = '') {
 // จบ CBT ล้างเซฟ: บอกทั้งในประกาศ หน้าสมัคร และตอนรับของขวัญ เพราะผู้เล่นใหม่ไม่เห็นประกาศเก่า
 const wipeNote = () => DATA.cbt && DATA.cbt.wipe ? `<p class="warnt"><b>ช่วง CBT เป็นช่วงทดสอบ</b> จบ CBT แล้วเซฟทุกคนจะถูกล้าง รวมถึงเพชรของขวัญ แจ้งวันล่วงหน้าอย่างน้อย ${DATA.cbt.wipe} วัน</p>` : '';
 function newsShow() {
-  const CAP = DATA.lvCap;
   const B = DATA.banners, ids = game.pullIds(), P = DATA.pull, own = DATA.starUp.purple.own.SSR, slot = DATA.starUp.purple.slot;
   const ban = Object.keys(B).map(k => { const o = game.odds(ids, k), up = B[k].up, other = SSRS.find(id => id !== up); return `<li><b>${B[k].name}</b> ${up ? `เรทอัพ ${H[up].name} ${p4(o[up])} องค์อื่นองค์ละ ${p4(o[other])}` : `ตู้รวม SSR ${SSRS.length} องค์ องค์ละ ${p4(o[other])}`}</li>`; }).join('');
   const T = DATA.tower, duel = Core.towerFloor(95), C = DATA.checkin, last = C[C.length - 1], from = 3, zones = DATA.biomes.slice(from).map((b, i) => { const el = DATA.monEl[b.boss], win = Object.keys(EL).find(k => EL[k].beats === el); // บท 4 เป็นต้นไป
@@ -964,8 +975,8 @@ function newsShow() {
   const foeNew = DATA.biomes.map((b, i) => { const el = DATA.monEl[b.mid], win = Object.keys(EL).find(k => EL[k].beats === el); return `<div class="nz"><img src="assets/map_boss_${b.mid}.png" alt=""><div><b>${b.midName}</b><span>ด่าน ${stg(i * CH + DATA.bossEvery)} ${b.name}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div><span class="nms">${newM[i].map(m => `<i style="background-image:url(assets/m_${m}.png)" role="img" aria-label="${DATA.monsters[m]}"></i>`).join('')}</span></div>`; }).join('');
   show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 28 ธ.ค. 2026</p>
     <h3 class="shead">ฮีโร่มีเลเวลสูงสุดตามดาว</h3><p>ถึงแล้วกด<b>ปลดขีดจำกัด</b> ใช้ทองกับหินธาตุ เพิ่มครั้งละ ${CAP.step} เลเวล หรืออัพดาวให้เลเวลสูงสุดขึ้นฟรี</p>
-    <table class="nlv"><thead><tr><th>ดาว</th><th>เลเวลสูงสุด</th><th>ปลดได้ถึง</th></tr></thead><tbody>${['เหลือง', 'ม่วง', 'แดง'].map((n, i) => `<tr><td><b>${n}</b></td><td>${CAP.base[i]}</td><td>${CAP.max[i] < Infinity ? `<b>${CAP.max[i]}</b>` : 'ไม่จำกัด'}</td></tr>`).join('')}<tr><td><b>แดง 6</b></td><td>ไม่จำกัด</td><td>-</td></tr></tbody></table>
-    <p>ฮีโร่ที่เลเวลเกินอยู่แล้วไม่ถูกลด</p>
+    ${capTable()}
+    <p>ถ้ามีฮีโร่ตัวไหนเลเวลสูงกว่านี้ ตัวอื่นปลดตามได้ถึงเลเวลนั้น ฮีโร่ที่เลเวลเกินอยู่แล้วไม่ถูกลด</p>
     <h3 class="shead">สมบัติมีเลเวลสูงสุดทุกชิ้น</h3><div class="nrel">${Object.entries(R).map(([id, q]) => `<span><img src="assets/relic_${id}.png" alt=""><b>${q.max}</b><small>${q.name}</small></span>`).join('')}</div>
     <p>ชิ้นที่เลเวลเกินอยู่แล้วไม่ถูกลด แต่อัปต่อไม่ได้ ราคาอัป${R.fang.name}และ${R.phoenix.name}แพงขึ้น</p>
     <h3 class="shead">ด่านยากขึ้น</h3><p>มอนสเตอร์และบอสในด่านเลือดเยอะขึ้นและตีแรงขึ้น ยิ่งด่านสูงยิ่งต่างมาก ดันเจี้ยนและหอคอยยากเท่าเดิม ถ้าติดด่าน ลอง<b>ตีบวกรูน</b>ให้ทีม</p>
@@ -1299,7 +1310,7 @@ const ACT = {
   reset1: () => resetShow(), reset_star: () => resetShow(), reset_lv: () => resetLvShow(),
   resetLvGo(b) { if (!twice(b, 'กดอีกครั้ง')) return; const n = game.resetLv(hid); if (!n) return; after(); drawSkills(); dlg.close(); openTab('hero'); toast(`รีเซ็ตเลเวลแล้ว ได้ทองคืน ${fmt(n)}`); },
   resetGo(b) { if (!twice(b, 'กดอีกครั้ง')) return; const o = game.resetStar(hid); if (!o) return; peek = null; after(); drawSkills(); dlg.close(); openTab('hero'); toast(`รีเซ็ตแล้ว ได้${[o.dup && `ตัวซ้ำ ${o.dup} ตัว`, o.n && `${DATA.cards[o.card]} ${o.n} ตัว`].filter(Boolean).join(' ')}`); },
-  starHelp: () => starHelp(), starHelpIn: () => starHelp(true), feedBack: () => feedShow(),
+  capHelp: () => capHelp(), starHelp: () => starHelp(), starHelpIn: () => starHelp(true), feedBack: () => feedShow(),
   feedAuto: () => { feed = game.feedPlan(hid, true); feedDraw('[data-act=feedGo]'); }, feedGo: b => { const n = feedOver(hid); if (!n || twice(b, `ใช้ SSR ${n} ตัว?`)) starUp(feed); },
   slipSend,
   rib() { ribShut('l', !ribIsShut('l')); },

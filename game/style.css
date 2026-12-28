@@ -172,7 +172,8 @@ nav [aria-selected=true] .ico{filter:drop-shadow(0 0 5px #ffd77acc);transform:tr
 .note{font-size:14px;font-weight:500;color:var(--pdim);margin:10px 0 0}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 12px;padding:4px 3px}
 .ghead{display:flex;align-items:baseline;gap:6px;margin:0 2px 4px;font:700 14px/1.5 Trirong,serif}.ghead b{color:#8a3d12}.ghead small{margin-left:auto;font-size:12px;font-weight:500;color:var(--pdim)}.grid+.ghead{margin-top:12px}
-.hbar .mini{min-height:40px;padding:0 8px;font-size:14px;white-space:nowrap}.hbar .mini .ico{width:20px;height:20px}.hbar .seg button{min-width:36px;padding:0 6px}
+.hbar .mini{min-height:40px;padding:0 8px;font-size:14px;white-space:nowrap}.hbar .mini .ico{width:20px;height:20px}.hbar .seg button{min-width:36px;padding:0 6px}.qseg span{display:flex}.hbar .qseg>button{display:grid;place-items:center;min-width:44px;padding:0}.qseg>button .ico{width:28px;height:28px}
+.nlv td[colspan]{text-align:center}.capt{display:flex;align-items:center;gap:10px}.capt .tile{flex:none;width:52px;height:52px;overflow:hidden}
 .lines{margin-bottom:4px}.seg.lines button{min-width:0;padding:0 2px;font-size:12px;line-height:1.2;flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap}.lines .ico{width:16px;height:16px}.grid .none{grid-column:1/-1;text-align:center;padding:40px 0}
 .grid .hc{aspect-ratio:3/4;border:0}.grid .hc>img{height:112%}
 /* กรอบตามความหายาก วาดจาก sprites/ui/make_frames.py */
@@ -523,7 +524,7 @@ dialog.full #dlgBody{flex:1}
 .ups{display:grid;gap:3px;margin-top:5px;font-size:13px;line-height:1.4;font-weight:500}.ups>span{opacity:.55}.ups>.on{opacity:1}.ut{display:inline-block;margin-right:5px;padding:0 6px;border-radius:7px;color:#fff;background:#7a3fd0;font-size:11.5px;font-style:normal;line-height:1.55;white-space:nowrap}.ut.red{background:#c02a30}
 .upat{display:flex;align-items:center;justify-content:center;gap:7px;margin:5px 0 0;font-size:13px;line-height:1.35;text-align:left}.upat img{flex:none;width:30px;height:30px;border-radius:5px;image-rendering:pixelated}.upat b{color:var(--gold)}
 .skrow .awi,.skt .awi{display:inline-block;width:24px;height:24px;margin-right:5px;vertical-align:-7px;border-radius:4px}.skrow .awn,.skt .awn{display:inline;margin-right:3px}
-.news .nlv{width:100%;margin:6px 0;border-collapse:collapse;font-size:13px;text-align:center}.nlv th{font-weight:600;font-size:12px;opacity:.75}.nlv :is(th,td){padding:4px 2px;border-bottom:1px solid #0002}.news .nlv :is(th,td):not(:first-child){text-align:center;font-weight:500}.nlv :is(th,td):first-child{text-align:left}
+.nlv{width:100%;margin:6px 0;border-collapse:collapse;font-size:13px;text-align:center}.nlv th{font-weight:600;font-size:12px;opacity:.75}.nlv :is(th,td){padding:4px 2px;border-bottom:1px solid #0002}.news .nlv :is(th,td):not(:first-child){text-align:center;font-weight:500}.nlv :is(th,td):first-child{text-align:left}
 .newsk{display:flex;justify-content:center;gap:10px;margin:6px 0;font-size:12px;line-height:1.3}.newsk span{flex:0 1 96px}.newsk img{display:block;width:48px;height:48px;margin:0 auto 3px;border-radius:6px}
 .cut.awake small i{font-style:normal;padding:0 7px;border-radius:3px;background:#c62334;color:#ffe9a8}
 @keyframes cutin{0%{transform:scaleY(0)}10%,82%{transform:none;opacity:1}100%{transform:scaleY(.1);opacity:0}}
