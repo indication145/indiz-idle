@@ -63,7 +63,7 @@ class Side extends Game {
 // ฮีโร่อีกฝั่งในสายตาของเรา: x กลับด้าน ค่าอื่นอ่านเขียนที่ตัวจริง
 function mirror(u) {
   const m = { u, id: u.id, el: DATA.heroes[u.id].kind, get x() { return W - u.x; } };
-  for (const k of ['y', 'hp', 'max', 'vuln', 'weak', 'vulnT', 'weakT']) Object.defineProperty(m, k, { get: () => u[k], set: v => { u[k] = v; } });
+  for (const k of ['y', 'hp', 'max', 'vuln', 'weak', 'vulnT', 'weakT', 'stunT', 'stunCd', 'cd']) Object.defineProperty(m, k, { get: () => u[k], set: v => { u[k] = v; } });
   return m;
 }
 

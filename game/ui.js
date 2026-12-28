@@ -1030,8 +1030,14 @@ function newsShow() {
   const sumG = l => Object.values(l).reduce((a, q) => a + (q.gems || 0), 0), bookG = ['N', 'R', 'SR', 'SSR'].map(r => DATA.book[r]).join(' ');
   const oldM = new Set(Object.values(DG).flatMap(d => d.mons)), newM = DATA.biomes.map(b => b.mons.filter(m => !oldM.has(m))); // มอนสเตอร์ใหม่ = ตัวที่ดันเจี้ยนไม่ได้ใช้
   const foeNew = DATA.biomes.map((b, i) => { const el = DATA.monEl[b.mid], win = Object.keys(EL).find(k => EL[k].beats === el); return `<div class="nz"><img src="assets/map_boss_${b.mid}.png" alt=""><div><b>${b.midName}</b><span>ด่าน ${stg(i * CH + DATA.bossEvery)} ${b.name}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div><span class="nms">${newM[i].map(m => `<i style="background-image:url(assets/m_${m}.png)" role="img" aria-label="${DATA.monsters[m]}"></i>`).join('')}</span></div>`; }).join('');
+  const ST = DATA.stun, stunner = Object.keys(H).filter(i => H[i].skills.ult.stun).map(i => { const u = H[i].skills.ult; return `<div class="nz"><img src="${skImg(i, 'ult')}" alt=""><div><small>${H[i].name}</small><b>${u.name}</b><span>มึน${u.do.includes('stunFront') ? 'ตัวหน้าสุด' : 'ทุกตัว'} ${u.stun} วินาที อเวค ${u.awake.stun} วินาที</span></div></div>`; }).join('');
   show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 28 ธ.ค. 2026</p>
-    ${heroNew('dionysus')}
+    <h3 class="shead">สกิลใหม่ มึน</h3><p>ศัตรูที่มึนจะหยุดตีและหยุดนับเวลาอัลติ ฮีโร่ที่ทำได้ตอนนี้</p>${stunner}
+    <ul><li>บอสมึน ${pct(ST.boss)} ของเวลา หายแล้วไม่ติดซ้ำ ${ST.gap} วินาที</li><li>บอสโลกไม่ติดมึน</li><li>ใช้ในอารีน่าได้ จึงลดพลังโจมตีและชีวิตของฮีโร่กลุ่มนี้เฉพาะในอารีน่า ที่อื่นพลังเท่าเดิม</li></ul>
+    ${DATA.cbt?.reset ? `<h3 class="shead">รีเซ็ตดาวแดงช่วง CBT</h3><p>ใช้แค่ <i class="gem"></i> ${DATA.cbt.reset} จากปกติ ${DATA.reset.gems.toLocaleString('en')} ลองเปลี่ยนตัวที่อัพได้เต็มที่ จบ CBT แล้วกลับเป็นราคาปกติ</p>` : ''}
+    <h3 class="shead">ปรับหน้าจอ</h3><ul><li>หลังสู้อารีน่ามีสรุปการต่อสู้ของทั้งสองทีม พร้อมป้าย MVP</li><li>ตู้อัญเชิญบอกชื่อฮีโร่ที่ยังไม่มี การันตีฮีโร่ใหม่ได้ระดับไหนก็ได้ ไม่ใช่ SSR ของตู้แน่นอน</li></ul>
+    <details ${game.s.news < 34 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ฮีโร่ใหม่ ${H.dionysus.name}</summary>
+    ${heroNew('dionysus')}</details>
     <details ${game.s.news < 33 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ฮีโร่ใหม่ ${H.medea.name}</summary>
     ${heroNew('medea')}</details>
     <details ${game.s.news < 32 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ฮีโร่ใหม่ ${H.prometheus.name}</summary>

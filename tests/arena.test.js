@@ -18,6 +18,10 @@ test('ดาว รูน และธาตุมีผล แต่เลเ�
   const g = player(); A.deepEqual(snapOf(g.s, T).heroes.pan, { star: 3 }); const p = new Arena(snapOf(g.s, T), snap(T), 1).me.stat('pan').hp; g.s.heroes.pan.lv = 900; g.s.relics.lotus = 50; A.equal(new Arena(snapOf(g.s, T), snap(T), 1).me.stat('pan').hp, p);
 });
 test('แผง DPS: ดาเมจที่ฝั่งหนึ่งทำ = ที่อีกฝั่งรับ และนับเวลาตามการปะทะ', () => {
+  { // มึนในอารีน่า: หยุดเต็มเวลา นับเวลาครั้งเดียว และดีบัฟเดิมยังหมดตามเวลา
+    const q = new Arena(snap(['hypnos', 'triton'], 4), snap(T, 4), 3); while (!q.t) q.step(); const m = q.me.mons[0], u = m.u; q.me.stun(m, 1.5); A.ok(u.stunT === 1.5 && u.stunCd > 6); u.vuln = .1; u.vulnT = 1;
+    const x = u.x; for (let i = 0; i < 30; i++) q.step(); A.ok(Math.abs(u.stunT - .5) < .05, `${u.stunT}`); A.ok(Math.abs(u.vulnT) < .05); A.equal(u.x, x); A.equal(u.act, null);
+  }
   const f = new Arena(snap(T, 4), snap(['hypnos', 'triton', 'nyx', 'thetis'], 4), 8); f.run(); const a = f.me.meterSum(), b = f.foe.meterSum();
   A.ok(a.out > 0 && b.out > 0); A.ok(Math.abs(a.out - b.in) < 1e-6 * a.out); A.ok(Math.abs(b.out - a.in) < 1e-6 * b.out); A.equal(a.t, f.t); A.ok(Math.abs(a.dps - a.out / f.t) < 1e-6); A.deepEqual(a.rows.map(r => r.id).sort(), T.slice().sort()); A.ok(a.heal > 0);
 });

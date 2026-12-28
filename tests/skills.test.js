@@ -27,6 +27,15 @@ test('อัลติตีหน้าสุดหลายครั้ง (ไ
   const g = arena(['triton']), f = g.nearest(), a = g.stat('triton').atk; assert.ok(g.cast('triton')); run(g, 2);
   near(lost(f), a * 6); assert.ok(g.mons.filter(m => m !== f).every(m => !lost(m)));
 });
+test('มึน: หยุดตีจนหมดเวลา บอสมึนครึ่งเดียว หายแล้วยังไม่ติดซ้ำ บอสโลกไม่ติด', () => {
+  for (const id of ['prometheus', 'hypnos', 'glaucus']) for (const s of [DATA.heroes[id].skills.ult, DATA.heroes[id].skills.ult.awake]) assert.ok(s.text.includes(`มึน ${s.stun} วินาที`), id);
+  const G = DATA.stun, g = arena(['hypnos']), [m, b] = g.mons, u = unit(g, 'hypnos'); assert.ok(b, 'ต้องมีมอนสเตอร์อย่างน้อย 2 ตัว'); b.boss = true;
+  g.cast('hypnos'); run(g, .52); near(m.stunT, 1.5); near(b.stunT, 1.5 * G.boss); m.cd = b.cd = .01; const hp = u.hp;
+  run(g, .5); assert.equal(u.hp, hp, 'มึนอยู่ต้องไม่ตี'); assert.ok(b.stunT > 0); b.cd = 1e9; run(g, 1.2); assert.ok(u.hp < hp, 'หายมึนแล้วตีต่อ'); m.cd = 1e9;
+  g.stun(m, 9); assert.ok(!(m.stunT > 0), 'ยังติดซ้ำไม่ได้'); run(g, G.gap); g.stun(m, 1); assert.ok(m.stunT > 0);
+  const w = { hp: 1, x: 0, y: 0, noStun: true }; g.stun(w, 5); assert.ok(!w.stunT);
+});
+test('มึนตัวหน้าสุดตัวเดียว (กลอคัส)', () => { const g = arena(['glaucus']), f = g.nearest(); g.cast('glaucus'); run(g, .6); assert.ok(f.stunT > 1.5); assert.ok(g.mons.filter(m => m !== f).every(m => !(m.stunT > 0))); });
 test('เป้าชีวิตน้อยโดนแรงขึ้น (ไทรทัน)', () => {
   const g = arena(['triton']), m = g.nearest(), u = unit(g, 'triton'); let d = 0; g.strike = (id, t, v) => { d = v; return false; };
   g.land(u, m, 10); assert.equal(d, 10); m.hp = m.max * .29; g.land(u, m, 10); assert.equal(d, 15);

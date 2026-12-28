@@ -120,7 +120,7 @@ const DATA = {
     hypnos:    { name: 'ฮิปนอส', rare: 'N', cls: 'defense', role: 'ผู้พิทักษ์ฝัน', element: 'ธาตุจันทร์', kind: 'moon', atk: 8, hp: 215, every: 1.55, melee: true, reach: 58, cd: 12, skills: {
       normal:  { name: 'กระแทกโล่จันทร์', text: 'กระแทกศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'โล่จันทราสะกด', text: 'แรง 1.3 เท่า', mul: 1.3 } },
       passive: { name: 'ชวนง่วง', text: 'ตีโดนมีโอกาส 25% ทำให้เป้าโจมตีเบาลง 10% นาน 4 วินาที', odds: .25, weak: .1, weakT: 4, awake: { name: 'มนตร์นิทรา', text: 'โอกาส 40% เบาลง 18%', odds: .4, weak: .18 } },
-      ult:     { name: 'นิทราใต้แสงจันทร์', text: 'ยั่วยุ 4 วินาที และศัตรูทุกตัวโจมตีเบาลง 20% นาน 5 วินาที', do: ['taunt', 'debuff'], look: 'moonbeam', taunt: 4, weak: .2, weakT: 5, awake: { name: 'นิทรานิรันดร์', text: 'ยั่วยุ 6 วินาที เบาลง 32%', taunt: 6, weak: .32 } },
+      ult:     { name: 'นิทราใต้แสงจันทร์', text: 'กล่อมศัตรูทุกตัวจนมึน 1.5 วินาที โจมตีเบาลง 20% นาน 5 วินาที และยั่วยุ 4 วินาที', do: ['taunt', 'debuff', 'stun'], look: 'moonbeam', stun: 1.5, taunt: 4, weak: .2, weakT: 5, awake: { name: 'นิทรานิรันดร์', text: 'มึน 2.2 วินาที ยั่วยุ 6 วินาที เบาลง 32%', stun: 2.2, taunt: 6, weak: .32 } },
     } },
     eos:       { name: 'อีออส', rare: 'SR', cls: 'support', role: 'เทพีรุ่งอรุณ', element: 'ธาตุไฟ', kind: 'fire', shot: .38, atk: 9, hp: 110, every: 1.45, melee: false, cd: 13, skills: {
       normal:  { name: 'แสงแรกอรุณ', text: 'ส่งแสงอรุณใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'สุริยะแรกแย้ม', text: 'แรงเป็น 1.3 เท่า', mul: 1.3 } },
@@ -140,7 +140,7 @@ const DATA = {
     glaucus:   { name: 'กลอคัส', rare: 'R', cls: 'hybrid', role: 'นักรบสมอเรือ', element: 'ธาตุน้ำ', kind: 'water', atk: 9, hp: 140, every: 1.2, melee: true, reach: 60, cd: 11, skills: {
       normal:  { name: 'เหวี่ยงสมอ', text: 'ฟาดสมอใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { name: 'สมอทองกวาดทะเล', text: 'แรงเหวี่ยงโดนตัวอื่น 35%', splash: .35 } },
       passive: { name: 'ใจชาวเล', text: 'โอกาส 18% ติดคริติคอล แรง 2.3 เท่า และเมื่อชีวิตต่ำกว่า 40% เจ็บน้อยลง 15%', crit: .18, critMul: 2.3, lowAt: .4, lowGuard: .15, awake: { name: 'หัวใจเทพสมุทร', text: 'คริติคอล 30% เจ็บน้อยลง 25%', crit: .3, lowGuard: .25 } },
-      ult:     { name: 'สมอผ่าสมุทร', text: 'ทุ่มสมอยักษ์ใส่ศัตรูทุกตัว แรง 2.3 เท่า และทุกตัวโจมตีเบาลง 18% นาน 5 วินาที', do: ['hitAll', 'debuff'], look: 'anchor', chance: .18, mul: 2.3, weak: .18, weakT: 5, awake: { name: 'วาฬพิโรธ', text: 'แรงเป็น 3.5 เท่า โจมตีเบาลง 28%', mul: 3.5, weak: .28 } },
+      ult:     { name: 'สมอผ่าสมุทร', text: 'ทุ่มสมอยักษ์ใส่ศัตรูทุกตัว แรง 2.3 เท่า ทุกตัวโจมตีเบาลง 18% นาน 5 วินาที และตัวหน้าสุดมึน 2 วินาที', do: ['hitAll', 'debuff', 'stunFront'], look: 'anchor', stun: 2, chance: .18, mul: 2.3, weak: .18, weakT: 5, awake: { name: 'วาฬพิโรธ', text: 'แรงเป็น 3.5 เท่า โจมตีเบาลง 28% มึน 3 วินาที', stun: 3, mul: 3.5, weak: .28 } },
     } },
     asteria:   { name: 'แอสทีเรีย', rare: 'R', cls: 'support', role: 'เทพีดาวตก', element: 'ธาตุจันทร์', kind: 'moon', shot: .38, atk: 9, hp: 110, every: 1.45, melee: false, cd: 13, skills: {
       normal:  { name: 'ละอองดาว', text: 'ส่งดาวดวงเล็กใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', awake: { name: 'ประกายดาราจักร', text: 'ทุกครั้งที่ตีโดน ฟื้นชีวิตคนที่เจ็บหนักสุด 1.5%', healLow: .015 } },
@@ -160,7 +160,7 @@ const DATA = {
     prometheus: { name: 'โพรมีธีอุส', rare: 'SR', cls: 'defense', role: 'ผู้พิทักษ์คบเพลิง', element: 'ธาตุไฟ', kind: 'fire', atk: 8.5, hp: 225, every: 1.5, melee: true, reach: 62, cd: 13, skills: {
       normal:  { name: 'คบเพลิงพิทักษ์', text: 'ฟาดคบเพลิงใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'เพลิงแห่งไททัน', text: 'แรงเป็น 1.3 เท่า ไฟลามใส่ตัวอื่น 25%', mul: 1.3, splash: .25 } },
       passive: { name: 'ผู้มอบไฟ', text: 'ขณะโพรมีธีอุสยังยืนอยู่ ทั้งทีมเจ็บน้อยลง 6%', guard: .06, awake: { name: 'เพลิงคุ้มมวลมนุษย์', text: 'ทั้งทีมเจ็บน้อยลง 10%', guard: .1 } },
-      ult:     { name: 'โซ่ตรวนเพลิง', text: 'โซ่มัดศัตรูทุกตัว แรง 1.5 เท่า ยั่วยุ 4 วินาที และทั้งทีมได้โล่ 10% ของชีวิต นาน 5 วินาที', do: ['hitAll', 'taunt', 'shield'], look: 'shackle', mul: 1.5, taunt: 4, shield: .1, shieldT: 5, awake: { name: 'อินทรีปลดโซ่', text: 'แรงเป็น 2.5 เท่า ยั่วยุ 6 วินาที โล่ 18%', mul: 2.5, taunt: 6, shield: .18 } },
+      ult:     { name: 'โซ่ตรวนเพลิง', text: 'โซ่มัดศัตรูทุกตัว แรง 1.5 เท่า และมึน 1.5 วินาที ยั่วยุ 4 วินาที และทั้งทีมได้โล่ 10% ของชีวิต นาน 5 วินาที', do: ['hitAll', 'taunt', 'shield', 'stun'], look: 'shackle', stun: 1.5, mul: 1.5, taunt: 4, shield: .1, shieldT: 5, awake: { name: 'อินทรีปลดโซ่', text: 'แรงเป็น 2.5 เท่า มึน 2.2 วินาที ยั่วยุ 6 วินาที โล่ 18%', stun: 2.2, mul: 2.5, taunt: 6, shield: .18 } },
     } },
     medea:     { name: 'เมเดีย', rare: 'SR', cls: 'hybrid', role: 'แม่มดแห่งคอลคิส', element: 'ธาตุไฟ', kind: 'fire', shot: .38, atk: 10, hp: 120, every: 1.35, melee: false, cd: 12, skills: {
       normal:  { name: 'อักขระเพลิง', text: 'ส่งอักขระไฟใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'อักขระมังกร', text: 'แรงเป็น 1.2 เท่า ไฟลามใส่ตัวอื่น 25%', mul: 1.2, splash: .25 } },
@@ -258,7 +258,7 @@ const DATA = {
   // กาชาออกฮีโร่ทุกครั้ง  pity = ถ้ายังไม่ครบทุกตัว ได้ตัวใหม่แน่นอนภายในกี่ครั้ง (ครั้งแรกสุดได้ตัวใหม่เสมอ)
   // rates = โอกาสออกของแต่ละระดับ (%) รวมกันต้องได้ 100 ในระดับเดียวกันทุกตัวออกเท่ากัน  ssr = ได้ SSR แน่นอนภายในกี่ครั้ง
   resetHour: 23, // ขึ้นวันใหม่กี่โมง (เวลาไทย): รอบดันเจี้ยนและอารีน่ากลับมาเต็ม ภารกิจ เช็คอิน และสุ่มฟรีเริ่มใหม่
-  news: 34, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
+  news: 35, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
   // ตู้กาชา: SSR รวม 6% เท่ากันทุกตู้ N R SR ออกได้ครบทุกตู้ (ฮีโร่ประจำดันเจี้ยนพิเศษใน souls ไม่ออก)
   // ตู้เรทอัพ: ssr = SSR ที่ออกในตู้นี้เท่านั้น (รวมตัว up), up = ตัวที่ออกมากกว่าองค์อื่นในตู้ mul เท่า  id ตู้ห้ามใช้ชื่อฮีโร่ล้วน (เซฟเก่ามีค่านั้นค้างอยู่)
   // ชดเชยฮีโร่ที่ลดเป็น SR: คนที่มี had อยู่ก่อนอัปเดตรับ get 1 ตัว ครั้งเดียว  key = ช่องในเซฟ (ต้องมีใน newSave ด้วย), was = ชื่อเดิมถ้าเปลี่ยนชื่อ
@@ -358,6 +358,8 @@ const DATA = {
   // wipe = จบ CBT แล้วล้างเซฟทุกคน ประกาศล่วงหน้าอย่างน้อยกี่วัน (ข้อความอยู่ใน wipeNote ของ ui.js)
   // reset = ค่ารีเซ็ตดาวแดงช่วง CBT (เพชร) แทน DATA.reset.gems ตั้ง cbt เป็น null แล้วกลับไปราคาปกติเอง
   cbt: { gems: 6000, pack: 'premium', wipe: 14, reset: 1 },
+  // มึน (ผู้ใช้กำหนด 2026-12-28): บอสมึนแค่ส่วน boss ของเวลา หายแล้วไม่ติดซ้ำ gap วินาที กันล็อกศัตรูจนด่านง่ายเกิน บอสโลกไม่ติดเลย
+  stun: { boss: .5, gap: 6 },
   // สิทธิ์ระหว่างเป็นพรีเมียม: เพชรรายวัน ทองเพิ่ม และเวลาเก็บทองออฟไลน์
   premium: { daily: 100, gold: .2, offlineCap: 12 * 3600 },
   plus: { ticket: 3, keys: 2, gold: 1 }, // สิทธิ์เพิ่มของพรีเมียม+ ต่อวัน: ตั๋วสุ่ม (กดรับพร้อมเพชร) กุญแจดันรูนและวัตถุดิบอย่างละกี่ดอก ดันทองกี่ครั้ง (รวมในยอดเต็ม)
@@ -450,7 +452,7 @@ const DATA = {
     need: 10, cap: 10, every: 3600, hp: 3, rage: 25, rageUp: .06, limit: 90, ultGap: .9, // cap = สะสมสิทธิ์ได้กี่ครั้ง, every = คืน 1 ครั้งทุกกี่วินาที (ผู้ใช้กำหนด 2026-12-28 ต้องตรงกับ arena.sql), hp = ชีวิตคูณกี่เท่า, หลัง rage วินาทีดาเมจเพิ่มวินาทีละ rageUp, เกิน limit วินาทีฝ่ายรับชนะ, ultGap = อัลติเว้นกันกี่วินาที
     // tune = ตัวคูณพลังโจมตีและชีวิตรายตัว [ก่อนอเวค, หลังอเวค] ใช้เฉพาะอารีน่า ให้ทุกตัวอัตราชนะใกล้กัน (SSR สูงกว่าเล็กน้อย)
     // เพิ่มฮีโร่หรือแก้สกิล: รัน node tests/arena-tune.js แล้ววางค่าที่ได้ที่นี่
-    tune: { suriyan: [0.87, 0.88], tharawadi: [0.64, 0.64], chandra: [0.94, 0.84], circe: [0.92, 0.89], phana: [1.33, 1.26], orion: [0.91, 0.96], pan: [0.68, 0.69], chloris: [1.21, 1.01], triton: [1.12, 1.21], hestia: [1.42, 1.61], thetis: [1.33, 1.3], nyx: [1.13, 1.06], hephaestus: [0.81, 0.86], selene: [0.63, 0.73], lycaon: [0.89, 1.03], hypnos: [0.89, 1.02], eos: [1.39, 1.09], proteus: [1.12, 1.16], atalanta: [1.05, 1.08], glaucus: [1.07, 1.13], asteria: [1.71, 1.53], artemis: [0.88, 0.97], achilles: [0.86, 0.86], prometheus: [0.72, 0.73], medea: [1.18, 1.28], dionysus: [1.14, 0.88] },
+    tune: { suriyan: [0.87, 0.89], tharawadi: [0.64, 0.64], chandra: [0.96, 0.85], circe: [0.95, 0.93], phana: [1.35, 1.28], orion: [0.93, 0.95], pan: [0.67, 0.67], chloris: [1.24, 1.1], triton: [1.13, 1.2], hestia: [1.47, 1.67], thetis: [1.37, 1.42], nyx: [1.14, 1.08], hephaestus: [0.8, 0.86], selene: [0.64, 0.73], lycaon: [0.91, 1.03], hypnos: [0.72, 0.73], eos: [1.45, 1.19], proteus: [1.15, 1.18], atalanta: [1.06, 1.1], glaucus: [1, 1.05], asteria: [1.72, 1.59], artemis: [0.9, 0.98], achilles: [0.88, 0.88], prometheus: [0.61, 0.59], medea: [1.2, 1.35], dionysus: [1.22, 0.97] },
     pts: 900, floor: 800, win: { gems: 200, coin: 150 }, lose: { gems: 100, coin: 50 }, // เพชรและเหรียญอารีน่าต่อครั้ง (ผู้ใช้กำหนด 2026-12-28)
     // from = คะแนนขั้นต่ำ, coin กับ gems = รางวัลจบสัปดาห์, first = เพชรตอนถึงขั้นนี้ครั้งแรก (ครั้งเดียวต่อเซฟ)  คะแนนปลอมได้ที่เครื่องผู้เล่น ผู้ใช้ให้เพิ่มเพชรจบสัปดาห์อีกรอบ 2026-12-28 อย่าให้มากกว่านี้จนกว่าเซิร์ฟเวอร์จะคิดผลเอง
     tiers: [
@@ -517,6 +519,9 @@ const EFFECT = {
   taunt:     (g, u, q) => g.once(q, () => { if (!u.dead) { u.tauntT = q.taunt; g.emit('proc', { x: u.x, y: u.y, text: 'ยั่วยุ!' }); } }), // ศัตรูทุกตัวตีคนนี้ นาน taunt
   // ศัตรูทุกตัว: vuln = เจ็บเพิ่ม, weak = โจมตีเบาลง
   debuff:    (g, u, q) => g.once(q, () => g.alive().forEach(m => g.weaken(m, q))),
+  // มึน: หยุดตีและหยุดนับรออัลตินาน stun วินาที กติกากันล็อกอยู่ที่ DATA.stun
+  stun:      (g, u, q) => g.once(q, () => g.alive().forEach(m => g.stun(m, q.stun))),
+  stunFront: (g, u, q) => g.once(q, () => g.stun(g.nearest(), q.stun)),
 };
 // ค่าที่ใส่ในพาสซีฟได้ (ผสมกันได้ ไม่ต้องมี do)
 //   every + mul           โจมตีปกติทุกครั้งที่ every แรง mul เท่า
@@ -1125,16 +1130,21 @@ class Game {
   revive(w, part, by) { Object.assign(w, { dead: false, hp: 0, act: null, t: 0 }); this.mend(w, w.max * part, by); this.emit('revive', { x: w.x, y: w.y }); }
   // ดีบัฟไม่บวกทบ อันที่แรงกว่าชนะ
   weaken(m, q) { for (const k of ['vuln', 'weak']) if (q[k] && !(m[k + 'T'] > 0 && m[k] > q[k])) { m[k] = q[k]; m[k + 'T'] = q[k + 'T']; } }
-  clearFx(u) { u.shield = u.shieldT = u.tauntT = u.buffT = u.regenT = u.vulnT = u.weakT = 0; }
+  // m = มอนสเตอร์ หรือฮีโร่อีกฝั่งในอารีน่า (บอสโลก noStun = ไม่ติดมึน)
+  stun(m, t) {
+    if (!m || m.hp <= 0 || m.stunT > 0 || m.stunCd > 0) return; if (m.noStun) return this.emit('proc', { x: m.x, y: m.y, text: 'ต้านมึน!' });
+    m.stunT = t * (m.boss || m.lord ? DATA.stun.boss : 1); m.stunCd = m.stunT + DATA.stun.gap; m.cd = Math.max(m.cd || 0, .6); this.emit('stun', { x: m.x, y: m.y });
+  }
+  clearFx(u) { u.stunT = u.stunCd = u.shield = u.shieldT = u.tauntT = u.buffT = u.regenT = u.vulnT = u.weakT = 0; }
   // นับถอยหลังผลที่มีเวลา
   tickFx(dt) {
     for (const u of this.units) {
       if (u.regenT > 0 && !u.dead) this.mend(u, u.max * u.regen * Math.min(dt, u.regenT), u.regenBy);
-      for (const k of ['shieldT', 'tauntT', 'buffT', 'regenT']) if (u[k] > 0) u[k] -= dt;
+      for (const k of ['shieldT', 'tauntT', 'buffT', 'regenT', 'stunT', 'stunCd']) if (u[k] > 0) u[k] -= dt;
       if (u.shield && !(u.shieldT > 0)) u.shield = 0;
       if (this.dg) for (const k of ['vulnT', 'weakT']) if (u[k] > 0) u[k] -= dt; // คำสาปจากบอสดันเจี้ยนพิเศษ
     }
-    for (const m of this.mons) { if (m.vulnT > 0) m.vulnT -= dt; if (m.weakT > 0) m.weakT -= dt; }
+    for (const m of this.mons) for (const k of m.u ? ['vulnT', 'weakT'] : ['vulnT', 'weakT', 'stunT', 'stunCd']) if (m[k] > 0) m[k] -= dt; // m.u = ฮีโร่อีกฝั่งในอารีน่า นับมึนที่ฝั่งตัวเองแล้ว
   }
 
   tap() {
@@ -1225,7 +1235,7 @@ class Game {
     }
     for (const u of this.units) if (!u.dead) this.unitAct(u, front, dt);
     for (const m of this.mons) {
-      if (m.hp <= 0) continue;
+      if (m.hp <= 0 || m.stunT > 0) continue;
       m.cd -= dt; if (m.cd > 0) continue;
       m.cd = m.every; m.act = .35;
       const up = this.units.filter(u => !u.dead); if (!up.length) break;
@@ -1256,8 +1266,8 @@ class Game {
   }
   // อัลติของทีมฮีโร่ในหอคอย ออกทีละคน
   foeUlts(dt) {
-    this.duelT -= dt; for (const m of this.mons) { m.sk -= dt; if (m.buffT > 0) m.buffT -= dt; if (m.shieldT > 0 && (m.shieldT -= dt) <= 0) m.shield = 0; }
-    if (this.duelT > 0) return; const m = this.alive().filter(m => m.sk <= 0).sort((a, b) => a.sk - b.sk)[0]; if (!m) return;
+    this.duelT -= dt; for (const m of this.mons) { if (!(m.stunT > 0)) m.sk -= dt; if (m.buffT > 0) m.buffT -= dt; if (m.shieldT > 0 && (m.shieldT -= dt) <= 0) m.shield = 0; }
+    if (this.duelT > 0) return; const m = this.alive().filter(m => m.sk <= 0 && !(m.stunT > 0)).sort((a, b) => a.sk - b.sk)[0]; if (!m) return;
     const h = DATA.heroes[m.hero], q = h.skills.ult, red = starInfo(m.star).id === 'red', fx = q.do.map(k => FOE_ULT[k]).filter(Boolean);
     this.duelT = DATA.tower.duel.gap; m.sk = h.cd; m.cd = Math.max(m.cd, 1); m.cast = .7;
     this.emit('foeult', { id: m.hero, x: 480 - m.x, y: m.y, name: red && q.awake && q.awake.name || q.name, awake: red, n: q.n, look: q.look });
@@ -1273,6 +1283,7 @@ class Game {
   // ฮีโร่ 1 ตัวในสนาม: เดินเข้าระยะ ตี และใช้อัลติ (อารีน่าใช้ร่วมกัน ใน arena.js)
   inReach(u, front, dt) { const d = DATA.heroes[u.id]; return d.melee ? this.moveTo(u, front.x - d.reach - (front.boss ? 34 : 0), dt) : this.moveTo(u, this.spot(u.id).x, dt); }
   unitAct(u, front, dt) {
+    if (u.stunT > 0) { u.act = null; u.pending = u.moving = false; u.t += dt; return; } // มึน: อารีน่าและบอสโลก
     const d = DATA.heroes[u.id];
     u.sk = Math.max(0, u.sk - dt); u.cd -= dt;
     if (u.act === 'attack') {

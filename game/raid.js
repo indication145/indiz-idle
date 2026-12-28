@@ -21,8 +21,7 @@ class RaidSide extends Side {
   lose(u, v, min = 0) { const k = Math.min(u.shield || 0, v); if (k) u.shield -= k; v = Math.min(v - k, Math.max(0, u.hp - min)); if (v <= 0) return; u.hp -= v; u.hurt = .12; this.emit('ouch', { x: u.x, y: u.y, v, adv: 0 }); }
   // โดนบอสตี: แรงคงที่ + ส่วนของชีวิตสูงสุด (part) ทีมดาวสูงจึงยังต้องมีคนกันและคนรักษา  เกราะ โล่ พาสซีฟลดดาเมจได้ตามปกติ
   blow(u, q, skill = true) { const b = this.arena.boss; this.wound(u, b, (R.atk * q.mul + u.max * q.part) * this.arena.rage(), skill); }
-  tickFx(dt) { super.tickFx(dt); for (const u of this.units) for (const k of ['weakT', 'stunT', 'mirrorT']) if (u[k] > 0) u[k] -= dt; }
-  unitAct(u, front, dt) { if (u.stunT > 0) { u.act = null; u.pending = u.moving = false; u.t += dt; return; } super.unitAct(u, front, dt); }
+  tickFx(dt) { super.tickFx(dt); for (const u of this.units) for (const k of ['weakT', 'mirrorT']) if (u[k] > 0) u[k] -= dt; }
   revive(w, part, by) { w.weakT = w.stunT = 0; super.revive(w, part, by); }
 }
 
@@ -40,7 +39,7 @@ class Raid {
   constructor(snap, el, seed) {
     this.el = el; this.time = this.t = this.acc = this.total = this.ultAt = 0; this.result = false; this.next = R.first; this.n = 0; this.raged = false;
     this.me = new RaidSide(snap, seeded(seed), this);
-    this.boss = { kind: R.boss, boss: true, el: R.el, x: 600, tx: 372, y: 4, hp: 1, max: 1, atk: R.atk, cd: 1.6, every: R.every, hurt: 0, t: 0, act: 0, cast: null, mirrorT: 0, swing: -1 }; this.me.mons = [this.boss];
+    this.boss = { kind: R.boss, boss: true, el: R.el, x: 600, tx: 372, y: 4, hp: 1, max: 1, atk: R.atk, cd: 1.6, every: R.every, hurt: 0, t: 0, act: 0, cast: null, mirrorT: 0, swing: -1, noStun: true }; this.me.mons = [this.boss];
   }
   rage() { return 1 + Math.max(0, this.t - R.rage) * R.rageUp; }
   step() {
