@@ -180,7 +180,7 @@ function raidShow(id) {
 }
 // ฮีโร่ตัวที่ 5 ที่ยืมเพื่อนมา: pals[id ดัน] = ตัวที่เลือกไว้ (อยู่ในเครื่องรอบนี้ ไม่อยู่ในเซฟ) ใช้ไม่ได้แล้ว = ว่าง
 const pals = {}, palOf = id => pals[id] && !game.allyWhy(id, pals[id], game.s.teams[dgTeam(id)]) ? pals[id] : null;
-const palSlot = (id, p) => `<button class="palslot" data-help="${id}" aria-label="${p ? `ฮีโร่ที่ยืม ${H[p.id].name} แตะเพื่อเปลี่ยน` : 'ยืมฮีโร่เพื่อน'}">${p ? `<div class="tile">${portrait(p.id, formOf(p.star))}${rim(p.id, 1)}${elem(p.id)}${raidTag(raidOf(id, p.id)) || '<i class="adv pal">ยืมมา</i>'}</div>${H[p.id].name}<small>เลเวล ${p.lv}</small>` : '<div class="tile">+</div>ยืมเพื่อน<small>ตัวที่ 5</small>'}</button>`;
+const palSlot = (id, p) => `<button class="palslot" data-help="${id}" aria-label="${p ? `ฮีโร่ที่ยืม ${H[p.id].name} แตะเพื่อเปลี่ยน` : 'ยืมฮีโร่เพื่อน'}">${p ? `<div class="tile">${portrait(p.id, formOf(p.star))}${rim(p.id, 1)}${elem(p.id)}${raidTag(raidOf(id, p.id)) || '<i class="adv pal">ยืมมา</i>'}</div>${stars(p.star)}${H[p.id].name}<small>เลเวล ${p.lv}</small>` : '<div class="tile">+</div>ยืมเพื่อน<small>ตัวที่ 5</small>'}</button>`;
 async function helpShow(id) {
   if (!Member.email) return signup('เข้าบัญชีก่อน จึงจะยืมฮีโร่ของเพื่อนได้');
   show('ยืมฮีโร่เพื่อน', '<p class="note" id="frMsg">กำลังโหลด...</p>'); const f = await getFriends(); if (!dlg.open || !$('frMsg')) return;
@@ -687,7 +687,7 @@ function squad(id, f, el) {
   const no3 = dgTeam(id), team = game.s.teams[no3], pal = palOf(id), good = t => el && EL[H[t].kind].beats === el, bad = t => el && EL[el].beats === H[t].kind;
   return `<div class="squad"><div class="row"><span class="pw">${ico('battle')}พลังทีม <b>${fmt(pal ? game.withAlly(pal, () => game.power([...team, pal.id])) : game.power(team))}</b></span><button class="plain mini" data-teamfrom="${id}:${f}">${ico('hero')}จัดทีม</button></div>
       <div class="seg wide tnos" role="group" aria-label="เลือกทีมลงดันเจี้ยน">${game.s.teams.map((t, i) => `<button data-dgteam="${id}:${f}:${i}" aria-pressed="${i === no3}" ${t.length ? '' : 'disabled'}>ทีม ${i + 1}${t.length ? '' : '<small>ว่าง</small>'}</button>`).join('')}</div>
-      <div class="picks ${SOUL[id] ? 'five' : ''}">${team.map(t => `<div><div class="tile">${portrait(t)}${rim(t, 1)}${elem(t)}${raidOf(id, t) ? raidTag(raidOf(id, t)) : good(t) ? '<i class="adv">ได้เปรียบ</i>' : bad(t) ? '<i class="adv no">เสียเปรียบ</i>' : ''}</div>${H[t].name}<small>เลเวล ${game.s.heroes[t].lv}</small></div>`).join('')}${SOUL[id] ? palSlot(id, pal) : ''}</div></div>`;
+      <div class="picks ${SOUL[id] ? 'five' : ''}">${team.map(t => `<div><div class="tile">${portrait(t)}${rim(t, 1)}${elem(t)}${raidOf(id, t) ? raidTag(raidOf(id, t)) : good(t) ? '<i class="adv">ได้เปรียบ</i>' : bad(t) ? '<i class="adv no">เสียเปรียบ</i>' : ''}</div>${stars(game.s.heroes[t].star)}${H[t].name}<small>เลเวล ${game.s.heroes[t].lv}</small></div>`).join('')}${SOUL[id] ? palSlot(id, pal) : ''}</div></div>`;
 }
 // ---------- หอคอย
 const RUN = { el: k => `ต้องมีธาตุ${EL[k].name} 2 คน`, cls: k => `ต้องมีสาย${DATA.classes[k].name} 2 คน`, ssr: n => `SSR ไม่เกิน ${n} คน` };
@@ -717,7 +717,7 @@ function towerInfo(f) {
   towerPick(f);
   const ok = game.towerOk(f, game.s.teams[dgTeam('tower')]);
   open(`<div class="dgb head"><span class="ban"><span class="art" style="background-image:url(assets/dg_tower.webp)"></span><span class="tag">${F.bossName}</span><span class="ttl"><b>ชั้น ${f}</b><small>${el ? elk(el) : ''}${DATA.tower.name}</small></span></span></div><button class="orb x" data-close aria-label="ปิด">${ico('close')}</button><div class="paper prep"><div class="row"><h2>ชั้น ${f}</h2>${el ? `<img class="bface" src="assets/map_boss_${F.boss}.png" alt="">` : ''}</div>
-    ${F.heroes ? `<div class="squad enemy"><b>คู่ต่อสู้: ${F.bossName}</b><div class="picks p4">${F.heroes.map(id => `<span><span class="tile">${portrait(id, formOf(F.star))}${rim(id, 1)}${elem(id)}</span><b>${H[id].name}</b><small>${DATA.classes[H[id].cls].name}</small></span>`).join('')}</div></div>` : ''}
+    ${F.heroes ? `<div class="squad enemy"><b>คู่ต่อสู้: ${F.bossName}</b><div class="picks p4">${F.heroes.map(id => `<span><span class="tile">${portrait(id, formOf(F.star))}${rim(id, 1)}${elem(id)}</span>${stars(F.star)}<b>${H[id].name}</b><small>${DATA.classes[H[id].cls].name}</small></span>`).join('')}</div></div>` : ''}
     ${squad('tower', f, el)}
     ${ruleRow(F, ok)}
     <table><tbody><tr><td>ความยาก</td><td>เท่ากับด่าน ${stg(F.lv)}</td></tr>${el ? `<tr><td>ธาตุบอส</td><td>${EL[el].name}${loses(el) ? ` (แพ้ธาตุ${EL[loses(el)].name})` : ''}</td></tr>` : ''}${prizes(game.prize(F.prize)).map(([i, n, t]) => `<tr><td>${i} ${t}</td><td>${n}</td></tr>`).join('')}</tbody></table>
