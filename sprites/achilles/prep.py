@@ -1,11 +1,11 @@
-# เก็บภาพท่าของอคิลลีสก่อนประกอบชีต: หอกยาวกับผ้าคลุมล้นช่อง 192 จึงบีบเฉพาะส่วนปลายที่ล้น (หัว ตัว และโล่ไม่โดน)
-# ใช้: py sprites/achilles/prep.py แล้ว py sprites/forms/make_nai.py achilles   อ่าน art/novelai/sprite/achilles/raw/ เขียน art/novelai/sprite/achilles/
-import re, ast
+# เก็บภาพท่าของอคิลลีส (หรือฮีโร่อื่นที่อาวุธล้นช่อง เช่น prometheus) ก่อนประกอบชีต: หอกยาวกับผ้าคลุมล้นช่อง 192 จึงบีบเฉพาะส่วนปลายที่ล้น (หัว ตัว และโล่ไม่โดน)
+# ใช้: py sprites/achilles/prep.py [id] แล้ว py sprites/forms/make_nai.py <id>   อ่าน art/novelai/sprite/<id>/raw/ เขียน art/novelai/sprite/<id>/
+import re, ast, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
-R = Path(__file__).resolve().parents[2]; D = R / 'art/novelai/sprite/achilles'; T = (R / 'sprites/forms/make_nai.py').read_text('utf8')
-HEAD = ast.literal_eval(re.search(r"'achilles': (\{\(.*?\)\})", T)[1]); TALL = int(re.search(r"'achilles': (\d+)", T)[1]); LEFT, RIGHT, UP = 82, 96, 150  # ที่ว่างรอบหัว หน่วยพิกเซลในช่อง (เผื่อผ้าพลิ้ว)
+I = sys.argv[1] if len(sys.argv) > 1 else 'achilles'; R = Path(__file__).resolve().parents[2]; D = R / 'art/novelai/sprite' / I; T = (R / 'sprites/forms/make_nai.py').read_text('utf8')
+HEAD = ast.literal_eval(re.search(rf"'{I}': (\{{\(.*?\)\}})", T)[1]); TALL = int(re.search(rf"'{I}': (\d+)", T)[1]); LEFT, RIGHT, UP = 82, 96, 150  # ที่ว่างรอบหัว หน่วยพิกเซลในช่อง (เผื่อผ้าพลิ้ว)
 def squash(n, at, lo, hi, start):  # แกน: ส่วนที่เลย start ถูกบีบให้จบที่ lo..hi พอดี
     i = np.arange(n); o = i.astype(float)
     for end, lim, d in ((lo, at[1], -1), (hi, at[2], 1)):

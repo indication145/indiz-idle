@@ -16,7 +16,7 @@ const img = {};
 const ready = Promise.all(names.map(n => new Promise(r => { const i = img[n] = new Image(); i.onload = i.onerror = () => r(); i.src = `assets/${n}.png`; })));
 for (const n of late) (img[n] = new Image()).src = `assets/${n}.png`;
 // ภาพเอฟเฟกต์อัลติ (sprites/fx/make_fx.py) โหลดตามหลัง ไม่ให้หน้าเข้าเกมรอนาน
-const FX = 'axe axe_s dragon dragon_s dragon_back bear sun sunblade lavaspike lavadragon tidelance whirl icespout forgehammer slab sunsigil stararrow shadowwolf wing moonpool hammer arrow scythe saber bow meteor lava hippocampus moon stag treant flower shark brazier lyre owl golem moonwing ram wolf phoenix slash wave flame vine blossom bomb burst claws sword_s trident_s hammer_s arrow_s scythe_s saber_s bow_s anchor anchor_s whale astrolabe astrolabe_s star star_s meteor_s moonwing_s ram_s lyre_s sun_s flower_s nscythe scales chain orb judge moonblade spiritstag tideshield tideshield_s pelionspear pelionspear_s wavehorse'.split(' ');
+const FX = 'axe axe_s dragon dragon_s dragon_back bear sun sunblade lavaspike lavadragon tidelance whirl icespout forgehammer slab sunsigil stararrow shadowwolf wing moonpool hammer arrow scythe saber bow meteor lava hippocampus moon stag treant flower shark brazier lyre owl golem moonwing ram wolf phoenix slash wave flame vine blossom bomb burst claws sword_s trident_s hammer_s arrow_s scythe_s saber_s bow_s anchor anchor_s whale astrolabe astrolabe_s star star_s meteor_s moonwing_s ram_s lyre_s sun_s flower_s nscythe scales chain orb judge moonblade spiritstag tideshield tideshield_s pelionspear pelionspear_s wavehorse fireeagle titanshield titanshield_s'.split(' ');
 ready.then(() => { for (const n of FX) (img['fx_' + n] = new Image()).src = `assets/fx_${n}.webp`; });
 
 // แถวและจำนวนเฟรมในสไปรต์ชีต  [แถว, จำนวนเฟรม, วินาทีต่อเฟรม]
@@ -44,6 +44,7 @@ const SHEET = {
   asteria:   { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 9, .08], h: 128 },
   artemis:   { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .07], h: 134 },
   achilles:  { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .075], h: 122 },
+  prometheus: { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .08], h: 122 },
   // ภูตธาตุ (sprites/elf/make_elf.py)
   elf_fire: { idle: [0, 4, .2], run: [1, 6, .08], attack: [2, 9, .08], h: 104 },
   elf_water: { idle: [0, 4, .2], run: [1, 6, .08], attack: [2, 9, .08], h: 104 },

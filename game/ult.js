@@ -139,6 +139,15 @@ const DRAW = {
     for (let i = 3; i >= 0; i--) { const q = Math.max(0, e - i * .07), x = p.x + p.go * q - late * 16; if (!i) glow(k, c[0], x, p.y, p.w * .8, a * .5); k.save(); k.translate(x, p.y); k.scale(.66, 1); View.pic(k, p.n, 0, 0, p.w, a * (i ? .26 - i * .06 : 1), 0, .5, .5, s); k.restore(); }
     if (u < 1) for (let i = 0; i < 2; i++) v.add({ k: 'dot', x: p.x + p.go * e - rnd(10, 40), y: p.y + rnd(-34, 34), vx: rnd(-90, -10), vy: rnd(-40, 30), g: 120, life: .4, c: c[i * 2], r: 2 + i });
   },
+  // โซ่ติดไฟเส้นหนึ่ง: พุ่งขึ้นจากพื้น (x, y) ไปมัดที่ (tx, ty) ตึงและสั่นรอ แล้วแตกกระจายที่ p.hit  p.s = ขนาดข้อโซ่
+  bind(v, p, f, k, c) {
+    const t = p.t, s = p.s || 1, g = 1 - (1 - Math.min(1, t / .16)) ** 3, broke = t >= p.hit, a = Math.min(1, t * 14) * (broke ? Math.max(0, 1 - (t - p.hit) / (p.life - p.hit)) : 1), dx = p.tx - p.x, dy = p.ty - p.y, L = Math.hypot(dx, dy) || 1, n = Math.max(3, L / (9 * s) | 0), m = Math.ceil(n * g), r = Math.atan2(dy, dx), nx = -dy / L, ny = dx / L, pull = broke ? 0 : Math.min(1, t / p.hit) * 1.6;
+    glow(k, c[1], p.x + dx * g * .5, p.y + dy * g * .5, L * .4, a * .35); k.save(); k.globalAlpha = a;
+    for (let i = 0; i < m; i++) { const u = (i + .5) / n, w = sin(u * PI * 3 + t * 30) * 7 * (1 - g) * s + sin(t * 90 + i) * pull, o = broke ? (t - p.hit) * (i % 2 ? 90 : -90) * (.4 + u) : 0, X = p.x + dx * u + nx * (w + o), Y = p.y + dy * u + ny * (w + o) + (broke ? (t - p.hit) ** 2 * 380 : 0), q = r + (broke ? (t - p.hit) * (i % 2 ? 9 : -9) : 0); for (const [lw, col] of [[4.6 * s, '#2a1208'], [2.2 * s, i % 2 ? c[0] : '#b8622a']]) { k.strokeStyle = col; k.lineWidth = lw; k.beginPath(); if (i % 2) k.ellipse(X, Y, 6 * s, 3.4 * s, q, 0, 7); else { k.moveTo(X - cos(q) * 5 * s, Y - sin(q) * 5 * s); k.lineTo(X + cos(q) * 5 * s, Y + sin(q) * 5 * s); } k.stroke(); } }
+    k.restore(); if (!broke) { const u = Math.random() * g; v.add({ k: 'dot', x: p.x + dx * u, y: p.y + dy * u, vx: rnd(-15, 15), vy: rnd(-70, -20), life: .4, c: c[Math.random() * 3 | 0], r: 2 + (Math.random() * 2 | 0) }); }
+  },
+  // โล่ศิลาผุดขึ้นจากพื้นหน้าเพื่อน ค้างไว้แล้วจาง
+  ward(v, p, f, k, c) { const g = 1 - (1 - Math.min(1, p.t / .2)) ** 3, a = Math.min(1, (p.life - p.t) * 4), i = View.img['fx_' + p.n], H = i && i.width ? p.w * i.height / i.width : p.w * 1.5; glow(k, c[1], p.x, p.y - H * .5, p.w * .9, a * .4 * g); k.save(); k.beginPath(); k.rect(p.x - p.w, p.y - H * 1.4, p.w * 2, H * 1.4 + 3); k.clip(); View.pic(k, p.n, p.x, p.y + 4 + (1 - g) * H, p.w, a * .92, 0, .5, 1); k.restore(); },
   // หอกพุ่งแนวนอนทะลุเป้า (ปลายถึงเป้าที่ p.hit)  p.from = ซ่อนส่วนที่ยังไม่พ้นเส้นนี้ (หอกพุ่งออกมาจากโล่)
   pierce(v, p, f, k, c) {
     const w0 = p.hit - .12, u = p.t < w0 ? 0 : (p.t - w0) / .12, e = u < 1 ? u * u : 1 + (u - 1) * .22, x = p.x + p.go * e, a = Math.min(1, p.t * 10, (p.life - p.t) * 5), h = p.w * .1; k.save(); if (p.from) { k.beginPath(); k.rect(p.from, -v.top - 10, 1400, 400 + v.top); k.clip(); }
@@ -165,6 +174,8 @@ const boomAt = (v, x, y, d, kind, r) => { v.add({ k: 'glow', x, y: y - 8, r: r *
 
 // ท่าของแต่ละ look: (v วิว, e เหตุการณ์, kind ธาตุ, big = อเวคแล้ว)
 const mini = (v, w, x, t, kind, a) => v.add({ k: 'weapon', w, x, y: GY + 6, a, thin: 1, delay: t - .3, life: .95, kind }); // อาวุธย่อส่วนปักลงมา (ร่างปกติ) t = เวลาปัก
+// โซ่ไขว้มัดศัตรูรอบ x: พุ่งขึ้นจากพื้นทีละคู่ แตกพร้อมกันที่ t
+const chains = (v, x, t, kind, s, h) => { [[-112, 62, 1], [112, -62, 1], [-78, 96, .55], [78, -96, .55]].forEach(([a, b, q], i) => { const d = .06 + i * .05; v.add({ k: 'bind', x: x + a, y: GY + 12 - i % 2 * 6, tx: x + b, ty: GY - h * q, s, hit: t - d, delay: d, life: t - d + .5, kind }); v.add({ k: 'shock', x: x + a, y: GY + 10, r: 34, kind, delay: d, life: .35 }); }); };
 const ULT = {
   slash(v, e, kind, big) {
     const clean = big && View.clean(e.id), n = clean ? 0 : big ? 5 : 3; for (let i = 0; i < n; i++) v.add({ k: 'arc', x: e.x + 24 + i * 14, y: GY - 50 - (i % 2) * 8, go: 250, r: 52 + i * 7, a: (i % 2 ? .28 : -.22), delay: .38 + i * .08, life: .5, kind, n: 'slash' }); if (!big) mini(v, 'sword_s', hitX(v), .5, kind);
@@ -208,6 +219,13 @@ const ULT = {
     if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
     const x = hitX(v), y = GY - 34, n = e.n, end = .5 + (n - 1) * .25; for (const a of [PI, 0]) v.add({ k: 'orbit', x, y, x0: e.x + 20, y0: GY - 44, r: 84, a, n: 2, w: 62, delay: .2, life: end + .12, kind });
     for (let i = 0; i < n; i++) { const d = .5 + i * .25; v.add({ k: 'cut', x, y: y + (i % 2 ? 8 : -6), r: 120, h: 8, a: i % 2 ? .12 : -.12, delay: d, life: .32, kind }); v.add({ k: 'shock', x, y: GY + 4, r: 110, kind, delay: d, life: .45 }); for (let j = 0; j < 8; j++) v.add({ k: 'dot', x: x + rnd(-60, 60), y: GY - rnd(6, 60), vx: rnd(-110, 110), vy: rnd(-130, -20), g: 260, delay: d, life: .5, c: KIND[kind][j % 3], r: 2 + j % 2 }); }
+  },
+  // โพรมีธีอุส: โซ่ติดไฟพุ่งขึ้นจากพื้นสองข้างมัดศัตรูไขว้กัน รัดแน่นแล้วระเบิด โล่ศิลาผุดหน้าเพื่อนทุกคน
+  shackle(v, e, kind, big) {
+    if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
+    const x = hitX(v), c = KIND[kind]; chains(v, x, .5, kind, 1, 92); for (const u of team(v)) v.add({ k: 'ward', n: 'titanshield_s', x: u.x + 24, y: GY + u.y + 6, w: 30, delay: .5 + rnd(0, .06), life: .85, kind });
+    v.add({ k: 'shock', x, y: GY + 8, r: 130, kind, delay: .5, life: .45 }); for (let i = -1; i < 2; i++) v.add({ k: 'geyser', x: x + i * 44, y: GY + 8, h: 74 - Math.abs(i) * 18, delay: .5 + Math.abs(i) * .05, life: .6, kind });
+    for (let i = 0; i < 16; i++) v.add({ k: 'dot', x: x + rnd(-50, 50), y: GY - rnd(10, 70), vx: rnd(-160, 160), vy: rnd(-200, -30), g: 420, delay: .5, life: rnd(.4, .8), c: c[i % 3], r: 2 + i % 3 });
   },
   // อคิลลีส: โล่น้ำวนพุ่งชนทั้งแถว แล้วแทงหอกทะลุตามแนวเดียวกัน
   aegis(v, e, kind, big) {
@@ -263,7 +281,7 @@ const MINI = { eos: ['sun_s', 138], asteria: ['astrolabe_s', 138], selene: ['moo
 const CARE = ['bloom', 'song', 'moonbeam', 'vines', 'dawn']; // ท่าช่วยทีม
 const ORB = { slash: 'sun', meteor: 'moon', eclipse: 'dark', moonbeam: 'moon', claw: 'moon', inferno: 'sun', dawn: 'sun' };
 
-View.fx = { DRAW, GY, glow, crescent, env, rnd, team, hitX, first, boomAt };
+View.fx = { DRAW, chains, GY, glow, crescent, env, rnd, team, hitX, first, boomAt };
 
 // วงแสงที่ตัวและจุดที่โดน แทนภาพท่า ใช้ตอนตั้งต่ำ (มีแค่นี้) และกลาง (บวกแสงระเบิดกับประกาย)
 const plain = (v, e, kind) => {
