@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import label, distance_transform_edt as edt, minimum_filter
-R = Path(__file__).resolve().parents[2]; A = R / 'game/assets'; ids = sys.argv[1:] or ['eos', 'proteus', 'atalanta', 'glaucus', 'tharawadi', 'artemis']; sys.argv = sys.argv[:1]
+R = Path(__file__).resolve().parents[2]; A = R / 'game/assets'; ids = sys.argv[1:] or ['eos', 'proteus', 'atalanta', 'glaucus', 'tharawadi', 'artemis', 'achilles']; sys.argv = sys.argv[:1]
 from clear_art import save_clear
 KEEP = {('eos', 'purple'): [(626, 96), (628, 118)], ('eos', 'red'): [(228, 233), (766, 832), (723, 827), (330, 195, 560, 400), (225, 440, 335, 492), (552, 425, 612, 482)], 
         ('atalanta', 'purple'): [(440, 62), (495, 425)], ('atalanta', 'red'): [(150, 583), (89, 613), (727, 631), (478, 655), (623, 748), (629, 896), (200, 90, 760, 460)]}
@@ -21,6 +21,7 @@ ONLY = {('glaucus', 'base'): [(494, 100), (554, 254), (161, 390), (69, 630), (41
         ('proteus', 'base'): [(201, 577), (348, 745), (576, 277)], ('proteus', 'purple'): [(463, 428), (321, 766)], ('artemis', 'base'): [(557, 537), (466, 1007), (549, 459), (524, 230)],
         ('artemis', 'purple'): [(134, 721), (707, 708), (537, 96), (312, 107), (358, 420), (418, 1037), (335, 534)],
         ('artemis', 'red'): [(536, 49), (319, 54), (553, 159), (305, 163), (296, 140), (492, 168), (354, 251), (213, 609), (361, 461), (479, 453)],
+        ('achilles', 'base'): [(441, 449), (389, 572), (164, 653)], ('achilles', 'purple'): [(213, 514), (307, 622)], ('achilles', 'red'): [(375, 230), (490, 429), (228, 662), (178, 687), (203, 670), (610, 703)],
         ('proteus', 'red'): [(222, 108), (447, 208), (535, 265), (598, 346)]}
 def cut(i, form):
     a = np.clip(np.array(Image.open(R / f'art/novelai/{i}_{form}.png').convert('RGB')).astype(float) * 255 / WHITE.get((i, form), 250), 0, 255); H, W = a.shape[:2]; mn = a.min(-1); y, x = np.mgrid[0:H, 0:W]

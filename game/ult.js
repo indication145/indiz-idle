@@ -133,6 +133,19 @@ const DRAW = {
     k.restore(); View.pic(k, 'axe_s', x, y, r * 1.6, a, g, .5, .62); if (Math.random() < .7) v.add({ k: 'dot', x, y, vx: rnd(-60, 60), vy: rnd(-60, 30), g: 80, life: .5, c: c[Math.random() * 3 | 0], r: 3 });
   },
   // ดาบจันทร์เสี้ยวโคจรเป็นวงรีรอบเป้า (x0,y0 = จุดขว้าง, r = รัศมี, a = มุมเริ่ม, n = กี่รอบ, w = ขนาดดาบ) พุ่งออกจากมือแล้วเข้าวงโคจร ด้านไกลเล็กและจางกว่า
+  // โล่พุ่งไปชนเป้า (ถึงที่ p.hit) เด้งแล้วจาง หน้าโล่หันเฉียงไปทางศัตรู
+  bash(v, p, f, k, c) {
+    const u = Math.min(1, p.t / p.hit), e = u * u * u, late = Math.max(0, (p.t - p.hit) / (p.life - p.hit)), a = Math.min(1, p.t * 9) * (1 - late * late), s = .55 + .45 * Math.min(1, u * 2) + (late ? .18 * sin(Math.min(1, late * 2) * PI) : 0);
+    for (let i = 3; i >= 0; i--) { const q = Math.max(0, e - i * .07), x = p.x + p.go * q - late * 16; if (!i) glow(k, c[0], x, p.y, p.w * .8, a * .5); k.save(); k.translate(x, p.y); k.scale(.66, 1); View.pic(k, p.n, 0, 0, p.w, a * (i ? .26 - i * .06 : 1), 0, .5, .5, s); k.restore(); }
+    if (u < 1) for (let i = 0; i < 2; i++) v.add({ k: 'dot', x: p.x + p.go * e - rnd(10, 40), y: p.y + rnd(-34, 34), vx: rnd(-90, -10), vy: rnd(-40, 30), g: 120, life: .4, c: c[i * 2], r: 2 + i });
+  },
+  // หอกพุ่งแนวนอนทะลุเป้า (ปลายถึงเป้าที่ p.hit)  p.from = ซ่อนส่วนที่ยังไม่พ้นเส้นนี้ (หอกพุ่งออกมาจากโล่)
+  pierce(v, p, f, k, c) {
+    const w0 = p.hit - .12, u = p.t < w0 ? 0 : (p.t - w0) / .12, e = u < 1 ? u * u : 1 + (u - 1) * .22, x = p.x + p.go * e, a = Math.min(1, p.t * 10, (p.life - p.t) * 5), h = p.w * .1; k.save(); if (p.from) { k.beginPath(); k.rect(p.from, -v.top - 10, 1400, 400 + v.top); k.clip(); }
+    if (u > 0) for (const [q, w, o] of [[c[1], h * 1.5, .45], [c[0], h, .6], [c[2], h * .4, .9]]) { k.globalAlpha = a * o * Math.min(1, u); k.fillStyle = q; k.beginPath(); k.moveTo(x - p.w * 1.7, p.y); k.lineTo(x - p.w * .35, p.y - w); k.lineTo(x + 8, p.y); k.lineTo(x - p.w * .35, p.y + w); k.fill(); }
+    View.pic(k, p.n, x, p.y, p.w, a, 0, 1, .5); k.restore();
+    if (u > 0 && u < 2) for (let i = 0; i < 3; i++) v.add({ k: 'dot', x: x - rnd(0, p.w * .5), y: p.y + rnd(-12, 12), vx: rnd(-30, 110), vy: rnd(-130, 10), g: 320, life: .5, c: c[i], r: 2 + i % 2 });
+  },
   orbit(v, p, f, k, c) {
     const at = u => { const g = p.a + u * p.n * PI * 2, o = Math.min(1, u / .22), e = 1 - (1 - o) ** 2; return [p.x0 + (p.x + cos(g) * p.r - p.x0) * e, p.y0 + (p.y + sin(g) * p.r * .3 - p.y0) * e, .84 + sin(g) * .16 * e]; }, a = Math.min(1, f * 10, (1 - f) * 6), spin = calm.matches ? f * 6 : p.t * 22;
     for (let i = 5; i >= 0; i--) { const u = f - i * .028; if (u < 0) continue; const [x, y, s] = at(u); if (!i) glow(k, c[0], x, y, p.w * .95, a * .55); View.pic(k, 'moonblade', x, y, p.w * s, a * (i ? .3 - i * .045 : s), spin - i * .5, .5, .5); }
@@ -195,6 +208,13 @@ const ULT = {
     if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
     const x = hitX(v), y = GY - 34, n = e.n, end = .5 + (n - 1) * .25; for (const a of [PI, 0]) v.add({ k: 'orbit', x, y, x0: e.x + 20, y0: GY - 44, r: 84, a, n: 2, w: 62, delay: .2, life: end + .12, kind });
     for (let i = 0; i < n; i++) { const d = .5 + i * .25; v.add({ k: 'cut', x, y: y + (i % 2 ? 8 : -6), r: 120, h: 8, a: i % 2 ? .12 : -.12, delay: d, life: .32, kind }); v.add({ k: 'shock', x, y: GY + 4, r: 110, kind, delay: d, life: .45 }); for (let j = 0; j < 8; j++) v.add({ k: 'dot', x: x + rnd(-60, 60), y: GY - rnd(6, 60), vx: rnd(-110, 110), vy: rnd(-130, -20), g: 260, delay: d, life: .5, c: KIND[kind][j % 3], r: 2 + j % 2 }); }
+  },
+  // อคิลลีส: โล่น้ำวนพุ่งชนทั้งแถว แล้วแทงหอกทะลุตามแนวเดียวกัน
+  aegis(v, e, kind, big) {
+    if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
+    const x = hitX(v), y = GY - 42, T = .5 + (e.n - 1) * .3; v.add({ k: 'bash', n: 'tideshield_s', x: e.x + 40, y, go: x - e.x - 40, w: 92, hit: .34, delay: .16, life: .62, kind }); v.add({ k: 'tide', x: e.x, y: GY + 18, go: 460, h: 56, delay: .3, life: .8, kind });
+    v.add({ k: 'shock', x, y: GY + 6, r: 130, kind, delay: .5, life: .45 }); for (let i = 0; i < 14; i++) v.add({ k: 'dot', x: x + rnd(-20, 30), y: y + rnd(-30, 30), vx: rnd(-60, 220), vy: rnd(-200, -20), g: 380, delay: .5, life: rnd(.4, .8), c: KIND[kind][i % 3], r: 2 + i % 3 });
+    v.add({ k: 'pierce', n: 'pelionspear_s', x: e.x + 40, y, go: x + 60 - e.x, w: 150, hit: .24, delay: T - .24, life: .5, kind }); v.add({ k: 'cut', x, y, r: 150, h: 8, a: 0, delay: T, life: .32, kind }); v.add({ k: 'shock', x, y: GY + 6, r: 110, kind, delay: T, life: .45 });
   },
   // กลุ่มดาวเหนือศัตรู ศรแสงทะลุทั้งแถว 3 ระลอก ดาวตกตาม
   starbow(v, e, kind, big) {
