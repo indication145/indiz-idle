@@ -11,6 +11,7 @@ CARD = {('circe', ''): (.2, 0, .62), ('circe', 'purple'): (.16, .01, .67), ('cir
         ('artemis', ''): (.223, 0, .6), ('artemis', 'purple'): (.2, 0, .6), ('artemis', 'red'): (.227, 0, .6),
         ('achilles', ''): (.335, 0, .6), ('achilles', 'purple'): (.265, 0, .6), ('achilles', 'red'): (.205, 0, .6),
         ('prometheus', ''): (.22, 0, .6), ('prometheus', 'purple'): (.24, 0, .6), ('prometheus', 'red'): (.18, 0, .6),
+        ('atlas', ''): (.14, 0, .6), ('atlas', 'purple'): (.27, 0, .6), ('atlas', 'red'): (.1, 0, .6),
         ('dionysus', ''): (.22, .01, .6), ('dionysus', 'purple'): (.235, .01, .6), ('dionysus', 'red'): (.25, 0, .6),
         ('medea', ''): (.19, 0, .6), ('medea', 'purple'): (.168, 0, .6), ('medea', 'red'): (.263, 0, .6),
         ('tharawadi', 'red'): (.25, .03, .52)}  # แอมฟิไทรต์มีเฉพาะร่างแดง (ใน BUST เขียน tharawadi_red)

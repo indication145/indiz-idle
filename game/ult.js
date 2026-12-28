@@ -157,6 +157,17 @@ const DRAW = {
     const [x, y] = at(m); if (p.t < p.hit) View.pic(k, 'grapes', x, y, 8 + 20 * g, a, sin(p.t * 9) * .12, .5, .1);
     else if (!p.pop) { p.pop = 1; for (let i = 0; i < 10; i++) v.add({ k: 'dot', x, y: y + 10, vx: rnd(-80, 80), vy: rnd(-90, 20), g: 200, life: rnd(.4, .7), c: WINE[i % 3], r: 2 + i % 3 }); }
   },
+  // ลูกโลกดวงดาวลอยจากบ่า (x, y) ขึ้นไปยอดโดม (tx, ty) ถึงตอน p.hit แล้วเปล่งแสง
+  lift(v, p, f, k, c) { const u = Math.min(1, p.t / p.hit), s = u * u * (3 - 2 * u), x = p.x + (p.tx - p.x) * s, y = p.y + (p.ty - p.y) * s + (u >= 1 ? sin((p.t - p.hit) * 5) * 2 : 0), a = Math.min(1, p.t * 10, (p.life - p.t) * 4), h = Math.max(0, 1 - Math.abs(p.t - p.hit) / .22); glow(k, c[1], x, y, p.w * (.8 + h), a * (.5 + h * .5)); View.pic(k, p.n, x, y, p.w * (1 + h * .12), a, sin(p.t * 3) * .12); if (u < 1) v.add({ k: 'dot', x: x + rnd(-10, 10), y: y + p.w * .4, vx: rnd(-12, 12), vy: rnd(10, 50), life: .45, c: c[Math.random() * 3 | 0], r: 2 }); },
+  // โดมท้องฟ้าคลุมทีม: กางจากยอดลงมาถึงพื้น มีเส้นแวงหมุน ดวงดาว และเส้นกลุ่มดาว (วาดด้วยโค้ด)
+  sky(v, p, f, k, c) {
+    const g = 1 - (1 - Math.min(1, p.t / .3)) ** 3, a = Math.min(1, p.t * 8, (p.life - p.t) * 3), R = p.r, H = p.h, top = p.y - H, low = top + H * g; if (g < .03) return; k.save(); k.beginPath(); k.rect(p.x - R - 8, top - 8, R * 2 + 16, low - top + 8); k.clip();
+    const L = k.createLinearGradient(0, top, 0, p.y); L.addColorStop(0, '#2a1c7a'); L.addColorStop(1, '#6a4ae000'); k.fillStyle = L; k.globalAlpha = a * .5; k.beginPath(); k.ellipse(p.x, p.y, R, H, 0, PI, PI * 2); k.fill();
+    k.strokeStyle = c[1]; k.lineWidth = 1; for (let i = 0; i < 6; i++) { const q = cos(p.t * .9 + i * PI / 6); k.globalAlpha = a * .3; k.beginPath(); k.ellipse(p.x, p.y, Math.abs(q) * R, H, 0, q > 0 ? PI * 1.5 : PI, q > 0 ? PI * 2 : PI * 1.5); k.stroke(); }
+    const S = STARS.map(([u, h]) => [p.x + (u - .5) * 2 * R * Math.sqrt(1 - h * h) * .94, p.y - h * H * .96]); k.globalAlpha = a * .75; k.strokeStyle = p.gold ? '#ffe08a' : c[0]; k.beginPath(); S.forEach(([x, y], i) => { if (i % 4) { k.moveTo(...S[i - 1]); k.lineTo(x, y); } }); k.stroke();
+    S.forEach(([x, y], i) => { const r = 1 + (sin(p.t * 9 + i * 2) > .2) + (i % 3 === 0); k.globalAlpha = a; k.fillStyle = i % 3 ? '#fff' : p.gold ? '#ffe08a' : c[0]; k.fillRect(x - r | 0, y | 0, r * 2 + 1, 1); k.fillRect(x | 0, y - r | 0, 1, r * 2 + 1); });
+    k.globalAlpha = a; k.lineWidth = 3; k.strokeStyle = p.gold ? '#ffd24a' : c[1]; k.beginPath(); k.ellipse(p.x, p.y, R, H, 0, PI, PI * 2); k.stroke(); k.lineWidth = 1; k.strokeStyle = '#fff'; k.beginPath(); k.ellipse(p.x, p.y, R - 2, H - 2, 0, PI, PI * 2); k.stroke(); k.restore();
+  },
   // หน้าคัมภีร์ปลิวจาก (x, y) ไปหมุนล้อม (cx, cy) แล้วหุบเข้าลุกไหม้ที่ p.hit
   leafpage(v, p, f, k, c) {
     const t = p.t, u = Math.min(1, t / .3), e = 1 - (1 - u) ** 2, z = Math.max(0, Math.min(1, (t - p.hit + .1) / .1)), o = p.a + t * 9, r = p.r * (1 - z * .75), X = p.cx + cos(o) * r, Y = p.cy + sin(o) * r * .42 + p.h * (1 - z), x = p.x + (X - p.x) * e, y = p.y + (Y - p.y) * e - sin(u * PI) * 34, a = t < p.hit ? Math.min(1, t * 12) * (sin(o) < 0 && u === 1 ? .6 : 1) : Math.max(0, 1 - (t - p.hit) / (p.life - p.hit));
@@ -198,6 +209,10 @@ const boomAt = (v, x, y, d, kind, r) => { v.add({ k: 'glow', x, y: y - 8, r: r *
 
 // ท่าของแต่ละ look: (v วิว, e เหตุการณ์, kind ธาตุ, big = อเวคแล้ว)
 const mini = (v, w, x, t, kind, a) => v.add({ k: 'weapon', w, x, y: GY + 6, a, thin: 1, delay: t - .3, life: .95, kind }); // อาวุธย่อส่วนปักลงมา (ร่างปกติ) t = เวลาปัก
+// จุดดาวบนโดมท้องฟ้าของแอตลาส [ซ้ายขวา 0-1, สูง 0-1] เส้นกลุ่มดาวเชื่อมทีละ 4 ดวง
+const STARS = [[.1, .3], [.2, .52], [.3, .42], [.36, .62], [.16, .74], [.3, .86], [.46, .8], [.42, .95], [.58, .9], [.66, .72], [.8, .8], [.9, .6], [.6, .5], [.72, .4], [.84, .46], [.94, .24]];
+// กลางทีมกับครึ่งความกว้างที่คลุมทุกคน
+const span = (v, m) => { const l = team(v).map(u => u.x), a = Math.min(...l), b = Math.max(...l); return [(a + b) / 2, (b - a) / 2 + m]; };
 // สีน้ำองุ่นของไดโอนีซุส: กลาง เข้ม สว่าง
 const WINE = ['#a03cf0', '#4a1478', '#ecc0ff'];
 // ละอองรักษารอบเพื่อนทุกคน: ใบเขียว ทอง และม่วง
@@ -251,6 +266,11 @@ const ULT = {
     if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
     const x = hitX(v), y = GY - 34, n = e.n, end = .5 + (n - 1) * .25; for (const a of [PI, 0]) v.add({ k: 'orbit', x, y, x0: e.x + 20, y0: GY - 44, r: 84, a, n: 2, w: 62, delay: .2, life: end + .12, kind });
     for (let i = 0; i < n; i++) { const d = .5 + i * .25; v.add({ k: 'cut', x, y: y + (i % 2 ? 8 : -6), r: 120, h: 8, a: i % 2 ? .12 : -.12, delay: d, life: .32, kind }); v.add({ k: 'shock', x, y: GY + 4, r: 110, kind, delay: d, life: .45 }); for (let j = 0; j < 8; j++) v.add({ k: 'dot', x: x + rnd(-60, 60), y: GY - rnd(6, 60), vx: rnd(-110, 110), vy: rnd(-130, -20), g: 260, delay: d, life: .5, c: KIND[kind][j % 3], r: 2 + j % 2 }); }
+  },
+  // แอตลาส: ยกลูกโลกดวงดาวจากบ่าขึ้นไปเหนือทีม แล้วกางท้องฟ้าเป็นโดมคลุมทุกคน
+  firmament(v, e, kind, big) {
+    if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
+    const [x, r] = span(v, 46); v.add({ k: 'lift', n: 'starglobe', x: e.x, y: GY - 84, tx: x, ty: GY - 142, w: 46, hit: .4, life: 1.1, kind }); v.add({ k: 'sky', x, y: GY + 12, r, h: 146, delay: .4, life: 1, kind }); v.add({ k: 'shock', x, y: GY + 8, r: r + 14, kind, delay: .62, life: .5 }); cheer(v, .62, kind, 6);
   },
   // ไดโอนีซุส: จอกทองลอยข้างตัว สายน้ำองุ่นไหลพลิ้วผ่านเพื่อนทุกคนแล้วสาดใส่ศัตรู พวงองุ่นแตกเป็นละอองรักษา
   revel(v, e, kind, big) {
@@ -323,10 +343,10 @@ const ULT = {
 // ท่าที่มีดวงดาวใหญ่ลอยหลังฉาก
 // ร่างปกติ: ภาพเล็กลอยหลังตัว [ภาพ, สูงจากเท้า] (ร่างอเวคใช้ SPIRIT ใน awake.js ตัวใหญ่กว่า) ใช้แทนดวงดาวใน ORB
 const MINI = { eos: ['sun_s', 138], asteria: ['astrolabe_s', 138], selene: ['moonwing_s', 138], hypnos: ['ram_s', 152], thetis: ['lyre_s', 142], chloris: ['flower_s', 132], orion: ['bow_s', 122] };
-const CARE = ['bloom', 'song', 'moonbeam', 'vines', 'dawn', 'revel']; // ท่าช่วยทีม
+const CARE = ['bloom', 'song', 'moonbeam', 'vines', 'dawn', 'revel', 'firmament']; // ท่าช่วยทีม
 const ORB = { slash: 'sun', meteor: 'moon', eclipse: 'dark', moonbeam: 'moon', claw: 'moon', inferno: 'sun', dawn: 'sun' };
 
-View.fx = { DRAW, chains, potion, cheer, tipsy, WINE, GY, glow, crescent, env, rnd, team, hitX, first, boomAt };
+View.fx = { DRAW, chains, potion, cheer, tipsy, WINE, span, GY, glow, crescent, env, rnd, team, hitX, first, boomAt };
 
 // วงแสงที่ตัวและจุดที่โดน แทนภาพท่า ใช้ตอนตั้งต่ำ (มีแค่นี้) และกลาง (บวกแสงระเบิดกับประกาย)
 const plain = (v, e, kind) => {
