@@ -1018,14 +1018,17 @@ function newsShow() {
   const D = DATA.dungeon, lvls = FL.map((F, i) => `<tr><td><b>${F.name}</b></td><td>${stg(F.lv)}</td><td>${Object.keys(F.stars).join('-')}</td><td>${D.seal(i + 1)}</td><td>${D.soul(i + 1)}</td></tr>`).join('');
   const plus = [1, 5, 10, 13, 15], st4 = [3, 4, 5, 6], cost = (star, n) => fmt(game.runeCost({ star, lv: n - 1 }).gold), roll = star => game.rerollCost({ star });
   const intros = l => l.map(i => { const n = H[i]; return `<div class="swapd"><span class="hc ${ELEM[i]}">${card3(i, '')}${rim(i)}${elem(i)}<span class="foot"><b>${n.name}</b></span></span><div><p>${rar(i)} ${n.role} ${n.element} สาย${DATA.classes[n.cls].name}</p><p>${['passive', 'ult'].map(k => `<b>${n.skills[k].name}</b> ${n.skills[k].text}`).join('<br>')}</p></div></div>`; }).join('');
-  const duo = ['glaucus', 'asteria'], trio = ['eos', 'proteus', 'atalanta'], oddR = game.odds(ids, 'all');
+  const OR = H.orion, duo = ['glaucus', 'asteria'], trio = ['eos', 'proteus', 'atalanta'], oddR = game.odds(ids, 'all');
   const moved = (l, rate) => l.map(([i, was]) => `<div class="swapd"><span class="hc ${ELEM[i]}">${card3(i, '')}${rim(i)}${elem(i)}<span class="foot"><b>${H[i].name}</b></span></span><div><p><b>${H[i].name}</b> จาก ${was} เป็น ${rar(i)}</p><p>${rate ? `อัตราในตู้รวม ${p4(oddR[i])}<br>` : ''}ย่อยตัวซ้ำได้หินธาตุตัวละ ${DATA.melt[H[i].rare]} (เดิม ${DATA.melt[was]})</p></div></div>`).join(''), inR = r => ids.filter(i => H[i].rare === r);
   const tkF = Array.from({ length: T.max }, (_, i) => i + 1).filter(f => Core.towerFloor(f).prize.ticket);
   const sumG = l => Object.values(l).reduce((a, q) => a + (q.gems || 0), 0), bookG = ['N', 'R', 'SR', 'SSR'].map(r => DATA.book[r]).join(' ');
   const oldM = new Set(Object.values(DG).flatMap(d => d.mons)), newM = DATA.biomes.map(b => b.mons.filter(m => !oldM.has(m))); // มอนสเตอร์ใหม่ = ตัวที่ดันเจี้ยนไม่ได้ใช้
   const foeNew = DATA.biomes.map((b, i) => { const el = DATA.monEl[b.mid], win = Object.keys(EL).find(k => EL[k].beats === el); return `<div class="nz"><img src="assets/map_boss_${b.mid}.png" alt=""><div><b>${b.midName}</b><span>ด่าน ${stg(i * CH + DATA.bossEvery)} ${b.name}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div><span class="nms">${newM[i].map(m => `<i style="background-image:url(assets/m_${m}.png)" role="img" aria-label="${DATA.monsters[m]}"></i>`).join('')}</span></div>`; }).join('');
   show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 28 ธ.ค. 2026</p>
-    <h3 class="shead">ฮีโร่มีเลเวลสูงสุดตามดาว</h3><p>ถึงแล้วกด<b>ปลดขีดจำกัด</b> ใช้ทองกับหินธาตุ เพิ่มครั้งละ ${CAP.step} เลเวล หรืออัพดาวให้เลเวลสูงสุดขึ้นฟรี</p>
+    <h3 class="shead">${OR.name}แรงขึ้น</h3><div class="swapd"><span class="hc ${ELEM.orion}">${card3('orion', '')}${rim('orion')}${elem('orion')}<span class="foot"><b>${OR.name}</b></span></span><div><p>${rar('orion')} ${OR.role} ${OR.element}</p><p><b>${OR.skills.passive.name}</b> โอกาสคริติคอล ${Math.round(OR.skills.passive.crit * 100)}% (เดิม 25%)<br><b>${OR.skills.ult.name}</b> ระลอกละ ${OR.skills.ult.mul} เท่า (เดิม 1.3 เท่า)</p></div></div>
+    <ul><li>มีผลก่อนถึงดาวแดง ร่างดาวแดงแรงเท่าเดิม</li><li>อารีน่าปรับสมดุลใหม่ โอกาสชนะของแต่ละองค์ใกล้เคียงเดิม</li></ul>
+    <details ${game.s.news < 26 ? 'open' : ''}><summary>ประกาศก่อนหน้า: เลเวลสูงสุดและความยากด่าน</summary>
+    <h3 class="shead">ฮีโร่มีเลเวลสูงสุดตามดาว</h3><p>ถึงแล้วกด<b>ปลดขีดจำกัด</b> ใช้ทองกับหินธาตุ เพิ่มครั้งละ ${DATA.lvCap.step} เลเวล หรืออัพดาวให้เลเวลสูงสุดขึ้นฟรี</p>
     ${capTable()}
     <p>ถ้ามีฮีโร่ตัวไหนเลเวลสูงกว่านี้ ตัวอื่นปลดตามได้ถึงเลเวลนั้น ฮีโร่ที่เลเวลเกินอยู่แล้วไม่ถูกลด</p>
     <h3 class="shead">สมบัติมีเลเวลสูงสุดทุกชิ้น</h3><div class="nrel">${Object.entries(R).map(([id, q]) => `<span><img src="assets/relic_${id}.png" alt=""><b>${q.max}</b><small>${q.name}</small></span>`).join('')}</div>
@@ -1033,7 +1036,7 @@ function newsShow() {
     <h3 class="shead">ด่านยากขึ้น</h3><p>มอนสเตอร์และบอสในด่านเลือดเยอะขึ้นและตีแรงขึ้น ยิ่งด่านสูงยิ่งต่างมาก ดันเจี้ยนและหอคอยยากเท่าเดิม ถ้าติดด่าน ลอง<b>ตีบวกรูน</b>ให้ทีม</p>
     <h3 class="shead">ทองที่แจกลดลง</h3>
     <table class="nlv"><thead><tr><th>ได้จาก</th><th>เดิม</th><th>ใหม่</th></tr></thead><tbody><tr><td><b>ดันเจี้ยนทอง</b></td><td>100%</td><td>40%</td></tr><tr><td><b>หอคอย ชั้นที่แจกทอง</b></td><td>100%</td><td>30%</td></tr><tr><td><b>แลกทองในร้านอารีน่า</b></td><td>2 ชั่วโมง<br>สัปดาห์ละ 7 ครั้ง</td><td>${DATA.arena.shop.gold.min} นาที<br>สัปดาห์ละ ${DATA.arena.shop.gold.max} ครั้ง</td></tr></tbody></table>
-    <p>ทองที่มีอยู่ในกระเป๋าไม่หาย</p>
+    <p>ทองที่มีอยู่ในกระเป๋าไม่หาย</p></details>
     <details ${game.s.news < 25 ? 'open' : ''}><summary>ประกาศก่อนหน้า: รางวัลอัพดาวและภารกิจ</summary>
     <h3 class="shead">${SOUL.s_circe.name}${game.soulAt('s_circe').open ? 'เปิดแล้ว' : ''}</h3><p>${game.soulAt('s_circe').open ? `${soulEnd('s_circe')} เข้าได้ที่หน้าแผนที่ แท็บดันเจี้ยน ` : ''}บอส${H.circe.name}<b>เก่งขึ้นกว่าเดิมมาก</b> ควรพาฮีโร่ตามข้อมูลบุกยึดไปให้ครบ แพ้ไม่เสียรอบ</p>
     <h3 class="shead">อัพดาวฮีโร่ รับเพชร</h3><p>ฮีโร่แต่ละตัวถึงดาวนี้ครั้งแรก รับที่ภารกิจ แท็บท้าทาย ตัวที่ถึงแล้วรับย้อนหลังได้</p>
