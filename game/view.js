@@ -104,6 +104,7 @@ const MON = (BIG => ({
 }))({ c: 288, f: 276, o: 4 }); // BIG = บอสดันเจี้ยนทุกแห่ง ใหญ่กว่าบอสอื่น 1.35 เท่า (ตั้งที่ BIG ใน make_bosses.py ด้วย)
 // ภาพฮีโร่ตามร่าง ถ้าไม่มีไฟล์ร่างนั้นใช้ร่างปกติ
 const heroImg = (id, form) => { const i = form && img[`h_${id}_${form}`]; return i && i.width ? i : img['h_' + id]; };
+const CRIT = '#ff9a35', BURST = [[0, 0], [62, 42], [70, 14], [84, 52], [100, 4], [100, 100], [6, 100], [48, 83], [28, 77], [46, 70], [18, 68], [40, 62]]; // สีเลขคริ และรูปประกายหน้าเลขคริ
 const KIND = { fire: ['#ffd24a', '#ff7a2a', '#fff6c8'], water: ['#5fe0ff', '#2a8fe0', '#e6fbff'], moon: ['#c9a6ff', '#7a4fe0', '#fff1b8'], leaf: ['#b8ec6a', '#4fa050', '#f4ffd0'], petal: ['#ff9ec4', '#d9447f', '#fff0f6'], tap: ['#ffffff', '#ffd24a', '#ffffff'] };
 // ป้ายสถานะ: taunt ยั่วยุ, up โจมตีเพิ่ม, regen ฟื้นชีวิต, vuln เจ็บเพิ่ม, down โจมตีเบาลง
 const ARROW = ['...#...', '..###..', '.#####.', '#######', '..###..', '..###..', '..###..'];
@@ -130,14 +131,14 @@ class View {
     const c = KIND[kind] || KIND.tap;
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = sp * (.4 + Math.random()); this.add({ k: 'dot', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 20, g: 160, life: .3 + Math.random() * .3, c: c[i % 3], r: 1 + Math.random() * 2 | 0 }); }
   }
-  popup(x, y, text, c, size = 12) { if (this.pop.length < 46) this.pop.push({ x: x + (Math.random() * 20 - 10), y, text, c, size, t: 0 }); }
+  popup(x, y, text, c, size = 12, crit = false) { if (this.pop.length < 46) this.pop.push({ x: x + (Math.random() * 20 - 10), y, text, c, size, crit, t: 0 }); }
 
   event(e) {
     const y = GY + (e.y || 0);
     switch (e.type) {
       case 'dmg': {
         const hy = y - (e.boss ? 92 : 30);
-        this.popup(e.x, hy - 14, (e.adv > 0 ? '▲' : e.adv < 0 ? '▼' : '') + fmt(e.v), e.crit ? '#ffd24a' : e.adv > 0 ? '#9dff8a' : e.adv < 0 ? '#b9b2cc' : '#ffffff', e.crit ? 17 : e.boss ? 13 : 12);
+        this.popup(e.x, hy - 14, (e.adv > 0 ? '▲' : e.adv < 0 ? '▼' : '') + fmt(e.v), e.crit ? CRIT : e.adv > 0 ? '#9dff8a' : e.adv < 0 ? '#b9b2cc' : '#ffffff', e.crit ? 17 : e.boss ? 13 : 12, e.crit);
         this.burst(e.x - 6, hy, e.kind, e.crit ? 9 : 5, 60); if (e.crit) this.shake = Math.max(this.shake, 2); break;
       }
       case 'kill':
@@ -265,9 +266,15 @@ class View {
     for (const p of this.fx) { if (p.delay > 0) { p.delay -= dt; continue; } p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.floor && p.y > p.floor) { p.y = p.floor; p.vy *= -.4; } this.effect(p); }
     this.fx = this.fx.filter(p => p.delay > 0 || p.t < p.life);
   }
+  // สัญลักษณ์คริหน้าตัวเลข: ประกายแตกสีส้มขอบดำ (ผู้ใช้กำหนด 2026-12-28) ต้องเรียกหลัง text() เพราะวัดความกว้างด้วยฟอนต์เดียวกัน
+  critMark(p, y) {
+    const k = this.c, s = p.size * 1.25, x = p.x + p.size * .55 - k.measureText(p.text).width / 2 - s - 3; k.save(); k.translate(x, y - p.size * .95); k.scale(s / 100, s / 100);
+    k.beginPath(); BURST.forEach(([a, b], i) => i ? k.lineTo(a, b) : k.moveTo(a, b)); k.closePath(); k.lineJoin = 'round'; k.lineWidth = 20; k.strokeStyle = '#1c0d16'; k.stroke();
+    const g = k.createLinearGradient(0, 0, 90, 100); g.addColorStop(0, '#e0402a'); g.addColorStop(1, '#ffa53c'); k.fillStyle = g; k.fill(); k.restore();
+  }
   popups(dt) {
     const k = this.c;
-    for (const p of this.pop) { p.t += dt; k.globalAlpha = Math.min(1, (0.85 - p.t) * 4); if (p.t < .85) this.text(p.text, p.x, p.y - Math.min(1, p.t * 3) * 16, p.size, p.c); }
+    for (const p of this.pop) { p.t += dt; k.globalAlpha = Math.min(1, (0.85 - p.t) * 4); if (p.t >= .85) continue; const y = p.y - Math.min(1, p.t * 3) * 16; this.text(p.text, p.x + (p.crit ? p.size * .55 : 0), y, p.size, p.c); if (p.crit) this.critMark(p, y); }
     k.globalAlpha = 1; this.pop = this.pop.filter(p => p.t < .85);
   }
   // ทีมฮีโร่ฝั่งศัตรูในหอคอย: วาดผ่าน View อีกตัวที่กลับซ้ายขวา แปลงข้อมูลมอนสเตอร์ใน core.js เป็นหน้าตาเดียวกับฮีโร่ของเรา
