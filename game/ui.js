@@ -498,7 +498,7 @@ function refresh() {
     set('tl-' + id, String(s.heroes[id].lv)); set('lv-' + id, tab === 'hero' ? `เลเวล ${s.heroes[id].lv}${game.lvCap(id) < Infinity ? '/' + game.lvCap(id) : ''}` : s.heroes[id].lv);
     const us = $('us-' + id); if (us) us.hidden = !game.starReady(id);
     const n = need(id), c = game.cost(id, n), b = $('up-' + id); if (!b) continue;
-    if (!game.lvRoom(id)) { const elf = H[id].elf; html('up-' + id, elf ? `เลเวลเต็ม<small>${tab === 'heroes' ? 'ใช้อัพดาว' : 'ภูตธาตุมีไว้ใส่ช่องอัพดาว'}</small>` : tab === 'heroes' ? 'ปลด<small>เลเวลตัน</small>' : 'ปลดขีดจำกัด<small>ถึงเพดานเลเวลแล้ว</small>'); b.disabled = !!elf; continue; }
+    if (!game.lvRoom(id)) { const elf = H[id].elf; html('up-' + id, elf ? `เลเวลเต็ม<small>${tab === 'heroes' ? 'ใช้อัพดาว' : 'ภูตธาตุมีไว้ใส่ช่องอัพดาว'}</small>` : game.capFull(id) ? (tab === 'heroes' ? 'อัพดาว<small>เลเวลตัน</small>' : `อัพ${capNext(id)}<small>ปลดเลเวลสุดแล้ว</small>`) : tab === 'heroes' ? 'ปลด<small>เลเวลตัน</small>' : 'ปลดขีดจำกัด<small>ถึงเพดานเลเวลแล้ว</small>'); b.disabled = !!elf; continue; }
     html('up-' + id, `${tab === 'heroes' ? '+' + n : `เพิ่ม ${n} เลเวล`}<small><i class="coin"></i> ${fmt(c)}</small>`); b.disabled = c > s.gold;
   }
   if ($('capBox')) html('capBox', capBody($('capBox').dataset.id));
@@ -751,11 +751,12 @@ const cardPic = k => portrait('elf_' + k, '') + rim('elf_' + k, 1);
 const feedPic = id => cardKind(id) ? cardPic(cardKind(id)) : portrait(id, '') + rim(id, 1);
 // หน้าต่างรีเซ็ตดาวและรีเซ็ตเลเวล  k = 'star' | 'lv' (ยังไม่ถึงดาวม่วงมีแค่เลเวล)
 const resetTabs = (k, id) => `<div class="seg wide" role="group" aria-label="รีเซ็ตอะไร">${[['star', 'ดาว', game.resetGain(id)], ['lv', 'เลเวล', game.lvBack(id)]].map(([t, n, on]) => `<button data-act="reset_${t}" aria-pressed="${k === t}" ${on ? '' : 'disabled'}>${n}</button>`).join('')}</div>`;
+const capNext = id => DATA.starTiers[Core.starInfo(game.s.heroes[id].star).tier + 1].name + ' 1'; // ดาวที่ต้องถึงก่อนอัปเลเวลต่อได้
 // ปลดขีดจำกัดเลเวล (DATA.lvCap): เปิดจากปุ่มอัปเลเวลเมื่อถึงเพดาน  ทองเพิ่มระหว่างเปิดค้างไว้ก็อัปเดตเอง
-const capBody = id => { const c = game.capCost(id), h = game.s.heroes[id]; if (!c) return ''; const t = Core.starInfo(h.star).tier, up = DATA.starTiers[t + 1], base = DATA.lvCap.base[t + 1];
+const capBody = id => { const c = game.capCost(id), h = game.s.heroes[id]; if (!c) return ''; const t = Core.starInfo(h.star).tier, max = DATA.lvCap.max[t], up = DATA.starTiers[t + 1], base = DATA.lvCap.base[t + 1];
   return `<p class="capn"><span>เลเวลสูงสุด</span>${c.from.toLocaleString('en')} ➜ <b>${c.to.toLocaleString('en')}</b></p>
     <div class="rgain"><div><span class="tile"><i class="coin"></i></span><b>ทอง</b><span class="${game.s.gold < c.gold ? 'low' : ''}">${fmt(game.s.gold)}/${fmt(c.gold)}</span></div><div><span class="tile">${matIco(c.mat)}</span><b>${DATA.mats[c.mat]}</b><span class="${c.have < c.n ? 'low' : ''}">${fmt(c.have)}/${fmt(c.n)}</span></div></div>
-    <p class="note">${up && base > c.from ? `อัพดาวถึง${up.name} 1 เลเวลสูงสุดขึ้นเป็น ${base} ให้ฟรี ` : ''}ดาวแดง ${DATA.starsPerTier} ไม่มีเพดาน</p>
+    <p class="note">${max < Infinity ? `ดาว${DATA.starTiers[t].name.replace('ดาว', '')}ปลดได้ถึงเลเวล ${max} ` : ''}${up && base > c.from ? `อัพดาวถึง${up.name} 1 เลเวลสูงสุดขึ้นเป็น ${base} ให้ฟรี ` : ''}ดาวแดง ${DATA.starsPerTier} ไม่มีเพดาน</p>
     <div class="go two"><button class="btn quiet" data-close>ปิด</button><button class="btn gold" data-act="capGo" data-id="${id}" ${c.ok ? '' : 'disabled'}>${c.ok ? 'ปลดขีดจำกัด' : 'ของยังไม่พอ'}</button></div>`; };
 const capShow = id => show('ปลดขีดจำกัด', `<div class="kc"><div class="kcv one">${card(id, game.s.heroes[id].star)}</div></div><div id="capBox" data-id="${id}">${capBody(id)}</div>`);
 function resetLvShow() {
@@ -963,7 +964,7 @@ function newsShow() {
   const foeNew = DATA.biomes.map((b, i) => { const el = DATA.monEl[b.mid], win = Object.keys(EL).find(k => EL[k].beats === el); return `<div class="nz"><img src="assets/map_boss_${b.mid}.png" alt=""><div><b>${b.midName}</b><span>ด่าน ${stg(i * CH + DATA.bossEvery)} ${b.name}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div><span class="nms">${newM[i].map(m => `<i style="background-image:url(assets/m_${m}.png)" role="img" aria-label="${DATA.monsters[m]}"></i>`).join('')}</span></div>`; }).join('');
   show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 28 ธ.ค. 2026</p>
     <h3 class="shead">ฮีโร่มีเลเวลสูงสุดตามดาว</h3><p>ถึงแล้วกด<b>ปลดขีดจำกัด</b> ใช้ทองกับหินธาตุ เพิ่มครั้งละ ${CAP.step} เลเวล หรืออัพดาวให้เลเวลสูงสุดขึ้นฟรี</p>
-    <table class="nlv"><thead><tr><th>ดาว</th><th>เลเวลสูงสุด</th></tr></thead><tbody>${['เหลือง', 'ม่วง', 'แดง'].map((n, i) => `<tr><td><b>${n}</b></td><td>${CAP.base[i]}</td></tr>`).join('')}<tr><td><b>แดง 6</b></td><td>ไม่จำกัด</td></tr></tbody></table>
+    <table class="nlv"><thead><tr><th>ดาว</th><th>เลเวลสูงสุด</th><th>ปลดได้ถึง</th></tr></thead><tbody>${['เหลือง', 'ม่วง', 'แดง'].map((n, i) => `<tr><td><b>${n}</b></td><td>${CAP.base[i]}</td><td>${CAP.max[i] < Infinity ? `<b>${CAP.max[i]}</b>` : 'ไม่จำกัด'}</td></tr>`).join('')}<tr><td><b>แดง 6</b></td><td>ไม่จำกัด</td><td>-</td></tr></tbody></table>
     <p>ฮีโร่ที่เลเวลเกินอยู่แล้วไม่ถูกลด</p>
     <h3 class="shead">สมบัติมีเลเวลสูงสุดทุกชิ้น</h3><div class="nrel">${Object.entries(R).map(([id, q]) => `<span><img src="assets/relic_${id}.png" alt=""><b>${q.max}</b><small>${q.name}</small></span>`).join('')}</div>
     <p>ชิ้นที่เลเวลเกินอยู่แล้วไม่ถูกลด แต่อัปต่อไม่ได้ ราคาอัป${R.fang.name}และ${R.phoenix.name}แพงขึ้น</p>
@@ -1314,7 +1315,7 @@ const ACT = {
 };
 
 // ---------- กดปุ่มอัปเลเวลค้าง = อัปรัวจนปล่อยนิ้ว เร็วขึ้นเรื่อยๆ (แตะสั้น = 1 ครั้งตามเดิม) ทองไม่พอปุ่มจะปิดและหยุดเอง
-const levelBtn = id => { if (!game.lvRoom(id)) { if (!holdT && game.capCost(id)) capShow(id); return false; } const ok = game.levelUp(id, need(id)); if (ok) { beep(520, .09, 'square', .03, 780); refresh(); } return ok; };
+const levelBtn = id => { if (!game.lvRoom(id)) { if (holdT) return false; if (game.capCost(id)) capShow(id); else if (!H[id].elf) { if (tab === 'hero') { sub = 'form'; showSub(); } else info(id, 'form'); } return false; } const ok = game.levelUp(id, need(id)); if (ok) { beep(520, .09, 'square', .03, 780); refresh(); } return ok; };
 let holdT = 0, held = false; // held = เพิ่งอัปรัวมา คลิกที่ตามมาตอนปล่อยนิ้วไม่นับ
 const holdEnd = () => { clearTimeout(holdT); holdT = 0; };
 document.addEventListener('pointerdown', e => {

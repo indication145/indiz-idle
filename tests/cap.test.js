@@ -17,6 +17,12 @@ test('เพดานที่ปลดไม่บวกทบกับดา�
   const s = cleanSave(JSON.parse(JSON.stringify(g.s))); A.equal(s.heroes.suriyan.lim, C.base[0] + C.step); A.equal(cleanSave({ ...g.s, heroes: { suriyan: { lv: 1, star: 1, dup: 0, lim: 'x' } } }).heroes.suriyan.lim, undefined);
 });
 test('คนที่เลเวลเกินเพดานอยู่ก่อนไม่โดนลด และปลดต่อได้', () => {
-  const g = make(1, 637); A.equal(g.s.heroes.suriyan.lv, 637); A.equal(g.lvCap('suriyan'), 637); A.equal(g.capCost('suriyan').to, 650); g.capUp('suriyan'); A.equal(g.lvRoom('suriyan'), 13);
+  const g = make(4, 637); A.equal(g.s.heroes.suriyan.lv, 637); A.equal(g.lvCap('suriyan'), 637); A.equal(g.capCost('suriyan').to, 650); g.capUp('suriyan'); A.equal(g.lvRoom('suriyan'), 13);
+});
+test('ดาวเหลืองปลดได้ถึง max แล้วต้องอัพเป็นม่วง คนที่เกินอยู่ก่อนไม่โดนลด', () => {
+  const g = make(3, C.base[0]); let n = 0; while (g.capUp('suriyan')) { n++; g.s.heroes.suriyan.lv = g.lvCap('suriyan'); }
+  A.equal(g.s.heroes.suriyan.lv, C.max[0]); A.equal(n, (C.max[0] - C.base[0]) / C.step); A.ok(g.capFull('suriyan')); A.equal(g.capCost('suriyan'), null); A.equal(g.levelUp('suriyan', 1), false);
+  g.s.heroes.suriyan.star = 4; A.equal(g.capFull('suriyan'), false); A.equal(g.lvRoom('suriyan'), C.base[1] - C.max[0]);
+  const o = make(1, 637); A.equal(o.lvCap('suriyan'), 637); A.equal(o.capCost('suriyan'), null);
 });
 test('ภูตธาตุอัปถึงเพดานดาวเหลืองแล้วปลดไม่ได้', () => { const g = make(1, 1); A.equal(g.lvRoom('elf_leaf'), 0); A.equal(g.capCost('elf_leaf'), null); A.equal(g.capUp('elf_leaf'), null); });
