@@ -701,22 +701,28 @@ function towerPage() {
     <div class="tws">${rows}</div>${ten ? `<p class="note">ชั้น 1 ถึง ${ten} ผ่านครบแล้ว</p>` : ''}<p class="note">ไม่ใช้กุญแจ แพ้แล้วลองใหม่ได้เรื่อยๆ รางวัลได้ชั้นละครั้ง บางชั้นกำหนดว่าต้องพาใครไป</p>`;
 }
 // หน้าเตรียมสู้ของหอคอย ชั้นที่ยังไม่ถึงดูข้อมูลได้แต่ยังสู้ไม่ได้
+function towerPick(f) { if (dgPick.tower === undefined && !game.towerOk(f, game.s.teams[dgTeam('tower')])) { const i = game.s.teams.findIndex(t => game.towerOk(f, t)); if (i >= 0) dgPick.tower = i; } } // เลือกทีมที่เข้ากติกาให้ก่อน
+const ruleRow = (F, ok) => F.rule ? `<p class="trule ${ok ? 'ok' : ''}" role="status">${ruleIco(F.rule)}<span><b>กติกา: ${ruleText(F.rule)}</b>${ok ? 'ทีมนี้ผ่านกติกา' : 'ทีมนี้ยังไม่ผ่าน กดจัดทีมเพื่อเปลี่ยนคน'}</span></p>` : '';
 function towerInfo(f) {
   const F = Core.towerFloor(f), el = F.heroes ? null : F.el, next = game.towerNext(), here = f === next, done = f <= game.s.tower;
-  if (dgPick.tower === undefined && !game.towerOk(f, game.s.teams[dgTeam('tower')])) { const i = game.s.teams.findIndex(t => game.towerOk(f, t)); if (i >= 0) dgPick.tower = i; } // เลือกทีมที่เข้ากติกาให้ก่อน
+  towerPick(f);
   const ok = game.towerOk(f, game.s.teams[dgTeam('tower')]);
   open(`<div class="dgb head"><span class="ban"><span class="art" style="background-image:url(assets/dg_tower.webp)"></span><span class="tag">${F.bossName}</span><span class="ttl"><b>ชั้น ${f}</b><small>${el ? elk(el) : ''}${DATA.tower.name}</small></span></span></div><button class="orb x" data-close aria-label="ปิด">${ico('close')}</button><div class="paper prep"><div class="row"><h2>ชั้น ${f}</h2>${el ? `<img class="bface" src="assets/map_boss_${F.boss}.png" alt="">` : ''}</div>
     ${F.heroes ? `<div class="squad enemy"><b>คู่ต่อสู้: ${F.bossName}</b><div class="picks p4">${F.heroes.map(id => `<span><span class="tile">${portrait(id, formOf(F.star))}${rim(id, 1)}${elem(id)}</span><b>${H[id].name}</b><small>${DATA.classes[H[id].cls].name}</small></span>`).join('')}</div></div>` : ''}
     ${squad('tower', f, el)}
-    ${F.rule ? `<p class="trule ${ok ? 'ok' : ''}" role="status">${ruleIco(F.rule)}<span><b>กติกา: ${ruleText(F.rule)}</b>${ok ? 'ทีมนี้ผ่านกติกา' : 'ทีมนี้ยังไม่ผ่าน กดจัดทีมเพื่อเปลี่ยนคน'}</span></p>` : ''}
+    ${ruleRow(F, ok)}
     <table><tbody><tr><td>ความยาก</td><td>เท่ากับด่าน ${stg(F.lv)}</td></tr>${el ? `<tr><td>ธาตุบอส</td><td>${EL[el].name}${loses(el) ? ` (แพ้ธาตุ${EL[loses(el)].name})` : ''}</td></tr>` : ''}${prizes(game.prize(F.prize)).map(([i, n, t]) => `<tr><td>${i} ${t}</td><td>${n}</td></tr>`).join('')}</tbody></table>
     <p class="note">${done ? 'รับรางวัลชั้นนี้ไปแล้ว' : here ? 'แพ้ไม่เสียอะไร ลองใหม่ได้ทันที' : `ต้องผ่านชั้น ${f - 1} ก่อน`}</p>
     <div class="go"><button class="btn red" data-enter="tower:${f}" ${ok && game.canEnter('tower', f) ? '' : 'disabled'}>${game.dg ? 'กำลังสู้อยู่' : done ? 'ผ่านแล้ว' : 'เข้าสู้'}</button></div></div>`);
 }
+// ผ่านชั้นแล้ว: เลือกหรือแก้ทีมของชั้นถัดไปได้ในหน้านี้เลย (ผู้ใช้ให้เพิ่ม 2026-12-28)  wonNow = ผลที่โชว์อยู่ ใช้วาดใหม่ตอนสลับทีม
+let wonNow = null;
 function towerWon(o) {
-  const next = game.towerNext(), l = o.prize.runes || []; at = null;
-  show(`ผ่านชั้น ${o.f}!`, `${prizeBox(o.prize)}${l.length ? `<div class="bag won">${l.map(r => `<div>${tile(r, r.melted ? 'disabled' : undefined)}<b>${RU.sets[r.set].name}</b>${r.melted ? '<small>คลังเต็ม แยกแล้ว</small>' : ''}</div>`).join('')}</div>` : ''}
-    ${next ? game.towerOk(next, game.s.teams[dgTeam('tower')]) ? `<button class="btn red" data-enter="tower:${next}">ขึ้นชั้น ${next}</button>` : `<button class="btn red" data-floor="tower:${next}">เตรียมขึ้นชั้น ${next}</button>` : '<p class="note">ถึงยอดหอคอยแล้ว เก่งมาก!</p>'}<button class="btn gold" data-close>ตกลง</button>`);
+  const next = game.towerNext(), l = o.prize.runes || []; at = null; wonNow = o; if (next) towerPick(next);
+  const F = next && Core.towerFloor(next), ok = next && game.towerOk(next, game.s.teams[dgTeam('tower')]);
+  show(`ผ่านชั้น ${o.f}!`, `<div class="twon">${prizeBox(o.prize)}${l.length ? `<div class="bag won">${l.map(r => `<div>${tile(r, r.melted ? 'disabled' : undefined)}<b>${RU.sets[r.set].name}</b>${r.melted ? '<small>คลังเต็ม แยกแล้ว</small>' : ''}</div>`).join('')}</div>` : ''}</div>
+    ${next ? `<div class="tnext"><div class="row foerow"><span><b>ชั้น ${next}</b> ${foes(F)}</span><button class="plain mini" data-floor="tower:${next}">${ico('info')}รายละเอียด</button></div>${squad('tower', next, F.heroes ? null : F.el)}${ruleRow(F, ok)}</div>` : '<p class="note">ถึงยอดหอคอยแล้ว เก่งมาก!</p>'}
+    <div class="go ${next ? 'two' : ''}">${next ? `<button class="btn quiet" data-close>ปิด</button><button class="btn red" data-enter="tower:${next}" ${ok ? '' : 'disabled'}>ขึ้นชั้น ${next}</button>` : OK('ตกลง')}</div>`);
 }
 // ---------- เช็คชื่อ 28 วัน: ขึ้นตอนเข้าเกมถ้าวันนี้ยังไม่รับ เปิดซ้ำได้จากหน้าภารกิจ  got = ของที่เพิ่งได้, at = ช่องที่แตะดู
 function checkShow(got, at) {
@@ -1432,7 +1438,7 @@ document.addEventListener('click', e => {
   else if (d.tno) teamTab(+d.tno);
   else if ('tline' in d) { tline = d.tline; teamDraw(); const e = dlg.querySelector(`[data-tline="${tline}"]`); if (e) e.focus({ focusVisible: false, preventScroll: true }); }
   else if (d.teamfrom) teamOpen(dgTeam(d.teamfrom.split(':')[0]), d.teamfrom);
-  else if (d.dgteam) { const [id, f, i] = d.dgteam.split(':'); dgPick[id] = +i; floorInfo(id, +f); const b = dlg.querySelector(`[data-dgteam="${d.dgteam}"]`); if (b) b.focus({ focusVisible: false }); }
+  else if (d.dgteam) { const [id, f, i] = d.dgteam.split(':'); dgPick[id] = +i; if (dlg.querySelector('.twon')) towerWon(wonNow); else floorInfo(id, +f); const b = dlg.querySelector(`[data-dgteam="${d.dgteam}"]`); if (b) b.focus({ focusVisible: false }); }
   else if (d.icon) { game.s.icon = d.icon; store(); refresh(); dlg.close(); }
   else if (b.id === 'prev') { game.s.push = false; game.goStage(game.s.stage - 1); refresh(); }
   else if (b.id === 'next') { game.goStage(game.s.stage + 1); refresh(); }
