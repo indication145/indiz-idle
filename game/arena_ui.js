@@ -47,7 +47,7 @@ window.ArenaUI = function (ui) {
   }
   const faces = (s, own) => `<span class="afaces">${s.team.map(id => `<span class="af"><span class="tile">${portrait(id, ui.formOf(s.heroes[id].star))}${rim(id, 1)}${elem(id)}</span>${stars(s.heroes[id].star)}${own ? `<small>${H[id].name}</small>` : ''}</span>`).join('')}</span>`;
   const left0 = () => { const t = Core.weekWait(Core.clock()), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600); return d ? `${d} วัน ${h} ชั่วโมง` : h ? `${h} ชั่วโมง` : 'ไม่ถึง 1 ชั่วโมง'; }; // เวลาที่เหลือของสัปดาห์
-  const gems = n => `<span><i class="gem"></i>${n}</span>`, coins = n => `<span>${coin}${n}</span>`, won1 = () => { const a = me().arenaBox(); return a.won === a.day; };
+  const gems = n => `<span><i class="gem"></i>${fmt(n)}</span>`, coins = n => `<span>${coin}${fmt(n)}</span>`, won1 = () => { const a = me().arenaBox(); return a.won === a.day; };
   // รางวัลอารีน่า: จบสัปดาห์ ถึงขั้นครั้งแรก และชนะครั้งแรกของวัน
   let pTab = 'week';
   function prizeShow(t = pTab) {
@@ -139,7 +139,7 @@ window.ArenaUI = function (ui) {
   return {
     panel, load, frame, get on() { return !!live; },
     // รางวัลจบสัปดาห์: เรียกจาก refresh()
-    weekly() { const g = me(); if (!g.arenaOpen()) return; g.arenaBox(); const w = g.arenaWon; if (!w || dlg.open) return; g.arenaWon = null; ui.store(); SND.first(); at = 0; show('จบสัปดาห์อารีน่า', `<div class="ares w">${ico('arena')}<b>ขั้น${w.tier}</b><p><i class="gem"></i> เพชร +${w.gems}</p><p>${coin} เหรียญอารีน่า +${w.coin}</p></div>${ui.OK('รับรางวัล')}`); },
+    weekly() { const g = me(); if (!g.arenaOpen()) return; g.arenaBox(); const w = g.arenaWon; if (!w || dlg.open) return; g.arenaWon = null; ui.store(); SND.first(); at = 0; show('จบสัปดาห์อารีน่า', `<div class="ares w">${ico('arena')}<b>ขั้น${w.tier}</b><p><i class="gem"></i> เพชร +${fmt(w.gems)}</p><p>${coin} เหรียญอารีน่า +${fmt(w.coin)}</p></div>${ui.OK('รับรางวัล')}`); },
     peerOf, act: { arenaGo: go, arenaRank: rankShow, arenaPrize: () => prizeShow(), arenaShop: () => shop(), arenaDef: defend, arenaHelp: help, arenaNew: () => { foes = []; load(true); ui.redraw(); }, arenaSkip: () => result(), arenaFast(b) { b.textContent = 'เร็ว x' + me().nextSpeed(); } },
     tick,
     click(d) { if (d.foe) prep(+d.foe); else if (d.aprize) prizeShow(d.aprize); else if (d.ateam) { team = +d.ateam; prep(pick); } else if (d.abuy) buy(d.abuy); else if (d.adef) { if (me().setArenaTeam(me().s.teams[+d.adef])) { ui.store(); ui.sync(); SND.first(); defend(); } } else return false; return true; },
