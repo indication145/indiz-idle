@@ -99,18 +99,19 @@ window.ArenaUI = function (ui) {
     } finally { busy = false; }
   }
   const side = (s, c) => `<div class="aside ${c}"><b>${esc(s.name || ui.NONAME)}</b><span class="ahp"><i></i></span><span class="aicons">${s.team.map(id => `<span class="ppic">${portrait(id, ui.formOf(s.heroes[id].star))}</span>`).join('')}</span>${meterHtml(s)}</div>`;
-  // แผง DPS เล็กใต้รูปของแต่ละฝั่ง (ผู้ใช้ให้เพิ่ม 2026-12-28): แถบทอง = ทำดาเมจ แดง = รับ เขียว = รักษา  ตัวเลขจาก meterSum() ของฝั่งนั้น
-  const METER = [['o', 'ทำ'], ['i', 'รับ'], ['h', 'รักษา']];
+  // แผง DPS เล็กใต้รูปของแต่ละฝั่ง (ผู้ใช้ให้เพิ่ม 2026-12-28): แดง = Dmg น้ำเงิน = Tank เขียว = Heal  ตัวเลขจาก meterSum() ของฝั่งนั้น
+  const METER = [['o', 'Dmg'], ['i', 'Tank'], ['h', 'Heal']];
   const meterHtml = s => `<div class="adps"><p>DPS <b></b></p>${s.team.map(id => `<div class="adr"><span class="ppic">${portrait(id, ui.formOf(s.heroes[id].star))}</span><div>${METER.map(([c, n]) => `<span class="${c}"><em>${n}</em><i><i></i></i><b></b></span>`).join('')}</div></div>`).join('')}</div>`;
-  function meterDraw() {
-    [live.fight.me, live.fight.foe].forEach((s, i) => {
-      const o = s.meterSum(), q = live.meters[i], max = k => Math.max(1e-9, ...o.rows.map(r => r[k])), top = { out: max('out'), in: max('in'), heal: max('heal') }; q.all.textContent = fmt(o.dps) + '/วิ';
-      s.units.forEach((u, j) => { const r = o.rows.find(w => w.id === u.id); [['out', r.dps], ['in', r.in], ['heal', r.heal]].forEach(([k, v], n) => { const e = q.rows[j][n]; e.bar.style.transform = `scaleX(${r[k] / top[k]})`; e.num.textContent = fmt(v); }); });
+  const meterEls = () => [...dlg.querySelectorAll('.adps')].map(e => ({ all: e.querySelector('p b'), rows: [...e.querySelectorAll('.adr')].map(r => ({ el: r, bars: [...r.querySelectorAll('.o,.i,.h')].map(x => ({ el: x, bar: x.querySelector('i>i'), num: x.querySelector('b') })) })) }));
+  function meterDraw({ fight, meters }) {
+    [fight.me, fight.foe].forEach((s, i) => {
+      const o = s.meterSum(), q = meters[i], max = k => Math.max(1e-9, ...o.rows.map(r => r[k])), top = { out: max('out'), in: max('in'), heal: max('heal') }; q.all.textContent = fmt(o.dps) + '/วิ';
+      s.units.forEach((u, j) => { const r = o.rows.find(w => w.id === u.id); q.rows[j].el.classList.toggle('down', u.dead); [['out', r.dps], ['in', r.in], ['heal', r.heal]].forEach(([k, v], n) => { const e = q.rows[j].bars[n]; e.bar.style.transform = `scaleX(${r[k] / top[k]})`; const best = r[k] >= 1 && r[k] === top[k]; e.el.classList.toggle('best', best); if (!n) q.rows[j].el.classList.toggle('mvp', best); e.num.textContent = fmt(v); }); });
     });
   }
   function stage(mine, f, seed, out) {
     open(`<div class="arena">${side(mine, 'l')}<span class="atime" id="aTime"></span>${side(f, 'r')}<div class="afield"><canvas width="480" height="330" role="img" aria-label="ทีมของคุณสู้กับทีม ${esc(f.name)}"></canvas></div><div class="abar"><button class="btn quiet" data-act="arenaFast">เร็ว x${me().pace()}</button><button class="btn gold" data-act="arenaSkip">ข้ามไปดูผล</button></div></div>`, true);
-    const fight = new Arena(mine, f, seed), cv = dlg.querySelector('canvas'); live = { fight, cv, view: new ArenaView(cv, fight), f, out, end: 0, hp: [...dlg.querySelectorAll('.ahp i')], faces: [...dlg.querySelectorAll('.aicons')].map(e => [...e.children]), mt: 0, meters: [...dlg.querySelectorAll('.adps')].map(e => ({ all: e.querySelector('p b'), rows: [...e.querySelectorAll('.adr')].map(r => [...r.querySelectorAll('.o,.i,.h')].map(x => ({ bar: x.querySelector('i>i'), num: x.querySelector('b') }))) })) }; fit(); meterDraw();
+    const fight = new Arena(mine, f, seed), cv = dlg.querySelector('canvas'); live = { fight, cv, view: new ArenaView(cv, fight), f, out, end: 0, hp: [...dlg.querySelectorAll('.ahp i')], faces: [...dlg.querySelectorAll('.aicons')].map(e => [...e.children]), mt: 0, meters: meterEls() }; fit(); meterDraw(live);
   }
   function fit() { if (!live) return; const b = live.cv.parentNode, w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; if (ui.land.matches) { const [top, W, z] = ui.wide(w, h); live.view.resize(top, W); live.cv.style.width = W * z + 'px'; return; }
     const cw = Math.min(w, h * 480 / 330); live.view.resize(Math.max(60, Math.min(900, Math.ceil(h / cw * 480) - 270))); live.cv.style.width = cw + 'px'; }
@@ -121,12 +122,13 @@ window.ArenaUI = function (ui) {
     fight.tick(dt); for (const s of [fight.me, fight.foe]) for (const e of s.ev) if (SND[e.type]) SND[e.type](e, me().pace()); view.events(); view.draw(dt);
     [fight.me, fight.foe].forEach((s, i) => { hp[i].style.transform = `scaleX(${s.hpPart()})`; s.units.forEach((u, j) => live.faces[i][j].classList.toggle('down', u.dead)); });
     const t = String(Math.max(0, Math.ceil(A.limit - fight.t))); if ($('aTime').textContent !== t) $('aTime').textContent = t; $('aTime').classList.toggle('rage', fight.t > A.rage);
-    if ((live.mt -= real) <= 0) { live.mt = .25; meterDraw(); }
+    if ((live.mt -= real) <= 0) { live.mt = .25; meterDraw(live); }
     if (fight.result && (live.end += real) > 1.1) result();
   }
   function result() {
-    if (!live) return; const { out, f, cv } = live, other = dlg.open && !cv.isConnected; live = null; const a = me().s.arena; load(true); ui.redraw(); if (other) return toast(`อารีน่า: ${out.win ? 'ชนะ' : 'แพ้'} ${f.name}`); // มีหน้าต่างอื่นขึ้นแทน ห้ามทับ
-    if (out.win) SND.first(); show(out.win ? 'ชนะ!' : 'แพ้', `<div class="ares ${out.win ? 'w' : ''}">${ico('arena')}<b>${out.delta >= 0 ? '+' : ''}${out.delta} คะแนน</b><p>${badge(a.pts)} ${fmt(a.pts)} คะแนน</p><p><i class="gem"></i> เพชร +${out.gems}</p><p>${coin} เหรียญอารีน่า +${out.coin} (มี ${fmt(a.coin)})</p>${out.first ? `<p>ชนะครั้งแรกของวัน <span class="qp">${ui.prizeRow(out.first)}</span></p>` : ''}${out.win ? '' : '<p class="note">ลองสลับธาตุให้ได้เปรียบ เปลี่ยนคนยืนหน้า หรือใส่รูนให้ครบชุด</p>'}</div>${ui.OK('ตกลง')}`);
+    if (!live) return; const { out, f, cv, fight } = live, other = dlg.open && !cv.isConnected; live = null; const a = me().s.arena; load(true); ui.redraw(); if (other) return toast(`อารีน่า: ${out.win ? 'ชนะ' : 'แพ้'} ${f.name}`); // มีหน้าต่างอื่นขึ้นแทน ห้ามทับ
+    fight.run(); // กดข้าม = คิดส่วนที่เหลือให้จบก่อน สรุป DPS จะได้ครบทั้งไฟต์
+    if (out.win) SND.first(); show(out.win ? 'ชนะ!' : 'แพ้', `<div class="ares ${out.win ? 'w' : ''}">${ico('arena')}<b>${out.delta >= 0 ? '+' : ''}${out.delta} คะแนน</b><p>${badge(a.pts)} ${fmt(a.pts)} คะแนน</p><p><i class="gem"></i> เพชร +${out.gems}</p><p>${coin} เหรียญอารีน่า +${out.coin} (มี ${fmt(a.coin)})</p>${out.first ? `<p>ชนะครั้งแรกของวัน <span class="qp">${ui.prizeRow(out.first)}</span></p>` : ''}${out.win ? '' : '<p class="note">ลองสลับธาตุให้ได้เปรียบ เปลี่ยนคนยืนหน้า หรือใส่รูนให้ครบชุด</p>'}</div><div class="asum"><p>สรุปการต่อสู้ ${Math.round(fight.t)} วินาที<small>MVP = Dmg มากสุดในทีม แถบสว่าง = มากสุดในทีมด้านนั้น</small></p>${[fight.me.snap, fight.foe.snap].map((s, i) => `<div class="${i ? 'r' : ''}"><b>${esc(s.name || ui.NONAME)}</b>${meterHtml(s)}</div>`).join('')}</div><div class="go">${ui.OK('ตกลง')}</div>`); meterDraw({ fight, meters: meterEls() });
   }
   function rankShow() {
     ui.peerList(rankShow);
