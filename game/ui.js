@@ -556,7 +556,7 @@ function refresh() {
     html('p1', first && free ? 'อัญเชิญครั้งแรก<small>ฟรี ได้ SSR แน่นอน</small>' : free ? 'อัญเชิญ 1 ครั้ง<small>ฟรีวันนี้</small>' : `อัญเชิญ 1 ครั้ง${pullPay(1)}`);
     html('p10', `อัญเชิญ 10 ครั้ง${pullPay(10)}`); html('tkT', `${ico('ticket')} ตั๋วสุ่ม <b>${fmt(game.s.ticket)}</b> ใบ`); $('tkT').hidden = !game.s.ticket;
     $('p1').disabled = !game.canPull(1, today()); $('p10').disabled = !game.canPull(10);
-    const left = game.pityLeft(); html('pityT', first ? 'อัญเชิญฮีโร่คนแรกของคุณ' : left ? `ได้ฮีโร่ใหม่แน่นอนภายใน <b>${left}</b> ครั้ง` : `มีครบทุกตัว${DATA.banners[game.s.banner].up ? 'ในตู้นี้' : ''}แล้ว ตัวซ้ำใช้อัพดาว`); $('pity').hidden = !left || first;
+    const left = game.pityLeft(); html('pityT', first ? 'อัญเชิญฮีโร่คนแรกของคุณ' : left ? `ได้ฮีโร่ใหม่ <u>ทุกระดับ</u> แน่นอนใน <b>${left}</b> ครั้ง${freshNote()}` : `มีครบทุกตัว${DATA.banners[game.s.banner].up ? 'ในตู้นี้' : ''}แล้ว ตัวซ้ำใช้อัพดาว`); $('pity').hidden = !left || first;
     html('ssrT', `${first ? 'ครั้งแรก' : ''}ได้ <span class="rar SSR">SSR</span> แน่นอน${first ? '' : `ภายใน <b>${game.ssrLeft()}</b> ครั้ง`}`);
     $('pityB').style.width = (1 - (left - 1) / DATA.pull.pity) * 100 + '%';
   }
@@ -978,11 +978,13 @@ function skillShow(id) {
   const e = document.querySelector('.faces [aria-pressed=true]'); e.parentNode.scrollLeft = e.offsetLeft - e.parentNode.clientWidth / 2 + e.offsetWidth / 2;
 }
 const upNote = () => { const b = DATA.banners[game.s.banner], o = game.odds(); return b.up ? `ตู้ <b>${b.name}</b> มี SSR ${ssrIn(game.s.banner).length} องค์เท่านั้น: ${ssrIn(game.s.banner).map(id => H[id].name).join(' ')} โดย <b>${H[b.up].name}</b> ออกมากกว่าองค์อื่นในตู้ ${b.mul} เท่า ส่วน SR R N ออกได้ครบทุกตัว SSR ที่ได้จากการันตีมีโอกาสเป็น${H[b.up].name} ${p4(o[b.up] / DATA.pull.rates.SSR * 100)} ไม่ได้แน่นอนทุกครั้ง` : ''; };
+// ใครออกได้บ้างตอนการันตีตัวใหม่: เคยมีคนเข้าใจว่าต้องได้ SSR ของตู้ ครั้งถัดไปการันตีแล้วบอกโอกาสจริงของแต่ละตัว
+const freshNote = () => { const w = game.freshOdds(), l = Object.keys(w), sure = game.pityLeft() === 1; return `<small>${l.length > 3 ? `ยังไม่มีในตู้นี้ ${l.length} ตัว ไม่ได้เจาะจงเฉพาะ SSR` : `${sure ? '' : 'ยังไม่มี '}${l.map(id => `<span>${rar(id)} ${H[id].name}${sure && l.length > 1 ? ` ${w[id].toFixed(1)}%` : ''}</span>`).join(sure ? ' หรือ ' : ' ')}`}</small>`; };
 const rates = () => show('อัตราอัญเชิญ', `<p class="note">${upNote() || `ตู้ <b>${DATA.banners[game.s.banner].name}</b> ฮีโร่ทุกตัวในตารางออกได้ ตัวที่ระดับเดียวกันมีโอกาสออกเท่ากัน`}</p>${RARE.map(k => { const o = game.odds(), l = Object.keys(o).filter(id => H[id].rare === k); return `<h3 class="shead"><span class="rar ${k}">${k}</span> รวม ${p4(l.reduce((a, id) => a + o[id], 0))}</h3><table><tbody>${l.map(id => `<tr><td><button class="link" data-skills="${id}" aria-label="ดูสกิล ${H[id].name}">${H[id].name}<small>ดูสกิล</small></button></td><td>${p4(o[id])}</td></tr>`).join('')}</tbody></table>`; }).join('')}
     <p class="note"><b>${Object.values(SOUL).map(d => H[d.hero].name).join(' ')}</b> ไม่ออกจากตู้อัญเชิญทุกตู้ ได้จาก${DNAME.soul}เท่านั้น</p>
     <p class="note"><b>ครั้งแรกของเกมใหม่</b> ผู้เล่นที่ยังไม่มีฮีโร่เลย อัญเชิญครั้งแรกได้ SSR แน่นอน 1 ตัว ตามสัดส่วนของตู้ที่เลือก</p>
     <p class="note"><b>การันตี SSR</b> ไม่ได้ SSR ติดกัน ${DATA.pull.ssr - 1} ครั้ง ครั้งที่ ${DATA.pull.ssr} ได้ SSR แน่นอนตามสัดส่วนของตู้ที่สุ่ม ตอนนี้เหลืออีก ${game.ssrLeft()} ครั้ง นับรวมทุกตู้ เปลี่ยนตู้แล้วไม่หาย</p>
-    <p class="note"><b>การันตีตัวใหม่</b> ครั้งที่การันตีจะออกเฉพาะตัวที่ยังไม่มี ตามสัดส่วนของระดับที่เหลือ อัตราในตารางคือครั้งที่ไม่ได้การันตี</p>
+    <p class="note"><b>การันตีตัวใหม่</b> ครั้งที่การันตีจะออกเฉพาะตัวที่ยังไม่มี <b>ระดับไหนก็ได้ ไม่ใช่ SSR ของตู้แน่นอน</b> สุ่มตามสัดส่วนของระดับที่เหลือ อัตราในตารางคือครั้งที่ไม่ได้การันตี</p>
     <p class="note">ได้ฮีโร่ทุกครั้ง ใช้เพชรจากการผ่านด่านหรือร้านค้า ถ้ายังไม่ครบทุกตัว จะได้ตัวใหม่แน่นอนภายใน ${DATA.pull.pity} ครั้ง</p><p class="note">ฮีโร่ทุกระดับเริ่มที่ ${DATA.starStart} ดาว ตัวซ้ำใช้อัพดาวได้ถึงเหลือง ${DATA.starsPerTier} แล้วขึ้นดาวม่วง (ชุดใหม่) และดาวแดง (ร่างใหม่และสกิลอเวค) สีละ ${DATA.starsPerTier} ดาว ดาวม่วงและแดงใช้หินกับตัวละคร โดยใช้ตัวซ้ำของ N R SR ธาตุเดียวกันช่วยได้ ตัวซ้ำที่เหลือใช้ย่อยเป็นหินได้</p>${OK('ปิด')}`);
 let steps = []; // ลำดับลูกศร จำไว้ตอนเปิดหน้าตัวละคร อัปเลเวลหรือดาวระหว่างดูแล้วลำดับไม่สลับ
 function info(id, at = '') { if (tab !== 'hero') { sub = at || 'stat'; steps = stepIds(id); document.querySelector('#subnav button').dataset.tab = tab === 'battle' ? 'battle' : 'heroes'; } hid = id; openTab('hero'); }

@@ -112,7 +112,7 @@ dialog:has(.chk),dialog:has(.quests){width:min(780px,calc(100vw - 16px - var(--s
 /* ---------- อัญเชิญ: ภาพซ้าย ปุ่มขวา ---------- */
 .summon{flex-direction:row}.summon .head{inset:6px calc(300px + var(--sr)) auto 0}
 .altar{flex:none;width:calc(300px + var(--sr));margin:0;padding:44px calc(14px + var(--sr)) 8px 14px;display:flex;flex-direction:column;justify-content:center;overflow-y:auto;background:linear-gradient(90deg,#170f33b0,#120a28f0 22%);border-left:2px solid var(--violet2)}
-.altar .rar{flex:none}.altar .odds{flex-wrap:nowrap;white-space:nowrap;gap:3px;font-size:13px}.odds .rar:not(:first-child){margin-left:4px}.altar p{margin-bottom:4px}.pity{flex:none;margin:4px 10px 10px}.pulls{gap:8px}.pulls .btn{min-height:58px;padding-inline:8px;font-size:15px}
+.altar .rar{flex:none}.altar .odds{flex-wrap:nowrap;white-space:nowrap;gap:3px;font-size:13px}.odds .rar:not(:first-child){margin-left:4px}.altar p{margin-bottom:4px}.pity{flex:none;margin:4px 10px 8px}.altar #pityT small{font-size:12px;line-height:1.4}.altar #pityT small .rar{font-size:10.5px;padding:0 4px}.pulls{gap:8px}.pulls .btn{min-height:58px;padding-inline:8px;font-size:15px}
 .gtabs{top:58px}.summon .rate{left:12px;top:8px}.summon>.x{right:calc(8px + var(--sr))!important;top:6px!important}
 /* จอเตี้ย: ตู้ 4 แท็บต้องไม่ทับแถวรูปด้านล่าง */
 @media (max-height:400px){.gtabs{top:52px;gap:3px}.gtabs button{width:44px;height:36px}.gtabs .ico{width:20px;height:20px;margin-bottom:14px}}
