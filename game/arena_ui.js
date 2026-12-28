@@ -26,6 +26,7 @@ class ArenaView {
 
 window.ArenaUI = function (ui) {
   const { $, ico, show, open, sheet, toast, portrait, rim, elem, stars, esc, SND, dlg } = ui, me = () => ui.game(), coin = '<i class="coin ac"></i>';
+  const int = v => Number.isFinite(v) ? Math.floor(v) : 0, peerOf = p => Object.assign(ui.cleanPeer(p), { arena: { sub: `ชนะ ${int(p.win)} แพ้ ${int(p.lose)}`, right: badge(int(p.pts)) + fmt(int(p.pts)) } }); // แถวอันดับจากเซิร์ฟเวอร์ (หน้าอันดับใน ui.js ใช้ด้วย)
   const badge = pts => { const t = Core.arenaTier(pts); return `<span class="atier ${t.id}">${ico('arena')}${t.name}</span>`; };
   let foes = [], top = null, log = [], rank = null, at = 0, loading = false, busy = false, pick = -1, team = null, live = null, who = null;
   const canPlay = () => me().arenaOpen() && !busy, teamNo = () => (me().s.teams[team] || []).length ? team : me().s.teamNo;
@@ -36,10 +37,10 @@ window.ArenaUI = function (ui) {
   async function load(fresh) {
     if (!me().arenaOpen() || loading) return; const g = me(); if (who !== g) { who = g; foes = []; top = null; log = []; rank = null; at = 0; }
     if (!fresh && Date.now() - at < 6e4) return; loading = true; const r = await Member.arena('', {}); loading = false; if (me() !== g) return load(true); at = Date.now();
-    if (r && r.error) toast(r.error); const a = g.arenaBox(), int = v => Number.isFinite(v) ? Math.floor(v) : 0;
+    if (r && r.error) toast(r.error); const a = g.arenaBox();
     if (r && !r.error) { // คะแนนและสิทธิ์ยึดตามเซิร์ฟเวอร์
       g.arenaSync(r); rank = r.rank ? int(r.rank) : null;
-      top = (Array.isArray(r.top) ? r.top : []).slice(0, 50).map(p => Object.assign(ui.cleanPeer(p), { arena: { sub: `ชนะ ${int(p.win)} แพ้ ${int(p.lose)}`, right: badge(int(p.pts)) + fmt(int(p.pts)) } })); log = (Array.isArray(r.log) ? r.log : []).slice(0, 10).map(l => ({ name: Core.cleanName(l.name) || ui.NONAME, def: l.def === true, win: l.win === true, delta: int(l.delta) }));
+      top = (Array.isArray(r.top) ? r.top : []).slice(0, 50).map(peerOf); log = (Array.isArray(r.log) ? r.log : []).slice(0, 10).map(l => ({ name: Core.cleanName(l.name) || ui.NONAME, def: l.def === true, win: l.win === true, delta: int(l.delta) }));
       fill((Array.isArray(r.foes) ? r.foes : []).map(cleanSnap).filter(Boolean).slice(0, 3)); ui.store();
     } else { top = null; rank = null; log = a.log.map(([name, win, delta]) => ({ name: name || ui.NONAME, win, delta })); fill([]); }
     if (ui.tab() === 'arena') ui.redraw();
@@ -139,7 +140,7 @@ window.ArenaUI = function (ui) {
     panel, load, frame, get on() { return !!live; },
     // รางวัลจบสัปดาห์: เรียกจาก refresh()
     weekly() { const g = me(); if (!g.arenaOpen()) return; g.arenaBox(); const w = g.arenaWon; if (!w || dlg.open) return; g.arenaWon = null; ui.store(); SND.first(); at = 0; show('จบสัปดาห์อารีน่า', `<div class="ares w">${ico('arena')}<b>ขั้น${w.tier}</b><p><i class="gem"></i> เพชร +${w.gems}</p><p>${coin} เหรียญอารีน่า +${w.coin}</p></div>${ui.OK('รับรางวัล')}`); },
-    act: { arenaGo: go, arenaRank: rankShow, arenaPrize: () => prizeShow(), arenaShop: () => shop(), arenaDef: defend, arenaHelp: help, arenaNew: () => { foes = []; load(true); ui.redraw(); }, arenaSkip: () => result(), arenaFast(b) { b.textContent = 'เร็ว x' + me().nextSpeed(); } },
+    peerOf, act: { arenaGo: go, arenaRank: rankShow, arenaPrize: () => prizeShow(), arenaShop: () => shop(), arenaDef: defend, arenaHelp: help, arenaNew: () => { foes = []; load(true); ui.redraw(); }, arenaSkip: () => result(), arenaFast(b) { b.textContent = 'เร็ว x' + me().nextSpeed(); } },
     tick,
     click(d) { if (d.foe) prep(+d.foe); else if (d.aprize) prizeShow(d.aprize); else if (d.ateam) { team = +d.ateam; prep(pick); } else if (d.abuy) buy(d.abuy); else if (d.adef) { if (me().setArenaTeam(me().s.teams[+d.adef])) { ui.store(); ui.sync(); SND.first(); defend(); } } else return false; return true; },
   };

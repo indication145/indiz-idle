@@ -11,6 +11,12 @@ test('อารีน่า: สะสมสิทธิ์ตาม cap คื�
     A.deepEqual(await look(), [0, 0]); for (let i = 1; i <= D.cap; i++) A.equal((await fight()).n, i); await A.rejects(fight(), /สิทธิ์หมดแล้ว/);
     let r = await look(); A.equal(r[0], D.cap); near(r[1], D.every); await back('59 minutes'); await A.rejects(fight(), /สิทธิ์หมดแล้ว/);
     await back('91 minutes'); r = await look(); A.equal(r[0], D.cap - 2); near(r[1], 1800); A.equal((await fight()).n, D.cap - 1); r = await look(); near(r[1], 1800); // เศษเวลาไม่หาย
+    // หน้าอันดับ: หอคอยเรียงตามชั้น ไม่เห็นคนถูกซ่อนหรือยังไม่ผ่านชั้นไหน ไม่ส่งอีเมล  อารีน่ามีเฉพาะคนที่สู้แล้ว ทีมมีแค่ id กับดาว
+    for (const [m, tower, best, hidden] of [['b@x', 40, 60, false], ['c@x', 40, 90, false], ['d@x', 99, 99, true], ['e@x', 0, 80, false]]) await db.query(`insert into ${s}.members (email, save, best, hidden) values ($1, $2, $3, $4)`, [m, { name: m[0], tower, heroes: { pan: { lv: 7, star: 3 }, eos: { lv: 1, star: 1 } }, team: ['pan'], used: { tower: ['eos', 'pan', 'ghost'] } }, best, hidden]);
+    const tw = (await call('rank', "'t', 'tower'")).list; A.deepEqual(tw.map(p => [p.name, p.f, p.me]), [['c', 40, false], ['b', 40, false]]); A.deepEqual(tw[0].team, [{ id: 'eos', lv: 1, star: 1 }, { id: 'pan', lv: 7, star: 3 }]); A.ok(!JSON.stringify(tw).includes('@'));
+    A.deepEqual((await call('rank', "'t', 'arena'")).list, []); await db.exec(`update ${s}.arena set win = 2, pts = 950 where email = 'a@x'`);
+    const ar = (await call('rank', "'t', 'arena'")).list; A.deepEqual(ar, (await call('arena', "'t'")).top); A.deepEqual([ar.length, ar[0].pts, ar[0].win, ar[0].me, ar[0].team], [1, 950, 2, true, [{ id: 'pan', star: 1 }]]);
+    await A.rejects(call('rank', "'t', 'email'"), /ไม่มีอันดับนี้/); await A.rejects(call('rank', "'bad', 'tower'"));
     await db.exec(read(s === 'indiz' ? 'arena.sql' : 'server2.sql')); A.equal((await look())[0], D.cap - 1); await back('30 hours'); A.deepEqual(await look(), [0, 0]); await fight(); r = await look(); A.equal(r[0], 1); near(r[1], D.every);
   }
 });

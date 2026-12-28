@@ -42,7 +42,8 @@ const elText = k => EL[k].beats ? `ชนะ${EL[EL[k].beats].name} แพ้${E
 const BOND = { atk: 'โจมตี +', hp: 'ชีวิต +', crit: 'โอกาสคริ +', guard: 'เจ็บน้อยลง ', cd: 'รออัลติสั้นลง ' };
 const bondAdd = o => Object.keys(o).map(k => BOND[k] + pct(o[k])).join(' ');
 const bondName = b => b.type === 'cls' ? `สาย${DATA.classes[b.key].name} ${b.n} คน` : b.type === 'same' ? `ธาตุ${EL[b.key].name} ${b.n} คน` : b.type === 'allCls' ? 'ครบ 4 สาย' : 'ครบ 4 ธาตุ';
-const bondIco = b => b.type === 'cls' ? ico(CLS[b.key]) : b.type === 'same' ? elk(b.key) : ico(b.type === 'allCls' ? 'hero' : 'form');
+const elAll = () => `<span class="els">${Object.keys(EL).map(elk).join('')}</span>`; // ไอคอนธาตุครบทุกธาตุ (โบนัสที่ไม่เจาะจงธาตุ)
+const bondIco = b => b.type === 'cls' ? ico(CLS[b.key]) : b.type === 'same' ? elk(b.key) : b.type === 'allCls' ? ico('hero') : elAll();
 const bondList = ids => game.bonds(ids).map(b => `<span class="bond">${bondIco(b)}<b>${bondName(b)}</b> ${bondAdd(b.add)}</span>`).join('') || '<span class="bond none">ยังไม่มีโบนัสทีม ลองใส่สายหรือธาตุเดียวกัน 2 คน</span>';
 const rar = id => `<span class="rar ${H[id].rare}">${H[id].rare}</span>`; // ป้ายความหายาก
 const rim = (id, sq) => `<i class="fr ${H[id].rare}${sq ? ' sq' : ''}"></i>`; // กรอบตามความหายาก (frame_*.svg) sq = ช่องจัตุรัส
@@ -323,9 +324,11 @@ const peers = {}, PEER_MS = 60e3;
 const cleanPeer = o => { o = o || {}; const int = (v, d) => Number.isFinite(+v) ? Math.max(d, Math.floor(+v)) : d, icon = Object.hasOwn(H, o.icon) ? o.icon : GUIDE, t = Core.starInfo(Math.min(DATA.maxStar, int(o.star, 1)));
   const team = (Array.isArray(o.team) ? o.team : []).filter((u, i, l) => u && Object.hasOwn(H, u.id) && l.findIndex(q => q && q.id === u.id) === i).slice(0, DATA.slots.length).map(u => ({ id: u.id, star: Math.min(DATA.maxStar, int(u.star, 1)), lv: Math.min(1e5, int(u.lv, 1)) }));
   return { team, name: Core.cleanName(o.name) || NONAME, icon, form: t.tier ? t.id : '', lv: game.playerExp(int(o.kills, 0)).lv, best: int(o.best, 1), n: int(o.n, 1), me: o.me === true }; };
-async function getPeers(c) {
+// อันดับที่ไม่ใช่ด่าน (indiz_rank ใน supabase/arena.sql)  row = ล้างข้อมูลแถวจากเซิร์ฟเวอร์
+const RANK = { tower: { row: o => Object.assign(cleanPeer(o), { tower: Math.min(DATA.tower.max, Math.max(0, Math.floor(+(o || {}).f) || 0)) }) }, arena: { row: o => arenaUI.peerOf(o || {}) } };
+async function getPeers(c) { // c = บท, null = อันดับด่านทั้งหมด, 'tower' 'arena' = อันดับอื่น
   const k = Member.email + ':' + c, p = peers[k]; if (p && Date.now() - p.at < PEER_MS) return p.list;
-  const l = await Member.map(c); if (!l) return p ? p.list : null; peers[k] = { at: Date.now(), list: l.slice(0, 100).map(cleanPeer) }; return peers[k].list;
+  const kind = RANK[c], l = await (kind ? Member.rank(c) : Member.map(c)); if (!l) return p ? p.list : null; peers[k] = { at: Date.now(), list: l.slice(0, 100).map(kind ? kind.row : cleanPeer) }; return peers[k].list;
 }
 const peersAt = n => ((peers[Member.email + ':' + chapOf(n)] || {}).list || []).filter(p => p.best === n && !p.me);
 async function loadPeers(c) { const was = (peers[Member.email + ':' + c] || {}).at, l = await getPeers(c); if (l && tab === 'map' && page === c && (peers[Member.email + ':' + c] || {}).at !== was) redraw(); }
@@ -345,12 +348,13 @@ function peersHtml(c) {
 // แถวผู้เล่น: แตะเพื่อดูทีม  rows = แถวที่วาดในหน้าต่างล่าสุด, rowsBack = วาดหน้าต่างเดิมเมื่อกดกลับ
 let rows = [], rowsBack = null;
 const peerList = draw => { rows = []; rowsBack = draw; }, peerAt = p => rows.push(p) - 1; // เริ่มวาดรายชื่อใหม่ / เลขแถวสำหรับ data-peer
-const peerRow = (p, i) => `<button class="prow ${p.me ? 'me1' : ''}" data-peer="${peerAt(p)}">${i ? `<em>${i}</em>` : ''}<span class="ppic">${portrait(p.icon, p.form)}</span><div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>เลเวล ${p.lv}</small></div><span class="pst">ด่าน ${stg(p.best)}</span>${ico('next')}</button>`;
+const peerSub = p => p.arena ? p.arena.sub : 'เลเวล ' + p.lv, peerPst = p => p.arena ? p.arena.right : p.tower ? 'ชั้น ' + p.tower : 'ด่าน ' + stg(p.best);
+const peerRow = (p, i) => `<button class="prow ${p.me ? 'me1' : ''}" data-peer="${peerAt(p)}">${i ? `<em>${i}</em>` : ''}<span class="ppic">${portrait(p.icon, p.form)}</span><div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>${peerSub(p)}</small></div><span class="pst">${peerPst(p)}</span>${ico('next')}</button>`;
 // ทีมลงด่านของผู้เล่น (ทีมที่เลือกไว้ใช้ลุยด่าน ไม่ใช่ทีมดันเจี้ยน)  p.arena = { sub, right } มาจากอันดับอารีน่า: เป็นทีมตั้งรับ ไม่มีเลเวล
 function peerShow(p) {
   const a = p.arena;
   const sc = dlg.querySelector('.paper'), y = sc.scrollTop, back = rowsBack;
-  show('ทีมของผู้เล่น', `<div class="prow"><span class="ppic">${portrait(p.icon, p.form)}</span><div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>${a ? a.sub : 'เลเวล ' + p.lv}</small></div><span class="pst">${a ? a.right : 'ด่าน ' + stg(p.best)}</span></div><h3 class="shead">${a ? 'ทีมตั้งรับ' : 'ทีมลงด่าน'}</h3>
+  show('ทีมของผู้เล่น', `<div class="prow"><span class="ppic">${portrait(p.icon, p.form)}</span><div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>${peerSub(p)}</small></div><span class="pst">${peerPst(p)}</span></div><h3 class="shead">${a ? 'ทีมตั้งรับ' : p.tower ? 'ทีมที่ผ่านชั้นล่าสุด' : 'ทีมลงด่าน'}</h3>
     ${p.team.length ? `<span class="afaces">${p.team.map(u => `<span class="af"><span class="tile">${portrait(u.id, formOf(u.star))}${rim(u.id, 1)}${elem(u.id)}</span>${stars(u.star)}<small>${H[u.id].name}</small>${a ? '' : `<small>Lv.${u.lv}</small>`}</span>`).join('')}</span><p class="note">เรียงจากแถวหน้าไปแถวหลัง${a ? ' ในอารีน่าทุกคนเลเวลเท่ากัน' : ''}</p>` : '<p class="note">ยังไม่มีข้อมูลทีมของผู้เล่นคนนี้</p>'}<div class="go"><button class="btn gold" data-peer="back">กลับ</button></div>`);
   dlg.querySelector('.paper').scrollTop = 0; rowsBack = () => { back(); dlg.querySelector('.paper').scrollTop = y; };
 }
@@ -385,10 +389,14 @@ async function friendDo(how, code) {
   if (!o || o.error) return note(o && o.error || 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง'); const was = friends ? friends.friends.length : 0; keepFriends(o); refresh();
   if (dlg.open && dlg.querySelector('.friends')) friendShow(how === 'ask' ? friends.friends.length > was ? 'เป็นเพื่อนกันแล้ว' : 'ส่งคำขอแล้ว รอเพื่อนกดรับ' : how === 'yes' ? 'เป็นเพื่อนกันแล้ว' : 'เรียบร้อยแล้ว');
 }
-async function rankShow() {
+// อันดับผู้เล่น 3 แท็บ (ผู้ใช้ให้เพิ่ม 2026-12-28)  แท็บหอคอยกับอารีน่ามีเฉพาะ Supabase
+const RTAB = { stage: ['ด่าน', 'เรียงตามด่านไกลสุด', 'ยังไม่มีใครในอันดับนี้'], tower: ['หอคอย', 'เรียงตามชั้นที่ผ่าน', 'ยังไม่มีใครผ่านหอคอย มาเป็นคนแรกกัน'], arena: ['อารีน่า', 'คะแนนของสัปดาห์นี้', 'สัปดาห์นี้ยังไม่มีใครสู้ มาเป็นคนแรกกัน'] };
+let rankTab = 'stage';
+async function rankShow(k = 'stage') {
   if (!Member.email) return signup('เข้าบัญชีก่อน จึงจะเห็นผู้เล่นคนอื่น');
-  show('อันดับผู้เล่น', '<p class="note" id="rankMsg">กำลังโหลด...</p>'); const l = await getPeers(null); if (!dlg.open || !$('rankMsg')) return;
-  const draw = () => { peerList(draw); show('อันดับผู้เล่น', l ? `${friendBtn()}<p class="note">เรียงตามด่านไกลสุด 50 คนแรก แตะชื่อเพื่อดูทีม</p>${l.map((p, i) => peerRow(p, i + 1)).join('')}` : `<p class="note">ดึงรายชื่อไม่ได้ ลองใหม่อีกครั้ง</p>${OK('ปิด')}`); }; draw();
+  if (!RTAB[k]) k = 'stage'; rankTab = k; const [, by, none] = RTAB[k], page = html => { show('อันดับผู้เล่น', `<div class="ranks">${friendBtn()}${Member.google ? `<div class="seg wide" role="group" aria-label="ประเภทอันดับ">${Object.keys(RTAB).map(t => `<button data-rtab="${t}" aria-pressed="${t === k}">${RTAB[t][0]}</button>`).join('')}</div>` : ''}${html}</div>`); };
+  page('<p class="note" id="rankMsg">กำลังโหลด...</p>'); const l = await getPeers(k === 'stage' ? null : k); if (!dlg.open || !$('rankMsg') || rankTab !== k) return;
+  const draw = () => { peerList(draw); page(l ? l.length ? `<p class="note">${by} 50 คนแรก แตะชื่อเพื่อดูทีม</p>${l.map((p, i) => peerRow(p, i + 1)).join('')}` : `<p class="note">${none}</p>` : `<p class="note">ดึงรายชื่อไม่ได้ ลองใหม่อีกครั้ง</p>${OK('ปิด')}`); }; draw();
 }
 // ---------- สถิติการต่อสู้: ปุ่ม DPS ใต้สนามรบ  ตัวเลขทั้งหมดมาจาก game.meterSum()  วาดโครงครั้งเดียวแล้วอัปเดตเฉพาะตัวเลข รูปจะได้ไม่กะพริบ
 let dpsOld = false, dpsIds = '';
@@ -567,7 +575,7 @@ function bondInfo() {
   const B = DATA.bonds, row = (i, name, v) => `<tr><td>${i}${name}</td><td>${v}</td></tr>`, two = d => d.v.map((v, i) => `${i + 2} คน: ${BOND[d.stat]}${pct(v)}`).join('<br>');
   show('ธาตุและโบนัสทีม', `<h3 class="shead">ธาตุแพ้ทาง</h3><table class="btab"><tbody>${Object.keys(EL).map(k => row(elk(k), EL[k].name, EL[k].beats ? `ชนะ ${elk(EL[k].beats)} แพ้ ${elk(loses(k))}` : 'เป็นกลาง')).join('')}</tbody></table>
     <p class="note">ตีธาตุที่ชนะแรง x${DATA.elemMul.adv} (เลข ▲) ตีธาตุที่แพ้เหลือ x${DATA.elemMul.weak} (เลข ▼) ตอนมอนสเตอร์ตีเราก็คิดแบบเดียวกัน ดูธาตุมอนสเตอร์ได้จากเม็ดสีข้างแถบเลือด</p>
-    <h3 class="shead">โบนัสทีม</h3><table class="btab"><tbody>${Object.keys(B.cls).map(k => row(ico(CLS[k]), 'สาย' + DATA.classes[k].name, two(B.cls[k]))).join('')}${row(ico('form'), 'ธาตุเดียวกัน', two(B.same))}${row(ico('hero'), 'ครบ 4 สาย', bondAdd(B.allCls))}${row(ico('form'), 'ครบ 4 ธาตุ', bondAdd(B.allEl))}</tbody></table>
+    <h3 class="shead">โบนัสทีม</h3><table class="btab"><tbody>${Object.keys(B.cls).map(k => row(ico(CLS[k]), 'สาย' + DATA.classes[k].name, two(B.cls[k]))).join('')}${row(elAll(), 'ธาตุเดียวกัน', two(B.same))}${row(ico('hero'), 'ครบ 4 สาย', bondAdd(B.allCls))}${row(elAll(), 'ครบ 4 ธาตุ', bondAdd(B.allEl))}</tbody></table>
     <p class="note">มีผลกับทุกคนในทีม และได้หลายโบนัสพร้อมกันได้</p><div class="go"><button class="btn gold" data-act="teamBack">กลับไปจัดทีม</button></div>`);
 }
 // วาดหน้าจัดทีมใหม่โดยไม่ให้จอเลื่อน
@@ -1351,7 +1359,7 @@ const ACT = {
   reset(b) { if (Date.now() - armed > 4000) { armed = Date.now(); b.textContent = 'กดอีกครั้งเพื่อลบความคืบหน้าทั้งหมด'; return; } armed = 0; const shop = game.s.shop; swap(null); game.s.shop = shop; if (DATA.cbt && !game.canGift()) game.s.gems += DATA.cbt.gems; store(); redraw(); // สิทธิ์ที่ซื้อไว้ไม่หาย
     tale(0); },
   fx0: () => fxSet(0), fx1: () => fxSet(1), fx2: () => fxSet(2),
-  ...arenaUI.act, ...raidUI.act, rank: rankShow, dps: () => dpsShow(), dpsNow: () => dpsShow(), dpsPrev: () => dpsShow(true), rename: () => naming(), guide: guideGo,
+  ...arenaUI.act, ...raidUI.act, rank: () => rankShow(), dps: () => dpsShow(), dpsNow: () => dpsShow(), dpsPrev: () => dpsShow(true), rename: () => naming(), guide: guideGo,
 };
 
 // ---------- กดปุ่มอัปเลเวลค้าง = อัปรัวจนปล่อยนิ้ว เร็วขึ้นเรื่อยๆ (แตะสั้น = 1 ครั้งตามเดิม) ทองไม่พอปุ่มจะปิดและหยุดเอง
@@ -1382,6 +1390,7 @@ document.addEventListener('click', e => {
   else if (d.help) helpShow(d.help);
   else if (d.palpick) palPick(d.palpick);
   else if (d.pal) toast(`${H[d.pal].name} ของ ${game.ally ? game.ally.name || NONAME : 'เพื่อน'} ยืมมาเฉพาะรอบนี้`);
+  else if (d.rtab) { rankShow(d.rtab); const b = dlg.querySelector(`[data-rtab="${d.rtab}"]`); if (b) b.focus({ focusVisible: false }); }
   else if (d.peer) { if (d.peer === 'back') rowsBack(); else peerShow(rows[d.peer]); }
   else if (d.banner) { if (d.banner !== game.s.banner) { game.setBanner(d.banner); beep(520, .09, 'triangle', .04, 780); store(); redraw(); refresh(); document.querySelector(`[data-banner=${d.banner}]`).focus({ preventScroll: true }); } }
   else if (d.node) nodeInfo(+d.node);
