@@ -8,7 +8,7 @@ CARD = {('circe', ''): (.2, 0, .62), ('circe', 'purple'): (.16, .01, .67), ('cir
         ('eos', ''): (.2, 0, .62), ('eos', 'purple'): (.2, .07, .62), ('eos', 'red'): (.27, .16, .48), ('proteus', ''): (.16, 0, .6), ('proteus', 'purple'): (.19, 0, .6), ('proteus', 'red'): (.26, .13, .48),
         ('atalanta', ''): (.24, .02, .66), ('atalanta', 'purple'): (.25, .03, .66), ('atalanta', 'red'): (.28, .19, .48),
         ('glaucus', ''): (.19, 0, .6), ('glaucus', 'purple'): (.19, 0, .6), ('glaucus', 'red'): (.26, .15, .48), ('asteria', ''): (.2, 0, .6), ('asteria', 'purple'): (.2, 0, .6), ('asteria', 'red'): (.27, .12, .48),
-        ('artemis', ''): (.24, 0, .6), ('artemis', 'purple'): (.24, 0, .6), ('artemis', 'red'): (.255, .09, .5),
+        ('artemis', ''): (.223, 0, .6), ('artemis', 'purple'): (.2, 0, .6), ('artemis', 'red'): (.227, 0, .6),
         ('tharawadi', 'red'): (.25, .03, .52)}  # แอมฟิไทรต์มีเฉพาะร่างแดง (ใน BUST เขียน tharawadi_red)
 for (i, f), (x, y, w) in CARD.items():
     im = Image.open(A / (f'art_{i}_{f}.webp' if f else f'cover_{i}.webp')); W, H = im.size
