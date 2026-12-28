@@ -132,6 +132,12 @@ const DRAW = {
     k.save(); k.translate(x, y); k.globalAlpha = a * .5; k.lineWidth = r * .22; k.strokeStyle = c[0]; for (const o of [0, PI]) { k.beginPath(); k.arc(0, 0, r * .92, g + o - 1.9 * (p.s || 1), g + o, (p.s || 1) < 0); k.stroke(); }
     k.restore(); View.pic(k, 'axe_s', x, y, r * 1.6, a, g, .5, .62); if (Math.random() < .7) v.add({ k: 'dot', x, y, vx: rnd(-60, 60), vy: rnd(-60, 30), g: 80, life: .5, c: c[Math.random() * 3 | 0], r: 3 });
   },
+  // ดาบจันทร์เสี้ยวโคจรเป็นวงรีรอบเป้า (x0,y0 = จุดขว้าง, r = รัศมี, a = มุมเริ่ม, n = กี่รอบ, w = ขนาดดาบ) พุ่งออกจากมือแล้วเข้าวงโคจร ด้านไกลเล็กและจางกว่า
+  orbit(v, p, f, k, c) {
+    const at = u => { const g = p.a + u * p.n * PI * 2, o = Math.min(1, u / .22), e = 1 - (1 - o) ** 2; return [p.x0 + (p.x + cos(g) * p.r - p.x0) * e, p.y0 + (p.y + sin(g) * p.r * .3 - p.y0) * e, .84 + sin(g) * .16 * e]; }, a = Math.min(1, f * 10, (1 - f) * 6), spin = calm.matches ? f * 6 : p.t * 22;
+    for (let i = 5; i >= 0; i--) { const u = f - i * .028; if (u < 0) continue; const [x, y, s] = at(u); if (!i) glow(k, c[0], x, y, p.w * .95, a * .55); View.pic(k, 'moonblade', x, y, p.w * s, a * (i ? .3 - i * .045 : s), spin - i * .5, .5, .5); }
+    if (Math.random() < .6) { const [x, y] = at(f); v.add({ k: 'dot', x, y, vx: rnd(-50, 50), vy: rnd(-60, 20), g: 90, life: .45, c: c[Math.random() * 3 | 0], r: 2 }); }
+  },
   // วงเวทบนพื้นหมุนช้าๆ มีดาวหกแฉก
   sigil(v, p, f, k, c) { const a = env(f, .15, .3), R = p.r * Math.min(1, f * 5); glow(k, c[1], p.x, p.y, R * 1.3, a * .7, R * .45); k.save(); k.translate(p.x, p.y); k.scale(1, .28); k.rotate((calm.matches ? 0 : p.t) * 1.6); k.globalAlpha = a; for (const [q, w] of [[c[1], 7], [c[2], 3]]) { k.strokeStyle = q; k.lineWidth = w; for (const r of [1, .86, .42]) { k.beginPath(); k.arc(0, 0, R * r, 0, 7); k.stroke(); } for (let s = 0; s < 2; s++) { k.beginPath(); for (let i = 0; i < 3; i++) { const g = i * PI * 2 / 3 + s * PI; k[i ? 'lineTo' : 'moveTo'](cos(g) * R * .86, sin(g) * R * .86); } k.closePath(); k.stroke(); } } k.restore(); },
   feather(v, p, f, k, c) { k.globalAlpha = Math.min(1, (1 - f) * 2.5, f * 6); const x = p.x + sin(p.t * 4 + p.s) * 9 | 0, y = p.y | 0, d = sin(p.t * 4 + p.s) > 0 ? 1 : -1; k.fillStyle = c[0]; k.fillRect(x - 3, y + 1, 7, 2); k.fillStyle = '#fff'; k.fillRect(x - 3 + d, y - 1, 6, 2); k.fillRect(x + d * 3, y - 2, 2, 2); k.globalAlpha = 1; },
@@ -183,6 +189,12 @@ const ULT = {
     for (let i = 0; i < n; i++) { const o = i - (n - 1) / 2, g = x + o * (big ? 31 : 34); v.add({ k: 'geyser', x: g, y: GY + 8 + (i % 2 ? 5 : -3), h: 124 - Math.abs(o) * 15 + (big ? 26 : 0), delay: .46 + Math.abs(o) * .05, life: .8, kind }); v.add({ k: 'spark', x: g, y: GY - rnd(40, 120), r: 8, delay: rnd(.5, .9), life: .35, c: KIND[kind][2] }); }
     for (let i = 0; i < 26; i++) v.add({ k: 'dot', x: x + rnd(-130, 130), y: GY - rnd(0, 30), vx: rnd(-20, 20), vy: rnd(-150, -60), delay: rnd(.2, .8), life: rnd(.5, .9), c: KIND[kind][i % 3], r: 2 + i % 2 });
     boomAt(v, x, GY + 2, .5, kind, 120);
+  },
+  // อาร์เทมิส: ดาบคู่โคจรตัดรอบศัตรูทั้งกลุ่ม 2 รอบ แล้วบินกลับมือ
+  crescent(v, e, kind, big) {
+    if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
+    const x = hitX(v), y = GY - 34, n = e.n, end = .5 + (n - 1) * .25; for (const a of [PI, 0]) v.add({ k: 'orbit', x, y, x0: e.x + 20, y0: GY - 44, r: 84, a, n: 2, w: 62, delay: .2, life: end + .12, kind });
+    for (let i = 0; i < n; i++) { const d = .5 + i * .25; v.add({ k: 'cut', x, y: y + (i % 2 ? 8 : -6), r: 120, h: 8, a: i % 2 ? .12 : -.12, delay: d, life: .32, kind }); v.add({ k: 'shock', x, y: GY + 4, r: 110, kind, delay: d, life: .45 }); for (let j = 0; j < 8; j++) v.add({ k: 'dot', x: x + rnd(-60, 60), y: GY - rnd(6, 60), vx: rnd(-110, 110), vy: rnd(-130, -20), g: 260, delay: d, life: .5, c: KIND[kind][j % 3], r: 2 + j % 2 }); }
   },
   // กลุ่มดาวเหนือศัตรู ศรแสงทะลุทั้งแถว 3 ระลอก ดาวตกตาม
   starbow(v, e, kind, big) {

@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import label
-R = Path(__file__).resolve().parents[2]; TALL = {'eos': 112, 'proteus': 116, 'atalanta': 114, 'glaucus': 116, 'asteria': 112, 'tharawadi': 108, 'suriyan': 112}; MID = 90
+R = Path(__file__).resolve().parents[2]; TALL = {'eos': 112, 'proteus': 116, 'atalanta': 114, 'glaucus': 116, 'asteria': 112, 'tharawadi': 108, 'suriyan': 112, 'artemis': 114}; MID = 90
 ONLY = {'tharawadi': ('red',), 'suriyan': ('red',)}  # ตัวที่ใช้ภาพ NovelAI เฉพาะบางร่าง (ร่างอื่นเป็นชีต PixelLab เดิม)
 # ช่องขาวที่ถูกล้อม พิกัดภาพ 832x832
 HOLES = {
@@ -22,7 +22,8 @@ HEAD = {
     'glaucus': {('base', 'idle'): (410, 125, 1), ('base', 'run'): (422, 250, 1.72), ('base', 'run2'): (471, 211, 0.92), ('base', 'wind'): (388, 233, 1.05), ('base', 'attack'): (374, 144, 1.05), ('purple', 'idle'): (430, 105, 1), ('purple', 'run'): (513, 61, 0.97), ('purple', 'run2'): (458, 222, 1.07), ('purple', 'wind'): (444, 300, 1.1), ('purple', 'attack'): (416, 180, 1), ('red', 'idle'): (444, 105, 1), ('red', 'run'): (513, 227, 1.08), ('red', 'run2'): (471, 236, 1.08), ('red', 'wind'): (513, 361, 1.05), ('red', 'attack'): (458, 153, 0.95)},
     'asteria': {('base', 'idle'): (383, 42, 1), ('base', 'run'): (399, 78, 1.05), ('base', 'run2'): (438, 89, 1), ('base', 'wind'): (383, 158, 1.12), ('base', 'attack'): (311, 44, 1), ('purple', 'idle'): (374, 83, 1), ('purple', 'run'): (471, 161, 1.05), ('purple', 'run2'): (458, 100, 1), ('purple', 'wind'): (416, 194, 1.1), ('purple', 'attack'): (402, 111, 1.03), ('red', 'idle'): (388, 166, 1), ('red', 'run'): (402, 133, 0.95), ('red', 'run2'): (402, 125, 1.02), ('red', 'wind'): (402, 250, 1.1), ('red', 'attack'): (347, 172, 1)},
     'tharawadi': {('red', 'idle'): (453, 191, 1), ('red', 'run'): (524, 254, 1.06), ('red', 'run2'): (524, 254, 1.06), ('red', 'wind'): (426, 270, 1.2), ('red', 'attack'): (426, 264, 1.33)},
-    'suriyan': {('red', 'idle'): (315, 105, 1), ('red', 'run'): (458, 237, 1.27), ('red', 'run2'): (468, 215, 1.21), ('red', 'wind'): (585, 325, 1.18), ('red', 'attack'): (312, 203, 1.3)},  # รัน sprites/suriyan/prep_red.py ก่อน
+    'artemis': {('base', 'idle'): (415, 195, 1), ('base', 'run'): (510, 288, 1.02), ('base', 'run2'): (530, 256, .92), ('base', 'wind'): (554, 258, .86), ('base', 'attack'): (430, 280, 1.05), ('purple', 'idle'): (446, 200, 1), ('purple', 'run'): (512, 290, 1.1), ('purple', 'run2'): (516, 274, 1.07), ('purple', 'wind'): (474, 252, .98), ('purple', 'attack'): (422, 228, .9), ('red', 'idle'): (440, 242, 1), ('red', 'run'): (482, 295, 1), ('red', 'run2'): (500, 298, .99), ('red', 'wind'): (520, 276, .9), ('red', 'attack'): (345, 332, 1.1)},
+    'suriyan': {('red', 'idle'): (315, 105, 1), ('red', 'run'): (458, 237, 1.27), ('red', 'run2'): (468, 215, 1.21), ('red', 'wind'): (585, 325, 1.18), ('red', 'attack'): (312, 203, 1.3)},  # รัน sprites/suriyan/prep_red.py ก่อน (อาร์เทมิสรัน sprites/artemis/prep.py ก่อน)
 }
 # ภาพที่เจนแบบพื้นใส: WIPE = กรอบที่ลบทิ้ง (ตัวจิ๋วหรือเงาที่เกินมา), SPARK = ประกายที่ลบเฉพาะเฟรมหลังโจมตี, FOOT = ระดับพื้นที่ตั้งเอง (มีคลื่นหรือเศษดินต่ำกว่าเท้า)
 WIPE = {('glaucus', 'base', 'run2'): (646, 638, 777, 790), ('glaucus', 'purple', 'wind'): (374, 760, 471, 832), ('glaucus', 'purple', 'attack'): (361, 0, 499, 94), ('asteria', 'red', 'attack'): (222, 801, 499, 832)}

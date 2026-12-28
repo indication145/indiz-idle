@@ -65,3 +65,6 @@ glaucus_ult = giant blue spirit whale with golden coral crown leaping from ocean
 asteria_normal = brilliant white star bursting inside a blue galaxy spiral
 asteria_passive = ornate golden astrolabe armillary sphere with glowing planets
 asteria_ult = colossal shining star falling through the milky way with golden trail
+artemis_normal = one ornate golden crescent moon shaped sickle blade with emerald gems slashing, double crescent slash arc trails
+artemis_passive = golden stag skull emblem with huge antlers and crescent moon, glowing eyes
+artemis_ult = majestic glowing golden stag head with huge antlers charging, crescent moon behind
