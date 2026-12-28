@@ -1,11 +1,11 @@
-// AI บุกอารีน่าและตีบอสโลก รอบละอย่างมาก 1 ครั้งต่อระบบ (สิทธิ์ต่อวันนับที่เซิร์ฟเวอร์เท่ากับผู้เล่น) ทำตามลำดับเดียวกับ go() ใน arena_ui.js และ raid_ui.js
+// AI บุกอารีน่าและตีบอสโลก รอบละอย่างมาก 1 ครั้งต่อระบบ (สิทธิ์นับที่เซิร์ฟเวอร์เท่ากับผู้เล่น) ทำตามลำดับเดียวกับ go() ใน arena_ui.js และ raid_ui.js
 // libs = { Core, Arena: arena.js, Raid: raid.js }, call(ชื่อฟังก์ชัน, body) = เรียก indiz_* ด้วย token ของ AI ผิดพลาดต้อง throw  คืนเซฟใหม่
 import { BASE, STYLES } from './play.mjs';
 export async function versus({ Core, Arena, Raid }, { save, now, call, rnd = Math.random, log = () => {}, style }) {
   const S = { ...BASE, ...STYLES[style] };
   const { DATA, Game } = Core; Core.clock = () => now; const g = new Game(Core.cleanSave(save), rnd), s = g.s, mine = () => Arena.snapOf(s, s.teams[s.teamNo]), send = (fn, body) => call(fn, body).catch(() => call(fn, body));
   if (g.arenaOpen()) try { // แต่ละระบบแยกกัน อันหนึ่งล่มอีกอันยังเล่นได้
-    const r = await call('arena', {}), a = g.arenaBox(); Object.assign(a, { pts: r.pts, n: r.n, win: r.win, lose: r.lose });
+    const r = await call('arena', {}), a = g.arenaSync(r);
     for (let i = 0; i < S.arena && g.arenaLeft(); i++) {
       const real = r.foes.map(Arena.cleanSnap).filter(Boolean), f = real[Math.floor(rnd() * real.length)] || Arena.bot(a.pts, Math.floor(rnd() * 1e9));
       const q = await call('arena_fight', { foe: f.id || null, pts: f.pts }), win = new Arena.Arena(mine(), f, q.seed).run(), e = await send('arena_end', { match: q.match, win });

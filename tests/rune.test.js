@@ -54,3 +54,12 @@ test('ลองเทียบรูนก่อนเปลี่ยน: ผล
   }
   assert.equal(g.runeTry('suriyan', free.id, 2), null, 'คนละสี'); assert.equal(g.runeTry('suriyan', 999, 0), null);
 });
+test('สเตตัสรวมในหน้าฮีโร่: ค่าก่อนใส่รูน + ส่วนจากรูน = ค่าจริง และครบทุกฮีโร่', () => {
+  const ids = [...Object.keys(DATA.heroes), 'elf_fire'], heroes = Object.fromEntries(ids.map(id => [id, { lv: 50, star: 10, dup: 0 }])), g = new Game({ heroes, team: ids.slice(0, 4) }, rnd(3));
+  for (const id of ids) {
+    const a = g.sheet(id); for (const k in a) { assert.ok(Number.isFinite(a[k].v), id + k); assert.equal(a[k].r, 0, id + k); }
+    g.s.runes.list = DATA.runes.slots.map((c, at) => Object.assign(g.newRune(6, 'rage'), { c, by: id, at, id: at + 1, sub: DATA.runes.colors[c].subs.slice(0, 3).map(k => [k, .02, 1]) })); g.runeChanged();
+    const b = g.sheet(id), r = g.runeStat(id); for (const k of ['atk', 'hp', 'def', 'cdmg', 'counter', 'boss', 'multi']) if (r[k]) { assert.ok(b[k].r > 0, id + k); assert.ok(Math.abs(b[k].v - b[k].r - a[k].v) < 1e-6 * Math.max(1, b[k].v), id + k); }
+    assert.equal(b.atk.v, g.stat(id).atk); assert.equal(b.hp.v, g.stat(id).hp); assert.ok(b.crit.v <= 1); g.s.runes.list = []; g.runeChanged();
+  }
+});

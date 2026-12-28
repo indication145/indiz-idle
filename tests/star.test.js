@@ -43,11 +43,11 @@ test('อัญเชิญได้ตัวซ้ำ: ได้เป็นต
   g.s.mats = { ...ALL }; g.starUp('suriyan'); assert.equal(g.s.heroes.suriyan.star, 15); assert.equal(g.starCost('suriyan'), null); assert.deepEqual([g.starReady('suriyan'), g.feedPlan('suriyan'), g.starUp('suriyan')], [false, [], null]);
   g.s.heroes.hestia = { lv: 1, star: 15, dup: 0 }; g.pullPool = () => ['hestia']; assert.equal(g.grantHero().dup, 1);
 });
-test('รอบดันเจี้ยนรูน วัตถุดิบ ทอง และอารีน่า กลับมาเต็มพร้อมกันทุกวัน 23:00 เวลาไทย', () => {
-  const g = make(1), at = (d, h, m = 0) => Date.parse(`2026-12-${d}T${h}:${String(m).padStart(2, '0')}:00+07:00`), all = t => [g.keys('rune', t), g.keys('mat', t), g.keys('gold', t), g.arenaLeft(t)], full = [10, 10, DATA.dungeon.goldDaily, DATA.arena.daily];
-  const use = t => { all(t); g.s.runes.keys = 0; g.s.matKeys.keys = 0; g.s.goldRun.n = DATA.dungeon.goldDaily; g.s.arena.n = DATA.arena.daily; };
-  assert.deepEqual(all(at(10, 12)), full); assert.equal(g.keyWait('mat', at(10, 12)), 0); use(at(10, 12)); assert.deepEqual(all(at(10, 22, 59)), [0, 0, 0, 0]); for (const k of ['rune', 'mat', 'gold']) assert.equal(g.keyWait(k, at(10, 22, 59)), 60);
-  assert.deepEqual(all(at(10, 23)), full); use(at(10, 23)); assert.deepEqual(all(at(11, 12)), [0, 0, 0, 0]); assert.equal(g.keyWait('rune', at(11, 12)), 11 * 3600); assert.deepEqual(all(at(15, 12)), full); // หายไปหลายวันก็ได้แค่เต็ม
+test('รอบดันเจี้ยนรูน วัตถุดิบ และทอง กลับมาเต็มพร้อมกันทุกวัน 23:00 เวลาไทย', () => {
+  const g = make(1), at = (d, h, m = 0) => Date.parse(`2026-12-${d}T${h}:${String(m).padStart(2, '0')}:00+07:00`), all = t => [g.keys('rune', t), g.keys('mat', t), g.keys('gold', t)], full = [10, 10, DATA.dungeon.goldDaily];
+  const use = t => { all(t); g.s.runes.keys = 0; g.s.matKeys.keys = 0; g.s.goldRun.n = DATA.dungeon.goldDaily; };
+  assert.deepEqual(all(at(10, 12)), full); assert.equal(g.keyWait('mat', at(10, 12)), 0); use(at(10, 12)); assert.deepEqual(all(at(10, 22, 59)), [0, 0, 0]); for (const k of ['rune', 'mat', 'gold']) assert.equal(g.keyWait(k, at(10, 22, 59)), 60);
+  assert.deepEqual(all(at(10, 23)), full); use(at(10, 23)); assert.deepEqual(all(at(11, 12)), [0, 0, 0]); assert.equal(g.keyWait('rune', at(11, 12)), 11 * 3600); assert.deepEqual(all(at(15, 12)), full); // หายไปหลายวันก็ได้แค่เต็ม
   g.s.matKeys = { keys: 18, keyT: at(15, 12) }; g.s.runes.keys = 20; assert.deepEqual(all(at(16, 12)).slice(0, 2), [10, 18]); assert.equal(cleanSave({ v: 1, heroes: { suriyan: {} }, matKeys: { keys: 18, keyT: 5 } }).matKeys.keys, 18); // กุญแจวัตถุดิบเกินจากเซฟเดิมไม่หาย
 });
 test('ดันเจี้ยนวัตถุดิบแยกจากรูน: ของและกุญแจไม่ปนกัน', () => {
