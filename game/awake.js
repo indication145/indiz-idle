@@ -15,18 +15,23 @@ Object.assign(DRAW, {
   weapon(v, p, f, k, c) {
     const t = p.t, fall = Math.max(0, 1 - t / .3), y = p.y - fall * 270, a = Math.min(1, t * 10, (p.life - t) * 3.2), s = p.s || 1;
     k.save(); k.globalCompositeOperation = 'lighter'; for (const [w, q, o] of p.thin ? [[13, c[1], .25], [6, c[0], .35], [2, c[2], .6]] : [[30, c[1], .3], [15, c[0], .4], [5, c[2], .7]]) { k.globalAlpha = o * (t < .3 ? 1 : Math.max(0, 1 - (t - .3) * 3)); k.fillStyle = q; k.fillRect((p.x - w) | 0, -v.top, w * 2, Math.max(0, y - 60 + v.top)); } k.restore();
-    const m = p.dim || 1; glow(k, c[1], p.x, y - 70 * s, 70 * s, a * .8 * m, 130 * s); glow(k, c[0], p.x, y - 10, 60, a * m);
+    glow(k, c[1], p.x, y - 70 * s, 70 * s, a * .8, 130 * s); glow(k, c[0], p.x, y - 10, 60, a);
     View.pic(k, p.w, p.x, y + 12, 0, a, p.a || 0, .5, 1, s);
     if (t > .3 && t < .42) for (let i = 0; i < 4; i++) v.add({ k: 'dot', x: p.x, y: p.y, vx: rnd(-190, 190), vy: rnd(-230, -60), g: 420, life: .6, c: c[i % 3], r: 2 + i % 3 });
   },
-  // ดวงตะวันพิพากษา: ผุดจากจุดเล็ก หมุนเร็วขึ้นจนปล่อยดาบ (p.hit) แล้วสาดลำแสงลงพื้นและหรี่ดับ
-  judge(v, p, f, k, c) {
-    const g = 1 - (1 - Math.min(1, p.t / .26)) ** 3, a = Math.min(1, p.t * 9, (p.life - p.t) * 2.6), on = Math.max(0, 1 - Math.abs(p.t - p.hit - .1) * 3), r = p.r * g * (1 + on * .12), s = calm.matches ? 0 : p.t * (.8 + Math.min(1, p.t / p.hit) * .9);
-    glow(k, c[1], p.x, p.y, r * 1.8, a * .6); k.save(); k.translate(p.x, p.y); k.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 12; i++) { const q = i * PI / 6 - s * .6, w = i % 2 ? .035 : .06, R = r * (i % 2 ? 1.7 : 2.2); k.globalAlpha = a * .34; k.fillStyle = c[i % 2]; poly(k, [[0, 0], [cos(q - w) * R, sin(q - w) * R], [cos(q + w) * R, sin(q + w) * R]]); k.fill(); }
-    if (p.t > p.hit) { const b = Math.max(0, 1 - (p.t - p.hit) * 1.3), H = GY + 6 - p.y; for (const [q, w, o] of [[c[1], 60, .2], [c[0], 36, .16], [c[2], 12, .22]]) { k.globalAlpha = a * b * o; k.fillStyle = q; poly(k, [[-w * .5, 0], [w * .5, 0], [w * 1.15, H], [-w * 1.15, H]]); k.fill(); } }
-    k.restore(); View.pic(k, 'sunjudge', p.x, p.y, r * 2.1, a, s); glow(k, c[2], p.x, p.y, r * (.35 + on * .5), a * (.15 + on * .5));
-    if (p.t < p.hit) for (let i = 0; i < 2; i++) { const q = rnd(0, 7), d = rnd(1.2, 1.9) * p.r; v.add({ k: 'suck', x: p.x, y: p.y, a: q, d, life: .35, c: c[i * 2] }); }
+  // ดาบเพลิงยักษ์กวาดแนวนอน: ชี้ไปข้างหลัง ยืดยาวขึ้น แล้วเหวี่ยงผ่านหน้าจอไปหาศัตรู (ถึงศัตรูที่ p.hit)  p.go = ระยะถึงปลายดาบ
+  sweep(v, p, f, k, c) {
+    const t = p.t, h = p.hit, w0 = h - .22, e = t < w0 ? 0 : Math.min(1.12, (t - w0) / .22), q = PI * (1 - (e < 1 ? e * e * (3 - 2 * e) : e)), g = Math.min(1, t / w0) ** .6, a = Math.min(1, t * 9, (p.life - t) * 4), L = p.go * (.35 + .65 * g);
+    const at = o => [cos(o) * L, sin(o) * L * .26]; // ปลายดาบวิ่งบนวงรีแนวราบ
+    if (e > 0) { const z = Math.max(0, 1 - Math.max(0, t - h) * 3.4), from = Math.min(PI, q + 2.3 * z); k.save(); k.translate(p.x, p.y); for (const [col, m, o] of [[c[1], .5, .55], [c[0], .72, .6], [c[2], .9, .8]]) { k.globalAlpha = a * z * o; k.fillStyle = col; k.beginPath(); for (let i = 0; i <= 18; i++) { const [x, y] = at(q + (from - q) * i / 18); k.lineTo(x, y); } for (let i = 18; i >= 0; i--) { const u = i / 18, [x, y] = at(q + (from - q) * u), r = 1 - (1 - m) * (1 - u); k.lineTo(x * r, y * r - 5 * (1 - u)); } k.fill(); } k.restore(); }
+    const [x, y] = at(q), d = Math.hypot(x, y); k.save(); k.translate(p.x, p.y); k.rotate(Math.atan2(y, x) - PI / 2); k.scale(1.05 + .35 * sin(q), Math.max(.3, d / 240)); View.pic(k, 'sunblade', 0, 0, 0, a, 0, .5, .13); k.restore();
+    if (t < h + .1) for (let i = 0; i < 2; i++) { const u = rnd(.4, 1); v.add({ k: 'dot', x: p.x + x * u, y: p.y + y * u, vx: rnd(-20, 20), vy: rnd(-70, -20), life: .4, c: c[i], r: 2 + i }); }
+  },
+  // แท่งหินลาวาแทงขึ้นจากพื้น แล้วจมกลับ
+  spike(v, p, f, k, c) {
+    const u = Math.min(1, p.t / .11), g = (1 - (1 - u) ** 3) * Math.min(1, (p.life - p.t) * 5), W = p.w, H = W * 1.6; glow(k, c[1], p.x, p.y, W * .7, g * .45, W * .22);
+    k.save(); k.beginPath(); k.rect(p.x - W, p.y - H * 1.6, W * 2, H * 1.6 + 5); k.clip(); k.translate(p.x, 0); k.scale(p.m || 1, 1); View.pic(k, 'lavaspike', 0, p.y + 6 + (1 - g) * H, W, 1, 0, .5, 1); k.restore();
+    if (p.t < .12) for (let i = 0; i < 3; i++) v.add({ k: 'dot', x: p.x + rnd(-W * .25, W * .25), y: p.y - 4, vx: rnd(-90, 90), vy: rnd(-260, -120), g: 520, life: .6, c: i ? c[i - 1] : '#2a1a20', r: 2 + i });
   },
   // แสงวาบทั้งจอ (ครั้งเดียวต่ออัลติ ลดความแรงเมื่อผู้เล่นตั้งลดการเคลื่อนไหว)
   flash(v, p, f, k, c) { k.globalAlpha = (1 - f) ** 2 * (calm.matches ? .15 : p.a); k.fillStyle = c[2]; k.fillRect(-v.ox - 10, -v.top - 10, v.w + 20, 300 + v.top); k.globalAlpha = 1; },
@@ -59,12 +64,12 @@ Object.assign(DRAW, {
 // ---------- ท่าปิดฉาก: t = เวลาที่ดาเมจก้อนหลักออก
 const slam = (v, x, t, kind, r = 130, a = 1) => { v.add({ k: 'dome', x, y: GY + 6, r, a, kind, delay: t, life: .6 }); v.add({ k: 'shock', x, y: GY + 6, r: r * 1.7, kind, delay: t, life: .6 }); v.add({ k: 'shock', x, y: GY + 6, r: r * 1.1, kind, delay: t + .14, life: .6 }); v.add({ k: 'lines', x, y: GY - 50, kind, delay: t, life: .32 }); };
 const FINISH = {
-  // ดวงตะวันลาวาเปิดเหนือศัตรู ดาบยักษ์พุ่งจากใจกลางลงมาผ่าพื้น ดาบบริวารปักไล่จากกลางออกข้าง แล้วรอยฟันเพลิงไขว้ปิดท้าย
+  // เฮลิออสฟันดาบเพลิงยักษ์กวาดทั้งแถว รอยแยกวิ่งไปตามพื้น แล้วแท่งหินลาวาแทงขึ้นจากข้างล่างไล่ไปทีละแท่ง (ไม่มีอะไรตกจากฟ้า ผู้ใช้กำหนด)
   slash(v, e, kind, t) {
-    const x = hitX(v), y = Math.max(GY - 205, 84 - v.top); v.add({ k: 'judge', x, y, r: 88, hit: t - .3, kind, delay: .04, life: 1.6 });
-    v.add({ k: 'weapon', w: 'sunblade', dim: .45, x, y: GY + 10, kind, delay: t - .3, life: 1.35 }); slam(v, x, t, kind, 120, .55); v.add({ k: 'crack', x: x - 120, y: GY + 10, n: 24, delay: t, life: 1.1, kind });
-    for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, o = 1 + (i >> 1), d = t + .1 + o * .09, X = x + s * (o - .4) * (s < 0 ? Math.max(14, Math.min(38, (x - e.x - 48) / 2.6)) : 38); v.add({ k: 'weapon', w: 'sunblade_s', thin: 1, dim: .16, x: X, y: GY + 4 + o % 2 * 6, a: -s * .1 * o, kind, delay: d - .3, life: 1.05 }); if (o > 1) v.add({ k: 'geyser', x: X + s * 14, y: GY + 10, h: 74, delay: d, life: .6, kind }); v.add({ k: 'shock', x: X, y: GY + 6, r: 44, delay: d, life: .4, kind }); }
-    for (const a of [-.5, .5]) v.add({ k: 'cut', x, y: GY - 60, r: 240, h: 17, a, delay: t + .5 + (a > 0 ? .08 : 0), life: .42, kind }); v.add({ k: 'dome', x, y: GY + 6, r: 110, a: .4, kind, delay: t + .56, life: .5 });
+    const x = hitX(v), end = Math.min(470 + v.ox, x + 100), x0 = e.x + 62; v.add({ k: 'sweep', x: e.x + 14, y: GY - 34, go: Math.max(190, Math.min(320, x + 50 - e.x)), hit: t - .04, kind, delay: .04, life: t + .24 });
+    v.add({ k: 'cut', x: x + 10, y: GY - 36, r: 190, h: 10, a: -.05, delay: t, life: .34, kind }); v.add({ k: 'shock', x, y: GY + 6, r: 150, kind, delay: t, life: .5 }); v.add({ k: 'crack', x: x0 - 10, y: GY + 9, n: Math.max(8, (end - x0) / 10 | 0), delay: t + .02, life: 1.15, kind });
+    const n = end - x0 > 170 ? 5 : 3; for (let i = 0; i < n; i++) v.add({ k: 'spike', x: x0 + 16 + (end - x0 - 30) * i / (n - 1), y: GY + 8 + i % 2 * 7, w: n > 3 ? [64, 88, 124, 92, 70][i] : [74, 124, 84][i], m: i % 2 ? -1 : 1, delay: t + .14 + i * .07, life: .92 - i * .04, kind });
+    v.add({ k: 'shock', x: (x0 + end) / 2, y: GY + 8, r: 170, kind, delay: t + .3, life: .5 });
   },
   wave(v, e, kind, t) { const x = hitX(v); v.add({ k: 'weapon', w: 'trident', x, y: GY + 10, kind, delay: t - .3, life: 1.15 }); slam(v, x, t, kind, 140); for (const o of [-84, 84]) v.add({ k: 'twister', x: x + o, y: GY + 10, h: 170, r: 34, delay: t + .05, life: 1, kind }); },
   meteor(v, e, kind, t) { const x = hitX(v); v.add({ k: 'mega', x, y: GY, r: 36, kind, delay: t - .42, life: .42 }); slam(v, x, t, kind, 170); v.add({ k: 'pillar', x, y: GY + 6, w: 50, delay: t, life: .6, kind }); },
@@ -97,23 +102,24 @@ const hitAt = e => ({ meteor: .46 + (e.n - 1) * .22, dance: .45 + (e.n - 1) * .1
 View.hitAt = hitAt;
 View.awakeStart = function (v, e, q, kind) {
   const t = hitAt(e), care = CARE.includes(e.look); q.life = Math.max(1.75, t + .85); q.id = e.id; q.hit = t; q.stars = Array.from({ length: 46 }, () => [Math.random(), Math.random(), Math.random()]);
-  v.add({ k: 'aura', x: e.x, y: q.y, h: 130, w: 46, a: .2, kind, delay: .02, life: q.life - .25 });
+  const clean = View.clean(e.id); if (!clean) v.add({ k: 'aura', x: e.x, y: q.y, h: 130, w: 46, a: .2, kind, delay: .02, life: q.life - .25 });
   if (FINISH[e.look]) FINISH[e.look](v, e, kind, t);
   // หลายองค์ปล่อยพร้อมกันได้: วาบไม่ถี่กว่า .7 วินาที
-  const at = v.t + t; if (!(at - v.flashAt < .7 && at >= v.flashAt)) { v.flashAt = at; v.add({ k: 'flash', kind: e.look === 'bloom' ? 'petal' : kind, a: care ? .3 : .55, delay: t, life: .28 }); }
-  for (let i = 0; i < 30; i++) v.add({ k: 'dot', x: rnd(-v.ox, 480 + v.ox), y: GY + rnd(-10, 14), vx: rnd(-12, 12), vy: rnd(-130, -45), delay: t + rnd(0, .4), life: rnd(.6, 1.1), c: KIND[kind][i % 3], r: 2 + i % 2 });
+  const at = v.t + t; if (!(at - v.flashAt < .7 && at >= v.flashAt)) { v.flashAt = at; v.add({ k: 'flash', kind: e.look === 'bloom' ? 'petal' : kind, a: care ? .3 : clean ? .28 : .55, delay: t, life: .28 }); }
+  for (let i = 0; i < (clean ? 12 : 30); i++) v.add({ k: 'dot', x: rnd(-v.ox, 480 + v.ox), y: GY + rnd(-10, 14), vx: rnd(-12, 12), vy: rnd(-130, -45), delay: t + rnd(0, .4), life: rnd(.6, 1.1), c: KIND[kind][i % 3], r: 2 + i % 2 });
   return { t, v: care ? 3 : 12 };
 };
 
 // ---------- หลังตัวละคร
 // ภาพคู่กายหลังตัวละคร แยกตามฮีโร่ (ตัวใหม่ที่ไม่มีในตารางใช้เงาของตัวเอง v.spirit)
-// n = fx_<n>, up = ลอยกลางอากาศสูงจากหัวเท่าไร (ไม่ใส่ = ผุดจากพื้น), dx = เยื้องจากตัว, c = สีแสง, solo = เป็นดวงจันทร์เองแล้ว ไม่ต้องวาดดวงบนฟ้าซ้ำ
+// n = fx_<n>, up = ลอยกลางอากาศสูงจากหัวเท่าไร (ไม่ใส่ = ผุดจากพื้น), dx = เยื้องจากตัว, c = สีแสง, clean = ท่าที่ภาพเยอะอยู่แล้ว ตัดวงเวทบนฟ้า เสาแสง และแสงรอบตัวออก (อ่านผ่าน View.clean), solo = เป็นดวงจันทร์เองแล้ว ไม่ต้องวาดดวงบนฟ้าซ้ำ
 const SPIRIT = {
-  suriyan: { n: 'lavadragon', dx: -8, c: '#ff5a1f', a: .35 }, tharawadi: { n: 'hippocampus' }, chandra: { n: 'moon', up: 128, solo: 1 }, phana: { n: 'stag' }, orion: { n: 'bow', up: 128, dx: 10, c: '#ffd24a' }, circe: { n: 'phoenix_back', up: 116 },
+  suriyan: { n: 'lavadragon', dx: -62, c: '#c8321a', a: .3, solo: 1, clean: 1 }, tharawadi: { n: 'hippocampus' }, chandra: { n: 'moon', up: 128, solo: 1 }, phana: { n: 'stag' }, orion: { n: 'bow', up: 128, dx: 10, c: '#ffd24a' }, circe: { n: 'phoenix_back', up: 116 },
   pan: { n: 'treant' }, chloris: { n: 'flower', up: 118, c: '#ff8fc0' }, triton: { n: 'shark', up: 80 }, hestia: { n: 'brazier' }, thetis: { n: 'lyre', up: 122 }, nyx: { n: 'owl', up: 96 },
   hephaestus: { n: 'golem' }, selene: { n: 'moonwing', up: 128, solo: 1, c: '#fff1b8' }, lycaon: { n: 'wolf', dx: 40, c: '#ff4f5c' }, hypnos: { n: 'ram', up: 158, dx: -44 },
   eos: { n: 'sun', up: 140, c: '#ff8fc0' }, proteus: { n: 'dragon_back', dx: -6 }, atalanta: { n: 'bear', dx: 6, c: '#ffd24a' }, glaucus: { n: 'whale', up: 96 }, asteria: { n: 'astrolabe', up: 128, solo: 1, c: '#fff1b8' },
 };
+View.clean = id => !!(SPIRIT[id] && SPIRIT[id].clean);
 const spirit = (v, k, q, S, g, a, c) => {
   const i = View.img['fx_' + S.n], fit = S.up ? 1 : Math.min(1, (GY + v.top) / i.height), W = i.width * fit, H = i.height * fit, /* จอเตี้ย: ย่อให้เห็นทั้งตัว */ t = calm.matches ? 0 : q.t, hit = q.t > q.hit - .15 && q.t < q.hit + .3 ? 1.06 : 1, x = Math.max(q.x + (S.dx || 0), W * .4 - v.ox);
   if (S.up) { const y = q.y - S.up + sin(t * 3) * 3; glow(k, S.c || c[1], x, y, W * .65 * g, a * .7); View.pic(k, S.n, x, y, W * g * hit, a, sin(t * 1.5) * .03); }
@@ -126,10 +132,12 @@ View.awakeBack = function (v, k, q, dt) {
   // ดาว สะเก็ดไฟ ฟอง หรือใบไม้ ลอยเต็มฟ้า
   const wind = { fire: [14, -70], water: [0, -45], moon: [-10, 8], leaf: [80, 30] }[q.kind] || [0, 0], H = GY - T; for (const [i, j, s] of q.stars) { const x = L + (((i * W + wind[0] * spin * (1 + s)) % W) + W) % W, y = T + (((j * H + wind[1] * spin * (1 + s)) % H) + H) % H, r = 1 + (s * 3 | 0); k.globalAlpha = a * (.45 + .55 * Math.abs(sin(q.t * 5 + s * 9))); k.fillStyle = c[s > .6 ? 2 : 0]; k.fillRect(x | 0, y | 0, r, r); if (s > .82) { k.fillRect((x - 3) | 0, y + 1 | 0, 9, 1); k.fillRect(x + 1 | 0, (y - 3) | 0, 1, 9); } }
   // วงเวทยักษ์กลางฟ้า
+  if (!View.clean(q.id)) {
   const cx = 240, cy = GY - 128 - Math.min(60, v.top * .25), R = 116 * g, n = SIDES[q.kind] || 6; glow(k, c[1], cx, cy, R * 1.6, a * .7);
   k.save(); k.translate(cx, cy); k.globalCompositeOperation = 'lighter'; k.globalAlpha = a * .6; k.strokeStyle = c[0]; k.lineWidth = 3; for (const r of [1, .9, .5]) { k.beginPath(); k.arc(0, 0, R * r, 0, 7); k.stroke(); }
   k.lineWidth = 2; for (const d of [1, -1]) { k.save(); k.rotate(spin * .9 * d); poly(k, Array.from({ length: n }, (_, i) => [cos(i * 2 * PI / n) * R * .9, sin(i * 2 * PI / n) * R * .9])); k.stroke(); k.restore(); }
   k.rotate(-spin * .5); k.fillStyle = c[2]; for (let i = 0; i < 24; i++) { k.rotate(PI / 12); k.fillRect(R * .93, -2, i % 3 ? 5 : 11, i % 3 ? 2 : 4); } k.restore();
+  }
   q.top = () => { // วาดหลังดวงดาวใหญ่ ก่อนตัวละคร
     const S = SPIRIT[q.id], own = S && View.img['fx_' + S.n]; if (own && own.width) { q.solo = S.solo; spirit(v, k, q, S, g, a, c); }
     const u = v.g.units.find(u => u.id === q.id); if (u && !(own && own.width)) v.spirit(u, 2.3 * g, a * .55, c[0]);

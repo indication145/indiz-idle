@@ -148,9 +148,9 @@ const boomAt = (v, x, y, d, kind, r) => { v.add({ k: 'glow', x, y: y - 8, r: r *
 const mini = (v, w, x, t, kind, a) => v.add({ k: 'weapon', w, x, y: GY + 6, a, thin: 1, delay: t - .3, life: .95, kind }); // อาวุธย่อส่วนปักลงมา (ร่างปกติ) t = เวลาปัก
 const ULT = {
   slash(v, e, kind, big) {
-    const n = big ? 5 : 3; for (let i = 0; i < n; i++) v.add({ k: 'arc', x: e.x + 24 + i * 14, y: GY - 50 - (i % 2) * 8, go: 250, r: 52 + i * 7, a: (i % 2 ? .28 : -.22), delay: .38 + i * .08, life: .5, kind, n: 'slash' }); if (!big) mini(v, 'sword_s', hitX(v), .5, kind);
-    for (let i = 0; i < 30; i++) v.add({ k: 'dot', x: e.x + 40 + i * 9, y: GY + rnd(-6, 8), vx: rnd(-10, 40), vy: rnd(-90, -20), delay: .42 + i * .012, life: rnd(.4, .8), c: KIND[kind][i % 3], r: 2 + i % 2 });
-    boomAt(v, hitX(v), GY + 2, .5, kind, 110);
+    const clean = big && View.clean(e.id), n = clean ? 0 : big ? 5 : 3; for (let i = 0; i < n; i++) v.add({ k: 'arc', x: e.x + 24 + i * 14, y: GY - 50 - (i % 2) * 8, go: 250, r: 52 + i * 7, a: (i % 2 ? .28 : -.22), delay: .38 + i * .08, life: .5, kind, n: 'slash' }); if (!big) mini(v, 'sword_s', hitX(v), .5, kind);
+    for (let i = 0; i < (clean ? 0 : 30); i++) v.add({ k: 'dot', x: e.x + 40 + i * 9, y: GY + rnd(-6, 8), vx: rnd(-10, 40), vy: rnd(-90, -20), delay: .42 + i * .012, life: rnd(.4, .8), c: KIND[kind][i % 3], r: 2 + i % 2 });
+    if (!clean) boomAt(v, hitX(v), GY + 2, .5, kind, 110);
   },
   wave(v, e, kind, big) { if (!big) mini(v, 'trident_s', hitX(v), .5, kind); for (let i = 0; i < (big ? 2 : 1); i++) v.add({ k: 'tide', x: e.x - 10, y: GY + 16 + i * 4, go: 470, h: (big ? 128 : 104) - i * 24, delay: .18 + i * .24, life: .95, kind }); for (const u of team(v)) v.add({ k: 'shock', x: u.x, y: GY + u.y, r: 34, delay: .4, life: .6, kind }); },
   meteor(v, e, kind) { for (let i = 0; i < e.n; i++) { const x = 270 + i % 4 * 48 + rnd(0, 20), d = .1 + i * .22; v.add({ k: 'comet', x, y: GY, delay: d, life: .36, kind }); boomAt(v, x, GY, d + .36, kind, 62); } for (let i = 0; i < 16; i++) v.add({ k: 'spark', x: rnd(0, 480), y: rnd(-v.top + 40, 80), r: rnd(3, 8), delay: rnd(0, .8), life: rnd(.3, .6), c: KIND[kind][i % 2 * 2] }); },
@@ -241,7 +241,7 @@ P.ultStart = function (e) {
   const kind = DATA.heroes[e.id].kind, c = KIND[kind], big = e.awake, y = GY + (e.y || 0);
   const q = this.ult = { t: 0, life: LIFE, x: e.x, y, kind, big, id: e.id, look: e.look, tx: hitX(this) };
   for (let i = 0; i < (big ? 26 : 18); i++) this.add({ k: 'suck', x: e.x, y: y - 48, a: rnd(0, 6.28), d: rnd(50, 95), delay: rnd(0, .14), life: rnd(.2, .32), c: c[i % 3] });
-  this.add({ k: 'glow', x: e.x, y: y - 48, r: 78, c: c[0], delay: .32, life: .38 }); this.add({ k: 'shock', x: e.x, y, r: 74, kind, delay: .34, life: .45 }); if (big) this.add({ k: 'pillar', x: e.x, y, w: 26, delay: .06, life: .55, kind });
+  const clean = big && View.clean(e.id); if (!clean) this.add({ k: 'glow', x: e.x, y: y - 48, r: 78, c: c[0], delay: .32, life: .38 }); this.add({ k: 'shock', x: e.x, y, r: 74, kind, delay: .34, life: .45 }); if (big && !clean) this.add({ k: 'pillar', x: e.x, y, w: 26, delay: .06, life: .55, kind });
   if (View.level < 2) plain(this, e, kind); else if (ULT[e.look]) ULT[e.look](this, e, kind, big);
   // กล้องซูมเข้าหาตัวตอนรวมพลัง แล้วกระแทกไปที่ศัตรูตรงจังหวะดาเมจ (ท่าช่วยทีมซูมนุ่มๆ อยู่ที่ตัว)
   const care = CARE.includes(e.look), at = View.hitAt(e); this.cam = { t: 0, at, x: e.x, tx: care ? e.x : q.tx, z: big ? .13 : .07, care };
@@ -261,10 +261,11 @@ P.ultBack = function (k, dt) {
   const m = View.level > 1 && !q.big && MINI[q.id]; if (m) { const g = Math.min(1, f * 5), y = q.y - m[1] + sin(q.t * 4) * 3; glow(k, c[0], q.x, y, 95 * g, a * .8); View.pic(k, m[0], q.x, y, 0, a, 0, .5, .5, g < 1 ? .4 + g * .6 : 1); }
   if (orb && !q.solo && !m) this.orb(k, orb, orb === 'sun' ? q.x + 60 : 350, GY - 142 - Math.min(40, this.top * .15), (q.big ? 48 : 38) * Math.min(1, f * 5), a, c);
   if (q.top) q.top();
-  k.save(); k.translate(q.x, q.y - 48); k.rotate(spin * .7); k.globalCompositeOperation = 'lighter'; k.globalAlpha = a * .3; const ray = k.createRadialGradient(0, 0, 20, 0, 0, 230); ray.addColorStop(0, c[0]); ray.addColorStop(1, c[1] + '00'); k.fillStyle = ray; for (let i = 0; i < 10; i++) { k.rotate(PI / 5); k.beginPath(); k.moveTo(0, 0); k.lineTo(230, -17 - i % 2 * 13); k.lineTo(230, 17 + i % 2 * 13); k.fill(); } k.restore();
-  glow(k, c[1], q.x, q.y - 46, 96, a * .75);
+  const clean = q.big && View.clean(q.id);
+  if (!clean) { k.save(); k.translate(q.x, q.y - 48); k.rotate(spin * .7); k.globalCompositeOperation = 'lighter'; k.globalAlpha = a * .3; const ray = k.createRadialGradient(0, 0, 20, 0, 0, 230); ray.addColorStop(0, c[0]); ray.addColorStop(1, c[1] + '00'); k.fillStyle = ray; for (let i = 0; i < 10; i++) { k.rotate(PI / 5); k.beginPath(); k.moveTo(0, 0); k.lineTo(230, -17 - i % 2 * 13); k.lineTo(230, 17 + i % 2 * 13); k.fill(); } k.restore();
+  glow(k, c[1], q.x, q.y - 46, 96, a * .75); }
   // วงเวทใต้เท้า
-  const R = (q.big ? 58 : 48) * Math.min(1, f * 6); glow(k, c[0], q.x, q.y + 2, R * 1.35, a * .8, R * .45);
+  const R = (q.big ? 58 : 48) * Math.min(1, f * 6); glow(k, c[0], q.x, q.y + 2, R * 1.35, a * (clean ? .3 : .8), R * .45);
   k.save(); k.translate(q.x, q.y + 2); k.scale(1, .3); k.rotate(spin * 2.2); k.globalAlpha = a; k.strokeStyle = c[2]; k.lineWidth = 3; for (const r of [1, .82]) { k.beginPath(); k.arc(0, 0, R * r, 0, 7); k.stroke(); } k.strokeStyle = c[0]; for (let s = 0; s < 2; s++) { k.beginPath(); for (let i = 0; i < 3; i++) { const g = i * PI * 2 / 3 + s * PI; k[i ? 'lineTo' : 'moveTo'](cos(g) * R * .82, sin(g) * R * .82); } k.closePath(); k.stroke(); } k.restore();
 };
 // ซูมทั้งฉากด้วยการวาดภาพที่เสร็จแล้วซ้ำลงไป เรียกก่อนวาดตัวเลขและแถบบอส  b = View ของฝั่งศัตรู (กลับซ้ายขวา)
