@@ -37,7 +37,7 @@ export function play(Core, { save, mail = [], name, min, now, rnd, style }) {
   const team = () => { const b = four(S.team); if (S.star === 'squad' && !g.dg) { const ts = s().teams.slice(); ts[2] = g.lineUp(four('squad')); g.setTeams(ts, s().teamNo); } if (!g.dg && b.some(i => !s().team.includes(i))) g.setTeam(g.lineUp(b)); };
   const grow = { main: () => [main()], team: () => s().team, squad: () => four('squad'), spread: () => g.owned(), water: () => g.owned().filter(i => H[i].kind === 'water') };
   const next = () => grow[S.star]().slice().sort((a, b) => s().heroes[a].star - s().heroes[b].star); // ดาวน้อยก่อน
-  const stars = () => { for (let i = 0; i < 20 && next().some(id => g.starUp(id)); i++); for (const id of g.owned()) for (let i = 0; i < 3 && g.starCost(id) && !g.starCost(id).mat && g.starUp(id); i++); };
+  const stars = () => { for (let i = 0; i < 20 && next().some(id => (g.meltFor?.(id), g.starUp(id))); i++); for (const id of g.owned()) for (let i = 0; i < 3 && g.starCost(id) && !g.starCost(id).mat && g.starUp(id); i++); };
   const spend = () => { // อัปตัวที่ถูกที่สุดก่อน ทั้งเลเวลทีมและสมบัติ
     for (let q = 0; q < 200; q++) {
       const m = main(), l = [...s().team.map(i => { const c = g.capCost?.(i), k = S.gold[i === m ? 'main' : 'hero'] ?? S.gold.hero ?? 1; return c ? [c.have < c.n ? Infinity : c.gold * k, () => g.capUp(i)] : [g.cost(i) * k, () => g.levelUp(i, 1)]; }), ...Object.keys(DATA.relics).filter(r => g.relicOpen(r) && g.relicLeft(r)).map(r => [g.relicCost(r) * (S.gold.relic ?? 1), () => g.relicUp(r)])].sort((a, b) => a[0] - b[0]);
@@ -54,7 +54,7 @@ export function play(Core, { save, mail = [], name, min, now, rnd, style }) {
   const dungeon = () => {
     if (!g.dungeonOpen() || g.dg) return false;
     const h = next()[0] || main(), kind = H[h].kind, runeIds = Object.keys(DATA.dungeons).filter(id => g.dgType(id) === 'rune');
-    const ids = { gold: 'g_gold', mat: 'm_' + (s().heroes[h].star >= 9 || g.mat(kind) >= 700 ? 'soul' : kind), rune: runeIds[Math.floor(g.rnd() * runeIds.length)] };
+    const ids = { gold: 'g_gold', mat: 'm_' + (s().heroes[h].star >= 9 || g.mat(kind) + (g.dropHeroes ? g.meltList().reduce((a, x) => a + (x.mat === kind ? x.spare * x.val : 0), 0) : 0) >= 700 ? 'soul' : kind), rune: runeIds[Math.floor(g.rnd() * runeIds.length)] };
     for (const type of S.dg) {
       const id = ids[type]; if (!DATA.dungeons[id]) continue;
       for (let i = 0; i < 20 && g.keys(type) > 0; i++) {

@@ -55,7 +55,7 @@ test('ดันเจี้ยนวัตถุดิบแยกจากร�
   for (const [id, d] of Object.entries(DATA.dungeons)) assert.ok(DATA.monEl[d.boss] && d.bossName && d.mons.length && [d.mat, d.sets, d.gold].filter(Boolean).length === 1, id);
   const g = make(1), floor = Object.fromEntries(Object.keys(DATA.dungeons).map(k => [k, 4])); g.s.runes.floor = floor;
   let o = g.sweep('golem', 3); assert.equal(o.runes.length, DATA.dungeon.runeN); assert.equal(o.stone, 182); assert.deepEqual(g.s.mats, {}); assert.deepEqual([g.keys('rune'), g.keys('mat')], [9, 10]);
-  o = g.sweep('m_fire', 3); assert.equal(o.n, 14); assert.equal(g.mat('fire'), 14); assert.equal(g.s.runes.list.length, DATA.dungeon.runeN); assert.deepEqual([g.keys('rune'), g.keys('mat')], [9, 9]);
+  o = g.sweep('m_fire', 3); assert.equal(o.heroes.length, 2); assert.ok(o.heroes.every(q => DATA.heroes[q.id].kind === 'fire' && DATA.heroes[q.id].rare !== 'SSR')); assert.deepEqual(g.s.mats, {}); assert.equal(g.s.runes.list.length, DATA.dungeon.runeN); assert.deepEqual([g.keys('rune'), g.keys('mat')], [9, 9]);
   assert.equal(g.sweep('m_soul', 3).n, 12); g.s.matKeys = { keys: 0, keyT: Date.now() }; assert.equal(g.sweep('m_soul', 3), null); assert.ok(g.sweep('night', 4)); assert.ok(g.keyWait('mat') > 0);
 });
 test('ดันเจี้ยน 4 ระดับ: เซฟเดิม 10 ชั้นแปลงครั้งเดียว ปลดล็อกทีละระดับ', () => {
@@ -67,15 +67,29 @@ test('ดันเจี้ยน 4 ระดับ: เซฟเดิม 10 �
 test('สู้ดันเจี้ยนวัตถุดิบจนชนะ: บอสถูกตัว ผ่านครั้งแรกได้ 2 เท่า', () => {
   for (const id of Object.keys(DATA.dungeons).filter(k => DATA.dungeons[k].mat)) {
     const g = make(15); g.s.heroes.suriyan.lv = 400; assert.ok(g.enterDungeon(id, 1)); let loot, boss; for (let i = 0; i < 6000 && !loot; i++) { g.tick(.05); if (g.boss) boss = g.boss.kind; loot = g.ev.find(e => e.type === 'loot'); g.ev.length = 0; }
-    assert.equal(boss, DATA.dungeons[id].boss); assert.deepEqual([loot.first, loot.n, g.mat(DATA.dungeons[id].mat), g.dg, g.floorTop(id), g.keys('mat')], [true, 2 * g.matDrop(id, 1), 2 * g.matDrop(id, 1), null, 2, 9]);
+    assert.equal(boss, DATA.dungeons[id].boss); const soul = id === 'm_soul'; assert.deepEqual([loot.first, soul ? loot.n : loot.heroes.length, g.mat(DATA.dungeons[id].mat), g.dg, g.floorTop(id), g.keys('mat')], [true, 2 * g.matDrop(id, 1), soul ? 2 * g.matDrop(id, 1) : 0, null, 2, 9]);
   }
+});
+test('ดันธาตุตกตัวละคร N R SR ของธาตุนั้น: โอกาสตรงกับที่แสดง ได้ 2 เท่า 25% ไม่มี SSR ไม่แตะการันตี', () => {
+  let x = 7; const g = make(1); g.rnd = () => (x = x * 16807 % 2147483647) / 2147483647; g.s.runes.floor = Object.fromEntries(Object.keys(DATA.dungeons).map(k => [k, 4])); const pity = [g.s.pulls, g.s.pity, g.s.ssr];
+  assert.equal(g.dropHeroes('m_soul', 1), null); assert.equal(g.dropHeroes('golem', 1), null);
+  for (const k of ['fire', 'water', 'leaf', 'moon']) for (const f of [1, 4]) {
+    const o = g.dropHeroes('m_' + k, f), n = {}, N = 4000; let all = 0, two = 0; assert.equal(Object.values(o).reduce((a, q) => a + q.p, 0), 100); assert.equal(!!o.N, k !== 'leaf');
+    for (let i = 0; i < N; i++) { g.s.matKeys.keys = 5; const r = g.sweep('m_' + k, f); two += r.heroes.length === 2 * g.matDrop('m_' + k, f); for (const q of r.heroes) { assert.equal(DATA.heroes[q.id].kind, k); n[DATA.heroes[q.id].rare] = (n[DATA.heroes[q.id].rare] || 0) + 1; all++; } }
+    assert.ok(!n.SSR); assert.ok(Math.abs(two / N - DATA.dungeon.bonus) < .03); for (const q in o) assert.ok(Math.abs(n[q] / all * 100 - o[q].p) < 3, k + q);
+  }
+  assert.deepEqual([g.s.pulls, g.s.pity, g.s.ssr], pity); assert.ok(g.s.heroes.eos && g.s.heroes.hypnos.dup > 0); // ตัวที่ยังไม่มีได้เป็นฮีโร่ใหม่
+});
+test('ย่อยให้พอดาวม่วง (ผู้เล่น AI): ไม่พอไม่แตะ พอแล้วเหลือตัวใส่ช่อง', () => {
+  const g = make(3, { heroes: { suriyan: { lv: 1, star: 3, dup: 0 }, hestia: { lv: 1, star: 3, dup: 8 } } }); assert.equal(g.meltFor('suriyan'), false); assert.equal(g.s.heroes.hestia.dup, 8);
+  g.s.heroes.hestia.dup = 9; assert.ok(g.meltFor('suriyan')); assert.equal(g.s.heroes.hestia.dup, 1); assert.ok(g.starUp('suriyan'));
 });
 test('เซฟเก่าใช้ได้ และของใหม่ไม่หายผ่าน cleanSave', () => {
   const g = new Game({ v: 1, stage: 5, best: 5, heroes: { suriyan: { lv: 3, star: 7 } } }); assert.equal(g.feedHave('suriyan'), 0); assert.equal(g.starReady('suriyan'), false); assert.equal(g.keys('mat'), DATA.dungeon.keyCap); assert.equal(cleanSave({ v: 1, heroes: { suriyan: {} } }).matKeys.keys, DATA.dungeon.keyCap);
   g.s.heroes.suriyan.dup = 2; g.s.mats.fire = 9; const s = cleanSave(JSON.parse(JSON.stringify(Object.assign(g.s, { hack: 1 })))); assert.equal(s.heroes.suriyan.dup, 2); assert.deepEqual(s.mats, { fire: 9 });
   assert.deepEqual(cleanSave({ ...g.s, mats: { fire: '<b>', bad: 3 } }).mats, { fire: 0 });
 });
-test('ดันเจี้ยนวัตถุดิบ: ชั้นสูงกว่าได้ของมากกว่าเสมอ', () => { const D = DATA.dungeon; for (const k of ['seal', 'soul']) D.floors.forEach((_, i) => assert.ok(D[k](i + 1) > (i ? D[k](i) : 0), k + ' ชั้น ' + (i + 1))); });
+test('ดันเจี้ยนวัตถุดิบ: ชั้นสูงกว่าได้ของมากกว่าเสมอ', () => { const D = DATA.dungeon; D.floors.forEach((_, i) => { const f = i + 1, sr = f => D.heroN(f) * D.heroRate(f).SR; assert.ok(D.soul(f) > (i ? D.soul(i) : 0)); assert.equal(Object.values(D.heroRate(f)).reduce((a, x) => a + x, 0), 100); assert.ok(D.heroN(f) >= (i ? D.heroN(i) : 1) && sr(f) > (i ? sr(i) : 0), 'ระดับ ' + f); }); });
 test('ย่อยฮีโร่: เฉพาะตัวซ้ำ N R SR ได้หินธาตุ SSR ได้หินอเวค เลือกผิดไม่เสียอะไร', () => {
   assert.ok(Object.values(DATA.heroes).every(h => DATA.melt[h.rare] > 0));
   const g = make(3, { heroes: { suriyan: { lv: 1, star: 3, dup: 5 }, hestia: { lv: 9, star: 1, dup: 5 }, hephaestus: { lv: 1, star: 4, dup: 2 }, triton: { lv: 1, star: 3, dup: 1 }, pan: { lv: 1, star: 1, dup: 0 } }, mats: { fire: 3 } }), M = DATA.melt;

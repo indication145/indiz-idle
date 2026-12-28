@@ -371,7 +371,7 @@ const DATA = {
     // แปลงรูน: ดาวเท่ากัน fuse เม็ด -> ดาวสูงขึ้น 1 (ได้ไม่เกิน fuseMax ดาว 6 ต้องหาจากดันเจี้ยน)
     fuse: 3, fuseMax: 5,
   },
-  // ดันเจี้ยน 3 แบบ: รูน (มี sets = ชุดที่ดรอป) วัตถุดิบอัพดาว (มี mat = ของที่ดรอป) กุญแจแยกกัน และทอง (gold) จำกัดครั้งต่อวัน
+  // ดันเจี้ยน 3 แบบ: รูน (มี sets = ชุดที่ดรอป) วัตถุดิบอัพดาว (mat = ธาตุของตัวละครที่ดรอป หรือ soul = หินอเวค) กุญแจแยกกัน และทอง (gold) จำกัดครั้งต่อวัน
   // scene = เลขด่านที่ยืมฉากมาใช้
   dungeons: {
     golem: { name: 'ถ้ำศิลา',     scene: 10, sets: ['protect', 'life', 'revenge'],  boss: 'cyclops', bossName: 'ไซคลอปส์ ยักษ์ตาเดียว', mons: ['lotus', 'shroom', 'bat'] },
@@ -389,7 +389,9 @@ const DATA = {
     need: 10, keyCap: 10, keyHold: 20, bonus: .25, // กุญแจรูนและวัตถุดิบ (แยกกัน): เติมเต็มทุกวันตอน resetHour (วันละ 10 รอบ) คุมเวลาไปถึงดาวแดง  keyHold = กุญแจวัตถุดิบที่ถือเกินได้จากเซฟเดิมหรือของแจก
     runeN: 5, runeStone: f => [77, 134, 182, 230][f - 1], // รูนกี่เม็ดและหินเสริมรูนต่อรอบของระดับ f
     goldDaily: 2, goldKills: f => [180, 360, 520, 660][f - 1], // ดันเจี้ยนทอง: ชนะได้วันละกี่ครั้ง / ทองที่ได้เท่ากับมอนสเตอร์กี่ตัวของด่านสูงสุดที่ไปถึง
-    seal: f => [5, 10, 14, 24][f - 1], soul: f => [4, 7, 12, 19][f - 1], // จำนวนวัตถุดิบต่อครั้งของระดับ f ระดับสูงกว่าต้องได้มากกว่าเสมอ (โชคดีหรือผ่านครั้งแรกได้ 2 เท่า)
+    // ดันธาตุ 4 แห่งตกตัวละคร N R SR ของธาตุนั้นแทนหินธาตุ (ผู้ใช้กำหนด 2026-12-28 หินธาตุได้จากการย่อย): heroN = กี่ตัวต่อรอบ, heroRate = โอกาส (%) ของระดับ f  แท่นอเวคยังให้หิน (soul)
+    heroN: f => [1, 1, 2, 2][f - 1], heroRate: f => [{ N: 70, R: 28, SR: 2 }, { N: 62, R: 32, SR: 6 }, { N: 55, R: 35, SR: 10 }, { N: 50, R: 35, SR: 15 }][f - 1],
+    soul: f => [4, 7, 12, 19][f - 1], // จำนวนวัตถุดิบต่อครั้งของระดับ f ระดับสูงกว่าต้องได้มากกว่าเสมอ (โชคดีหรือผ่านครั้งแรกได้ 2 เท่า)
     was: [1, 4, 7, 10], // เซฟเดิมมี 10 ชั้น: ผ่านชั้นไหนแล้วนับว่าผ่านระดับ 1-4 (oldFloors)
     floors: [ // 4 ระดับ เลขระดับ f = 1-4 ชื่อเรียกผ่าน name
       { name: 'ง่าย', lv: 10, stars: { 1: 40, 2: 60 } }, { name: 'ปกติ', lv: 35, stars: { 3: 60, 4: 40 } }, { name: 'ยาก', lv: 120, stars: { 4: 60, 5: 40 } }, { name: 'ฝันร้าย', lv: 220, stars: { 5: 65, 6: 35 } },
@@ -822,6 +824,13 @@ class Game {
   meltHeroes(pick) {
     const o = this.meltGain(pick); if (!o) return null;
     for (const id in pick) this.s.heroes[id].dup -= pick[id]; for (const k in o) this.s.mats[k] = this.mat(k) + o[k]; return o;
+  }
+  // ย่อย N R SR ธาตุเดียวกันส่วนที่เหลือใช้ (ระดับต่ำก่อน) ให้หินธาตุพอดาวม่วงถัดไปของ id โดยเหลือตัวไว้ใส่ช่องครบ  ไม่พอ = ไม่ย่อยเลย (ใช้กับผู้เล่น AI และตัวจำลอง ผู้เล่นเลือกย่อยเองเสมอ)
+  meltFor(id) {
+    const c = this.starCost(id); if (!c || !c.mat || c.mat === 'soul' || c.have >= c.n) return false;
+    let need = c.n - c.have, free = this.feedHave(id) - c.slot; const pick = {};
+    for (const x of this.meltList()) if (x.mat === c.mat && x.id !== id) { const n = Math.min(x.spare, free, Math.ceil(need / x.val)); if (n > 0) { pick[x.id] = n; need -= n * x.val; free -= n; } }
+    return need <= 0 && !!this.meltHeroes(pick);
   }
   sk(id, kind) { return skillAt(id, kind, this.who(id).star); }
   power(ids = this.s.team) { const bo = this.bondSum(ids); return ids.reduce((a, id) => { const t = this.stat(id, ids), r = this.runeStat(id); return a + t.atk / DATA.heroes[id].every * 8 * (1 + r.aspd) * (1 + r.multi) * (1 + Math.min(1, r.crit + bo.crit) * (1 + r.cdmg)) + t.hp * (1 + r.def) / (1 - bo.guard); }, 0); }
@@ -1312,7 +1321,14 @@ class Game {
     if (sure || this.rnd() < D.rate) { s.miss = 0; o.hero = this.takeHero(d.hero); } else { s.miss++; o.mat = d.el; o.n = D.stone; this.s.mats[d.el] = this.mat(d.el) + D.stone; }
     return o;
   }
-  matDrop(id, f) { const D = DATA.dungeon; return DATA.dungeons[id].mat === 'soul' ? D.soul(f) : D.seal(f); }
+  // จำนวนต่อรอบ: หินอเวคกี่ก้อน หรือตัวละครกี่ตัว
+  matDrop(id, f) { const D = DATA.dungeon; return DATA.dungeons[id].mat === 'soul' ? D.soul(f) : D.heroN(f); }
+  // ดันที่ตกตัวละคร: { ระดับ: { p: โอกาส %, ids } } ไม่ใช่ดันแบบนี้ = null  ธาตุที่ไม่มีตัวระดับนั้น โอกาสไปรวมที่ระดับ R (เช่นธาตุไม้ไม่มี N) ในระดับเดียวกันโอกาสเท่ากัน
+  dropHeroes(id, f) {
+    const k = DATA.dungeons[id]?.mat; if (!k || k === 'soul') return null; const o = {}, H = DATA.heroes, r = DATA.dungeon.heroRate(f), of = q => this.pullIds().filter(i => H[i].kind === k && H[i].rare === q);
+    for (const q of Object.keys(r)) { const to = of(q).length ? q : 'R', ids = of(to); if (ids.length) o[to] = { p: (o[to]?.p || 0) + r[q], ids }; } return o;
+  }
+  dropHero(id, f) { const l = Object.values(this.dropHeroes(id, f)); let x = this.rnd() * l.reduce((a, q) => a + q.p, 0), q = l[l.length - 1]; for (const v of l) if ((x -= v.p) < 0) { q = v; break; } return this.takeHero(q.ids[Math.floor(this.rnd() * q.ids.length)]); }
   dungeonOpen() { return this.s.best > DATA.dungeon.need; }
   floorTop(id) { return Math.min(DATA.dungeon.floors.length, (this.s.runes.floor[id] || 0) + 1); }
   // กุญแจตอนนี้ (เติมเต็มทุกวันตอน resetHour รวมตอนปิดเกม) keyT = เวลาที่เช็คล่าสุด  type = 'rune' | 'mat' | 'gold' (gold = จำนวนครั้งที่เหลือวันนี้)
@@ -1343,6 +1359,7 @@ class Game {
     if (type === 'gold') this.goldBox().n++; else { this.keys(type); box.keys = Math.max(0, box.keys - 1); }
     const n = 1 + (first || this.rnd() < D.bonus ? 1 : 0);
     if (type === 'gold') { const v = this.goldDrop(f) * n; this.s.gold += v; return { id, f, first, gold: v, lucky: n > 1 && !first }; }
+    if (mat && mat !== 'soul') return { id, f, first, heroes: Array.from({ length: this.matDrop(id, f) * n }, () => this.dropHero(id, f)), lucky: n > 1 && !first };
     if (mat) { const v = this.matDrop(id, f) * n; this.s.mats[mat] = this.mat(mat) + v; return { id, f, first, mat, n: v, lucky: n > 1 && !first }; }
     let stone = D.runeStone(f);
     for (let i = 0; i < n * D.runeN; i++) {
