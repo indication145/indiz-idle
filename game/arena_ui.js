@@ -79,13 +79,22 @@ window.ArenaUI = function (ui) {
   }
   // ก่อนสู้: เลือกทีมและเทียบพลัง (อารีน่าทุกคนเลเวลเท่ากัน พลังจึงไม่เท่าหน้าอื่น)
   function prep(i) {
-    const f = foes[i], g = me(); if (!f) return; pick = i; const no = teamNo(), mine = snapOf(g.s, g.s.teams[no]), pow = power(mine);
+    const f = pal || foes[i], g = me(); if (!f) return; if (!pal) pick = i; const no = teamNo(), mine = snapOf(g.s, g.s.teams[no]), pow = power(mine);
     show('เตรียมสู้', `<div class="aprep"><div class="row"><b>ทีมของคุณ</b><span class="pw">${ico('battle')}<b class="${pow >= f.pow ? 'good' : 'low'}">${fmt(pow)}</b></span></div>
       <div class="seg wide tnos" role="group" aria-label="เลือกทีม">${g.s.teams.map((t, k) => `<button data-ateam="${k}" aria-pressed="${k === no}" ${t.length ? '' : 'disabled'}>ทีม ${k + 1}${t.length ? '' : '<small>ว่าง</small>'}</button>`).join('')}</div>${faces(mine, 1)}
       <div class="avs">VS</div><div class="row"><b>${esc(f.name || ui.NONAME)}</b><span class="pw">${ico('battle')}<b>${fmt(f.pow)}</b></span></div>${faces(f, 1)}
-      <p class="note">ทุกคนเลเวลเท่ากันในอารีน่า วัดกันที่ดาว รูน ธาตุ และการจัดทีม อัลติออกเอง</p></div>
-      <div class="go"><button class="btn red" data-act="arenaGo" ${g.arenaLeft() ? '' : 'disabled'}>เข้าสู้<small>เหลือ ${g.arenaLeft()} ครั้ง</small></button></div>`);
+      <p class="note">ทุกคนเลเวลเท่ากันในอารีน่า วัดกันที่ดาว รูน ธาตุ และการจัดทีม อัลติออกเอง${pal ? ' <b>ประลองกับเพื่อนไม่เสียสิทธิ์อารีน่า ไม่มีคะแนนและรางวัล</b>' : ''}</p></div>
+      ${pal ? '<div class="go two"><button class="btn quiet" data-act="friends">กลับ</button><button class="btn red" data-act="arenaGo">ประลอง</button></div>' : `<div class="go"><button class="btn red" data-act="arenaGo" ${g.arenaLeft() ? '' : 'disabled'}>เข้าสู้<small>เหลือ ${g.arenaLeft()} ครั้ง</small></button></div>`}`);
   }
+  // ประลองกับทีมตั้งรับของเพื่อน (ผู้ใช้ให้เพิ่ม 2026-12-28): สู้ได้ไม่จำกัด ไม่แตะเซฟ คะแนน หรือสิทธิ์อารีน่า จึงคิดผลในเครื่องได้  ห้ามใส่รางวัลโดยไม่ย้ายไปคิดบนเซิร์ฟเวอร์
+  let pal = null; // ทีมของเพื่อนที่กำลังประลอง  null = อารีน่าปกติ
+  async function palDuel(code, name) {
+    if (busy || live) return; busy = true; show('เตรียมสู้', '<p class="note" id="palMsg">กำลังโหลดทีมของเพื่อน...</p>'); let r; try { r = await Member.friend('duel', { code }); } finally { busy = false; }
+    if (!dlg.open || !$('palMsg')) return; const f = r && !r.error && cleanSnap(r.foe); // ปิดหน้าต่างไประหว่างรอ
+    if (!f) return show('เตรียมสู้', `<p class="note">${esc(r && r.error || (r ? 'เพื่อนคนนี้ยังไม่มีทีมตั้งรับ' : 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง'))}</p><div class="go"><button class="btn gold" data-act="friends">กลับ</button></div>`);
+    f.name = f.name || name; f.pow = power(f); pal = f; prep();
+  }
+  function palGo() { const g = me(), mine = snapOf(g.s, g.s.teams[teamNo()]), seed = Math.floor(Math.random() * 2e9); if (!live && mine.team.length) stage(mine, pal, seed, { pal: true, win: new Arena(mine, pal, seed).run() }); }
   // มีเซิร์ฟเวอร์: เซิร์ฟเวอร์คิดผลเอง (กันโกง) เครื่องนี้ได้ทีม seed และผลมาเล่นภาพ  ผลและคะแนนยึดตามเซิร์ฟเวอร์เสมอ แม้ภาพในเบราว์เซอร์นี้คิดทศนิยมต่างไป
   // ไม่มีเซิร์ฟเวอร์: คิดเองกับคู่ซ้อม  ทั้งสองแบบบันทึกผลก่อนแล้วค่อยเล่นภาพ ปิดเกมกลางคันผลไม่หาย
   let pend = null; // ส่งไปแล้วแต่ยังไม่รู้ผล (เน็ตหลุด) ถามใหม่ด้วยรหัสเดิมตอน load()
@@ -95,6 +104,7 @@ window.ArenaUI = function (ui) {
     if (!r.error && me() === g) { const o = book(g, p.name, p.pts, r); if (o) toast(`อารีน่า: ${o.win ? 'ชนะ' : 'แพ้'} ${p.name} ${o.delta >= 0 ? '+' : ''}${o.delta} คะแนน`); }
   }
   async function go() {
+    if (pal) return palGo();
     const f = foes[pick], g = me(); if (!f || !canPlay() || !g.arenaLeft()) return; busy = true; const mine = snapOf(g.s, g.s.teams[teamNo()]), name = f.name || ui.NONAME, b = dlg.querySelector('[data-act=arenaGo]'), stop = t => { toast(t); dlg.close(); load(true); }; if (b) b.disabled = true;
     try {
       if (!f.id && !Member.judged) { // คู่ซ้อมในเครื่อง
@@ -137,9 +147,9 @@ window.ArenaUI = function (ui) {
     if (fight.result && (live.end += real) > 1.1) result();
   }
   function result() {
-    if (!live) return; const { out, f, cv, fight } = live, other = dlg.open && !cv.isConnected; live = null; const a = me().s.arena; load(true); ui.redraw(); if (other) return toast(`อารีน่า: ${out.win ? 'ชนะ' : 'แพ้'} ${f.name}`); // มีหน้าต่างอื่นขึ้นแทน ห้ามทับ
+    if (!live) return; const { out, f, cv, fight } = live, other = dlg.open && !cv.isConnected; live = null; const a = me().s.arena; if (!out.pal) { load(true); ui.redraw(); } if (other) return toast(`${out.pal ? 'ประลอง' : 'อารีน่า'}: ${out.win ? 'ชนะ' : 'แพ้'} ${f.name}`); // มีหน้าต่างอื่นขึ้นแทน ห้ามทับ
     fight.run(); // กดข้าม = คิดส่วนที่เหลือให้จบก่อน สรุป DPS จะได้ครบทั้งไฟต์
-    if (out.win) SND.first(); show(out.win ? 'ชนะ!' : 'แพ้', `<div class="ares ${out.win ? 'w' : ''}">${ico('arena')}<b>${out.delta >= 0 ? '+' : ''}${out.delta} คะแนน</b><p>${badge(a.pts)} ${fmt(a.pts)} คะแนน</p><p><i class="gem"></i> เพชร +${out.gems}</p><p>${coin} เหรียญอารีน่า +${out.coin} (มี ${fmt(a.coin)})</p>${out.first ? `<p>ชนะครั้งแรกของวัน <span class="qp">${ui.prizeRow(out.first)}</span></p>` : ''}${out.win ? '' : '<p class="note">ลองสลับธาตุให้ได้เปรียบ เปลี่ยนคนยืนหน้า หรือใส่รูนให้ครบชุด</p>'}</div><div class="asum"><p>สรุปการต่อสู้ ${Math.round(fight.t)} วินาที<small>MVP = Dmg มากสุดในทีม แถบสว่าง = มากสุดในทีมด้านนั้น</small></p>${[fight.me.snap, fight.foe.snap].map((s, i) => `<div class="${i ? 'r' : ''}"><b>${esc(s.name || ui.NONAME)}</b>${meterHtml(s)}</div>`).join('')}</div><div class="go">${ui.OK('ตกลง')}</div>`); meterDraw({ fight, meters: meterEls() });
+    if (out.win) SND.first(); show(out.win ? 'ชนะ!' : 'แพ้', `<div class="ares ${out.win ? 'w' : ''}">${ico('arena')}${out.pal ? `<b>ประลองกับ ${esc(f.name || ui.NONAME)}</b>` : `<b>${out.delta >= 0 ? '+' : ''}${out.delta} คะแนน</b><p>${badge(a.pts)} ${fmt(a.pts)} คะแนน</p><p><i class="gem"></i> เพชร +${out.gems}</p><p>${coin} เหรียญอารีน่า +${out.coin} (มี ${fmt(a.coin)})</p>`}${out.first ? `<p>ชนะครั้งแรกของวัน <span class="qp">${ui.prizeRow(out.first)}</span></p>` : ''}${out.win ? '' : '<p class="note">ลองสลับธาตุให้ได้เปรียบ เปลี่ยนคนยืนหน้า หรือใส่รูนให้ครบชุด</p>'}</div><div class="asum"><p>สรุปการต่อสู้ ${Math.round(fight.t)} วินาที<small>MVP = Dmg มากสุดในทีม แถบสว่าง = มากสุดในทีมด้านนั้น</small></p>${[fight.me.snap, fight.foe.snap].map((s, i) => `<div class="${i ? 'r' : ''}"><b>${esc(s.name || ui.NONAME)}</b>${meterHtml(s)}</div>`).join('')}</div>${out.pal ? '<div class="go two"><button class="btn quiet" data-act="friends">กลับ</button><button class="btn red" data-act="arenaPal">ประลองอีก</button></div>' : `<div class="go">${ui.OK('ตกลง')}</div>`}`); meterDraw({ fight, meters: meterEls() });
   }
   function rankShow() {
     ui.peerList(rankShow);
@@ -163,9 +173,9 @@ window.ArenaUI = function (ui) {
     panel, load, frame, get on() { return !!live; },
     // รางวัลจบสัปดาห์: เรียกจาก refresh()
     weekly() { const g = me(); if (!g.arenaOpen()) return; g.arenaBox(); const w = g.arenaWon; if (!w || dlg.open) return; g.arenaWon = null; ui.store(); SND.first(); at = 0; show('จบสัปดาห์อารีน่า', `<div class="ares w">${ico('arena')}<b>ขั้น${w.tier}</b><p><i class="gem"></i> เพชร +${fmt(w.gems)}</p><p>${coin} เหรียญอารีน่า +${fmt(w.coin)}</p></div>${ui.OK('รับรางวัล')}`); },
-    peerOf, act: { arenaGo: go, arenaRank: rankShow, arenaPrize: () => prizeShow(), arenaShop: () => shop(), arenaDef: defend, arenaHelp: help, arenaNew: () => { foes = []; load(true); ui.redraw(); }, arenaSkip: () => result(), arenaFast(b) { b.textContent = 'เร็ว x' + me().nextSpeed(); } },
+    peerOf, palDuel, act: { arenaGo: go, arenaPal: () => prep(), arenaRank: rankShow, arenaPrize: () => prizeShow(), arenaShop: () => shop(), arenaDef: defend, arenaHelp: help, arenaNew: () => { foes = []; load(true); ui.redraw(); }, arenaSkip: () => result(), arenaFast(b) { b.textContent = 'เร็ว x' + me().nextSpeed(); } },
     tick,
-    click(d) { if (d.foe) prep(+d.foe); else if (d.aprize) prizeShow(d.aprize); else if (d.ateam) { team = +d.ateam; prep(pick); } else if (d.abuy) buy(d.abuy); else if (d.adef) { if (me().setArenaTeam(me().s.teams[+d.adef])) { ui.store(); ui.sync(); SND.first(); defend(); } } else return false; return true; },
+    click(d) { if (d.foe) { pal = null; prep(+d.foe); } else if (d.aprize) prizeShow(d.aprize); else if (d.ateam) { team = +d.ateam; prep(pick); } else if (d.abuy) buy(d.abuy); else if (d.adef) { if (me().setArenaTeam(me().s.teams[+d.adef])) { ui.store(); ui.sync(); SND.first(); defend(); } } else return false; return true; },
   };
 };
 })();

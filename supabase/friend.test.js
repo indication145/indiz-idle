@@ -22,7 +22,10 @@ test('เพื่อน: ขอ รับ ลบ จำกัดจำนวน
   A.deepEqual([f.code, f.name, f.icon, f.star, f.kills, f.best], [a, 'a', 'nyx', 2, 7, 50]); A.deepEqual(f.team, [{ id: 'circe', star: 9, lv: 200 }, { id: 'nyx', star: 2, lv: 5 }]);
   A.equal((await call('a@x')).friends[0].code, b); await bad(call('a@x', '_ask', [b]), /เพื่อนกันอยู่แล้ว/);
   await call('c@x', '_ask', [a]); l = await call('a@x', '_ask', [c]); A.equal(l.friends.length, 2); // ขอสวนทางกัน = เป็นเพื่อนเลย
-  l = await call('b@x', '_set', [a, false]); A.equal(l.friends.length, 0); A.deepEqual((await call('a@x')).friends.map(m => m.code), [c]);
+  // ประลอง: ได้ทีมตั้งรับเฉพาะเพื่อนกัน ไม่มีอีเมลหรือเพชรติดมา
+  l = await call('b@x', '_duel', [' ' + a.toUpperCase()]); A.deepEqual(l.foe.team, ['nyx']); A.deepEqual(l.foe.heroes, { nyx: { star: 2 } }); A.ok(!/@|777|gems/.test(JSON.stringify(l))); A.deepEqual((await call('a@x', '_duel', [b])).foe.team, ['nyx']);
+  await bad(call('b@x', '_duel', [c]), /ไม่ได้เป็นเพื่อน/); await bad(call('a@x', '_duel', [a]), /ไม่ได้เป็นเพื่อน/); await bad(call('nobody', '_duel', [a]), /เครื่องอื่น/);
+  l = await call('b@x', '_set', [a, false]); await bad(call('b@x', '_duel', [a]), /ไม่ได้เป็นเพื่อน/); A.equal(l.friends.length, 0); A.deepEqual((await call('a@x')).friends.map(m => m.code), [c]);
   await db.exec("insert into indiz.members (email, save) select 'p' || i || '@x', '{}' from generate_series(1, 30) i; insert into indiz.friends (a, b, ok) select 'p' || i || '@x', 'b@x', true from generate_series(1, 30) i"); await bad(call('b@x', '_ask', [a]), /เต็ม 30/); await bad(call('a@x', '_ask', [b]).then(() => call('b@x', '_set', [a, true])), /เต็ม 30/);
   await db.exec("update indiz.members set banned = 'x' where email = 'c@x'"); A.equal((await call('a@x')).friends.length, 0); await bad(call('nobody'), /เครื่องอื่น/);
   l = await call('a@x', '', [], 'indiz2'); A.deepEqual([l.friends.length, l.sent.length, l.more.length], [0, 0, 0]); A.equal(l.code, await code('a@x', 'indiz2')); await bad(call('a@x', '_ask', [b], 'indiz2'), /ไม่พบ/);

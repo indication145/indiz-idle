@@ -390,13 +390,14 @@ async function friendShow(msg = '') {
     show('เพื่อน', `<div class="friends"><div class="mycode"><span>รหัสเพื่อนของคุณ<b>${friends.code}</b></span><button class="plain mini" data-act="copyCode">คัดลอก</button></div>
       <form id="friendForm" novalidate><label for="fcode" class="note">ใส่รหัสของเพื่อน</label><div><input id="fcode" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="รหัส 8 ตัว"><button class="btn gold">ขอเป็นเพื่อน</button></div></form><p class="rmsg" role="status" id="frNote">${esc(m)}</p>
       ${sec(`คำขอเป็นเพื่อน ${friends.asks.length}`, friends.asks, p => friendRow(p, b(p, 'yes', 'รับ') + b(p, 'no', 'ไม่รับ', 'quiet')))}
-      <h3 class="shead">เพื่อน ${friends.friends.length}/30</h3>${friends.friends.map(p => friendRow(p, b(p, 'del', 'ลบ', 'quiet'))).join('') || '<p class="note">ยังไม่มีเพื่อน เป็นเพื่อนกันแล้วยืมฮีโร่ของกันลงดันเจี้ยนพิเศษเป็นตัวที่ 5 ได้ เจ้าของไม่เสียอะไร</p>'}
+      <h3 class="shead">เพื่อน ${friends.friends.length}/30</h3>${friends.friends.map(p => friendRow(p, b(p, 'duel', 'ประลอง', 'red') + b(p, 'del', 'ลบ', 'quiet'))).join('') || '<p class="note">ยังไม่มีเพื่อน เป็นเพื่อนกันแล้วยืมฮีโร่ของกันลงดันเจี้ยนพิเศษเป็นตัวที่ 5 และประลองกับทีมตั้งรับของกันได้ เจ้าของไม่เสียอะไร</p>'}
       ${sec('รอเพื่อนกดรับ', friends.sent, p => friendRow(p, b(p, 'no', 'ยกเลิก', 'quiet')))}
       ${sec('ผู้เล่นที่เล่นอยู่ช่วงนี้', friends.more, p => friendRow(p, b(p, 'ask', 'ขอเป็นเพื่อน')))}</div>`); dlg.querySelector('.paper').scrollTop = y; };
   draw(msg);
 }
 let friendBusy = false, friendDel = '';
 async function friendDo(how, code) {
+  if (how === 'duel') { const p = friends && friends.friends.find(p => p.code === code); if (p) arenaUI.palDuel(code, p.name); return; }
   if (friendBusy) return; const note = t => { if ($('frNote')) $('frNote').textContent = t; };
   if (how === 'del' && friendDel !== code) { friendDel = code; const b = dlg.querySelector(`[data-fr="del:${code}"]`); if (b) b.textContent = 'ยืนยันลบ'; return; } friendDel = '';
   friendBusy = true; const o = await (how === 'ask' ? Member.friend('ask', { code }) : Member.friend('set', { code, ok: how === 'yes' })); friendBusy = false;

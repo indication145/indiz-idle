@@ -1,5 +1,5 @@
 -- ระบบเพื่อนของ Indiz Idle บน Supabase: ขอเป็นเพื่อน รับ ลบ และดูทีมลงด่านของเพื่อน (ใช้ยืมฮีโร่ตัวที่ 5 ในดันเจี้ยนพิเศษ)
--- วิธีใช้: รัน setup.sql ก่อน แล้ววางไฟล์นี้ใน SQL Editor > Run (รันซ้ำได้ ข้อมูลเดิมไม่หาย)
+-- วิธีใช้: รัน setup.sql และ arena.sql ก่อน แล้ววางไฟล์นี้ใน SQL Editor > Run (รันซ้ำได้ ข้อมูลเดิมไม่หาย)
 -- เจ้าของฮีโร่ไม่เสียอะไร สิทธิ์ยืมต่อวันคิดในเกม (DATA.souls)  ส่งได้เฉพาะชื่อ รูป ดาว เลเวล ด่าน และทีมลงด่าน ห้ามส่งอีเมลหรือรูน
 -- code = รหัสเพื่อน ใช้แทนอีเมลทุกที่ รู้รหัสแล้วทำได้แค่ส่งคำขอ
 create or replace function indiz.new_code() returns text language sql volatile set search_path = '' as $$
@@ -74,7 +74,17 @@ begin
   return indiz.friend_list(u.email);
 end $$;
 
+-- ประลองกับเพื่อน: ทีมตั้งรับของเพื่อน (indiz.arena_team ใน arena.sql) ไม่มีคะแนนและรางวัล จึงให้เครื่องผู้เล่นคิดผลเองได้ และไม่บันทึกอะไร
+create or replace function public.indiz_friend_duel(token text, code text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz.members := indiz.auth($1); t indiz.members;
+begin
+  perform indiz.limit_hits('friend_duel:' || u.email, 120);
+  select m.* into t from indiz.members m join indiz.friends f on f.ok and ((f.a = u.email and f.b = m.email) or (f.a = m.email and f.b = u.email)) where m.code = lower(btrim($2)) and indiz.friendly(m);
+  if t.email is null then perform indiz.bad(400, 'ไม่ได้เป็นเพื่อนกันแล้ว'); end if;
+  return jsonb_build_object('foe', indiz.arena_team(t.save));
+end $$;
+
 revoke all on all functions in schema indiz from public;
-revoke all on function public.indiz_friend(text), public.indiz_friend_ask(text, text), public.indiz_friend_set(text, text, boolean) from public, anon, authenticated;
-grant execute on function public.indiz_friend(text), public.indiz_friend_ask(text, text), public.indiz_friend_set(text, text, boolean) to anon;
+revoke all on function public.indiz_friend(text), public.indiz_friend_ask(text, text), public.indiz_friend_set(text, text, boolean), public.indiz_friend_duel(text, text) from public, anon, authenticated;
+grant execute on function public.indiz_friend(text), public.indiz_friend_ask(text, text), public.indiz_friend_set(text, text, boolean), public.indiz_friend_duel(text, text) to anon;
 notify pgrst, 'reload schema';
