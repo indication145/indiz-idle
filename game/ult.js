@@ -141,6 +141,22 @@ const DRAW = {
   },
   // คัมภีร์กางลอยข้างตัว: ผุดขึ้น ลอยขึ้นลง แล้วจาง
   tome(v, p, f, k, c) { const g = 1 - (1 - Math.min(1, p.t / .16)) ** 3, a = Math.min(1, p.t * 9, (p.life - p.t) * 5), y = p.y + sin(p.t * 7) * 3; glow(k, c[1], p.x, y, p.w * .8, a * .6); View.pic(k, p.n, p.x, y, p.w, a, sin(p.t * 5) * .05, .5, .5, .4 + .6 * g); if (p.t < p.life - .3) v.add({ k: 'dot', x: p.x + rnd(-p.w * .35, p.w * .35), y: y - p.w * .2, vx: rnd(-20, 30), vy: rnd(-90, -40), life: .4, c: c[Math.random() * 3 | 0], r: 2 }); },
+  // สายน้ำองุ่น: ไหลจากจอก (x, y) อ้อมไปท้ายทีมที่ p.a แล้วพลิ้วผ่านเพื่อนทุกคนไปถึง p.b
+  stream(v, p, f, k) {
+    const N = 64, s = Math.min(1.5, p.t / p.hit * 1.1), a = Math.min(1, p.t * 12, (p.life - p.t) * 4);
+    const at = u => { if (u < .28) { const q = u / .28; return [p.x + (p.a - p.x) * q, p.y + (GY - 44 - p.y) * q - sin(q * PI) * 34]; } const q = (u - .28) / .72; return [p.a + (p.b - p.a) * q, GY - 44 + sin(q * PI * 5) * 24]; };
+    const L = []; for (let i = 0; i <= N; i++) { const u = s - (N - i) / N * .7; if (u >= 0 && u <= 1) L.push([...at(u), sin(i / N * PI)]); } if (L.length < 2) return;
+    k.save(); for (const [col, d] of [[WINE[1], 3], [WINE[0], 0], [WINE[2], -4]]) { k.globalAlpha = a * (d > 0 ? .75 : 1); k.fillStyle = col; for (const [x, y, w] of L) { const r = 2 + 7 * w + d; if (r > .5) { k.beginPath(); k.arc(x, y - (d < 0 ? 2 : 0), r, 0, 7); k.fill(); } } } k.restore();
+    const m = L[L.length - 1]; for (let i = 0; i < 2; i++) v.add({ k: 'dot', x: m[0], y: m[1], vx: rnd(-40, 40), vy: rnd(-70, 10), g: 160, life: .45, c: WINE[i * 2], r: 2 + i });
+  },
+  // เถาองุ่นงอกขึ้นข้างเพื่อน ออกพวงองุ่นที่ปลาย แล้วแตกเป็นละอองที่ p.hit
+  tendril(v, p, f, k) {
+    const g = 1 - (1 - Math.min(1, p.t / (p.hit * .85))) ** 2, a = Math.min(1, (p.life - p.t) * 3), n = 22, m = n * g | 0, at = i => [p.x + sin(i * .5 + p.m) * (3 + i * .35) * p.m, p.y - i * p.h / n]; k.save(); k.globalAlpha = a;
+    for (const [c, w] of [['#24501c', 5], ['#6aa83a', 2]]) { k.strokeStyle = c; k.lineWidth = w; k.beginPath(); for (let i = 0; i <= m; i++) k[i ? 'lineTo' : 'moveTo'](...at(i)); k.stroke(); }
+    for (let i = 3; i < m; i += 4) { const [x, y] = at(i), d = i % 8 < 4 ? 1 : -1; k.fillStyle = '#24501c'; k.beginPath(); k.ellipse(x + d * 6, y - 2, 7, 5, d * -.5, 0, 7); k.fill(); k.fillStyle = '#8fd04c'; k.beginPath(); k.ellipse(x + d * 6, y - 3, 5, 3, d * -.5, 0, 7); k.fill(); } k.restore();
+    const [x, y] = at(m); if (p.t < p.hit) View.pic(k, 'grapes', x, y, 8 + 20 * g, a, sin(p.t * 9) * .12, .5, .1);
+    else if (!p.pop) { p.pop = 1; for (let i = 0; i < 10; i++) v.add({ k: 'dot', x, y: y + 10, vx: rnd(-80, 80), vy: rnd(-90, 20), g: 200, life: rnd(.4, .7), c: WINE[i % 3], r: 2 + i % 3 }); }
+  },
   // หน้าคัมภีร์ปลิวจาก (x, y) ไปหมุนล้อม (cx, cy) แล้วหุบเข้าลุกไหม้ที่ p.hit
   leafpage(v, p, f, k, c) {
     const t = p.t, u = Math.min(1, t / .3), e = 1 - (1 - u) ** 2, z = Math.max(0, Math.min(1, (t - p.hit + .1) / .1)), o = p.a + t * 9, r = p.r * (1 - z * .75), X = p.cx + cos(o) * r, Y = p.cy + sin(o) * r * .42 + p.h * (1 - z), x = p.x + (X - p.x) * e, y = p.y + (Y - p.y) * e - sin(u * PI) * 34, a = t < p.hit ? Math.min(1, t * 12) * (sin(o) < 0 && u === 1 ? .6 : 1) : Math.max(0, 1 - (t - p.hit) / (p.life - p.hit));
@@ -182,6 +198,12 @@ const boomAt = (v, x, y, d, kind, r) => { v.add({ k: 'glow', x, y: y - 8, r: r *
 
 // ท่าของแต่ละ look: (v วิว, e เหตุการณ์, kind ธาตุ, big = อเวคแล้ว)
 const mini = (v, w, x, t, kind, a) => v.add({ k: 'weapon', w, x, y: GY + 6, a, thin: 1, delay: t - .3, life: .95, kind }); // อาวุธย่อส่วนปักลงมา (ร่างปกติ) t = เวลาปัก
+// สีน้ำองุ่นของไดโอนีซุส: กลาง เข้ม สว่าง
+const WINE = ['#a03cf0', '#4a1478', '#ecc0ff'];
+// ละอองรักษารอบเพื่อนทุกคน: ใบเขียว ทอง และม่วง
+const cheer = (v, t, kind, n) => { for (const u of team(v)) { v.add({ k: 'shock', x: u.x, y: GY + u.y + 2, r: 34, kind, delay: t, life: .6 }); for (let i = 0; i < n; i++) v.add({ k: 'dot', x: u.x + rnd(-22, 22), y: GY + u.y - rnd(0, 24), vx: rnd(-10, 10), vy: rnd(-85, -40), delay: t + rnd(0, .3), life: rnd(.6, 1), c: [KIND[kind][0], '#ffe9a0', WINE[2]][i % 3], r: 2 + i % 2 }); } };
+// น้ำองุ่นสาดกระจายใส่ศัตรู มีวงมึนงงลอยขึ้น
+const tipsy = (v, x, t, n) => { v.add({ k: 'shock', x, y: GY + 6, r: 90, kind: 'moon', delay: t, life: .5 }); for (let i = 0; i < n; i++) { v.add({ k: 'dot', x: x + rnd(-60, 60), y: GY - rnd(20, 60), vx: rnd(-90, 90), vy: rnd(-150, -20), g: 320, delay: t, life: rnd(.5, .8), c: WINE[i % 3], r: 2 + i % 3 }); if (i % 2) v.add({ k: 'bubble', x: x + rnd(-60, 60), y: GY - rnd(10, 50), vy: rnd(-60, -25), delay: t + rnd(0, .25), life: .9, r: 3 + i % 4 }); } };
 // ไออุ่นจากหม้อยาเมเดีย: ละอองทองลอยขึ้นรอบเพื่อนทุกคน
 const potion = (v, t, kind, n) => { for (const u of team(v)) { v.add({ k: 'shock', x: u.x, y: GY + u.y + 2, r: 32, kind, delay: t, life: .6 }); for (let i = 0; i < n; i++) v.add({ k: 'dot', x: u.x + rnd(-20, 20), y: GY + u.y - rnd(0, 20), vx: rnd(-8, 8), vy: rnd(-80, -40), delay: t + rnd(0, .3), life: rnd(.6, 1), c: i % 2 ? '#ffe9a0' : KIND[kind][0], r: 2 + i % 2 }); } };
 // โซ่ไขว้มัดศัตรูรอบ x: พุ่งขึ้นจากพื้นทีละคู่ แตกพร้อมกันที่ t
@@ -229,6 +251,12 @@ const ULT = {
     if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
     const x = hitX(v), y = GY - 34, n = e.n, end = .5 + (n - 1) * .25; for (const a of [PI, 0]) v.add({ k: 'orbit', x, y, x0: e.x + 20, y0: GY - 44, r: 84, a, n: 2, w: 62, delay: .2, life: end + .12, kind });
     for (let i = 0; i < n; i++) { const d = .5 + i * .25; v.add({ k: 'cut', x, y: y + (i % 2 ? 8 : -6), r: 120, h: 8, a: i % 2 ? .12 : -.12, delay: d, life: .32, kind }); v.add({ k: 'shock', x, y: GY + 4, r: 110, kind, delay: d, life: .45 }); for (let j = 0; j < 8; j++) v.add({ k: 'dot', x: x + rnd(-60, 60), y: GY - rnd(6, 60), vx: rnd(-110, 110), vy: rnd(-130, -20), g: 260, delay: d, life: .5, c: KIND[kind][j % 3], r: 2 + j % 2 }); }
+  },
+  // ไดโอนีซุส: จอกทองลอยข้างตัว สายน้ำองุ่นไหลพลิ้วผ่านเพื่อนทุกคนแล้วสาดใส่ศัตรู พวงองุ่นแตกเป็นละอองรักษา
+  revel(v, e, kind, big) {
+    if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
+    const l = team(v), x = hitX(v), bx = e.x + 30, by = GY - 66; v.add({ k: 'tome', n: 'chalice_s', x: bx, y: by, w: 40, delay: 0, life: 1.05, kind });
+    v.add({ k: 'stream', x: bx, y: by - 14, a: Math.min(...l.map(u => u.x)) - 26, b: x + 20, hit: .56, delay: .06, life: 1, kind }); for (const u of l) v.add({ k: 'tendril', x: u.x + 20, y: GY + u.y + 4, h: 62, m: 1, hit: .45, delay: .05, life: 1.05, kind }); cheer(v, .5, kind, 6); tipsy(v, x, .58, 12);
   },
   // เมเดีย: หน้าคัมภีร์ปลิวออกจากเล่มเป็นสาย หมุนล้อมศัตรูทั้งกลุ่ม แล้วลุกไหม้พร้อมกัน เพื่อนได้ไออุ่นจากหม้อยา
   grimoire(v, e, kind, big) {
@@ -295,10 +323,10 @@ const ULT = {
 // ท่าที่มีดวงดาวใหญ่ลอยหลังฉาก
 // ร่างปกติ: ภาพเล็กลอยหลังตัว [ภาพ, สูงจากเท้า] (ร่างอเวคใช้ SPIRIT ใน awake.js ตัวใหญ่กว่า) ใช้แทนดวงดาวใน ORB
 const MINI = { eos: ['sun_s', 138], asteria: ['astrolabe_s', 138], selene: ['moonwing_s', 138], hypnos: ['ram_s', 152], thetis: ['lyre_s', 142], chloris: ['flower_s', 132], orion: ['bow_s', 122] };
-const CARE = ['bloom', 'song', 'moonbeam', 'vines', 'dawn']; // ท่าช่วยทีม
+const CARE = ['bloom', 'song', 'moonbeam', 'vines', 'dawn', 'revel']; // ท่าช่วยทีม
 const ORB = { slash: 'sun', meteor: 'moon', eclipse: 'dark', moonbeam: 'moon', claw: 'moon', inferno: 'sun', dawn: 'sun' };
 
-View.fx = { DRAW, chains, potion, GY, glow, crescent, env, rnd, team, hitX, first, boomAt };
+View.fx = { DRAW, chains, potion, cheer, tipsy, WINE, GY, glow, crescent, env, rnd, team, hitX, first, boomAt };
 
 // วงแสงที่ตัวและจุดที่โดน แทนภาพท่า ใช้ตอนตั้งต่ำ (มีแค่นี้) และกลาง (บวกแสงระเบิดกับประกาย)
 const plain = (v, e, kind) => {

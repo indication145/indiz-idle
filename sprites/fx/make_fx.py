@@ -19,6 +19,7 @@ FX = {'axe': (170, 0, 0), 'axe_s': (54, 0, 0), 'dragon': (310, 60, 0), 'dragon_s
       'tideshield': (170, 0, 0), 'pelionspear': (268, 0, 0), 'wavehorse': (200, 0, 0), 'tideshield_s': (92, 0, 0), 'pelionspear_s': (150, 0, 0),  # อคิลลีส
       'fireeagle': (250, 0, 0), 'titanshield': (52, 0, 0), 'titanshield_s': (34, 0, 0),  # โพรมีธีอุส
       'grimoire': (132, 0, 0), 'grimoire_s': (52, 0, 0), 'drakehead': (120, 0, 0), 'runepage': (26, 0, 0),  # เมเดีย
+      'vineleopard': (170, 0, 0), 'chalice': (110, 0, 0), 'chalice_s': (44, 0, 0), 'grapes': (30, 0, 0),  # ไดโอนีซุส
       # สกิลบอสโลก (raid)
       'nscythe': (200, 0, 0), 'scales': (150, 200, 0), 'chain': (104, 0, 0), 'orb': (90, 0, 0), 'judge': (74, 0, 0),
       # ร่างปกติ: เอฟเฟกต์พื้นฐาน และอาวุธ/ภาพคู่กายย่อส่วน (_s)

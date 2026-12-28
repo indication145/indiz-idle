@@ -6,15 +6,16 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import label, distance_transform_edt as edt, minimum_filter
-R = Path(__file__).resolve().parents[2]; A = R / 'game/assets'; ids = sys.argv[1:] or ['eos', 'proteus', 'atalanta', 'glaucus', 'tharawadi', 'artemis', 'achilles', 'prometheus', 'medea']; sys.argv = sys.argv[:1]
+R = Path(__file__).resolve().parents[2]; A = R / 'game/assets'; ids = sys.argv[1:] or ['eos', 'proteus', 'atalanta', 'glaucus', 'tharawadi', 'artemis', 'achilles', 'prometheus', 'medea', 'dionysus']; sys.argv = sys.argv[:1]
 from clear_art import save_clear
-KEEP = {('eos', 'purple'): [(626, 96), (628, 118)], ('eos', 'red'): [(228, 233), (766, 832), (723, 827), (330, 195, 560, 400), (225, 440, 335, 492), (552, 425, 612, 482)], 
+KEEP = {('dionysus', 'base'): [(395, 90, 490, 185)], ('dionysus', 'purple'): [(195, 165, 275, 335), (410, 105, 482, 215)], ('dionysus', 'red'): [(425, 105, 525, 200), (70, 460, 240, 690)], ('eos', 'purple'): [(626, 96), (628, 118)], ('eos', 'red'): [(228, 233), (766, 832), (723, 827), (330, 195, 560, 400), (225, 440, 335, 492), (552, 425, 612, 482)], 
         ('atalanta', 'purple'): [(440, 62), (495, 425)], ('atalanta', 'red'): [(150, 583), (89, 613), (727, 631), (478, 655), (623, 748), (629, 896), (200, 90, 760, 460)]}
-SMALL = {('prometheus', 'red'): [(0, 60, 330, 1000), (720, 150, 832, 380)], ('artemis', 'base'): [(300, 0, 560, 122)], ('artemis', 'purple'): [(280, 0, 570, 95)], ('artemis', 'red'): [(260, 0, 600, 142)], ('eos', 'base'): [(60, 420, 320, 660), (520, 420, 820, 660)], ('eos', 'purple'): [(130, 260, 350, 800), (590, 440, 720, 740)], ('atalanta', 'base'): [(100, 30, 400, 260)], ('atalanta', 'purple'): [(120, 30, 420, 340)]}
+SMALL = {('dionysus', 'base'): [(330, 60, 560, 210), (0, 180, 832, 760)], ('dionysus', 'purple'): [(0, 0, 832, 1216)], ('dionysus', 'red'): [(0, 0, 832, 1216)], ('prometheus', 'red'): [(0, 60, 330, 1000), (720, 150, 832, 380)], ('artemis', 'base'): [(300, 0, 560, 122)], ('artemis', 'purple'): [(280, 0, 570, 95)], ('artemis', 'red'): [(260, 0, 600, 142)], ('eos', 'base'): [(60, 420, 320, 660), (520, 420, 820, 660)], ('eos', 'purple'): [(130, 260, 350, 800), (590, 440, 720, 740)], ('atalanta', 'base'): [(100, 30, 400, 260)], ('atalanta', 'purple'): [(120, 30, 420, 340)]}
 GLOW = {('eos', 'base'): [(30, 165, 255, 400)], ('atalanta', 'red'): [(0, 560, 300, 900), (540, 590, 832, 960)]}
 # ONLY = เจาะเฉพาะช่องขาวที่จุดเหล่านี้ (ใช้แทน KEEP กับตัวที่มีผ้าขาว ฟองคลื่น หรือประกายเยอะ)
 WHITE = {('tharawadi', 'red'): 241}  # ระดับสีที่ถือเป็นพื้นขาว (ภาพนี้พื้นมีคราบครีมจางๆ)
 HAZE = {('prometheus', 'purple'): (84, 18, 218, 200, 212), ('medea', 'base'): (8, 125, 300, 290, 205, 1), ('medea', 'purple'): (2, 120, 296, 320, 200, 1), ('medea', 'red'): (560, 115, 830, 420, 205, 1)}  # กรอบเปลวไฟที่มีแสงขาวฟุ้งรอบ: พื้นหลัง = ส่วนที่สว่างเกินค่าท้ายและต่อถึงขอบกรอบ ไส้ไฟสีขาวไม่โดน (ค่าที่ 6 = 1: เจาะช่องขาวที่ถูกล้อมด้วยตามปกติ)
+VIOLET = {('dionysus', 'base'): 95, ('dionysus', 'purple'): 95}  # แสงม่วงฟุ้งรอบสายน้ำ (ต่อถึงพื้นหลัง): โปร่งตามความซีด ค่า = ห่างจากขาวเท่าไรจึงทึบ
 SOLID = {('tharawadi', 'red'): [(199, 373, 253, 473), (274, 511, 293, 547)]}  # เส้นที่ห้ามโปร่ง (ด้ามตรีศูลสีเงินขาว)
 ONLY = {('glaucus', 'base'): [(494, 100), (554, 254), (161, 390), (69, 630), (413, 831), (249, 545), (202, 565), (244, 566)],
         ('glaucus', 'purple'): [(456, 402), (488, 417), (463, 464), (502, 501), (717, 737), (705, 784), (566, 798), (636, 847), (705, 837), (723, 890), (617, 919), (640, 933)], ('glaucus', 'red'): [(367, 387), (182, 1062)],
@@ -37,6 +38,9 @@ def cut(i, form):
     d = edt(~bg); dark = minimum_filter(mn, 7); al = np.where(bg, 0., 1.); e = (d > 0) & (d <= 3); al[e] = np.clip((255 - mn[e]) / np.maximum(255 - dark[e], 30), 0, 1)
     g = box(GLOW.get((i, form))) & (mn > 120) & (a[..., 0] + 3 >= a[..., 2]) if i == 'eos' else box(GLOW.get((i, form))) & (mn > 150) & (a[..., 1] > a[..., 0] + 6)
     t = np.clip((d - 26) / 14, 0, 1); q = np.clip((255 - mn) / 255 * 1.5, 0, 1); al[g] = np.minimum(al[g], (q + (1 - q) * t)[g])  # แสงใกล้ขอบโปร่ง แกนยังสว่าง
+    if (i, form) in VIOLET:
+        r_, g_, b_ = a[..., 0], a[..., 1], a[..., 2]; hue = (r_ - g_ >= 2) & (b_ - g_ >= 3) & (b_ >= r_ - 4) & (mn > 120); Q, _ = label(hue | bg, np.ones((3, 3))); vi = hue & np.isin(Q, np.setdiff1d(np.unique(Q[bg]), 0)); al[vi] = np.clip((255 - mn[vi]) / VIOLET[i, form], 0, 1)
+        lo = (mn > 215) & ~vi & (edt(~(vi & (al < .6))) < 4) & (d < 60) & (a.max(-1) - mn < 14); al[lo] = np.clip((255 - mn[lo]) / VIOLET[i, form], 0, 1)  # เศษขาวในแสง
     k = np.maximum(al, .04)[..., None]; c = np.clip((a - 255 * (1 - k)) / k, 0, 255); return np.where(al[..., None] > .995, a, c), al
 if __name__ == '__main__':
     for i in ids:
