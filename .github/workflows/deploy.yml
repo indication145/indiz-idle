@@ -1,4 +1,5 @@
 # เอาโฟลเดอร์ game/ ขึ้น GitHub Pages ทุกครั้งที่ push เข้า main  เทสต์ต้องผ่านก่อน ไม่ผ่านเว็บอยู่เวอร์ชันเดิม
+# ขั้น deploy ล้มด้วย "No artifacts named github-pages" = GitHub ขัดข้องชั่วคราว กด Re-run jobs ในแท็บ Actions
 name: deploy
 on:
   push:
