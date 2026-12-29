@@ -40,3 +40,8 @@ test('พรีเมียม+ จากกล่องจดหมาย: ใ�
   A.deepEqual(all(), [[0, D.keyCap], [0, D.keyCap]]); g.putMail([{ id: 1, ops: { add: { plus: 30 } } }, { id: 2, ops: { add: { plus: 30 } } }]); g.claimMail(1);
   A.deepEqual(all(), [[X.keys, D.keyCap + X.keys], [X.keys, D.keyCap + X.keys]]); g.claimMail(2); A.equal(g.keys('rune'), X.keys);
 });
+test('กรอบรูป VIP: ตามสิทธิ์ที่มี เลือกเองได้ หมดอายุแล้วหาย และอยู่ในเซฟ', () => {
+  const g = make(); A.equal(g.frame(), ''); A.ok(!g.frameOk('vip')); g.deliver('premium', 'a'); A.equal(g.frame(), 'vip'); A.ok(!g.frameOk('plus'));
+  g.deliver('plus', 'b'); A.equal(g.frame(), 'plus'); g.s.frame = 'vip'; A.equal(g.frame(), 'vip'); A.equal(copy(g.s).frame, 'vip'); g.s.frame = ''; A.equal(g.frame(), ''); A.equal(copy(g.s).frame, '');
+  g.s.frame = 'plus'; g.s.shop.plus = T - 1; A.equal(g.frame(), 'vip'); g.s.shop.until = T - 1; A.equal(g.frame(), ''); A.equal(cleanSave({ ...g.s, frame: 'x"><b>' }).frame, undefined);
+});

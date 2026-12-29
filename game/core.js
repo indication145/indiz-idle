@@ -682,7 +682,7 @@ function cleanSave(j) {
   s.mail = [...new Set(arr(j.mail).filter(n => Number.isSafeInteger(n) && n > 0))].slice(-200);
   s.book = [...new Set(arr(j.book).filter(k => hero(k) && !DATA.heroes[k].elf))];
   for (const w of DATA.swaps) s[w.key] = int(j[w.key], oldSwap(j, w), 0, 1); s.news = int(j.news, 0, 0, DATA.news); s.name = cleanName(j.name); s.guide = int(j.guide, oldGuide(j), 0, DATA.guide.length);
-  s.speed = int(j.speed, 1, 1, DATA.speed.plus); s.freeDay = day(j.freeDay); if (has(DATA.banners, j.banner)) s.banner = j.banner; if (hero(j.icon)) s.icon = j.icon;
+  s.speed = int(j.speed, 1, 1, DATA.speed.plus); s.freeDay = day(j.freeDay); if (has(DATA.banners, j.banner)) s.banner = j.banner; if (hero(j.icon)) s.icon = j.icon; if (['', 'vip', 'plus'].includes(j.frame)) s.frame = j.frame;
   const q = obj(j.quest), w = obj(j.shop), r = obj(j.runes), ids = new Set(), at = new Set();
   const miss = (q, D) => ({ day: day(q.day), ...pick(q, D, v => int(v, 0, 0, 1e9)), got: [...new Set(arr(q.got).filter(k => has(D, k)))] });
   s.quest = miss(q, DATA.quests); for (const t of ['week', 'month']) s[t] = miss(obj(j[t]), DATA.missions[t]);
@@ -1597,6 +1597,9 @@ class Game {
   }
 
   // ---------- ร้านค้า (การเก็บเงินอยู่ใน pay.js ตรงนี้แค่ให้ของ)
+  // กรอบรูปโปรไฟล์: ใช้ได้ตามสิทธิ์ที่มีตอนนี้ หมดอายุแล้วหายเอง  s.frame = ที่เลือกไว้ ('' ไม่ใส่ 'vip' 'plus') ไม่มีช่องนี้ = ใส่อันสูงสุดให้
+  frameOk(k) { return k === 'plus' ? this.plus() : k === 'vip' ? this.premium() : true; }
+  frame() { const k = this.s.frame ?? 'plus'; return this.frameOk(k) ? k : k && this.premium() ? 'vip' : ''; }
   premium(now = api.clock()) { return this.s.shop.until > now; }
   // พรีเมียม+ เป็นพรีเมียมด้วยเสมอ (plus ไม่เกิน until)
   plus(now = api.clock()) { return this.s.shop.plus > now && this.premium(now); }

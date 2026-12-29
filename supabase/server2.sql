@@ -166,6 +166,12 @@ create or replace function indiz2.stage_team(s jsonb) returns jsonb language sql
   t as (select e.k, min(e.i) as i from l, jsonb_array_elements_text(case when jsonb_typeof(l.a) = 'array' and l.a <> '[]'::jsonb then l.a when jsonb_typeof(s->'team') = 'array' then s->'team' else '[]'::jsonb end) with ordinality as e(k, i)
     where jsonb_typeof(s->'heroes'->e.k) = 'object' group by e.k order by 2 limit 4)
   select coalesce(jsonb_agg(jsonb_build_object('id', t.k, 'star', indiz2.num(s->'heroes'->t.k->'star'), 'lv', indiz2.num(s->'heroes'->t.k->'lv')) order by t.i), '[]'::jsonb) from t $$;
+-- กรอบรูปโปรไฟล์ที่ใส่อยู่ ('' | 'vip' | 'plus') ตรงกับ game.frame() ใน core.js  บอกแค่ชื่อกรอบ ห้ามส่งวันหมดอายุพรีเมียม
+create or replace function indiz2.face_frame(s jsonb) returns text language sql stable set search_path = '' as $$
+  with t as (select coalesce(s->>'frame', 'plus') as k, extract(epoch from now()) * 1000 as ms), p as (select t.k,
+      case when jsonb_typeof(s->'shop'->'until') = 'number' then (s->'shop'->>'until')::numeric > t.ms else false end as vip,
+      case when jsonb_typeof(s->'shop'->'plus') = 'number' then (s->'shop'->>'plus')::numeric > t.ms else false end as plus from t)
+  select case when p.k = '' or not p.vip then '' when p.k = 'plus' and p.plus then 'plus' else 'vip' end from p $$;
 create or replace function public.indiz2_map(token text, page int) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare u indiz2.members := indiz2.auth($1); lo int; hi int; r jsonb;
 begin
@@ -178,7 +184,7 @@ begin
     select a.*, m.save as s, left(coalesce(nullif(m.save->>'icon', ''), m.save->'team'->>0, ''), 20) as icon from a join indiz2.members m on m.email = a.email
       where $2 is null or a.k <= 10 order by a.best desc, a.seen desc limit case when $2 is null then 50 else 100 end
   )
-  select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(b.s->>'name', ''), 16), 'icon', b.icon, 'star', indiz2.num(b.s->'heroes'->b.icon->'star'),
+  select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(b.s->>'name', ''), 16), 'icon', b.icon, 'frame', indiz2.face_frame(b.s), 'star', indiz2.num(b.s->'heroes'->b.icon->'star'),
     'kills', indiz2.num(b.s->'kills'), 'best', b.best, 'n', b.n, 'me', b.email = u.email, 'team', indiz2.stage_team(b.s)) order by b.best desc, b.seen desc), '[]'::jsonb) into r from b;
   return jsonb_build_object('list', r);
 end $$;
@@ -270,7 +276,7 @@ create or replace function indiz2.arena_team(s jsonb) returns jsonb language sql
 
 -- อันดับอารีน่าของสัปดาห์ w 50 คนแรก (who = คนที่ขอดู) ส่งทีมเฉพาะ id กับดาว
 create or replace function indiz2.arena_top(who text, w date) returns jsonb language sql stable set search_path = '' as $$
-  select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(q.save->>'name', ''), 16), 'icon', q.icon, 'star', indiz2.num(q.save->'heroes'->q.icon->'star'), 'pts', q.pts, 'win', q.win, 'lose', q.lose, 'me', q.email = who,
+  select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(q.save->>'name', ''), 16), 'icon', q.icon, 'frame', indiz2.face_frame(q.save), 'star', indiz2.num(q.save->'heroes'->q.icon->'star'), 'pts', q.pts, 'win', q.win, 'lose', q.lose, 'me', q.email = who,
     'team', (select coalesce(jsonb_agg(jsonb_build_object('id', e.k, 'star', q.t->'heroes'->e.k->'star') order by e.i), '[]'::jsonb) from jsonb_array_elements_text(q.t->'team') with ordinality as e(k, i))) order by q.pts desc, q.win desc, q.email), '[]'::jsonb) from (
     select x.*, m.save, indiz2.arena_team(m.save) as t, left(coalesce(nullif(m.save->>'icon', ''), m.save->'team'->>0, ''), 20) as icon from indiz2.arena x join indiz2.members m on m.email = x.email
       where x.week = w and x.win + x.lose > 0 and m.save is not null and m.banned is null and not m.hidden order by x.pts desc, x.win desc, x.email limit 50) q $$;
@@ -362,7 +368,7 @@ begin
   perform indiz2.limit_hits('rank:' || u.email, 120);
   if $2 = 'arena' then return jsonb_build_object('list', indiz2.arena_top(u.email, (select n.w from indiz2.arena_now() n))); end if;
   if $2 is distinct from 'tower' then perform indiz2.bad(400, 'ไม่มีอันดับนี้'); end if;
-  select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(q.s->>'name', ''), 16), 'icon', q.icon, 'star', indiz2.num(q.s->'heroes'->q.icon->'star'), 'kills', indiz2.num(q.s->'kills'), 'best', q.best, 'f', q.f, 'me', q.email = u.email,
+  select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(q.s->>'name', ''), 16), 'icon', q.icon, 'frame', indiz2.face_frame(q.s), 'star', indiz2.num(q.s->'heroes'->q.icon->'star'), 'kills', indiz2.num(q.s->'kills'), 'best', q.best, 'f', q.f, 'me', q.email = u.email,
     'team', indiz2.stage_team(jsonb_build_object('heroes', q.s->'heroes', 'team', q.s->'used'->'tower'))) order by q.f desc, q.best desc, q.seen desc), '[]'::jsonb) into r from (
     select m.email, m.best, m.seen, m.save as s, least(indiz2.num(m.save->'tower'), 100) as f, left(coalesce(nullif(m.save->>'icon', ''), m.save->'team'->>0, ''), 20) as icon from indiz2.members m
       where m.save is not null and m.banned is null and not m.hidden and indiz2.num(m.save->'tower') > 0 order by f desc, m.best desc, m.seen desc limit 50) q;
@@ -414,7 +420,7 @@ begin
   perform indiz2.limit_hits('raid:' || u.email, 120);
   if u.best <= 20 then perform indiz2.bad(400, 'ผ่านด่าน 2-10 ก่อน'); end if;
   a := indiz2.raid_row(u.email);
-  select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(q.save->>'name', ''), 16), 'icon', q.icon, 'star', indiz2.num(q.save->'heroes'->q.icon->'star'), 'kills', indiz2.num(q.save->'kills'), 'best', q.stage, 'dmg', q.dmg, 'me', q.email = u.email, 'team', indiz2.stage_team(q.save)) order by q.dmg desc, q.email), '[]'::jsonb) into top from (
+  select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(q.save->>'name', ''), 16), 'icon', q.icon, 'frame', indiz2.face_frame(q.save), 'star', indiz2.num(q.save->'heroes'->q.icon->'star'), 'kills', indiz2.num(q.save->'kills'), 'best', q.stage, 'dmg', q.dmg, 'me', q.email = u.email, 'team', indiz2.stage_team(q.save)) order by q.dmg desc, q.email), '[]'::jsonb) into top from (
     select x.email, x.dmg, m.save, m.best as stage, left(coalesce(nullif(m.save->>'icon', ''), m.save->'team'->>0, ''), 20) as icon from indiz2.raid_hits x join indiz2.members m on m.email = x.email
       where x.week = a.week and x.dmg > 0 and m.save is not null and m.banned is null and not m.hidden order by x.dmg desc, x.email limit 50) q;
   return indiz2.raid_state(a) || jsonb_build_object('top', top);

@@ -153,7 +153,7 @@ window.ArenaUI = function (ui) {
   }
   function rankShow() {
     ui.peerList(rankShow);
-    show('อันดับสัปดาห์นี้', `${top ? top.length ? '<p class="note">แตะชื่อเพื่อดูทีมตั้งรับ</p>' + top.map((p, i) => `<button class="prow ${p.me ? 'me1' : ''}" data-peer="${ui.peerAt(p)}"><em>${i + 1}</em><span class="ppic">${portrait(p.icon, p.form)}</span><div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>${p.arena.sub}</small></div><span class="pst">${p.arena.right}</span>${ico('next')}</button>`).join('') : '<p class="note">สัปดาห์นี้ยังไม่มีใครสู้ มาเป็นคนแรกกัน</p>' : '<p class="note">เข้าบัญชีก่อน จึงจะเห็นอันดับผู้เล่น ตอนนี้สู้กับคู่ซ้อมได้</p>'}
+    show('อันดับสัปดาห์นี้', `${top ? top.length ? '<p class="note">แตะชื่อเพื่อดูทีมตั้งรับ</p>' + top.map((p, i) => `<button class="prow ${p.me ? 'me1' : ''}" data-peer="${ui.peerAt(p)}"><em>${i + 1}</em>${ui.facePic(p)}<div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>${p.arena.sub}</small></div><span class="pst">${p.arena.right}</span>${ico('next')}</button>`).join('') : '<p class="note">สัปดาห์นี้ยังไม่มีใครสู้ มาเป็นคนแรกกัน</p>' : '<p class="note">เข้าบัญชีก่อน จึงจะเห็นอันดับผู้เล่น ตอนนี้สู้กับคู่ซ้อมได้</p>'}
       <button class="btn blue" data-act="arenaPrize">ดูรางวัลจบสัปดาห์</button>${ui.OK('ปิด')}`);
   }
   function shop(msg = '') {

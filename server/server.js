@@ -9,6 +9,7 @@ const { DATA: { shop: SHOP }, cleanSave } = require('../game/core.js');
 
 const GAME = path.resolve(__dirname, '../game');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const faceFrame = s => { const k = s.frame ?? 'plus', t = Date.now(); return !k || !(s.shop.until > t) ? '' : k === 'plus' && s.shop.plus > t ? 'plus' : 'vip'; }; // กรอบรูปที่ใส่อยู่ ตรงกับ game.frame()
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 class Bad extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
@@ -65,7 +66,7 @@ function createApp({ key = '', publicUrl = '', dbFile, stripe = 'https://api.str
     async map(body) {
       const u = auth(body), all = body.page == null, p = Math.min(99999, Math.max(0, Math.floor(+body.page) || 0)); limit('map:' + u.email, 200);
       const l = all ? m.map.all(1, 999999, 50, 50) : m.map.all(p * 10 + 1, p * 10 + 10, 10, 100);
-      return { list: l.map(r => { const s = JSON.parse(r.save), icon = s.icon || s.team[0] || '', team = (s.teams[s.teamNo] || []).length ? s.teams[s.teamNo] : s.team; return { team: team.map(id => ({ id, star: s.heroes[id].star, lv: s.heroes[id].lv })), name: s.name || '', icon, star: (s.heroes[icon] || {}).star || 0, kills: s.kills, best: r.best, n: r.n, me: r.email === u.email }; }) };
+      return { list: l.map(r => { const s = JSON.parse(r.save), icon = s.icon || s.team[0] || '', team = (s.teams[s.teamNo] || []).length ? s.teams[s.teamNo] : s.team; return { team: team.map(id => ({ id, star: s.heroes[id].star, lv: s.heroes[id].lv })), name: s.name || '', icon, frame: faceFrame(s), star: (s.heroes[icon] || {}).star || 0, kills: s.kills, best: r.best, n: r.n, me: r.email === u.email }; }) };
     },
     async leave(body) { m.token.run(null, Date.now(), auth(body).email); return { ok: true }; },
   };

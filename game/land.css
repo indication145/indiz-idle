@@ -11,7 +11,7 @@ nav [aria-selected=true]{background:linear-gradient(90deg,#33245a,#6b55b4);box-s
 nav [aria-selected=true] .ico{transform:scale(1.08)}
 nav .dot::after{top:5px;right:13px}
 header{grid-area:1/2;z-index:4;gap:8px;padding:0 calc(8px + var(--sr)) 0 10px}
-#avatar{position:fixed;z-index:5;left:calc(var(--sl) + (72px - 44px)/2);top:4px;width:44px;height:44px}
+#avatar{position:fixed;z-index:5;left:calc(var(--sl) + (72px - 44px)/2);top:4px;width:44px;height:44px}#avatar.framed #avatarPic{inset:7px 6px 5px}#avatar.framed:has(.v-plus) #avatarPic{inset:9px 8px 7px}
 .me{display:flex;align-items:center;gap:8px}
 .exp{order:-1;flex:0 1 200px;height:20px}.exp span{line-height:18px}
 .purses{margin-left:auto;gap:6px}.purse,#openShop{flex:none;min-width:88px;height:30px;font-size:14px}#openShop::before{inset:-7px 0}

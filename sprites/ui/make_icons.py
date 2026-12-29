@@ -4,7 +4,7 @@
 # ui_coin.svg กับ ui_gem.svg เป็นภาพเวกเตอร์ แก้ที่ไฟล์ได้เลย (สคริปต์วาดเดิมอยู่ใน _archive/)
 import re
 from pathlib import Path
-from PIL import Image, ImageColor, ImageFilter, ImageOps
+from PIL import Image, ImageColor, ImageDraw, ImageFilter, ImageOps
 HERE = Path(__file__).resolve().parent; GAME = HERE.parents[1] / 'game'
 PICK = dict(hero=(1, 0), relic=(1, 1), battle=(1, 2), map=(1, 3), summon=(1, 4), gear=(1, 5), rune=(1, 6), skill=(1, 7),
             form=(1, 8), info=(1, 9), key=(1, 10), stone=(1, 11), lock=(1, 12), atk=(1, 13), hp=(1, 14), time=(1, 15),
@@ -131,7 +131,20 @@ for y, r in enumerate(('.rr.rr.', 'rwrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '.
     for x, c in enumerate(r):
         if c != '.': dot(10 + x, 1 + y, c)
 grid([''.join(r) for r in rows], dict(h='#8a5a34', H='#6b4226', y='#ffd84a', Y='#e09a1c', s='#ffe3c4', e='#2a1c4d', b='#4a9cff', B='#2468d8', p='#ff8ac0', P='#d9529a', g='#fff6dc', r='#ff4d5e', w='#ffd0d4'), 'friend')
-names = [*PICK, 'def', 'arena', 'raid', 'mail', 'tower', 'check', 'team', 'friend', 'ticket', *sorted(p.stem[3:] for p in (GAME / 'assets').glob('ic_s-*.png'))]
+# พรีเมียม+ (VIP+): มงกุฎแผ่น PixelLab ตัวเดียวกับพรีเมียม (form) เปลี่ยนอัญมณีเป็นฟ้า เติมปีกขาวกับป้ายบวกแดง ให้ต่างกันตั้งแต่แวบแรก
+t = Image.new('RGBA', (40, 34)); d = ImageDraw.Draw(t)
+for pts, c in (([(13, 30), (3, 25), (1, 20), (13, 22)], '#9fc4ff'), ([(13, 27), (2, 19), (0, 12), (13, 18)], '#d3e6ff'), ([(14, 24), (3, 13), (1, 3), (9, 10), (15, 16)], '#ffffff')): # ขน 3 ชั้น
+    for q in (pts, [(39 - x, y) for x, y in pts]): d.polygon(q, fill=c, outline='#0a0a30')
+t = t.resize((80, 68), Image.NEAREST); k = Image.open(GAME / 'assets/ic_form.png').convert('RGBA'); px = k.load()
+for y in range(k.height):
+    for x in range(k.width):
+        r, g, b, a = px[x, y]
+        if not a or r < 60: continue
+        if g < r * .42: px[x, y] = (b // 2 + 60, min(255, r // 2 + 100), 255, a) # อัญมณีแดงเป็นฟ้า
+k = k.crop(k.getbbox()); t.alpha_composite(k, ((80 - k.width) // 2, 40 - k.height // 2)); d = ImageDraw.Draw(t)
+d.ellipse((52, 40, 79, 67), fill='#0a0a30'); d.ellipse((55, 43, 76, 64), fill='#e8284f'); d.rectangle((63, 46, 68, 61), fill='#ffffff'); d.rectangle((58, 51, 73, 56), fill='#ffffff')
+o = Image.new('RGBA', (80, 80)); o.paste(t, (0, 6)); o.save(GAME / 'assets/ic_plus.png', optimize=True)
+names = [*PICK, 'def', 'arena', 'raid', 'mail', 'tower', 'check', 'team', 'friend', 'ticket', 'plus', *sorted(p.stem[3:] for p in (GAME / 'assets').glob('ic_s-*.png'))]
 out = ('<!-- ไอคอนทั้งเกม (ภาพ assets/ic_<ชื่อ>.png) เรียกใช้ด้วย <use href="#i-ชื่อ">  สร้างจาก sprites/ui/make_icons.py -->\n<svg width="0" height="0" style="position:absolute" aria-hidden="true">\n'
        + ''.join(f'  <symbol id="i-{n}" viewBox="0 0 64 64"><image href="assets/ic_{n}.png" width="64" height="64"/></symbol>\n' for n in names) + '</svg>\n')
 p = GAME / 'index.html'; b = p.read_bytes().decode(); crlf = '\r\n' in b; b = b.replace('\r\n', '\n')
