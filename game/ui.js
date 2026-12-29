@@ -307,7 +307,7 @@ const PANEL = {
 };
 function openTab(t) {
   if (game.noHero() && t !== 'gacha' && t !== 'shop') { if (tab === 'gacha' && !dlg.open) toast('อัญเชิญฮีโร่คนแรกก่อน'); t = 'gacha'; } // ยังไม่มีฮีโร่: อยู่ที่ตู้กาชาจนกว่าจะอัญเชิญ
-  tab = t; peek = null; if (t !== 'runes') { bagM = false; bagT.clear(); } const nav = { hero: 'heroes', dgall: 'map', dungeon: 'map', mats: 'map', golds: 'map', runes: 'map', arena: 'map', tower: 'map', raid: 'map' }[t] || t; if (t === 'arena') arenaUI.load(); if (t === 'raid') raidUI.load();
+  tab = t; peek = null; if (t !== 'runes') { bagM = bagL = false; bagT.clear(); } const nav = { hero: 'heroes', dgall: 'map', dungeon: 'map', mats: 'map', golds: 'map', runes: 'map', arena: 'map', tower: 'map', raid: 'map' }[t] || t; if (t === 'arena') arenaUI.load(); if (t === 'raid') raidUI.load();
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === nav));
   $('nav').hidden = t === 'hero'; $('subnav').hidden = t !== 'hero'; $('battle').hidden = t !== 'battle'; $('panel').hidden = t === 'battle';
   $('panel').setAttribute('aria-labelledby', 't-' + nav); $('panel').innerHTML = ''; if (t === 'map') toPage(chapOf(game.s.stage)); else redraw(); if (t === 'battle') fit();
@@ -718,7 +718,8 @@ function drawPick() {
 }
 // คลังรูน: กรองตามออปชัน และโหมดติ๊กเลือกเพื่อแยกทิ้ง (ผู้ใช้ให้เพิ่ม 2026-12-30)
 // โหมดติ๊กโชว์เฉพาะเม็ดที่แยกได้ เม็ดอ่อนสุดอยู่บน เปลี่ยนตัวกรองแล้วเม็ดที่ไม่เห็นหลุดจากที่ติ๊ก จะได้ไม่แยกเม็ดที่มองไม่เห็น
-let bagF = [], bagM = false; const bagT = new Set();
+// โหมดล็อก (bagL ผู้ใช้ให้เพิ่ม 2026-12-30): แตะเม็ดไหนล็อกหรือปลดทันที รวมเม็ดที่ใส่อยู่ ล็อกแล้วแยกและแปลงไม่ได้
+let bagF = [], bagM = false, bagL = false; const bagT = new Set(), lockTile = r => `data-lk="${r.id}" aria-pressed="${r.lock}"`;
 function bagView(c) { if (c === 'hero') c = '';
   let all = sortRunes(game.s.runes.list.filter(r => !c || r.c === c)); if (bagM) all = all.filter(r => !r.by && !r.lock).reverse();
   const subs = c ? RU.colors[c].subs : Object.keys(RU.stats), on = subs.filter(k => bagF.includes(k)), l = optList(all, on, bagM); return { all, subs, on, l };
@@ -726,8 +727,8 @@ function bagView(c) { if (c === 'hero') c = '';
 const bagRow = (r, on) => `<button class="mrow" data-btick="${r.id}" aria-pressed="${bagT.has(r.id)}">${tile(r, '').replace(/^<button/, '<span').replace(/button>$/, 'span>')}<span class="mtx">${r.sub.map(q => `<span class="${on.includes(q[0]) ? 'on' : ''}"><i>${RU.stats[q[0]].name}</i><b>+${p2(q[1])}</b></span>`).join('') || 'ไม่มีออปชันรอง'}</span></button>`;
 function bagHtml(c) {
   const { all, subs, on, l } = bagView(c); for (const id of [...bagT]) if (!bagM || !l.some(r => r.id === id)) bagT.delete(id);
-  return `<button class="plain mtog" data-act="bagMode" aria-pressed="${bagM}">${bagM ? 'ออกจากโหมดแยกรูน' : `${ico('stone')}ติ๊กเลือกรูนเพื่อแยกทิ้ง`}</button>${optChips('bfil', all, subs, on)}
-    ${bagM ? `<p class="note mnote">แตะเพื่อติ๊ก เม็ดอ่อนสุดอยู่บน ไม่แสดงเม็ดที่ใส่อยู่หรือล็อกไว้</p>` : ''}${!l.length ? on.length ? optNone : '<p class="note">ไม่มีรูนที่แยกได้</p>' : bagM ? `<div class="mbag">${l.map(r => bagRow(r, on)).join('')}</div>` : `<div class="bag rpick">${l.map(r => optTile(r, on)).join('')}</div>`}${bagM ? `<div class="mbar" id="mbar">${bagBar(l)}</div>` : ''}`;
+  return `<div class="mtogs"><button class="plain mtog" data-act="bagMode" aria-pressed="${bagM}">${bagM ? 'ออกจากโหมดแยก' : `${ico('stone')}ติ๊กแยกทิ้ง`}</button><button class="plain mtog" data-act="bagLock" aria-pressed="${bagL}">${bagL ? 'ออกจากโหมดล็อก' : `${ico('lock')}ติ๊กล็อกรูน`}</button></div>${optChips('bfil', all, subs, on)}
+    ${bagM ? `<p class="note mnote">แตะเพื่อติ๊ก เม็ดอ่อนสุดอยู่บน ไม่แสดงเม็ดที่ใส่อยู่หรือล็อกไว้</p>` : bagL ? `<p class="note mnote">แตะรูนเพื่อล็อกหรือปลดล็อก เม็ดที่ล็อกจะแยกหรือแปลงไม่ได้ ล็อกแล้ว <b id="lkN">${all.filter(r => r.lock).length}</b> เม็ด</p>` : ''}${!l.length ? on.length ? optNone : '<p class="note">ไม่มีรูนที่แยกได้</p>' : bagM ? `<div class="mbag">${l.map(r => bagRow(r, on)).join('')}</div>` : `<div class="bag rpick ${bagL ? 'lk' : ''}">${l.map(r => optTile(r, on, bagL ? lockTile(r) : undefined)).join('')}</div>`}${bagM ? `<div class="mbar" id="mbar">${bagBar(l)}</div>` : ''}`;
 }
 // ปุ่มเลือกทั้งหมดข้ามเม็ดที่ตีบวกแล้ว ต้องติ๊กเอง กันแยกของดีพลาด
 const bagBar = l => { const p = l.filter(r => bagT.has(r.id)), up = p.filter(r => r.lv).length, n = l.filter(r => !r.lv).length; return `${up ? `<p role="status">มีเม็ดที่ตีบวกแล้ว ${up} เม็ด</p>` : ''}<div class="two"><button class="btn quiet" data-act="bagAll" ${p.length || n ? '' : 'disabled'}>${p.length ? 'ล้างที่ติ๊ก' : `เลือกทั้งหมด<small>${n} เม็ดที่ยังไม่ตีบวก</small>`}</button><button class="btn red" data-act="bagMelt" ${p.length ? '' : 'disabled'}>แยก ${p.length} เม็ด<small>${ico('stone')}+${fmt(p.reduce((a, r) => a + game.runeStones(r), 0))}</small></button></div>`; };
@@ -1554,7 +1555,8 @@ const ACT = {
   server: () => srvShow(), mail: () => mailShow(), mailAll, news: () => newsShow(), signup: () => signup(), async google(b) { b.disabled = true; b.textContent = 'กำลังไป Google...'; store(); try { await Member.goGoogle(); } catch (e) { signup('เปิดหน้า Google ไม่ได้ ลองใหม่อีกครั้ง'); } }, async leave() { await Member.save(game.s); await Member.leave(); game.box = []; refresh(); settings('ออกจากบัญชีแล้ว เซฟยังอยู่ในเครื่องนี้'); },
   checkin: () => checkShow(), check() { const o = game.claimCheck(today()); if (!o) return checkShow(); SND.first(); after(); checkShow(o); },
   rates, quest: () => questShow(), deeds() { const l = game.claimDeeds(today()); if (l.length) { got(l); questShow(); } }, clearGet() { const n = game.claimClear(); if (n) { got([{ ticket: n }]); questShow(); } }, firstGet() { const n = game.claimFirst(); if (n) { got([{ gems: n }]); if (dlg.querySelector('.quests')) questShow(); else arenaUI.act.arenaPrize(); } }, book: bookShow, runeBulk: () => { bagBack = ''; runeBulk(); }, starAll, setInfo: () => setInfo(),
-  bagMode() { bagM = !bagM; bagT.clear(); redraw(); const e = document.querySelector('#panel .scroll'); if (e) e.scrollTop = 0; },
+  bagLock() { bagL = !bagL; bagM = false; bagT.clear(); redraw(); },
+  bagMode() { bagM = !bagM; bagL = false; bagT.clear(); redraw(); const e = document.querySelector('#panel .scroll'); if (e) e.scrollTop = 0; },
   bagAll() { if (bagT.size) bagT.clear(); else bagView(bagC).l.forEach(r => r.lv || bagT.add(r.id)); bagDraw(); },
   bagMelt(b) { const n = bagT.size; if (!n || !twice(b, `กดอีกครั้งเพื่อแยก ${n} เม็ด`)) return; const st = game.salvage([...bagT]); bagT.clear(); after(); toast(`แยกรูน ${n} เม็ด ได้หินเสริมรูน ${fmt(st)}`); },
   melt: () => { melt = {}; meltShow(); }, meltAll: () => { melt = Object.keys(melt).length ? {} : Object.fromEntries(game.meltList().filter(x => x.spare).map(x => [x.id, x.spare])); meltShow(); },
@@ -1645,8 +1647,9 @@ document.addEventListener('click', e => {
   else if (d.hteam) { heroNo = +d.hteam === game.s.teamNo ? null : +d.hteam; redraw(); const b = document.querySelector(`[data-hteam="${d.hteam}"]`); if (b) b.focus({ focusVisible: false, preventScroll: true }); }
   else if (d.huse) { if (game.setTeams(game.s.teams, +d.huse)) { heroNo = null; store(); drawSkills(); redraw(); SND.first(); toast(game.dg ? `ทีม ${+d.huse + 1} จะลงด่านเมื่อจบดันเจี้ยน` : `ทีม ${+d.huse + 1} ลงด่านแล้ว`); } }
   else if ('line' in d) { line = d.line; redraw(); }
-  else if ('bag' in d) { bagC = d.bag; if (bagC === 'hero') bagM = false; redraw(); }
+  else if ('bag' in d) { bagC = d.bag; if (bagC === 'hero') bagM = bagL = false; redraw(); }
   else if ('bfil' in d) { bagF = optFlip(bagF, d.bfil); redraw(); const e = document.querySelector(`[data-bfil="${d.bfil}"]`); if (e) e.focus({ focusVisible: false, preventScroll: true }); }
+  else if (d.lk) { const r = game.rune(+d.lk); if (r) { r.lock = !r.lock; store(); b.outerHTML = tile(r, lockTile(r)); document.querySelector(`[data-lk="${r.id}"]`).focus({ preventScroll: true }); set('lkN', bagView(bagC).all.filter(x => x.lock).length); } }
   else if (d.btick) { const id = +d.btick; if (!bagT.delete(id)) bagT.add(id); bagDraw(); }
   else if (d.raidinfo) raidShow(d.raidinfo);
   else if (d.dg) dgInfo(d.dg);

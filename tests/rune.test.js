@@ -121,3 +121,9 @@ test('ความเร็วโจมตีจากรูน: ตีจริ
     const real = 120 / hits, want = g.sheet(id).every.v; assert.ok(Math.abs(real / want - 1) < .03, `${id} รูน ${n} เม็ด ควรตีทุก ${want.toFixed(2)} ตีจริง ${real.toFixed(2)}`);
   }
 });
+test('รูนที่ล็อกไว้แยกไม่ได้ แปลงไม่ได้ และยังล็อกอยู่หลังโหลดเซฟ', () => {
+  const g = make(), n = DATA.runes.fuse, set = Object.keys(DATA.runes.sets)[0]; for (let i = 0; i < n; i++) g.s.runes.list.push(g.newRune(3, set));
+  const r = g.s.runes.list[0]; r.lock = true; assert.equal(g.spare(3).length, n - 1); assert.equal(g.fuse(3), null);
+  g.salvage(g.s.runes.list.map(x => x.id)); assert.deepEqual(g.s.runes.list.map(x => x.id), [r.id]);
+  const s = cleanSave(JSON.parse(JSON.stringify(g.s))); assert.equal(s.runes.list[0].lock, true);
+});
