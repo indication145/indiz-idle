@@ -1065,6 +1065,14 @@ function fxSet(n) {
 const stayLabel = () => 'กันหน้าจอดับ: ' + (Stay.on ? 'เปิด' : 'ปิด'), stayNote = () => !Stay.can() ? 'เบราว์เซอร์นี้กันหน้าจอดับไม่ได้ ให้ตั้งเวลาล็อกหน้าจอในเครื่องเป็น "ไม่ล็อก"' : !Stay.on ? 'จอดับตามเวลาของเครื่อง ระหว่างจอดับได้ทองแบบออฟไลน์' : Stay.state === 'no' ? 'เครื่องยังไม่ยอมให้กันจอดับ ลองปิดโหมดประหยัดแบต' : 'เปิดเกมค้างไว้แล้วจอไม่ดับ ทีมสู้ต่อเนื่อง ควรเสียบชาร์จถ้าเปิดนาน';
 const stayRow = () => `${Stay.can() ? `<button class="plain" data-act="stay" id="stayBtn">${stayLabel()}</button>` : ''}<p class="note fxn" id="stayNote">${esc(stayNote())}</p>`;
 Stay.tell = () => { if ($('stayNote')) set('stayNote', stayNote()); };
+// ตัวเลขดาเมจในสนามรบ (num.js) มีตัวอย่างให้เห็นก่อนเลือก
+const NUML = [['ปิด', 'ซ่อนเลขดาเมจและเลขฟื้นชีวิต ยังดูยอดรวมได้ที่ปุ่ม DPS'], ['ปกติ', 'ขาว = ปกติ เขียว ▲ = ธาตุชนะ เทา ▼ = ธาตุแพ้ ส้มมีประกาย = คริ'], ['อลังการ', 'เลขคริเด้งเข้ามาพร้อมแสงแตก คริที่แรงที่สุดได้เลขยักษ์']];
+const numRow = () => `<div class="row fxl"><span>ตัวเลขดาเมจ</span><div class="seg" role="group" aria-label="ตัวเลขดาเมจ">${[0, 1, 2].map(n => `<button data-act="num${n}" aria-pressed="${Num.mode === n}">${NUML[n][0]}</button>`).join('')}</div></div><canvas id="numPic" class="nump" width="300" height="64" aria-hidden="true"></canvas><p class="note fxn" id="numNote">${NUML[Num.mode][1]}</p>`;
+function numDraw() {
+  const cv = $('numPic'); if (!cv) return; const k = cv.getContext('2d'); k.clearRect(0, 0, 300, 64); if (!Num.mode) return;
+  const l = [['128K', 'hit'], ['▲245K', 'up'], ['▼64K', 'down'], ['1.25M', 'crit']].map(([t, c]) => Num.pic(t, Num.look(c, c === 'crit' && Num.mode === 2))), gap = (300 - l.reduce((a, i) => a + i.width, 0)) / 5; let x = gap; for (const i of l) { if (i === l[3]) Num.put(k, Num.burst(i.width, i.height), x + i.width / 2, 32, 1); k.drawImage(i, x | 0, 32 - i.height / 2 | 0); x += i.width + gap; }
+}
+function numSet(n) { Num.set(n); view.pop = view.pop.filter(p => !p.num); dlg.querySelectorAll('[data-act^=num]').forEach(b => b.setAttribute('aria-pressed', b.dataset.act === 'num' + n)); set('numNote', NUML[n][1]); numDraw(); }
 // เพิ่มเกมลงหน้าจอโฮม: Android (Chrome) ให้ปุ่มติดตั้งได้เลยผ่าน beforeinstallprompt เบราว์เซอร์อื่นบอกวิธีทำเอง เปิดจากไอคอนอยู่แล้ว = ไม่แสดงปุ่ม
 let homeAsk = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); homeAsk = e; }); addEventListener('appinstalled', () => { homeAsk = null; });
 const asApp = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true, isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1, isDroid = /Android/.test(navigator.userAgent);
@@ -1075,12 +1083,12 @@ function homeShow() {
 }
 function settings(msg = '') {
   show('ตั้งค่า', `${manySrv ? `<button class="plain" data-act="server">${esc(Member.srv.name)} · เปลี่ยนเซิร์ฟเวอร์</button>` : ''}${account()}<button class="plain" data-act="sound">เสียง: ${game.s.sound ? 'เปิด' : 'ปิด'}</button>
-    ${stayRow()}${fxRow()}${homeBtn()}
+    ${stayRow()}${fxRow()}${numRow()}${homeBtn()}
     <p class="note">${Member.email ? 'เซฟเก็บทั้งในบัญชีและ' : 'เกมบันทึก'}ในเบราว์เซอร์เครื่องนี้${saveOk ? 'ให้อัตโนมัติ' : `ไม่ได้ กรุณา${noCode() ? 'เข้าบัญชี' : 'คัดลอกรหัสเซฟเก็บไว้'}`} ถ้าย้ายเครื่องให้ใช้${Member.email ? 'อีเมลเดิม' : noCode() ? 'บัญชีอีเมล' : 'รหัสเซฟ'}</p>
     ${noCode() ? '' : `    <label for="code" class="note">รหัสเซฟ</label><textarea id="code" spellcheck="false"></textarea>
     <button class="plain" data-act="export">สร้างและคัดลอกรหัสเซฟ</button><button class="plain" data-act="import">โหลดจากรหัสในช่อง</button>`}
     ${game.noHero() ? '' : '<button class="plain" data-act="mail">กล่องจดหมาย</button><button class="plain" data-act="news">ประกาศล่าสุด</button>'}${codeBtn()}
-    <button class="plain warn" data-act="reset">เริ่มเกมใหม่ทั้งหมด</button><p class="note" id="setMsg">${msg}</p>${OK('ปิด')}`);
+    <button class="plain warn" data-act="reset">เริ่มเกมใหม่ทั้งหมด</button><p class="note" id="setMsg">${msg}</p>${OK('ปิด')}`); numDraw();
 }
 // ---------- ประกาศ: ขึ้นตอนเข้าเกมจนกว่าจะปิดหน้าต่าง 1 ครั้ง ดูซ้ำได้ในตั้งค่า
 // ประกาศใหม่: แก้ข้อความที่นี่ แล้วเพิ่มเลข DATA.news ใน core.js  ตัวเลขอัตราและราคาอ่านจากระบบ ห้ามพิมพ์เอง
@@ -1440,7 +1448,7 @@ setInterval(() => { if (started && Pay.waiting && !document.hidden && !halted) {
 const packBox = p => prizeBox({ hero: p.hero && { id: p.hero[0], pack: p.hero[1] }, ticket: p.ticket, gems: p.gems, mat: p.mat, card: p.card });
 const buyBtn = p => `<button class="btn ${p.star ? 'red' : 'gold'}" data-buy="${p.id}" ${Pay.mode === 'off' || !game.canBuy(p.id) ? 'disabled' : ''}>${p.once && game.s.shop[p.id] ? 'ซื้อแล้ว' : '฿' + p.baht}</button>`;
 // หน้าขายเฉพาะเฮลิออส เปิดจากไอคอน #firstPack ไม่ปนกับร้านค้า (ผู้ใช้กำหนด 2026-12-29)
-const packShow = () => show('เติมครั้งแรก', stepPacks() + OK('ปิด'));
+const packShow = () => show('เติมครั้งแรก', stepPacks()); // ปิดด้วย X อย่างเดียว (ผู้ใช้กำหนด)
 function stepPacks() {
   const l = DATA.shop.filter(p => p.star && !p.off), hero = l[0].hero[0], see = l.filter(p => game.packOpen(p) || game.s.shop[p.id]);
   return `<div class="pack start steps"><h3><img src="assets/pack_first.webp" alt=""><span>แพ็กปั้น${H[hero].name}<small>${rar(hero)} ${H[hero].element} จนถึงดาวแดง</small></span></h3>${see.map(p => { const pre = p.after && !game.s.shop[p.after] && l.find(q => q.id === p.after);
@@ -1509,6 +1517,7 @@ const ACT = {
   reset(b) { if (Date.now() - armed > 4000) { armed = Date.now(); b.textContent = 'กดอีกครั้งเพื่อลบความคืบหน้าทั้งหมด'; return; } armed = 0; const shop = game.s.shop; swap(null); game.s.shop = shop; if (DATA.cbt && !game.canGift()) game.s.gems += DATA.cbt.gems; store(); redraw(); // สิทธิ์ที่ซื้อไว้ไม่หาย
     tale(0); },
   stay(b) { Stay.set(!Stay.on); b.textContent = stayLabel(); set('stayNote', stayNote()); },
+  num0: () => numSet(0), num1: () => numSet(1), num2: () => numSet(2),
   fx0: () => fxSet(0), fx1: () => fxSet(1), fx2: () => fxSet(2),
   ...arenaUI.act, ...raidUI.act, rank: () => rankShow(), dps: () => dpsShow(), dpsNow: () => dpsShow(), dpsPrev: () => dpsShow(true), rename: () => naming(), guide: guideGo,
 };
