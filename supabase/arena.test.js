@@ -50,3 +50,10 @@ test('หลายคนเปิดอารีน่าครั้งแร�
     await all(i => [`begin; select from public.indiz_arena_end('${tk(i)}', md5('${em(i)}')::uuid, true); select pg_sleep(.05); commit`]); A.equal(sql(`select count(*) from indiz.fights where ${mine}`), String(N));
   }
 });
+test('เปลี่ยนคู่: ได้คนใหม่ทั้งชุด มาจากคนที่คะแนนใกล้สุดเท่านั้น คนน้อยก็ยังมีคู่', o, () => {
+  const D = Core.DATA.arena; sql('delete from indiz.members'); join('me'); const save = JSON.stringify({ ...Core.newSave(), heroes: { pan: HERO }, team: ['pan'], best: 30 }), ids = () => call('arena', u.me).foes.map(f => f.id).sort();
+  sql(`insert into indiz.members (email, best, save) select '${tag}s' || i || '@example.com', 30, '${save}' from generate_series(1, 20) i`); call('arena', u.me);
+  sql(`update indiz.arena set pts = 900 + substring(email from 's([0-9]+)@')::int * 10 where email like '${tag}s%'`); const near = new Set(sql(`select id from indiz.arena where email like '${tag}s%' order by pts limit ${D.pool}`).split('\n'));
+  let was = ids(); for (let i = 0; i < 5; i++) { const now = ids(); A.equal(now.length, D.foes); A.ok(now.every(id => near.has(id)), 'คะแนนใกล้'); if (i) A.ok(!now.some(id => was.includes(id)), 'ไม่ซ้ำชุดก่อน'); was = now; }
+  sql(`delete from indiz.members where email like '${tag}s%' and substring(email from 's([0-9]+)@')::int > 3`); for (let i = 0; i < 3; i++) A.equal(ids().length, 3);
+});
