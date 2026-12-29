@@ -5,6 +5,9 @@
 <title>Indiz Idle</title>
 <link rel="icon" type="image/png" href="assets/icon.png">
 <link rel="apple-touch-icon" href="assets/icon_app.png">
+<!-- เพิ่มลงหน้าจอโฮมแล้วเปิดเต็มจอแบบแอป (Android และ iPhone) -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1a1130">
 <!-- ที่อยู่เซิร์ฟเวอร์สมาชิกและร้านค้า เช่น https://api.example.com  ว่าง = เซิร์ฟเวอร์เดียวกับที่เสิร์ฟเกม -->
 <meta name="indiz-api" content="">
 <!-- สมาชิกบน Supabase: ที่อยู่โปรเจกต์ และ Publishable key (คีย์เปิดเผยได้) ห้ามใส่ Secret key -->
@@ -66,6 +69,7 @@
   <symbol id="i-team" viewBox="0 0 64 64"><image href="assets/ic_team.png" width="64" height="64"/></symbol>
   <symbol id="i-friend" viewBox="0 0 64 64"><image href="assets/ic_friend.png" width="64" height="64"/></symbol>
   <symbol id="i-ticket" viewBox="0 0 64 64"><image href="assets/ic_ticket.png" width="64" height="64"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 64 64"><image href="assets/ic_plus.png" width="64" height="64"/></symbol>
   <symbol id="i-s-agility" viewBox="0 0 64 64"><image href="assets/ic_s-agility.png" width="64" height="64"/></symbol>
   <symbol id="i-s-assault" viewBox="0 0 64 64"><image href="assets/ic_s-assault.png" width="64" height="64"/></symbol>
   <symbol id="i-s-life" viewBox="0 0 64 64"><image href="assets/ic_s-life.png" width="64" height="64"/></symbol>
@@ -126,6 +130,7 @@
           <button data-tab="shop"><i><i class="coin"></i></i>ร้านค้า</button>
           <button id="ribTogR" class="ribt" data-act="ribR" aria-expanded="true" aria-label="หุบเมนู"><span>เมนู</span><svg class="ico"><use href="#i-next"/></svg></button>
         </div>
+        <button id="firstPack" data-act="firstPack" aria-label="แพ็กเติมเงินครั้งแรก เฮลิออส" hidden><img src="assets/pack_first.webp" alt=""><span>เติมครั้งแรก</span></button>
         <div class="stagebar">
           <button id="prev" class="arrow" aria-label="ด่านก่อนหน้า"><svg class="ico"><use href="#i-prev"/></svg></button>
           <div class="plaque"><strong id="stageName">ด่าน 1</strong><span id="biome"></span></div>
@@ -167,6 +172,7 @@
 <div id="shout" role="status" aria-live="polite"></div>
 <script src="core.js"></script>
 <script src="scene.js"></script>
+<script src="num.js"></script>
 <script src="view.js"></script>
 <script src="ult.js"></script>
 <script src="awake.js"></script>
@@ -181,6 +187,7 @@
 <script src="raid.js"></script>
 <script src="raid_ui.js"></script>
 <script src="update.js"></script>
+<script src="stay.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

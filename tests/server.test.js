@@ -29,6 +29,6 @@ test('ค่าที่จำไว้ผิด บันทึกไม่ไ�
 test('server2.sql ตรงกับไฟล์ต้นทาง และไม่แตะข้อมูลเซิร์ฟเวอร์ 1', () => {
   const q = read('server2.sql'); A.equal(q, make(), 'รัน node supabase/make_server2.js ใหม่');
   const code = q.replace(/--.*$/gm, ''); A.deepEqual([...new Set(code.match(/(?<![a-z0-9@.])indiz(?![a-z0-9])\.?\w*/g))], ['indiz.admins']); A.ok(!/(insert into|update|delete from|drop \w+( if exists)?) (public\.)?indiz[._]/.test(code));
-  for (const f of ['setup', 'arena', 'raid', 'admin']) for (const [, n] of read(f + '.sql').matchAll(/function public\.indiz_(\w+)/g)) A.ok(code.includes('function public.indiz2_' + n + '('), n);
+  for (const f of ['setup', 'arena', 'raid', 'admin', 'friend', 'code']) for (const [, n] of read(f + '.sql').matchAll(/function public\.indiz_(\w+)/g)) A.ok(code.includes('function public.indiz2_' + n + '('), n);
   A.equal(new Set(Core.DATA.servers.map(s => s.id)).size, Core.DATA.servers.length); A.equal(new Set(Core.DATA.servers.map(s => s.db)).size, Core.DATA.servers.length); A.equal(Core.DATA.servers[0].db, 'indiz');
 });

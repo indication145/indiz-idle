@@ -35,7 +35,7 @@ begin
   perform indiz.limit_hits('raid:' || u.email, 120);
   if u.best <= 20 then perform indiz.bad(400, 'ผ่านด่าน 2-10 ก่อน'); end if;
   a := indiz.raid_row(u.email);
-  select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(q.save->>'name', ''), 16), 'icon', q.icon, 'star', indiz.num(q.save->'heroes'->q.icon->'star'), 'kills', indiz.num(q.save->'kills'), 'best', q.stage, 'dmg', q.dmg, 'me', q.email = u.email, 'team', indiz.stage_team(q.save)) order by q.dmg desc, q.email), '[]'::jsonb) into top from (
+  select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(q.save->>'name', ''), 16), 'icon', q.icon, 'frame', indiz.face_frame(q.save), 'star', indiz.num(q.save->'heroes'->q.icon->'star'), 'kills', indiz.num(q.save->'kills'), 'best', q.stage, 'dmg', q.dmg, 'me', q.email = u.email, 'team', indiz.stage_team(q.save)) order by q.dmg desc, q.email), '[]'::jsonb) into top from (
     select x.email, x.dmg, m.save, m.best as stage, left(coalesce(nullif(m.save->>'icon', ''), m.save->'team'->>0, ''), 20) as icon from indiz.raid_hits x join indiz.members m on m.email = x.email
       where x.week = a.week and x.dmg > 0 and m.save is not null and m.banned is null and not m.hidden order by x.dmg desc, x.email limit 50) q;
   return indiz.raid_state(a) || jsonb_build_object('top', top);

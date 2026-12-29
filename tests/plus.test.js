@@ -40,3 +40,14 @@ test('พรีเมียม+ จากกล่องจดหมาย: ใ�
   A.deepEqual(all(), [[0, D.keyCap], [0, D.keyCap]]); g.putMail([{ id: 1, ops: { add: { plus: 30 } } }, { id: 2, ops: { add: { plus: 30 } } }]); g.claimMail(1);
   A.deepEqual(all(), [[X.keys, D.keyCap + X.keys], [X.keys, D.keyCap + X.keys]]); g.claimMail(2); A.equal(g.keys('rune'), X.keys);
 });
+test('ทองออฟไลน์ x2 เฉพาะพรีเมียม+ นับสิทธิ์ตอนออกจากเกม ความเร็วที่ตั้งไว้ไม่มีผล', () => {
+  const X = DATA.plus.offline, H = 3600, gold = (id, end, speed = 1) => { const g = make(); g.s.rate = 100; g.s.gold = 0; g.s.speed = speed; if (id) g.deliver(id, 'a'); if (end !== undefined) g.s.shop.plus = Date.now() + end; const o = g.offline(4 * H); A.equal(g.s.gold, o.gold); return o; }, base = 100 * 4 * H * DATA.offlineRate;
+  A.equal(X, 2); A.deepEqual([gold().gold, gold('premium').gold, gold('plus').gold, gold('plus', undefined, 3).gold], [base, base, base * X, base * X]); A.deepEqual([gold('premium').mul, gold('plus').mul], [1, X]);
+  A.equal(gold('plus', -H * 1000).gold, base * X); A.equal(gold('plus', -5 * H * 1000).gold, base); // หมดระหว่างปิดเกม = ยังได้, หมดก่อนออก = ไม่ได้
+  const g = make(); g.s.rate = 100; g.s.gold = 0; g.deliver('plus', 'b'); A.equal(g.offline(48 * H).gold, 100 * DATA.premium.offlineCap * DATA.offlineRate * X);
+});
+test('กรอบรูป VIP: ตามสิทธิ์ที่มี เลือกเองได้ หมดอายุแล้วหาย และอยู่ในเซฟ', () => {
+  const g = make(); A.equal(g.frame(), ''); A.ok(!g.frameOk('vip')); g.deliver('premium', 'a'); A.equal(g.frame(), 'vip'); A.ok(!g.frameOk('plus'));
+  g.deliver('plus', 'b'); A.equal(g.frame(), 'plus'); g.s.frame = 'vip'; A.equal(g.frame(), 'vip'); A.equal(copy(g.s).frame, 'vip'); g.s.frame = ''; A.equal(g.frame(), ''); A.equal(copy(g.s).frame, '');
+  g.s.frame = 'plus'; g.s.shop.plus = T - 1; A.equal(g.frame(), 'vip'); g.s.shop.until = T - 1; A.equal(g.frame(), ''); A.equal(cleanSave({ ...g.s, frame: 'x"><b>' }).frame, undefined);
+});

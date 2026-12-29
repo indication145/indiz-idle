@@ -6,7 +6,9 @@
 -- ราคาต้องตรงกับ DATA.shop ใน game/core.js (tests/slip.test.js เทียบให้)  แก้ราคาแล้วต้องรันไฟล์นี้ใหม่
 create table if not exists indiz.pay_items (id text primary key, name text not null, satang int not null check (satang > 0), once boolean not null default false);
 insert into indiz.pay_items (id, name, satang, once) values
-  ('starter', 'แพ็กเริ่มต้น', 3500, true),
+  ('starter', 'แพ็กเริ่มต้น', 3500, true), -- เลิกขายแล้ว (off ใน DATA.shop) เก็บไว้ให้รายการเก่า
+  ('helios1', 'แพ็กเริ่มต้น เฮลิออส', 3500, true),
+  ('helios2', 'แพ็กเฮลิออส ดาวแดง', 19900, true),
   ('premium', 'พรีเมียมรายเดือน', 14900, false),
   ('plus', 'พรีเมียม+ รายเดือน', 39900, false),
   ('gem1', 'เพชรกำมือ', 6900, false),

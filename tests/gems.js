@@ -5,13 +5,14 @@ const Core = require('../game/core.js'), { Game, DATA, towerFloor, raidPrize, fm
 if (process.env.LVCAP === '0') DATA.lvCap.base = [1e6, 1e6, 1e6]; else if (process.env.LVCAP) Object.assign(DATA.lvCap, JSON.parse(process.env.LVCAP)); // ลองเพดานเลเวลอื่น: LVCAP='{"gold":2}' ปิด: LVCAP=0
 function run(k) {
   let x = k * 97 + 5, full = 0, caps = 0, spent = 0; const g = new Game(null, () => (x = x * 16807 % 2147483647) / 2147483647);
+  if (process.env.PLUS) { g.s.shop.until = g.s.shop.plus = 9e12; DATA.plus.offline = +process.env.PLUS; } // PLUS=2 คนที่มีพรีเมียม+ ตลอด เลข = ทองออฟไลน์กี่เท่า (1 = ปิดเทียบ) ปิดเกมวันละ 12 ชม.
   g.pull(1, 'd1'); // ฮีโร่คนแรก SSR
   for (let d = 1; d <= DAYS; d++) {
     Core.clock = () => T0 + (d - 1) * 864e5; const t = Core.arenaDay(Core.clock()).day; let climb = 0, hit = 0; g.quest(t);
     if (process.env.ARENA !== '0' && g.arenaOpen()) for (let i = +process.env.ARENA || DATA.arena.cap; i > 0; i--) { g.s.arena.n = 0; g.arenaDone('', g.rnd() < .6, g.s.arena.pts); }
     if (process.env.ARENA !== '0' && g.arenaOpen()) while (g.arenaBuy('gold')?.gold); // แลกเหรียญอารีน่าเป็นทองเท่าที่ซื้อได้
     if (g.dungeonOpen()) g.count('dungeon', DATA.dungeon.keyCap * 2 - DG); // ใช้กุญแจครบ (ของที่ได้จากดันไม่นับที่นี่)
-    g.offline(8 * 3600); if (process.env.CHECK !== '0') g.claimCheck(t); if (process.env.RAID !== '0' && d % 7 === 0 && g.raidOpen()) for (const q of [...DATA.raid.mine.slice(0, d < 30 ? 4 : 5), ...DATA.raid.team]) g.gain(raidPrize(q, '')); // บอสโลกล้มทุกสัปดาห์ (ปิด: RAID=0)
+    g.offline((process.env.PLUS ? 12 : 8) * 3600); if (process.env.CHECK !== '0') g.claimCheck(t); if (process.env.RAID !== '0' && d % 7 === 0 && g.raidOpen()) for (const q of [...DATA.raid.mine.slice(0, d < 30 ? 4 : 5), ...DATA.raid.team]) g.gain(raidPrize(q, '')); // บอสโลกล้มทุกสัปดาห์ (ปิด: RAID=0)
     
     // ฟาร์มดันเจี้ยนชั้นที่ไหวให้ฮีโร่ดาวสูงสุด แล้วอัพดาว
     const top = () => g.owned().sort((a, b) => g.s.heroes[b].star % DATA.maxStar - g.s.heroes[a].star % DATA.maxStar)[0], fl = DATA.dungeon.floors.filter(f => f.lv <= g.s.best * .8).length;
