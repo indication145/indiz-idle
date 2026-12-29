@@ -189,7 +189,7 @@ const DATA = {
     fang:    { name: 'เขี้ยวมังกร', text: 'พลังโจมตีทั้งทีม', need: 50,   mul: 1.08, cost: 1500, grow: 1.5, max: 30 },
     phoenix: { name: 'ขนนกฟีนิกซ์',    text: 'พลังชีวิตทั้งทีม', need: 100,  mul: 1.06, cost: 3e5, grow: 1.5, max: 25 },
     hourglass: { name: 'นาฬิกานิรันดร์', text: 'ทองที่ได้รับ', need: 300, mul: 1.05, cost: 5e7, grow: 1.6, max: 15 },
-    crown:   { name: 'มงกุฎอินดิซ',    text: 'โจมตีและชีวิตทั้งทีม', need: 500, mul: 1.05, cost: 5e8, grow: 1.6, max: 15 },
+    crown:   { name: 'มงกุฎอินดิซ',    text: 'โจมตีและชีวิตทั้งทีม', need: 500, mul: 1.10, cost: 5e8, grow: 1.6, max: 15 },
   },
   monsters: { lotus: 'สไลม์บัว', shroom: 'เห็ดหน้ามุ่ย', bat: 'ค้างคาวราตรี', crab: 'ปูหินแดง', slime: 'สไลม์น้ำ', wisp: 'ผีไฟฟ้า',
     stump: 'ตอไม้เฝ้าป่า', jelly: 'แมงกะพรุนเรืองแสง', skull: 'ทหารโครงกระดูก', scarab: 'ด้วงสุริยะ', cobra: 'งูเห่าทราย', urn: 'ไหผีสิง', icewolf: 'หมาป่าน้ำแข็ง', snowowl: 'นกฮูกหิมะ', yeti: 'เยติน้อย',
