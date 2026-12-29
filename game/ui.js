@@ -702,10 +702,20 @@ function pickSlot(i) {
 }
 // เลือกรูนให้ช่อง: แตะเม็ดในรายการ = เทียบกับเม็ดที่ใส่อยู่ในแผงด้านบน (ผู้ใช้ให้เพิ่ม 2026-12-28) แล้วกดใส่จากหน้านี้ได้เลย
 let picked = null;
+// กรองตามออปชันรอง (ผู้ใช้ให้เพิ่ม 2026-12-30): เลือกได้หลายอย่าง = ต้องมีครบทุกอย่าง เรียงค่ารวมมากไปน้อย จำไว้ระหว่างเลือกช่องถัดไป
+let subF = [];
+const subV = (r, k) => r.sub.reduce((a, q) => a + (q[0] === k ? q[1] : 0), 0);
+const slotRunes = () => sortRunes(game.s.runes.list.filter(r => r.c === RU.slots[at] && !(r.by === hid && r.at === at))).sort((a, b) => !!a.by - !!b.by);
+function drawPick() {
+  const all = slotRunes(), subs = RU.colors[RU.slots[at]].subs, on = subs.filter(k => subF.includes(k)), has = (r, l) => l.every(k => subV(r, k)), sum = r => on.reduce((a, k) => a + subV(r, k) / RU.stats[k].per, 0);
+  const l = on.length ? all.filter(r => has(r, on)).sort((a, b) => sum(b) - sum(a)) : all;
+  $('rpw').innerHTML = `<div class="ofil" role="group" aria-label="กรองตามออปชัน"><button data-ofil="" aria-pressed="${!on.length}">ทั้งหมด <small>${all.length}</small></button>${subs.map(k => { const y = on.includes(k), n = all.filter(r => has(r, y ? on : [...on, k])).length; return `<button data-ofil="${k}" aria-pressed="${y}" ${y || n ? '' : 'disabled'}>${RU.stats[k].name} <small>${n}</small></button>`; }).join('')}</div>
+    ${l.length ? `<div class="bag rpick">${l.map(r => { const t = tile(r, `data-cmp="${r.id}" aria-pressed="${r.id === picked}"`); return on.length ? `<div>${t}${on.map(k => `<small>+${p2(subV(r, k))}</small>`).join('')}</div>` : t; }).join('')}</div>` : '<p class="note">ไม่มีรูนที่มีออปชันนี้ แตะ "ทั้งหมด" เพื่อล้างตัวกรอง</p>'}`;
+}
 function slotList(i, c, sel = null) {
-  at = i; picked = sel; const l = sortRunes(game.s.runes.list.filter(r => r.c === c && !(r.by === hid && r.at === i))).sort((a, b) => !!a.by - !!b.by);
-  show('เลือก' + RU.colors[c].name, l.length ? `<div class="rcp" id="rcp" role="status"></div><div class="bag rpick">${l.map(r => tile(r, `data-cmp="${r.id}" aria-pressed="${r.id === sel}"`)).join('')}</div><div class="go two" id="rgo"></div>` : `<p style="margin:0;text-align:center">ยังไม่มี${RU.colors[c].name}ว่าง</p><button class="btn gold" data-go="dungeon">ไปดันเจี้ยนรูน</button>`);
-  if (l.length) drawCmp();
+  at = i; picked = sel; const l = slotRunes();
+  show('เลือก' + RU.colors[c].name, l.length ? `<div class="rcp" id="rcp" role="status"></div><div class="rpw" id="rpw"></div><div class="go two" id="rgo"></div>` : `<p style="margin:0;text-align:center">ยังไม่มี${RU.colors[c].name}ว่าง</p><button class="btn gold" data-go="dungeon">ไปดันเจี้ยนรูน</button>`);
+  if (l.length) { drawPick(); drawCmp(); }
 }
 function drawCmp() {
   const old = game.worn(hid)[at], r = game.rune(picked), t = r && game.runeTry(hid, picked, at), main = RU.colors[RU.slots[at]].stat;
@@ -1586,6 +1596,7 @@ document.addEventListener('click', e => {
   else if (d.rune) { if (!b.closest('dialog') || b.closest('.won')) at = null; runeInfo(+d.rune); }
   else if (d.swap) slotList(+d.swap, RU.slots[+d.swap], +d.sel || null);
   else if (d.cmp) { picked = +d.cmp; drawCmp(); }
+  else if ('ofil' in d) { const k = d.ofil; subF = !k ? [] : subF.includes(k) ? subF.filter(q => q !== k) : [...subF, k]; drawPick(); const e = dlg.querySelector(`[data-ofil="${k}"]`); if (e) e.focus({ focusVisible: false, preventScroll: true }); }
   else if (d.put) { const was = game.runeSets(hid); if (game.equip(+d.put, hid, at)) { SND.first(); after(); dlg.close(); const m = newSets(hid, was); if (m) toast(m); } }
   else if (d.offall) { if (!twice(b, 'กดอีกครั้ง')) return; const n = game.unequipAll(d.offall); if (n) { after(); toast(`ถอดรูน ${n} เม็ดกลับเข้าคลังแล้ว`); } }
   else if (d.off) { game.unequip(+d.off); after(); dlg.close(); }
