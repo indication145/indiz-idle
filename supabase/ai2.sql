@@ -12,16 +12,16 @@ insert into indiz2.ai_key (key) values (replace(gen_random_uuid()::text || gen_r
 -- รายชื่อเริ่ม
 insert into indiz2.members (email) values ('ai1@ai.indiz'), ('ai2@ai.indiz'), ('ai3@ai.indiz'), ('ai4@ai.indiz'), ('ai5@ai.indiz'), ('ai6@ai.indiz'), ('ai7@ai.indiz'), ('ai8@ai.indiz'), ('ai9@ai.indiz'), ('ai10@ai.indiz') on conflict do nothing;
 insert into indiz2.ai (email, name, style, plays) values
-  ('ai1@ai.indiz', 'AI นักลุยด่าน', 'stage', '[[540,120],[840,120],[1200,120]]'),
-  ('ai2@ai.indiz', 'AI นักไต่หอ', 'tower', '[[420,120],[780,120],[1260,100]]'),
-  ('ai3@ai.indiz', 'AI เจ้าสังเวียน', 'arena', '[[660,120],[1080,180]]'),
-  ('ai4@ai.indiz', 'AI นักล่าบอส', 'raid', '[[480,120],[1140,180]]'),
-  ('ai5@ai.indiz', 'AI นักตีบวก', 'rune', '[[600,180],[1230,120]]'),
-  ('ai6@ai.indiz', 'AI คนรักเดียว', 'solo', '[[720,120],[960,60],[1290,100]]'),
-  ('ai7@ai.indiz', 'AI นักสะสม', 'collect', '[[390,90],[900,150],[1320,60]]'),
-  ('ai8@ai.indiz', 'AI นักออมเพชร', 'save', '[[510,120],[1020,150]]'),
-  ('ai9@ai.indiz', 'AI ชาวสมุทร', 'water', '[[60,120],[1110,180]]'),
-  ('ai10@ai.indiz', 'AI สายชิล', 'chill', '[[780,120],[1170,150]]')
+  ('ai1@ai.indiz', 'AI นักลุยด่าน', 'stage', '[[0,60],[420,980]]'),
+  ('ai2@ai.indiz', 'AI นักไต่หอ', 'tower', '[[360,1040]]'),
+  ('ai3@ai.indiz', 'AI เจ้าสังเวียน', 'arena', '[[0,90],[480,920]]'),
+  ('ai4@ai.indiz', 'AI นักล่าบอส', 'raid', '[[420,980]]'),
+  ('ai5@ai.indiz', 'AI นักตีบวก', 'rune', '[[0,60],[480,920]]'),
+  ('ai6@ai.indiz', 'AI คนรักเดียว', 'solo', '[[0,120],[540,860]]'),
+  ('ai7@ai.indiz', 'AI นักสะสม', 'collect', '[[390,1010]]'),
+  ('ai8@ai.indiz', 'AI นักออมเพชร', 'save', '[[0,60],[450,950]]'),
+  ('ai9@ai.indiz', 'AI ชาวสมุทร', 'water', '[[0,240],[600,800]]'),
+  ('ai10@ai.indiz', 'AI สายชิล', 'chill', '[[600,800]]')
   on conflict (email) do update set name = excluded.name, style = excluded.style, plays = excluded.plays;
 -- รายชื่อจบ
 

@@ -6,11 +6,11 @@
 // gold = ตัวคูณราคาตอนเลือกอัป (น้อย = อัปก่อน), hold = เก็บเพชรถึงเท่านี้ก่อนค่อยสุ่ม, banner = ตู้, spend = ทุกกี่วินาทีจึงใช้ทอง, arena raid = ตีรอบละกี่ครั้ง, buy = ของในร้านอารีน่าที่ซื้อก่อน
 export const BASE = { todo: ['dungeon', 'tower'], dg: ['mat', 'rune', 'gold'], push: 120, retry: 0, team: 'power', star: 'main', rune: [9, .05], gold: {}, fav: [], hold: 0, banner: '', spend: 5, arena: 1, raid: 1, buy: ['soul', 'rune', 'keys'] };
 export const STYLES = {
-  stage: { fav: ['suriyan', 'eos', 'pan'], todo: ['dungeon'], push: 40, team: 'class', gold: { hero: .7 }, buy: ['gold', 'soul'] },                                  // ลุยด่านถี่ที่สุด ไม่ขึ้นหอคอย
+  stage: { fav: ['suriyan', 'eos', 'pan'], todo: ['dungeon'], push: 40, team: 'squad', star: 'squad', gold: { hero: .7 }, buy: ['gold', 'soul'] },                                  // ลุยด่านถี่ที่สุด ไม่ขึ้นหอคอย
   tower: { fav: ['orion', 'selene', 'hephaestus'], todo: ['tower', 'dungeon'], push: 200, retry: 200, team: 'class', star: 'team' },                                                        // หอคอยก่อนเสมอ แพ้แล้วลองใหม่
   arena: { fav: ['lycaon', 'thetis', 'triton'], team: 'class', star: 'team', push: 150, rune: [12, .1], arena: 3, buy: ['soul', 'rune', 'keys', 'stone'] },              // ทีมครบ 4 สาย อัพดาวเท่ากันทั้งทีม
-  raid: { fav: ['circe', 'nyx', 'chloris'], team: 'class', star: 'squad', push: 150, raid: 3, rune: [12, .08] },                                                                      // ปั้นทีมบุก (ทีม 3) ไว้ตีบอสโลก
-  rune: { fav: ['hephaestus', 'chandra', 'asteria'], team: 'class', dg: ['rune', 'gold', 'mat'], push: 180, rune: [15, .3], gold: { hero: 1.5, relic: 1.5 }, buy: ['rune', 'keys', 'stone'] }, // ทุ่มทองกับการตีบวก
+  raid: { fav: ['circe', 'nyx', 'chloris'], team: 'squad', star: 'squad', push: 150, raid: 3, rune: [12, .08] },                                                                      // ปั้นทีมบุก (ทีม 3) ไว้ตีบอสโลก
+  rune: { fav: ['hephaestus', 'chandra', 'asteria'], team: 'class', star: 'team', dg: ['rune', 'gold', 'mat'], push: 180, rune: [15, .3], gold: { hero: 1.5, relic: 1.5 }, buy: ['rune', 'keys', 'stone'] }, // ทุ่มทองกับการตีบวก
   solo: { fav: ['nyx', 'eos'], team: 'main', gold: { main: .2 }, rune: [12, .1], push: 100 },                                                             // ปั้นตัวเดียว
   collect: { fav: ['proteus'], team: 'fresh', star: 'spread', push: 180, gold: { relic: .7 }, spend: 10 },                                            // อัพทุกตัว สลับตัวที่เลเวลน้อยลงสนาม
   save: { fav: ['orion', 'atalanta'], team: 'class', hold: 20000, banner: 'up_artemis', push: 120, gold: { relic: .5 } },                                                         // เก็บเพชรครบแล้วเทตู้เรทอัพทีเดียว เน้นสมบัติ
@@ -35,8 +35,8 @@ export function play(Core, { save, mail = [], name, min, now, rnd, style }) {
   };
   const four = k => [...new Set([...pick[k]().filter(Boolean), ...strong()])].slice(0, DATA.slots.length);
   const team = () => { const b = four(S.team); if (S.star === 'squad' && !g.dg) { const ts = s().teams.slice(); ts[2] = g.lineUp(four('squad')); g.setTeams(ts, s().teamNo); } if (!g.dg && b.some(i => !s().team.includes(i))) g.setTeam(g.lineUp(b)); };
-  const grow = { main: () => [main()], team: () => s().team, squad: () => four('squad'), spread: () => g.owned(), water: () => g.owned().filter(i => H[i].kind === 'water') };
-  const next = () => grow[S.star]().slice().sort((a, b) => s().heroes[a].star - s().heroes[b].star); // ดาวน้อยก่อน
+  const grow = { main: () => [main(), ...s().team.filter(i => i !== main())], team: () => s().team, squad: () => four('squad'), spread: () => g.owned(), water: () => g.owned().filter(i => H[i].kind === 'water') };
+  const next = () => { const l = grow[S.star](); return S.star === 'main' ? l : l.slice().sort((a, b) => s().heroes[a].star - s().heroes[b].star); }; // ดาวน้อยก่อน  main = ตัวหลักก่อน แล้วเพื่อนในทีม (ไม่งั้นติดเพดานเลเวล 300)
   const stars = () => { for (let i = 0; i < 20 && next().some(id => (g.meltFor?.(id), g.starUp(id))); i++); for (const id of g.owned()) for (let i = 0; i < 3 && g.starCost(id) && !g.starCost(id).mat && g.starUp(id); i++); };
   const spend = () => { // อัปตัวที่ถูกที่สุดก่อน ทั้งเลเวลทีมและสมบัติ
     for (let q = 0; q < 200; q++) {
@@ -45,9 +45,12 @@ export function play(Core, { save, mail = [], name, min, now, rnd, style }) {
     }
   };
   const runes = () => {
+    // เม็ดดาวต่ำที่ตีบวกไว้คะแนนชนะเม็ดดาวสูงที่ยังไม่ตี จึงค้างอยู่ตลอด: มีเม็ดว่างสีเดียวกันดาวสูงกว่า 2 ดาวขึ้นไป เปลี่ยนแล้วแยกเม็ดเก่า
+    const free = s().runes.list.filter(r => !r.by && !r.lock).sort((a, b) => b.star - a.star), low = s().runes.list.filter(r => r.by && !r.lock && s().team.includes(r.by)).sort((a, b) => a.star - b.star);
+    for (const o of low) { const k = free.findIndex(r => r.c === o.c && r.star >= o.star + 2); if (k >= 0) { const [n] = free.splice(k, 1); if (g.equip(n.id, o.by, o.at)) g.salvage([o.id]); } }
     for (const id of s().team) g.autoEquip(id);
     const b = s().runes; if (b.list.length > DATA.runes.bag * .8) g.salvage(b.list.filter(r => !r.by && !r.lock && r.star < 6).sort((a, c) => a.star - c.star).slice(0, 80).map(r => r.id));
-    for (const r of b.list.filter(r => r.by && s().team.includes(r.by)).sort((a, c) => c.star - a.star)) for (let i = 0; i < 3 && r.lv < S.rune[0] && g.runeCost(r).gold < s().gold * S.rune[1] && g.enhance(r.id); i++);
+    for (const r of b.list.filter(r => r.by && s().team.includes(r.by)).sort((a, c) => c.star - a.star)) for (let i = 0; i < 3 && r.lv < (r.star < 4 ? Math.min(6, S.rune[0]) : S.rune[0]) && g.runeCost(r).gold < s().gold * S.rune[1] && g.enhance(r.id); i++);
   };
   // ดันเจี้ยน: ระดับที่เคยผ่านเก็บของทันที ระดับใหม่ต้องสู้จริง  แพ้แล้วไม่ลองซ้ำในรอบนี้
   const lost = new Set();
@@ -58,8 +61,8 @@ export function play(Core, { save, mail = [], name, min, now, rnd, style }) {
     for (const type of S.dg) {
       const id = ids[type]; if (!DATA.dungeons[id]) continue;
       for (let i = 0; i < 20 && g.keys(type) > 0; i++) {
-        const done = s().runes.floor[id] || 0, f = Math.max(done, Math.min(g.floorTop(id), D.floors.filter(x => x.lv <= s().best * .8).length)); if (!f) break;
-        if (f > done && !lost.has(id + f)) { if (g.enterDungeon(id, f)) { lost.add(id + f); return true; } break; }
+        const done = s().runes.floor[id] || 0, f = Math.max(done, Math.min(g.floorTop(id), D.floors.filter(x => x.lv <= s().best * 1.1).length)); if (!f) break;
+        if (f > done && !lost.has(id + f)) { lost.add(id + f); if (g.enterDungeon(id, f)) return true; } // แพ้แล้วกลับไปเก็บระดับที่เคยผ่าน กุญแจไม่ค้าง
         if (!done || !g.sweep(id, done)) break;
       }
     }
