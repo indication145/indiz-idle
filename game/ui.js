@@ -278,7 +278,7 @@ const PANEL = {
   raid: () => raidUI.panel(),
   dgall: dgAll,
   dungeon: () => dgPanel('rune', '', 'ชนะบอสได้รูนและหินเสริมรูน', `<button class="plain mini" data-tab="runes">${ico('rune')}คลังรูน</button>`),
-  mats: () => dgPanel('mat', `<div class="matbar">${Object.keys(DATA.mats).map(k => `<span>${matIco(k)}<b>${fmt(game.mat(k))}</b><small>${DATA.mats[k]}</small></span>`).join('')}</div>`, `ดันธาตุได้ตัวละคร N R SR ของธาตุนั้น ใส่ช่องอัพดาว หรือย่อยเป็นหินธาตุสำหรับดาวม่วง ${DG.m_soul.name}ได้หินอเวคสำหรับดาวแดง <button class="plain mini" data-act="melt">ย่อยฮีโร่</button><br>`, `<button class="plain mini" data-tab="heroes">${ico('form')}ไปอัพดาว</button>`),
+  mats: () => dgPanel('mat', `<div class="matbar">${Object.keys(DATA.mats).map(k => `<span>${matIco(k)}<b>${fmt(game.mat(k))}</b><small>${DATA.mats[k]}</small></span>`).join('')}</div>`, `ดันธาตุได้ตัวละคร N R SR ของธาตุนั้น ใส่ช่องอัพดาว หรือย่อยเป็นหินธาตุสำหรับดาวม่วง ${DG.m_soul.name}ได้หินอเวคสำหรับดาวแดง<br>`, `<button class="plain mini" data-act="melt">${ico('stone')}ย่อยเป็นหินธาตุ</button>`),
   golds: () => dgPanel('gold', '', 'ชนะบอสได้ทองก้อนใหญ่ ยิ่งผ่านด่านไกลและลงระดับยากยิ่งได้มาก', `<button class="plain mini" data-tab="heroes">${ico('hero')}ไปอัปเลเวล</button>`),
   runes: () => { const all = game.s.runes.list, wear = runeHeroes(), c = bagC === 'hero' && !wear.length ? '' : bagC, l = c === 'hero' ? wear : sortRunes(all.filter(r => !c || r.c === c)), n = k => k ? all.filter(r => r.c === k).length : all.length;
     return sheet('คลังรูน', c === 'hero' ? `<div class="wears"><p class="note">ลากรูน = ย้ายหรือสลับช่อง ลากรูปฮีโร่ = ทั้งชุด<br>จอสัมผัสแตะค้างก่อนลาก</p>${l.map(wearRow).join('')}</div>` : l.length ? `<div class="bag">${l.map(r => tile(r)).join('')}</div>` : `<div class="dglock">${ico('rune')}<p>ยังไม่มีรูน${c ? 'สีนี้' : ''}<br>หาได้จากดันเจี้ยนรูน</p><button class="btn gold" data-tab="dungeon">ไปดันเจี้ยน</button></div>`,
@@ -763,10 +763,12 @@ function runeBulk(msg = '') {
     <p class="rmsg" role="status">${msg}</p><p class="note">แปลงแล้วได้ดาวสูงขึ้น 1 สีและชุดสุ่ม ได้สูงสุด ${RU.fuseMax} ดาว นับเฉพาะเม็ดที่ไม่ได้ใส่ ไม่ล็อก และยังไม่ตีบวก</p>${OK('ปิด')}`);
 }
 // หน้าต่างเลือกระดับของดันเจี้ยน (ง่าย ปกติ ยาก ฝันร้าย)
+// ดันธาตุตกเป็นตัวละคร ไม่ใช่หิน บอกทางไปย่อย (ผู้ใช้ให้เพิ่ม 2026-12-29) จำนวนอ่านจาก DATA.melt
+const meltTip = id => { if (!heroDg(id)) return ''; const m = DG[id].mat, n = DATA.helper.map(r => DATA.melt[r]); return `<div class="go melttip">${matIco(m)}<span><b>ตัวซ้ำย่อยเป็น${DATA.mats[m]}ได้</b><small>ตัวละ ${Math.min(...n)}-${Math.max(...n)} ก้อนตามระดับ</small></span><button class="plain mini" data-act="melt">ย่อยฮีโร่</button></div>`; };
 function dgInfo(id) {
   const top = game.floorTop(id), done = dgDone(id), art = `background-image:url(assets/dg_${dgBoss(id)}.webp)`, type = game.dgType(id);
   open(`<div class="dgb head">${dgBan(id)}</div><button class="orb x" data-close aria-label="ปิด">${ico('close')}</button><div class="paper floors">${FL.map((F, i) => { const f = i + 1, lock = f > top;
-    return `<button class="fl h${f} ${f > done && !lock ? 'here' : ''}" data-floor="${id}:${f}" ${lock ? 'disabled' : ''}><span class="art" style="${art}"></span><span class="tag">ความยากด่าน ${stg(F.lv)}</span><span class="get">${dgDrop(id, f)}</span><b class="lvl">${F.name}</b><span class="cost">${lock ? `${ico('lock')}ผ่านระดับ${FL[i - 1].name}ก่อน` : `${f <= done ? '<em>ผ่านแล้ว</em>' : '<em class="x2">ครั้งแรก x2</em>'}${keyCost(type)}`}</span></button>`; }).join('')}</div>`);
+    return `<button class="fl h${f} ${f > done && !lock ? 'here' : ''}" data-floor="${id}:${f}" ${lock ? 'disabled' : ''}><span class="art" style="${art}"></span><span class="tag">ความยากด่าน ${stg(F.lv)}</span><span class="get">${dgDrop(id, f)}</span><b class="lvl">${F.name}</b><span class="cost">${lock ? `${ico('lock')}ผ่านระดับ${FL[i - 1].name}ก่อน` : `${f <= done ? '<em>ผ่านแล้ว</em>' : '<em class="x2">ครั้งแรก x2</em>'}${keyCost(type)}`}</span></button>`; }).join('')}${meltTip(id)}</div>`);
   const p = document.querySelector('.floors'), e = p.querySelector('.here') || p.lastElementChild; p.scrollTop = e.offsetTop - p.clientHeight / 2 + e.offsetHeight / 2;
 }
 // กล่องเลือกทีมในหน้าเตรียมสู้ (ดันเจี้ยนและหอคอย)  el = ธาตุบอส
