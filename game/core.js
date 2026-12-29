@@ -355,7 +355,7 @@ const DATA = {
     // แพ็กเฮลิออส 2 ขั้น (ผู้ใช้กำหนด 2026-12-29): ซื้อครบแล้วใช้กับเฮลิออสได้ถึง star พอดี (3 = เหลือง 6, 10 = แดง 1) ของต้องพอตาม starUp มีเทสต์เทียบ
     // need = ผ่านด่านนี้แล้วแพ็กจึงโผล่, after = ต้องซื้อแพ็กนี้ก่อน, hero = [ตัวละคร, กี่ตัว]
     { id: 'helios1', name: 'แพ็กเริ่มต้น เฮลิออส', baht: 35, once: true, star: 3, need: 0, hero: ['suriyan', 3] },
-    { id: 'helios2', name: 'แพ็กเฮลิออส ดาวแดง', baht: 199, once: true, star: 10, need: 50, after: 'helios1', gems: 2000, ticket: 20, hero: ['suriyan', 4], mat: { fire: 1430, soul: 700 }, card: { fire: 19 } },
+    { id: 'helios2', name: 'แพ็กเฮลิออส ดาวแดง', baht: 199, once: true, star: 10, need: 100, after: 'helios1', hero: ['suriyan', 4], mat: { fire: 1430, soul: 700 }, card: { fire: 19 } },
     { id: 'starter', name: 'แพ็กเริ่มต้น', baht: 35, gems: 900, goldMin: 120, once: true, off: true }, // off = เลิกขายแล้ว เก็บไว้ให้คนที่จ่ายไปก่อนหน้าได้ของครบ ห้ามลบ
     { id: 'premium', name: 'พรีเมียมรายเดือน', baht: 149, gems: 600, days: 30 },
     { id: 'plus', name: 'พรีเมียม+ รายเดือน', baht: 399, gems: 1000, days: 30, plus: true }, // สิทธิ์พรีเมียมครบ + DATA.plus + ความเร็ว x3

@@ -226,8 +226,12 @@ nav [aria-selected=true] .ico{filter:drop-shadow(0 0 5px #ffd77acc);transform:tr
 /* ปุ่มความเร็ว: x3 = แดงทอง (พรีเมียม+) */
 #speed.x3{background:radial-gradient(circle at 50% 28%,#ffe9a0,#ff8a3c 45%,#c22f2a 85%);box-shadow:inset 0 0 0 2px var(--dark),0 0 0 2px var(--gold),0 0 12px 2px #ff7a3c}
 .pack.start{background:linear-gradient(160deg,#fff6dc,#f3cf8c)}
+/* ไอคอนแพ็กเติมเงินครั้งแรกในสนามรบ */
+#firstPack{position:absolute;z-index:2;right:66px;top:150px;display:grid;justify-items:center;width:66px}#firstPack[hidden],.norib #firstPack{display:none}#firstPack img{width:62px;height:62px;filter:drop-shadow(0 0 6px #ffb14a)}
+#firstPack span{margin-top:-9px;padding:0 6px;font-size:11px;font-weight:700;line-height:1.55;white-space:nowrap;color:#fff;background:linear-gradient(#d8402f,#96182a);border:1.5px solid var(--gold);border-radius:9px;box-shadow:0 1px 3px #000}#firstPack:active img{transform:scale(.93)}
+@media (prefers-reduced-motion:no-preference){#firstPack img{animation:fpack 2.4s ease-in-out infinite}@keyframes fpack{50%{filter:drop-shadow(0 0 13px #ffd76a);translate:0 -2px}}}
 /* แพ็กปั้นฮีโร่ทีละขั้น */
-.steps h3 .pf{position:relative;flex:none;width:52px;height:52px;border:2px solid var(--gold2);border-radius:4px}.steps h3 small{margin:0;text-align:left;font-family:Trirong,serif}.steps section{margin-bottom:9px;padding:10px;background:#fffaf0;border:1px solid var(--gold2);border-radius:4px}
+.steps h3 img{flex:none;width:76px;height:76px}.steps h3 small{margin:0;text-align:left;font-family:Trirong,serif}.steps section{margin-bottom:9px;padding:10px;background:#fffaf0;border:1px solid var(--gold2);border-radius:4px}
 .steps section .btn{width:100%;margin-top:10px}.sthd{display:flex;align-items:center;gap:10px;margin-bottom:9px}.sthd>.pf{position:relative;flex:none;width:58px;height:58px;border:2px solid var(--gold2);border-radius:4px}.sthd b{display:block;font-size:17px}.sthd .stars{font-size:15px}.steps .old :is(.pzs,.sthd){opacity:.55}
 .gems{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.gems .pack{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;margin:0 0 4px;padding:10px 5px 8px;text-align:center}
 .gems .pack>b{font-size:18px}.gems .pack>span{font-size:13px;font-weight:500;color:var(--pdim)}.gems .btn{padding-inline:6px;margin-top:6px;min-height:44px}
