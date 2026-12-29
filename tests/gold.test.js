@@ -18,3 +18,9 @@ test('ชั้นสูงและด่านไกลได้ทองม�
   g.s.runes.floor.g_gold = 1; g.sweep('g_gold', 1); const s = cleanSave(JSON.parse(JSON.stringify(g.s))); assert.deepEqual(s.goldRun, g.s.goldRun); assert.equal(s.runes.floor.g_gold, 1);
   const old = JSON.parse(JSON.stringify(g.s)); delete old.goldRun; assert.equal(new Game(cleanSave(old)).keys('gold'), 2); assert.equal(new Game(old).keys('gold'), 2);
 });
+test('กุญแจดันทองที่แจก: ใช้หลังสิทธิ์ของวันหมด ข้ามวันไม่หาย และรับจากจดหมายได้', () => {
+  const g = new Game({ eco: 2, v: 1, best: 50, stage: 50, heroes: { suriyan: { lv: 9, star: 1, dup: 0 } } }), D = DATA.dungeon.goldDaily; g.s.runes.floor.g_gold = 1;
+  g.sweep('g_gold', 1); assert.equal(g.keys('gold'), D - 1); g.putMail([{ id: 5, ops: { add: { 'key.gold': 2 } }, kind: 'sorry' }]); assert.equal(g.mailLoss(g.box[0]).length, 0); assert.ok(g.claimMail(5)); assert.equal(g.keys('gold'), D + 1);
+  while (g.goldBox().n < D) g.sweep('g_gold', 1); assert.equal(g.keys('gold'), 2); g.sweep('g_gold', 1); assert.equal(g.keys('gold'), 1); assert.equal(cleanSave(JSON.parse(JSON.stringify(g.s))).goldRun.x, 1);
+  g.s.goldRun.day = '2020-01-01'; assert.equal(g.keys('gold'), D + 1); for (let i = 0; i < D + 1; i++) assert.ok(g.sweep('g_gold', 1)); assert.equal(g.keys('gold'), 0); assert.ok(!g.sweep('g_gold', 1));
+});

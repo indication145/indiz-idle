@@ -624,7 +624,7 @@ const newSave = () => ({
   checkin: { day: '', n: 0, r: DATA.checkin.length }, // เช็คอิน: วันที่รับล่าสุด รับมาแล้วทั้งหมดกี่ครั้ง และรอบละกี่วัน
   tower: 0, // ชั้นสูงสุดของหอคอยที่ผ่านแล้ว
   ticket: 0, // ตั๋วสุ่ม 1 ใบ = อัญเชิญ 1 ครั้ง ใช้ได้ทุกตู้ เรทและการันตีเหมือนใช้เพชร
-  goldRun: { day: '', n: 0 }, // ดันเจี้ยนทอง: วันนี้ใช้สิทธิ์ไปแล้วกี่ครั้ง
+  goldRun: { day: '', n: 0, x: 0 }, // ดันเจี้ยนทอง: วันนี้ใช้สิทธิ์ไปแล้วกี่ครั้ง x = กุญแจแจก ใช้หลังสิทธิ์ของวันหมด ข้ามวันไม่หาย
   soul: { id: '', start: '', day: '', n: 0, win: 0, miss: 0, help: [] }, // ดันเจี้ยนพิเศษ: help = รหัสเพื่อนที่ยืมฮีโร่แล้วชนะวันนี้, ตู้และวันเปิดที่กำลังนับ, n = วันนี้ชนะไปแล้ว, win = ชนะทั้งหมดของตู้, miss = ชนะติดกันที่ยังไม่ได้ฮีโร่
   cards: {}, // การ์ดธาตุจากการรีเซ็ตดาว (ชื่อใน DATA.cards)
   mats: {}, // วัตถุดิบอัพดาว (ชื่อใน DATA.mats)  ตัวซ้ำที่ยังไม่ใช้อยู่ใน heroes.<id>.dup
@@ -698,7 +698,7 @@ function cleanSave(j) {
     if (has(heroes, x.by) && R.slots[x.at] === x.c && !at.has(slot)) { at.add(slot); o.by = x.by; o.at = x.at; } return runeUp(o); });
   s.runes = { list, next: Math.max(int(r.next, 1, 1, 1e12), ...list.map(x => x.id + 1)), stone: int(r.stone), keys: int(r.keys, 0, 0, DATA.dungeon.keyCap + DATA.plus.keys), keyT: num(r.keyT), floor: pick(oldFloors(r), DATA.dungeons, v => int(v, 0, 0, DATA.dungeon.floors.length)), tiers: DATA.dungeon.floors.length };
   const mk = obj(j.matKeys); s.matKeys = { keys: int(mk.keys, DATA.dungeon.keyCap, 0, DATA.dungeon.keyHold), keyT: num(mk.keyT) }; // เกิน keyCap ได้ (เซฟเดิมและของแจก) แต่ไม่เติมเพิ่มจนกว่าจะใช้ไป
-  const gr = obj(j.goldRun); s.goldRun = { day: day(gr.day), n: int(gr.n, 0, 0, DATA.dungeon.goldDaily + DATA.plus.gold) };
+  const gr = obj(j.goldRun); s.goldRun = { day: day(gr.day), n: int(gr.n, 0, 0, DATA.dungeon.goldDaily + DATA.plus.gold), x: int(gr.x, 0, 0, 99) };
   const so = obj(j.soul); s.soul = { id: has(SOUL, so.id) ? so.id : '', start: day(so.start), day: day(so.day), n: int(so.n, 0, 0, DATA.souls.daily), win: int(so.win, 0, 0, 1e4), miss: int(so.miss, 0, 0, DATA.souls.pity - 1), help: [...new Set(arr(so.help).filter(palCode))].slice(0, DATA.souls.daily) };
   const ci = obj(j.checkin); s.checkin = oldCheck({ day: day(ci.day), n: int(ci.n, 0, 0, 1e6), r: int(ci.r) }); s.tower = int(j.tower, 0, 0, DATA.tower.max);
   const ar = obj(j.arena); s.arena = { day: day(ar.day), n: int(ar.n, 0, 0, DATA.arena.cap), at: num(ar.at), week: day(ar.week), pts: int(ar.pts, DATA.arena.pts, DATA.arena.floor, 1e5), win: int(ar.win, 0, 0, 1e6), lose: int(ar.lose, 0, 0, 1e6), coin: int(ar.coin, 0, 0, 1e9),
@@ -714,7 +714,7 @@ function cleanSave(j) {
 const MAILS = { gift: 'ของขวัญ', thanks: 'สมนาคุณ', sorry: 'ชดเชย', info: 'แจ้งข่าว' };
 const mailFix = ops => !!ops && (Object.keys(ops.set || {}).length > 0 || Object.values(ops.add || {}).some(v => typeof v === 'number' && v < 0));
 const OPS = { gold: ['ทอง', s => [s, 'gold']], gems: ['เพชร', s => [s, 'gems']], ticket: ['ตั๋วสุ่ม', s => [s, 'ticket']], best: ['ด่านสูงสุด (2-1 = 11)', s => [s, 'best']], kills: ['EXP ผู้เล่น', s => [s, 'kills']],
-  stone: ['หินเสริมรูน', s => [s.runes, 'stone']], 'key.rune': ['กุญแจดันรูน', s => [s.runes, 'keys']], 'key.mat': ['กุญแจวัตถุดิบ', s => [s.matKeys, 'keys']], premium: ['วันพรีเมียม', null], plus: ['วันพรีเมียม+', null], 'arena.coin': ['เหรียญอารีน่า', s => [s.arena, 'coin']] };
+  stone: ['หินเสริมรูน', s => [s.runes, 'stone']], 'key.rune': ['กุญแจดันรูน', s => [s.runes, 'keys']], 'key.mat': ['กุญแจวัตถุดิบ', s => [s.matKeys, 'keys']], 'key.gold': ['กุญแจดันทอง', s => [s.goldRun, 'x']], premium: ['วันพรีเมียม', null], plus: ['วันพรีเมียม+', null], 'arena.coin': ['เหรียญอารีน่า', s => [s.arena, 'coin']] };
 for (const k in DATA.cards) OPS['card.' + k] = [DATA.cards[k], s => [s.cards, k]];
 for (const k in DATA.mats) OPS['mat.' + k] = [DATA.mats[k], s => [s.mats, k]];
 for (const k in DATA.relics) OPS['relic.' + k] = ['สมบัติ ' + DATA.relics[k].name + ' (เลเวล)', s => [s.relics, k]];
@@ -1349,7 +1349,7 @@ class Game {
   dgType(id) { if (id === 'tower') return 'tower'; if (SOUL[id]) return 'soul'; const d = DATA.dungeons[id]; return d.gold ? 'gold' : d.mat ? 'mat' : 'rune'; }
   goldDrop(f) { return Math.ceil(this.killGold(this.s.best) * DATA.dungeon.goldKills(f)); }
   // สิทธิ์ดันเจี้ยนทองที่เหลือวันนี้ เริ่มใหม่ตอน resetHour
-  goldBox(now = api.clock()) { const { day } = arenaDay(now); if (this.s.goldRun.day !== day) this.s.goldRun = { day, n: 0 }; return this.s.goldRun; }
+  goldBox(now = api.clock()) { const { day } = arenaDay(now); if (this.s.goldRun.day !== day) this.s.goldRun = { day, n: 0, x: this.s.goldRun.x || 0 }; return this.s.goldRun; }
   // ---------- ดันเจี้ยนพิเศษ (DATA.souls)
   // ตู้นี้วันนี้: open = เปิดอยู่, left = เหลือกี่วันรวมวันนี้, wait = อีกกี่วันเปิด (0 = เปิดแล้วหรือยังไม่กำหนดวัน)
   soulAt(id, now = api.clock()) {
@@ -1384,7 +1384,7 @@ class Game {
   keyBox(type) { return type === 'mat' ? this.s.matKeys : this.s.runes; }
   keyMax(type, now = api.clock()) { const D = DATA.dungeon, P = this.plus(now) ? DATA.plus : { keys: 0, gold: 0 }; return type === 'gold' ? D.goldDaily + P.gold : D.keyCap + P.keys; }
   keys(type, now = api.clock()) {
-    if (type === 'gold') return Math.max(0, this.keyMax(type, now) - this.goldBox(now).n);
+    if (type === 'gold') { const b = this.goldBox(now); return Math.max(0, this.keyMax(type, now) - b.n) + (b.x || 0); }
     const s = this.keyBox(type), cap = this.keyMax(type, now); if (type === 'rune') s.keys = Math.min(cap, s.keys); // เซฟเดิมมีได้ถึง 20 ดอก
     if (s.keyT && now > s.keyT && arenaDay(now).day !== arenaDay(s.keyT).day) s.keys = Math.max(cap, s.keys);
     s.keyT = now;
@@ -1405,7 +1405,7 @@ class Game {
   }
   loot(id, f, first) {
     const s = this.s.runes, D = DATA.dungeon, t = D.floors[f - 1].stars, { sets, mat } = DATA.dungeons[id], type = this.dgType(id), box = this.keyBox(type), out = []; this.count('dungeon');
-    if (type === 'gold') this.goldBox().n++; else { this.keys(type); box.keys = Math.max(0, box.keys - 1); }
+    if (type === 'gold') { const b = this.goldBox(); if (b.n < this.keyMax('gold') || !b.x) b.n++; else b.x--; } else { this.keys(type); box.keys = Math.max(0, box.keys - 1); }
     const n = 1 + (first || this.rnd() < D.bonus ? 1 : 0);
     if (type === 'gold') { const v = this.goldDrop(f) * n; this.s.gold += v; return { id, f, first, gold: v, lucky: n > 1 && !first }; }
     if (mat && mat !== 'soul') return { id, f, first, heroes: Array.from({ length: this.matDrop(id, f) * n }, () => this.dropHero(id, f)), lucky: n > 1 && !first };
