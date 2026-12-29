@@ -148,7 +148,7 @@ const runeRow = (id, of = '') => { const w = game.worn(id); return `<div class="
 // ทีมลงด่านอยู่ในรายการเสมอ จะได้ลากรูนไปใส่ได้ ส่วนตัวที่เพิ่งลากออกจนหมด (kept) ค้างไว้ให้ลากกลับ
 const kept = new Set(), hasRune = id => game.worn(id).some(Boolean);
 const runeHeroes = () => { const o = heroSort(''), T = game.s.teams[game.s.teamNo], l = [...new Set([...o.team, ...o.own, ...o.elf])]; return [...l.filter(id => T.includes(id)), ...l.filter(id => !T.includes(id) && (hasRune(id) || kept.has(id)))]; };
-const wearRow = id => { const h = game.s.heroes[id], on = game.runeSets(id).filter(q => q.on); return `<div class="wear"><button class="tile" data-info="${id}" data-at="rune" aria-label="ไปหน้ารูนของ${H[id].name}">${portrait(id)}${rim(id, 1)}${elem(id)}${rar(id)}</button><div><p><b>${H[id].name}</b> <small>เลเวล ${fmt(h.lv)}</small>${on.map(q => `<span>${ico('s-' + q.id)}${RU.sets[q.id].name}${q.on > 1 ? ' x' + q.on : ''}</span>`).join('')}</p>${runeRow(id, ` data-of="${id}"`)}</div></div>`; };
+const wearRow = id => { const h = game.s.heroes[id], on = game.runeSets(id).filter(q => q.on); return `<div class="wear" data-hero="${id}"><div class="wl"><button class="tile" data-info="${id}" data-at="rune" aria-label="ไปหน้ารูนของ${H[id].name}">${portrait(id)}${rim(id, 1)}${elem(id)}${rar(id)}</button><button class="plain" data-rall="${id}" aria-label="ย้ายรูนทั้งชุดของ${H[id].name}ไปให้ตัวอื่น" ${hasRune(id) ? '' : 'disabled'}>ย้ายชุด</button></div><div><p><b>${H[id].name}</b> <small>เลเวล ${fmt(h.lv)}</small>${on.map(q => `<span>${ico('s-' + q.id)}${RU.sets[q.id].name}${q.on > 1 ? ' x' + q.on : ''}</span>`).join('')}</p>${runeRow(id, ` data-of="${id}"`)}</div></div>`; };
 const SUB = {
   stat(id) { const d = H[id], h = game.s.heroes[id];
     return `<div class="hst" id="d-st">${statRows(id)}</div>${skRows(id)}<p class="skt"><b>สาย${DATA.classes[d.cls].name}</b> ${DATA.classes[d.cls].text}${d.elf ? '</p>' + elfNote(id) : `<br><b>${starName(h.star)}</b> พลัง x${(1 + (h.star - 1) * DATA.starMul).toFixed(1)}<br>${h.star < DATA.maxStar ? `อัพเป็น${starName(h.star + 1)}ได้ที่แท็บอัพดาว` : 'ดาวเต็มแล้ว'}</p>`}`; },
@@ -281,7 +281,7 @@ const PANEL = {
   mats: () => dgPanel('mat', `<div class="matbar">${Object.keys(DATA.mats).map(k => `<span>${matIco(k)}<b>${fmt(game.mat(k))}</b><small>${DATA.mats[k]}</small></span>`).join('')}</div>`, `ดันธาตุได้ตัวละคร N R SR ของธาตุนั้น ใส่ช่องอัพดาว หรือย่อยเป็นหินธาตุสำหรับดาวม่วง ${DG.m_soul.name}ได้หินอเวคสำหรับดาวแดง <button class="plain mini" data-act="melt">ย่อยฮีโร่</button><br>`, `<button class="plain mini" data-tab="heroes">${ico('form')}ไปอัพดาว</button>`),
   golds: () => dgPanel('gold', '', 'ชนะบอสได้ทองก้อนใหญ่ ยิ่งผ่านด่านไกลและลงระดับยากยิ่งได้มาก', `<button class="plain mini" data-tab="heroes">${ico('hero')}ไปอัปเลเวล</button>`),
   runes: () => { const all = game.s.runes.list, wear = all.some(r => r.by) || kept.size ? runeHeroes() : [], c = bagC === 'hero' && !wear.length ? '' : bagC, l = c === 'hero' ? wear : sortRunes(all.filter(r => !c || r.c === c)), n = k => k ? all.filter(r => r.c === k).length : all.length;
-    return sheet('คลังรูน', c === 'hero' ? `<div class="wears"><p class="note">ลากรูนไปวางช่องสีเดียวกันเพื่อย้ายหรือสลับ (จอสัมผัสแตะค้างก่อนลาก)</p>${l.map(wearRow).join('')}</div>` : l.length ? `<div class="bag">${l.map(r => tile(r)).join('')}</div>` : `<div class="dglock">${ico('rune')}<p>ยังไม่มีรูน${c ? 'สีนี้' : ''}<br>หาได้จากดันเจี้ยนรูน</p><button class="btn gold" data-tab="dungeon">ไปดันเจี้ยน</button></div>`,
+    return sheet('คลังรูน', c === 'hero' ? `<div class="wears"><p class="note">ลากรูน = ย้ายหรือสลับช่อง ลากรูปฮีโร่ = ทั้งชุด<br>จอสัมผัสแตะค้างก่อนลาก</p>${l.map(wearRow).join('')}</div>` : l.length ? `<div class="bag">${l.map(r => tile(r)).join('')}</div>` : `<div class="dglock">${ico('rune')}<p>ยังไม่มีรูน${c ? 'สีนี้' : ''}<br>หาได้จากดันเจี้ยนรูน</p><button class="btn gold" data-tab="dungeon">ไปดันเจี้ยน</button></div>`,
       `<div class="seg wide" role="group" aria-label="เลือกดูรูน">${[['hero', 'ฮีโร่', wear.length], ['', 'ทั้งหมด', n('')], ['red', 'แดง', n('red')], ['blue', 'น้ำเงิน', n('blue')], ['green', 'เขียว', n('green')]].map(([k, t, q]) => `<button data-bag="${k}" aria-pressed="${k === c}" ${k === 'hero' && !q ? 'disabled' : ''}>${t} <small>${q}</small></button>`).join('')}</div><div class="row"><span class="keys">${ico('stone')}<b>${fmt(game.s.runes.stone)}</b> <small>${game.s.runes.list.length}/${RU.bag} เม็ด</small></span><span class="minis"><button class="plain mini" data-act="setInfo" aria-label="ดูโบนัสชุดรูน">${ico('info')}ชุด</button><button class="plain mini" data-act="runeBulk">แยก/แปลง</button><button class="plain mini" data-tab="dungeon">ดันเจี้ยน</button></span></div>`); },
   heroes: () => sheet('ฮีโร่', heroGrid(), `<div class="seg wide lines" role="group" aria-label="กรองตามสาย">${[['', 'ทั้งหมด'], ...Object.entries(DATA.classes).map(([k, c]) => [k, c.name])].map(([k, n]) => `<button data-line="${k}" aria-pressed="${k === line}">${k ? ico(CLS[k]) : ''}${n}</button>`).join('')}</div><div class="row hbar"><span class="minis"><button class="plain mini" data-act="team">${ico('team')}จัดทีม</button><button class="plain mini" data-act="melt">${ico('stone')}ย่อย</button></span>${qtySeg()}</div>`),
   hero: () => `<div class="hpage ${ELEM[hid]}"><div class="stand">${standPic(hid, peek ?? game.form(hid))}${peekTag(hid)}<div class="head"><div class="plaque">${elem(hid)}<h2>${H[hid].name}</h2></div><span>${rar(hid)}${stars(game.s.heroes[hid].star)}<b id="lv-${hid}"></b></span></div>${Object.keys(game.s.heroes).length > 1 ? `<button class="arrow" data-step="-1" aria-label="ฮีโร่ก่อนหน้า">${ico('prev')}</button><button class="arrow" data-step="1" aria-label="ฮีโร่ถัดไป">${ico('next')}</button>` : ''}</div><div class="sheetd"><div class="sub">${SUB[sub](hid)}</div><button class="btn gold" data-up="${hid}" id="up-${hid}"></button></div></div>`,
@@ -650,7 +650,8 @@ const after = () => { store(); redraw(); };
 let rd = null, rdEnd = 0;
 const slotOf = b => ({ id: b.dataset.of || hid, at: +b.dataset.slot });
 function rdTo(x, y) {
-  const e = document.elementFromPoint(x, y), b = e && e.closest('.rslots [data-slot]'), ok = q => RU.slots[+q.dataset.slot] === rd.c; if (b && ok(b)) return b === rd.el ? null : b;
+  const e = document.elementFromPoint(x, y); if (rd.all) { const w = e && e.closest('.wear'); return w && !w.contains(rd.el) ? w : null; }
+  const b = e && e.closest('.rslots [data-slot]'), ok = q => RU.slots[+q.dataset.slot] === rd.c; if (b && ok(b)) return b === rd.el ? null : b;
   const w = e && e.closest('.wear'); if (!w || w.contains(rd.el)) return null; const l = [...w.querySelectorAll('[data-slot]')].filter(ok); return l.find(q => q.classList.contains('none')) || l[0] || null;
 }
 function rdMove() {
@@ -665,13 +666,23 @@ function rdStart() {
 function rdDone(drop) {
   if (!rd) return; const q = rd; rd = null; clearTimeout(q.t); if (!q.on) return;
   q.gh.remove(); q.el.classList.remove('from'); $('panel').classList.remove('rdrag'); if (q.to) q.to.classList.remove('drop'); if (q.moved) rdEnd = performance.now(); if (!drop || !q.to) return;
+  if (q.all) return runeGive(q.all, q.to.dataset.hero);
   const a = slotOf(q.el), b = slotOf(q.to), wa = game.runeSets(a.id), wb = game.runeSets(b.id), swap = !!game.worn(b.id)[b.at]; if (!game.runeMove(q.id, b.id, b.at)) return;
   kept.add(a.id); beep(620, .06, 'square', .03, 820); after();
   const set = [...new Set([[b.id, wb], [a.id, wa]].map(([id, w]) => { const t = newSets(id, w); return t && (a.id === b.id ? '' : H[id].name + ' ') + t; }))].filter(Boolean)[0]; toast(set || (a.id === b.id ? 'สลับช่องแล้ว' : swap ? `สลับรูนกับ${H[b.id].name}แล้ว` : `ย้ายไปใส่${H[b.id].name}แล้ว`));
 }
+// ย้ายรูนทั้งชุด (ผู้ใช้ให้เพิ่ม 2026-12-29): ปุ่มย้ายชุดเปิดให้เลือกตัว หรือลากรูปฮีโร่ไปวางแถวของอีกตัว ตัวปลายทางมีรูนอยู่แล้ว = สลับทั้งชุด
+function runeGive(a, b) {
+  const swap = hasRune(b), n = game.worn(a).filter(Boolean).length; if (!n || !game.runeSwap(a, b)) return; kept.add(a); beep(620, .06, 'square', .03, 820); after();
+  toast(swap ? `สลับรูนทั้งชุด ${H[a].name} กับ ${H[b].name} แล้ว` : `ย้ายรูน ${n} เม็ดไปให้${H[b].name}แล้ว`);
+}
+function giveShow(a) {
+  const o = heroSort(''), l = [...o.team, ...o.own, ...o.elf].filter(id => id !== a), num = id => game.worn(id).filter(Boolean).length;
+  show('ย้ายรูนทั้งชุด', `<p class="note" style="margin:0 0 8px">เลือกตัวที่จะรับรูน ${num(a)} เม็ดจาก<b>${H[a].name}</b> ถ้าตัวนั้นมีรูนอยู่แล้วจะสลับกันทั้งชุด</p>${l.length ? `<div class="picks give">${l.map(id => `<button data-give="${a}:${id}"><div class="tile">${portrait(id)}${rim(id, 1)}${elem(id)}${rar(id)}</div>${H[id].name}<small>${num(id) ? `สลับ ${num(id)} เม็ด` : 'ยังว่าง'}</small></button>`).join('')}</div>` : '<p class="note">ยังไม่มีฮีโร่ตัวอื่น</p>'}`);
+}
 $('panel').addEventListener('pointerdown', e => {
-  const el = e.target.closest('.rslots [data-slot][data-tip]'); if (!el || !e.isPrimary || e.button) return; rdDone(false); const r = game.rune(+el.dataset.tip); if (!r) return;
-  rd = { el, id: r.id, c: r.c, p: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mouse: e.pointerType === 'mouse', on: false, to: null }; if (!rd.mouse) rd.t = setTimeout(rdStart, 260);
+  const el = e.target.closest('.rslots [data-slot][data-tip],.wear .tile[data-info]'); if (!el || !e.isPrimary || e.button) return; rdDone(false); const all = el.dataset.info, r = all ? hasRune(all) && {} : game.rune(+el.dataset.tip); if (!r) return;
+  rd = { el, all, id: r.id, c: r.c, p: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mouse: e.pointerType === 'mouse', on: false, to: null }; if (!rd.mouse) rd.t = setTimeout(rdStart, 260);
 });
 addEventListener('pointermove', e => {
   if (!rd || e.pointerId !== rd.p) return; rd.x = e.clientX; rd.y = e.clientY; const d = Math.hypot(rd.x - rd.x0, rd.y - rd.y0);
@@ -1488,6 +1499,8 @@ document.addEventListener('click', e => {
   else if (d.banner) { if (d.banner !== game.s.banner) { game.setBanner(d.banner); beep(520, .09, 'triangle', .04, 780); store(); redraw(); refresh(); document.querySelector(`[data-banner=${d.banner}]`).focus({ preventScroll: true }); } }
   else if (d.node) nodeInfo(+d.node);
   else if (d.stage) { if (game.dg && !twice(b, 'กดอีกครั้งเพื่อออกจากดัน')) return; const n = +d.stage; if (dlg.open) dlg.close(); if (n < game.s.best) game.s.push = false; game.goStage(n); openTab('battle'); }
+  else if (d.rall) giveShow(d.rall);
+  else if (d.give) { const [a, t] = d.give.split(':'); dlg.close(); runeGive(a, t); }
   else if (d.slot) { if (d.of) hid = d.of; pickSlot(+d.slot); }
   else if (d.autorune) { const was = game.runeSets(d.autorune), n = game.autoEquip(d.autorune); if (n) { SND.first(); after(); } toast(n ? newSets(d.autorune, was) || `ใส่รูนใหม่ ${n} เม็ด` : game.s.runes.list.some(r => !r.by || r.by === hid) ? 'ชุดนี้ดีที่สุดแล้ว' : 'ยังไม่มีรูนว่าง หาได้จากดันเจี้ยนรูน'); }
   else if (d.rune) { if (!b.closest('dialog') || b.closest('.won')) at = null; runeInfo(+d.rune); }

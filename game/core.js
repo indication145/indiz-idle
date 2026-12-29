@@ -1474,6 +1474,11 @@ class Game {
     const r = this.rune(id); if (!r || !r.by || !this.s.heroes[hid] || DATA.runes.slots[at] !== r.c || r.by === hid && r.at === at) return false;
     const o = this.worn(hid)[at]; if (o) { o.by = r.by; o.at = r.at; } r.by = hid; r.at = at; this.runeChanged(); return true;
   }
+  // สลับรูนทั้ง 6 ช่องระหว่างฮีโร่ 2 ตัว อีกตัวไม่มีรูน = ย้ายไปทั้งหมด  คืนจำนวนเม็ดที่ขยับ
+  runeSwap(a, b) {
+    const l = this.s.runes.list.filter(r => r.by && (r.by === a || r.by === b)); if (a === b || !this.s.heroes[a] || !this.s.heroes[b] || !l.length) return 0;
+    for (const r of l) r.by = r.by === a ? b : a; this.runeChanged(); return l.length;
+  }
   unequip(id) { const r = this.rune(id); if (!r || !r.by) return false; r.by = ''; this.runeChanged(); return true; }
   // ถอดรูนทุกช่องของฮีโร่กลับเข้าคลัง คืนจำนวนเม็ดที่ถอด
   unequipAll(hid) { const l = this.worn(hid).filter(Boolean); for (const r of l) r.by = ''; if (l.length) this.runeChanged(); return l.length; }

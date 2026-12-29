@@ -70,3 +70,10 @@ test('ลากย้ายรูน: ช่องว่าง = ย้าย �
   assert.ok(g.runeMove(a.id, 'suriyan', 1)); assert.equal(a.at, 1); assert.equal(g.runeMove(a.id, 'suriyan', 1), false);
   assert.equal(g.runeMove(a.id, 'triton', 2), false); assert.equal(g.runeMove(f.id, 'triton', 0), false); assert.equal(g.runeMove(a.id, 'nyx', 0), false); assert.deepEqual([a.by, a.at, f.by || ''], ['suriyan', 1, '']);
 });
+test('ย้ายรูนทั้งชุด: อีกตัวว่าง = ย้าย มีรูน = สลับ เม็ดว่างในคลังไม่ถูกแตะ', () => {
+  const H = { lv: 1, star: 1, dup: 0 }, g = make({ heroes: { suriyan: { ...H }, triton: { ...H }, nyx: { ...H } } }), add = (c, id, at) => { const r = g.newRune(6, 'life'); r.c = c; g.s.runes.list.push(r); if (id) g.equip(r.id, id, at); return r; };
+  const a = [add('red', 'suriyan', 0), add('green', 'suriyan', 5)], b = add('blue', 'triton', 2), f = add('red'), hp = g.stat('suriyan').hp;
+  assert.equal(g.runeSwap('suriyan', 'nyx'), 2); assert.deepEqual(a.map(r => [r.by, r.at]), [['nyx', 0], ['nyx', 5]]); assert.ok(g.stat('suriyan').hp < hp);
+  assert.equal(g.runeSwap('nyx', 'triton'), 3); assert.deepEqual([...a, b].map(r => [r.by, r.at]), [['triton', 0], ['triton', 5], ['nyx', 2]]); assert.ok(!f.by);
+  assert.equal(g.runeSwap('nyx', 'nyx'), 0); assert.equal(g.runeSwap('nyx', 'circe'), 0); assert.equal(b.by, 'nyx');
+});
