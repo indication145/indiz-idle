@@ -18,16 +18,38 @@ test('ตีบวกหักทองกับหินตามราคา �
   assert.equal(g.enhance(r.id), null); g.s.gold = c.gold; assert.equal(g.enhance(r.id).ok, true); assert.deepEqual([g.s.gold, g.s.runes.stone, r.lv], [0, 0, 1]);
 });
 const rnd = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
-test('สุ่มออปชันใหม่: หักของ ได้แบบเดิมหรือแบบที่ยังไม่มี ค่าอยู่ในช่วง และไม่เปลี่ยนจนกว่าจะกดใช้', () => {
+test('สุ่มออปชันใหม่: หักของ ออกได้ทุกแบบของสี (ซ้ำช่องอื่นได้) ค่าอยู่ในช่วง และไม่เปลี่ยนจนกว่าจะกดใช้', () => {
   const g = new Game({ heroes: { suriyan: { lv: 1, star: 1, dup: 0 } } }, rnd(7)), seen = {};
-  for (const c of Object.keys(DATA.runes.colors)) for (let t = 0; t < 400; t++) {
+  for (const c of Object.keys(DATA.runes.colors)) for (let t = 0; t < 1400; t++) {
     const r = g.newRune(6, 'rage'); r.c = c; r.sub = DATA.runes.colors[c].subs.slice(0, 3).map(k => [k, g.subRoll(k, 6), 1]); g.s.runes.list = [r];
     const n = 1 + t % 6; r.sub[1][2] = n; const cost = g.rerollCost(r), was = JSON.stringify(r.sub); g.s.runes.stone = cost.stone; g.s.gold = cost.gold;
     const e = g.reroll(r.id, 1), [k, v] = e.sub, max = g.subMax(k, 6, n); assert.equal(JSON.stringify(r.sub), was); assert.deepEqual([g.s.gold, g.s.runes.stone, e.sub[2]], [0, 0, n]); assert.equal(g.reroll(r.id, 1), null);
     assert.ok(g.rerollPool(r, 1).includes(k) && v >= max * .7 - 1e-9 && v <= max + 1e-9); seen[c + k] = (seen[c + k] || 0) + 1;
-    assert.ok(g.rerollTake()); assert.equal(new Set(r.sub.map(q => q[0])).size, 3); assert.equal(r.sub[1][0], k); assert.equal(g.rerollTake(), false);
+    assert.ok(g.rerollTake()); assert.equal(r.sub[1][0], k); assert.equal(g.rerollTake(), false);
   }
-  assert.equal(Object.keys(seen).length, 6); for (const k in seen) assert.ok(seen[k] > 150, k + seen[k]); // อย่างละราวครึ่ง
+  assert.equal(Object.keys(seen).length, 21); for (const k in seen) assert.ok(seen[k] > 140 && seen[k] < 260, k + seen[k]); // 7 แบบ อย่างละราว 200
+});
+test('ล็อกชนิด: ได้ชนิดเดิมเสมอ เปลี่ยนแค่ค่า ใช้ทองกับหิน 2 เท่า ของไม่พอสุ่มไม่ได้', () => {
+  const g = new Game({ heroes: { suriyan: { lv: 1, star: 1, dup: 0 } } }, rnd(11)), r = g.newRune(6, 'rage'), a = g.rerollCost(r), b = g.rerollCost(r, true); g.s.runes.list = [r];
+  assert.deepEqual([b.gold, b.stone], [a.gold * 2, a.stone * 2]); g.s.gold = b.gold - 1; g.s.runes.stone = b.stone; assert.equal(g.reroll(r.id, 0, true), null); assert.ok(g.canReroll(r) && !g.canReroll(r, true));
+  for (let t = 0; t < 100; t++) { const k = r.sub[1][0]; g.s.gold = b.gold; g.s.runes.stone = b.stone; const e = g.reroll(r.id, 1, true); assert.equal(e.sub[0], k); assert.deepEqual([g.s.gold, g.s.runes.stone], [0, 0]); assert.ok(g.rerollTake()); }
+});
+test('รูนดรอปมีออปชันซ้ำกันได้ และออปชันใหม่ออกครบ', () => {
+  const g = new Game({ heroes: { suriyan: { lv: 1, star: 1, dup: 0 } } }, rnd(5)), seen = new Set(); let two = 0, N = 2000;
+  for (let i = 0; i < N; i++) { const r = g.newRune(6, 'rage'); assert.equal(r.sub.length, 3); r.sub.forEach(q => { seen.add(q[0]); assert.ok(DATA.runes.colors[r.c].subs.includes(q[0])); }); if (new Set(r.sub.map(q => q[0])).size < 3) two++; }
+  assert.equal(seen.size, Object.keys(DATA.runes.stats).length); assert.ok(two / N > .33 && two / N < .45, two / N); // 1 - 6/7 x 5/7 = 39%
+});
+test('รูนเก่าแรงขึ้นตามสัดส่วนครั้งเดียว โหลดซ้ำไม่บวกทบ และไม่เกินค่าสูงสุด', () => {
+  const old = { id: 1, set: 'rage', c: 'red', star: 6, lv: 3, sub: [['cdmg', .04, 1], ['multi', .036, 2], ['crit', .02, 1]], by: 'suriyan', at: 0 }, H = { suriyan: { lv: 1, star: 1, dup: 0 } };
+  const s = cleanSave({ v: 1, best: 1, eco: 2, heroes: H, runes: { list: [old] } }), q = s.runes.list[0].sub, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' ' + b);
+  near(q[0][1], .06); near(q[1][1], .054); near(q[2][1], .025); const was = JSON.stringify(s.runes.list);
+  assert.equal(JSON.stringify(cleanSave(JSON.parse(JSON.stringify(s))).runes.list), was); assert.equal(JSON.stringify(new Game(JSON.parse(JSON.stringify(s))).s.runes.list), was);
+});
+test('ออปชันใหม่มีผลจริง: ลดคูลดาวน์ (ไม่เกินเพดาน) แรงรักษา โล่ และความเร็วโจมตี', () => {
+  const wear = (sub, id = 'chloris') => { const g = make({ heroes: { [id]: { lv: 50, star: 10, dup: 0 } }, team: [id] }); const r = g.newRune(6, 'life'); Object.assign(r, { c: 'blue', sub }); g.s.runes.list.push(r); const a = g.sheet(id); g.equip(r.id, id, 2); return [g, a, g.sheet(id)]; };
+  let [g, a, b] = wear([['cdr', .1, 1], ['aspd', .1, 1], ['care', .5, 1]]); assert.ok(Math.abs(b.cd.v - a.cd.v * .9) < 1e-9 && Math.abs(b.cd.v - b.cd.r - a.cd.v) < 1e-9); assert.ok(Math.abs(b.every.v - a.every.v / 1.1) < 1e-9); assert.equal(b.care.v, .5);
+  const w = { hp: 0, max: 1e3, x: 0, y: 0 }; g.mend(w, 100, 'chloris'); assert.equal(w.hp, 150); g.mend(w, 100, 'chloris', true); assert.equal(w.hp, 250); g.shield(w, .1, 5, 'chloris'); assert.equal(w.shield, 150);
+  [g, a, b] = wear([['cdr', .3, 1], ['cdr', .3, 1], ['cdr', .3, 1]]); assert.ok(Math.abs(b.cd.v - a.cd.v * (1 - DATA.runes.stats.cdr.max)) < 1e-9);
 });
 test('ผลสุ่มที่ยังไม่กดใช้หายเมื่อตีบวก และรูนเก่าประเมินจำนวนครั้งไม่เกินจริง', () => {
   const g = new Game({ heroes: { suriyan: { lv: 1, star: 1, dup: 0 } } }, rnd(3)); g.s.gold = 1e300; g.s.runes.stone = 1e9;

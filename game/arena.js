@@ -24,7 +24,7 @@ class Side extends Game {
   }
   stat(id, team) { const o = super.stat(id, team), k = (A.tune[id] || [1, 1])[+this.awake(id)] / this.redMul(id); o.atk *= k; o.hp *= A.hp * k; return o; }
   meet(foe) { this.foe = foe; this.mons = foe.units.map(mirror); }
-  begin() { this.phase = 'fight'; for (const u of this.up()) { const v = this.sk(u.id, 'passive').waveShield; if (v) { this.passive(u); this.up().forEach(w => this.shield(w, v)); } } }
+  begin() { this.phase = 'fight'; for (const u of this.up()) { const v = this.sk(u.id, 'passive').waveShield; if (v) { this.passive(u); this.up().forEach(w => this.shield(w, v, 1e9, u.id)); } } }
   // เป้าหมาย: คนที่ยั่วยุ ไม่งั้นคนแรกตามลำดับทีมที่ยังไม่ล้ม
   nearest() { const l = this.alive(); return l.find(m => m.u.tauntT > 0) || l[0] || null; }
   inReach(u, front, dt) {
