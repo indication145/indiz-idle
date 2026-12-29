@@ -231,6 +231,8 @@ nav [aria-selected=true] .ico{filter:drop-shadow(0 0 5px #ffd77acc);transform:tr
 #firstPack{position:absolute;z-index:3;right:57px;top:46px;display:grid;justify-items:center;width:58px}#firstPack.up{top:6px;right:64px;width:66px}#firstPack:not(.up) img{width:50px;height:50px}#firstPack:not(.up) span{padding:0 4px;font-size:10px}#firstPack[hidden],.norib #firstPack{display:none}#firstPack img{width:62px;height:62px;filter:drop-shadow(0 0 6px #ffb14a)}
 #firstPack span{margin-top:-9px;padding:0 6px;font-size:11px;font-weight:700;line-height:1.55;white-space:nowrap;color:#fff;background:linear-gradient(#d8402f,#96182a);border:1.5px solid var(--gold);border-radius:9px;box-shadow:0 1px 3px #000}#firstPack:active img{transform:scale(.93)}
 @media (prefers-reduced-motion:no-preference){#firstPack img{animation:fpack 2.4s ease-in-out infinite}@keyframes fpack{50%{filter:drop-shadow(0 0 13px #ffd76a);translate:0 -2px}}}
+/* วิธีเพิ่มลงหน้าจอโฮม */
+.homeol{margin:0;padding-left:1.5em;font-size:16px;line-height:1.9}
 /* แพ็กปั้นฮีโร่ทีละขั้น */
 .steps.steps{margin-bottom:0}
 .steps h3 img{flex:none;width:76px;height:76px}.steps h3 small{margin:0;text-align:left;font-family:Trirong,serif}.steps section{margin-bottom:9px;padding:10px;background:#fffaf0;border:1px solid var(--gold2);border-radius:4px}

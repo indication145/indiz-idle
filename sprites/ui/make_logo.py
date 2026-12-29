@@ -253,4 +253,4 @@ if __name__ == '__main__':
     g = im.resize((1040, round(1040*H/W)), Image.LANCZOS); g.save(ROOT/'game/assets/logo.webp', quality=88, method=6)
     print(im.size, g.size, (ROOT/'game/assets/logo.webp').stat().st_size//1024, 'KB')
     icon(96).save(ROOT/'game/assets/icon.png', optimize=True)
-    icon(180, True).convert('RGB').save(ROOT/'game/assets/icon_app.png', optimize=True)
+    for n, f in ((180, ''), (192, '192'), (512, '512')): icon(n, True).convert('RGB').save(ROOT/f'game/assets/icon_app{f}.png', optimize=True) # 180 = iPhone, 192 512 = Android (game/manifest.json)

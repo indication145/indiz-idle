@@ -1061,9 +1061,17 @@ function fxSet(n) {
   View.level = n; try { localStorage.setItem(FXKEY, n); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } if (n < 2) { clearTimeout(cutT); $('cutin').innerHTML = ''; }
   dlg.querySelectorAll('[data-act^=fx]').forEach(b => b.setAttribute('aria-pressed', b.dataset.act === 'fx' + n)); set('fxNote', FXL[n][1]);
 }
+// เพิ่มเกมลงหน้าจอโฮม: Android (Chrome) ให้ปุ่มติดตั้งได้เลยผ่าน beforeinstallprompt เบราว์เซอร์อื่นบอกวิธีทำเอง เปิดจากไอคอนอยู่แล้ว = ไม่แสดงปุ่ม
+let homeAsk = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); homeAsk = e; }); addEventListener('appinstalled', () => { homeAsk = null; });
+const asApp = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true, isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1, isDroid = /Android/.test(navigator.userAgent);
+const homeBtn = () => !asApp() && (homeAsk || isApple || isDroid) ? '<button class="plain" data-act="home">เพิ่มเกมลงหน้าจอโฮม</button>' : '';
+function homeShow() {
+  if (homeAsk) { const e = homeAsk; homeAsk = null; e.prompt(); return; } // ใช้ได้ครั้งเดียวต่ออัน เบราว์เซอร์ส่งอันใหม่มาเองถ้ายังติดตั้งได้
+  show('เพิ่มลงหน้าจอโฮม', `<ol class="homeol">${(isApple ? ['เปิดเกมนี้ใน Safari', 'แตะปุ่มแชร์', 'เลือก "เพิ่มไปยังหน้าจอโฮม" แล้วแตะเพิ่ม'] : ['เปิดเกมนี้ใน Chrome', 'แตะปุ่มเมนู 3 จุด มุมขวาบน', 'เลือก "เพิ่มลงในหน้าจอหลัก" หรือ "ติดตั้งแอป"']).map(t => `<li>${t}</li>`).join('')}</ol><p class="note">ถ้าเปิดจากลิงก์ใน LINE หรือ Facebook ให้เลือกเปิดในเบราว์เซอร์ก่อน และเข้าบัญชีไว้ เซฟจะได้ตามไป</p>${OK('ปิด')}`);
+}
 function settings(msg = '') {
   show('ตั้งค่า', `${manySrv ? `<button class="plain" data-act="server">${esc(Member.srv.name)} · เปลี่ยนเซิร์ฟเวอร์</button>` : ''}${account()}<button class="plain" data-act="sound">เสียง: ${game.s.sound ? 'เปิด' : 'ปิด'}</button>
-    ${fxRow()}
+    ${fxRow()}${homeBtn()}
     <p class="note">${Member.email ? 'เซฟเก็บทั้งในบัญชีและ' : 'เกมบันทึก'}ในเบราว์เซอร์เครื่องนี้${saveOk ? 'ให้อัตโนมัติ' : `ไม่ได้ กรุณา${noCode() ? 'เข้าบัญชี' : 'คัดลอกรหัสเซฟเก็บไว้'}`} ถ้าย้ายเครื่องให้ใช้${Member.email ? 'อีเมลเดิม' : noCode() ? 'บัญชีอีเมล' : 'รหัสเซฟ'}</p>
     ${noCode() ? '' : `    <label for="code" class="note">รหัสเซฟ</label><textarea id="code" spellcheck="false"></textarea>
     <button class="plain" data-act="export">สร้างและคัดลอกรหัสเซฟ</button><button class="plain" data-act="import">โหลดจากรหัสในช่อง</button>`}
@@ -1455,6 +1463,7 @@ const arenaUI = ArenaUI({ $, ico, show, open, sheet, toast, portrait, rim, elem,
 const raidUI = RaidUI({ $, ico, show, open, sheet, toast, portrait, rim, elem, stars, esc, SND, dlg, OK, formOf, cleanPeer, peerList, peerAt, mapSeg, store, redraw, refresh, after, land, wide, prizes, prizeBox, elk, game: () => game, tab: () => tab });
 let armed = 0, speedTip = false; // speedTip = บอกเรื่อง x3 ไปแล้ว (ครั้งเดียวต่อการเปิดเกม)
 const ACT = {
+  home() { homeShow(); },
   friends() { friendShow(); },
   copyCode() { const t = friends && friends.code, ok = () => { $('frNote').textContent = 'คัดลอกแล้ว ส่งให้เพื่อนได้เลย'; }, no = () => { $('frNote').textContent = 'คัดลอกไม่ได้ จดรหัสแล้วส่งให้เพื่อนแทน'; }; if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, no); else no(); },
   team() { teamOpen(tab === 'heroes' ? seeNo() : game.s.teamNo); },

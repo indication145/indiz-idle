@@ -8,7 +8,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { DATA: { shop: SHOP }, cleanSave } = require('../game/core.js');
 
 const GAME = path.resolve(__dirname, '../game');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json' };
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 class Bad extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
