@@ -713,7 +713,6 @@ function drawCmp() {
   $('rgo').innerHTML = `<button class="btn quiet" data-rune="${picked}" ${r ? '' : 'disabled'}>รายละเอียด</button><button class="btn gold" data-put="${picked}" ${r ? '' : 'disabled'}>${old ? 'เปลี่ยนเม็ด' : 'ใส่เม็ดนี้'}</button>`;
   dlg.querySelectorAll('[data-cmp]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.cmp === picked));
 }
-function runeInfo(id, msg = '') {
 // ค่าใช้จ่ายบนปุ่มตีบวกและสุ่มออปชัน: ใช้/มีอยู่  ทองไหลเข้าตลอด runeTick จึงเช็กซ้ำระหว่างเปิดหน้าต่าง พอเมื่อไรปุ่มกดได้ทันที (ผู้ใช้ให้แก้ 2026-12-29)
 const runePay = c => `${ico('stone')}${c.stone}/${fmt(game.s.runes.stone)} <i class="coin"></i>${fmt(c.gold)}/${fmt(game.s.gold)}`;
 const runeLack = c => { const g = c.gold - game.s.gold, t = c.stone - game.s.runes.stone; return [g > 0 && `ทองไม่พอ ขาดอีก ${fmt(g)}`, t > 0 && `หินไม่พอ ขาดอีก ${fmt(t)}`].filter(Boolean).join(' '); };
@@ -723,6 +722,7 @@ function runeTick() {
   const c = up ? game.runeCost(r) : game.rerollCost(r), no = up ? !!runeLack(c) : !game.canReroll(r); if (b.disabled !== no) b.disabled = no;
   html('runePay', runePay(c)); set('runeLack', runeLack(c));
 }
+function runeInfo(id, msg = '') {
   const r = game.rune(id); if (!r) return dlg.close();
   const main = RU.colors[r.c].stat, max = r.lv >= RU.rate.length, c = game.runeCost(r);
   const here = at !== null && r.by === hid && r.at === at;
