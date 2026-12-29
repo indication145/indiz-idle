@@ -1469,6 +1469,11 @@ class Game {
     if (n) { now.forEach(r => { r.by = ''; }); best.l.forEach((r, i) => { r.by = hid; r.at = i; }); this.runeChanged(); }
     return n;
   }
+  // ย้ายเม็ดที่ใส่อยู่ไปช่อง at ของฮีโร่ hid (สีต้องตรง) ช่องนั้นมีรูนอยู่แล้ว = สลับกัน
+  runeMove(id, hid, at) {
+    const r = this.rune(id); if (!r || !r.by || !this.s.heroes[hid] || DATA.runes.slots[at] !== r.c || r.by === hid && r.at === at) return false;
+    const o = this.worn(hid)[at]; if (o) { o.by = r.by; o.at = r.at; } r.by = hid; r.at = at; this.runeChanged(); return true;
+  }
   unequip(id) { const r = this.rune(id); if (!r || !r.by) return false; r.by = ''; this.runeChanged(); return true; }
   // ถอดรูนทุกช่องของฮีโร่กลับเข้าคลัง คืนจำนวนเม็ดที่ถอด
   unequipAll(hid) { const l = this.worn(hid).filter(Boolean); for (const r of l) r.by = ''; if (l.length) this.runeChanged(); return l.length; }

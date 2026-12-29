@@ -145,7 +145,9 @@ function statRows(id) {
 // รูน 6 ช่องของฮีโร่ 1 ตัว ใช้ทั้งแท็บรูนและคลังรูน (of = เปิดจากหน้าที่ไม่ใช่หน้าของตัวนั้น)
 const runeRow = (id, of = '') => { const w = game.worn(id); return `<div class="rslots">${RU.slots.map((c, i) => { const at = `data-slot="${i}"${of}`; return w[i] ? tile(w[i], at) : `<button class="rune ${c} none" ${at} aria-label="ช่อง${RU.colors[c].name} ว่าง"><span class="gemr">+</span></button>`; }).join('')}</div>`; };
 // คลังรูนแท็บฮีโร่ (ผู้ใช้ให้เพิ่ม 2026-12-29): ตัวที่ใส่รูนอยู่ทีละแถว แตะรูปไปแท็บรูนของตัวนั้น แตะช่องดูหรือเปลี่ยนเม็ดได้เลย
-const runeHeroes = () => { const o = heroSort(''); return [...o.team, ...o.own, ...o.elf].filter(id => game.worn(id).some(Boolean)); };
+// ทีมลงด่านอยู่ในรายการเสมอ จะได้ลากรูนไปใส่ได้ ส่วนตัวที่เพิ่งลากออกจนหมด (kept) ค้างไว้ให้ลากกลับ
+const kept = new Set(), hasRune = id => game.worn(id).some(Boolean);
+const runeHeroes = () => { const o = heroSort(''), T = game.s.teams[game.s.teamNo], l = [...new Set([...o.team, ...o.own, ...o.elf])]; return [...l.filter(id => T.includes(id)), ...l.filter(id => !T.includes(id) && (hasRune(id) || kept.has(id)))]; };
 const wearRow = id => { const h = game.s.heroes[id], on = game.runeSets(id).filter(q => q.on); return `<div class="wear"><button class="tile" data-info="${id}" data-at="rune" aria-label="ไปหน้ารูนของ${H[id].name}">${portrait(id)}${rim(id, 1)}${elem(id)}${rar(id)}</button><div><p><b>${H[id].name}</b> <small>เลเวล ${fmt(h.lv)}</small>${on.map(q => `<span>${ico('s-' + q.id)}${RU.sets[q.id].name}${q.on > 1 ? ' x' + q.on : ''}</span>`).join('')}</p>${runeRow(id, ` data-of="${id}"`)}</div></div>`; };
 const SUB = {
   stat(id) { const d = H[id], h = game.s.heroes[id];
@@ -278,8 +280,8 @@ const PANEL = {
   dungeon: () => dgPanel('rune', '', 'ชนะบอสได้รูนและหินเสริมรูน', `<button class="plain mini" data-tab="runes">${ico('rune')}คลังรูน</button>`),
   mats: () => dgPanel('mat', `<div class="matbar">${Object.keys(DATA.mats).map(k => `<span>${matIco(k)}<b>${fmt(game.mat(k))}</b><small>${DATA.mats[k]}</small></span>`).join('')}</div>`, `ดันธาตุได้ตัวละคร N R SR ของธาตุนั้น ใส่ช่องอัพดาว หรือย่อยเป็นหินธาตุสำหรับดาวม่วง ${DG.m_soul.name}ได้หินอเวคสำหรับดาวแดง <button class="plain mini" data-act="melt">ย่อยฮีโร่</button><br>`, `<button class="plain mini" data-tab="heroes">${ico('form')}ไปอัพดาว</button>`),
   golds: () => dgPanel('gold', '', 'ชนะบอสได้ทองก้อนใหญ่ ยิ่งผ่านด่านไกลและลงระดับยากยิ่งได้มาก', `<button class="plain mini" data-tab="heroes">${ico('hero')}ไปอัปเลเวล</button>`),
-  runes: () => { const all = game.s.runes.list, wear = runeHeroes(), c = bagC === 'hero' && !wear.length ? '' : bagC, l = c === 'hero' ? wear : sortRunes(all.filter(r => !c || r.c === c)), n = k => k ? all.filter(r => r.c === k).length : all.length;
-    return sheet('คลังรูน', c === 'hero' ? `<div class="wears">${l.map(wearRow).join('')}</div>` : l.length ? `<div class="bag">${l.map(r => tile(r)).join('')}</div>` : `<div class="dglock">${ico('rune')}<p>ยังไม่มีรูน${c ? 'สีนี้' : ''}<br>หาได้จากดันเจี้ยนรูน</p><button class="btn gold" data-tab="dungeon">ไปดันเจี้ยน</button></div>`,
+  runes: () => { const all = game.s.runes.list, wear = all.some(r => r.by) || kept.size ? runeHeroes() : [], c = bagC === 'hero' && !wear.length ? '' : bagC, l = c === 'hero' ? wear : sortRunes(all.filter(r => !c || r.c === c)), n = k => k ? all.filter(r => r.c === k).length : all.length;
+    return sheet('คลังรูน', c === 'hero' ? `<div class="wears"><p class="note">ลากรูนไปวางช่องสีเดียวกันเพื่อย้ายหรือสลับ (จอสัมผัสแตะค้างก่อนลาก)</p>${l.map(wearRow).join('')}</div>` : l.length ? `<div class="bag">${l.map(r => tile(r)).join('')}</div>` : `<div class="dglock">${ico('rune')}<p>ยังไม่มีรูน${c ? 'สีนี้' : ''}<br>หาได้จากดันเจี้ยนรูน</p><button class="btn gold" data-tab="dungeon">ไปดันเจี้ยน</button></div>`,
       `<div class="seg wide" role="group" aria-label="เลือกดูรูน">${[['hero', 'ฮีโร่', wear.length], ['', 'ทั้งหมด', n('')], ['red', 'แดง', n('red')], ['blue', 'น้ำเงิน', n('blue')], ['green', 'เขียว', n('green')]].map(([k, t, q]) => `<button data-bag="${k}" aria-pressed="${k === c}" ${k === 'hero' && !q ? 'disabled' : ''}>${t} <small>${q}</small></button>`).join('')}</div><div class="row"><span class="keys">${ico('stone')}<b>${fmt(game.s.runes.stone)}</b> <small>${game.s.runes.list.length}/${RU.bag} เม็ด</small></span><span class="minis"><button class="plain mini" data-act="setInfo" aria-label="ดูโบนัสชุดรูน">${ico('info')}ชุด</button><button class="plain mini" data-act="runeBulk">แยก/แปลง</button><button class="plain mini" data-tab="dungeon">ดันเจี้ยน</button></span></div>`); },
   heroes: () => sheet('ฮีโร่', heroGrid(), `<div class="seg wide lines" role="group" aria-label="กรองตามสาย">${[['', 'ทั้งหมด'], ...Object.entries(DATA.classes).map(([k, c]) => [k, c.name])].map(([k, n]) => `<button data-line="${k}" aria-pressed="${k === line}">${k ? ico(CLS[k]) : ''}${n}</button>`).join('')}</div><div class="row hbar"><span class="minis"><button class="plain mini" data-act="team">${ico('team')}จัดทีม</button><button class="plain mini" data-act="melt">${ico('stone')}ย่อย</button></span>${qtySeg()}</div>`),
   hero: () => `<div class="hpage ${ELEM[hid]}"><div class="stand">${standPic(hid, peek ?? game.form(hid))}${peekTag(hid)}<div class="head"><div class="plaque">${elem(hid)}<h2>${H[hid].name}</h2></div><span>${rar(hid)}${stars(game.s.heroes[hid].star)}<b id="lv-${hid}"></b></span></div>${Object.keys(game.s.heroes).length > 1 ? `<button class="arrow" data-step="-1" aria-label="ฮีโร่ก่อนหน้า">${ico('prev')}</button><button class="arrow" data-step="1" aria-label="ฮีโร่ถัดไป">${ico('next')}</button>` : ''}</div><div class="sheetd"><div class="sub">${SUB[sub](hid)}</div><button class="btn gold" data-up="${hid}" id="up-${hid}"></button></div></div>`,
@@ -643,6 +645,41 @@ let queue = [], closed = null; dlg.addEventListener('close', () => { queue = [];
 // หน้าต่างรูน: at = ช่องของฮีโร่ hid ที่กำลังเลือกให้ (null = เปิดจากคลัง)
 let at = null;
 const after = () => { store(); redraw(); };
+// ลากรูนย้ายหรือสลับช่อง ข้ามฮีโร่ได้ (ผู้ใช้ให้เพิ่ม 2026-12-29) เมาส์ลากได้เลย จอสัมผัสแตะค้างก่อน ไม่งั้นเป็นการเลื่อนหน้า
+// วางบนแถวฮีโร่ตัวอื่นตรงไหนก็ได้ = ลงช่องสีเดียวกันที่ว่าง ถ้าไม่ว่างสลับกับช่องแรก  วางที่อื่น = ไม่เปลี่ยนอะไร
+let rd = null, rdEnd = 0;
+const slotOf = b => ({ id: b.dataset.of || hid, at: +b.dataset.slot });
+function rdTo(x, y) {
+  const e = document.elementFromPoint(x, y), b = e && e.closest('.rslots [data-slot]'), ok = q => RU.slots[+q.dataset.slot] === rd.c; if (b && ok(b)) return b === rd.el ? null : b;
+  const w = e && e.closest('.wear'); if (!w || w.contains(rd.el)) return null; const l = [...w.querySelectorAll('[data-slot]')].filter(ok); return l.find(q => q.classList.contains('none')) || l[0] || null;
+}
+function rdMove() {
+  rd.gh.style.transform = `translate(${rd.x - rd.w / 2}px,${rd.y - rd.h * .65}px) scale(1.12)`; const to = rdTo(rd.x, rd.y);
+  if (to !== rd.to) { if (rd.to) rd.to.classList.remove('drop'); rd.to = to; if (to) to.classList.add('drop'); }
+}
+function rdStart() {
+  clearTimeout(rd.t); if (!rd.el.isConnected) { rd = null; return; } tipHide(); rd.on = true; const r = rd.el.getBoundingClientRect(), g = rd.gh = rd.el.cloneNode(true); rd.w = r.width; rd.h = r.height;
+  g.className += ' ghost'; g.style.width = r.width + 'px'; g.removeAttribute('data-tip'); document.body.append(g); rd.el.classList.add('from'); $('panel').classList.add('rdrag'); rdMove();
+  const sc = rd.el.closest('.scroll'), go = () => { if (!rd || !rd.on) return; if (sc) { const b = sc.getBoundingClientRect(), d = rd.y < b.top + 44 ? -7 : rd.y > b.bottom - 44 ? 7 : 0; if (d) { sc.scrollTop += d; rdMove(); } } requestAnimationFrame(go); }; requestAnimationFrame(go);
+}
+function rdDone(drop) {
+  if (!rd) return; const q = rd; rd = null; clearTimeout(q.t); if (!q.on) return;
+  q.gh.remove(); q.el.classList.remove('from'); $('panel').classList.remove('rdrag'); if (q.to) q.to.classList.remove('drop'); if (q.moved) rdEnd = performance.now(); if (!drop || !q.to) return;
+  const a = slotOf(q.el), b = slotOf(q.to), wa = game.runeSets(a.id), wb = game.runeSets(b.id), swap = !!game.worn(b.id)[b.at]; if (!game.runeMove(q.id, b.id, b.at)) return;
+  kept.add(a.id); beep(620, .06, 'square', .03, 820); after();
+  const set = [...new Set([[b.id, wb], [a.id, wa]].map(([id, w]) => { const t = newSets(id, w); return t && (a.id === b.id ? '' : H[id].name + ' ') + t; }))].filter(Boolean)[0]; toast(set || (a.id === b.id ? 'สลับช่องแล้ว' : swap ? `สลับรูนกับ${H[b.id].name}แล้ว` : `ย้ายไปใส่${H[b.id].name}แล้ว`));
+}
+$('panel').addEventListener('pointerdown', e => {
+  const el = e.target.closest('.rslots [data-slot][data-tip]'); if (!el || !e.isPrimary || e.button) return; rdDone(false); const r = game.rune(+el.dataset.tip); if (!r) return;
+  rd = { el, id: r.id, c: r.c, p: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mouse: e.pointerType === 'mouse', on: false, to: null }; if (!rd.mouse) rd.t = setTimeout(rdStart, 260);
+});
+addEventListener('pointermove', e => {
+  if (!rd || e.pointerId !== rd.p) return; rd.x = e.clientX; rd.y = e.clientY; const d = Math.hypot(rd.x - rd.x0, rd.y - rd.y0);
+  if (!rd.on) { if (d < 8) return; if (!rd.mouse) { clearTimeout(rd.t); rd = null; return; } rdStart(); if (!rd) return; } if (d >= 8) rd.moved = true; rdMove();
+});
+addEventListener('pointerup', e => { if (rd && e.pointerId === rd.p) rdDone(true); }); addEventListener('pointercancel', e => { if (rd && e.pointerId === rd.p) rdDone(false); }); addEventListener('blur', () => rdDone(false));
+$('panel').addEventListener('touchmove', e => { if (rd && rd.on) e.preventDefault(); }, { passive: false }); // กำลังลากอยู่ ห้ามเลื่อนหน้า
+document.addEventListener('click', e => { if (performance.now() - rdEnd < 120) { e.stopPropagation(); e.preventDefault(); } }, true); // ปล่อยหลังลากไม่นับเป็นแตะ
 function pickSlot(i) {
   at = i; const c = RU.slots[i], cur = game.worn(hid)[i]; if (cur) return runeInfo(cur.id);
   slotList(i, c);
@@ -1602,7 +1639,7 @@ Member.onClock = () => { for (const b of [game.s.runes, game.s.matKeys]) if (b.k
 let introDone = false;
 // ---------- เว็บมีเวอร์ชันใหม่: โหลดใหม่เองตอนผู้เล่นว่าง (update.js) บันทึกเซฟก่อนเสมอ แล้วกลับมาหน้าเดิม
 let touched = performance.now(), updating = false; for (const k of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(k, () => { touched = performance.now(); }, { capture: true, passive: true });
-const updBusy = () => halted || paying || joining || !!choose || Member.hold || !!holdT || !!game.dg || !!game.re || arenaUI.on || raidUI.on || started && !introDone || dlg.open && !!dlg.querySelector('input,textarea,form');
+const updBusy = () => halted || paying || joining || !!choose || Member.hold || !!holdT || !!rd || !!game.dg || !!game.re || arenaUI.on || raidUI.on || started && !introDone || dlg.open && !!dlg.querySelector('input,textarea,form');
 const updFree = () => Update.ready({ busy: updBusy(), dialog: dlg.open, idle: performance.now() - touched, hidden: document.hidden });
 Update.start(async () => {
   if (updating || !updFree()) return; updating = true;

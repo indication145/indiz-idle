@@ -63,3 +63,10 @@ test('สเตตัสรวมในหน้าฮีโร่: ค่าก
     assert.equal(b.atk.v, g.stat(id).atk); assert.equal(b.hp.v, g.stat(id).hp); assert.ok(b.crit.v <= 1); g.s.runes.list = []; g.runeChanged();
   }
 });
+test('ลากย้ายรูน: ช่องว่าง = ย้าย มีรูนอยู่ = สลับ สีไม่ตรงหรือเม็ดว่าง = ไม่เปลี่ยน', () => {
+  const H = { lv: 1, star: 1, dup: 0 }, g = make({ heroes: { suriyan: { ...H }, triton: { ...H } } }), add = c => { const r = g.newRune(6, 'life'); r.c = c; g.s.runes.list.push(r); return r; }, a = add('red'), b = add('red'), f = add('red'), base = g.stat('suriyan').hp;
+  g.equip(a.id, 'suriyan', 0); assert.ok(g.runeMove(a.id, 'triton', 1)); assert.deepEqual([a.by, a.at], ['triton', 1]); assert.equal(g.stat('suriyan').hp, base);
+  g.equip(b.id, 'suriyan', 0); assert.ok(g.runeMove(b.id, 'triton', 1)); assert.deepEqual([a.by, a.at, b.by, b.at], ['suriyan', 0, 'triton', 1]);
+  assert.ok(g.runeMove(a.id, 'suriyan', 1)); assert.equal(a.at, 1); assert.equal(g.runeMove(a.id, 'suriyan', 1), false);
+  assert.equal(g.runeMove(a.id, 'triton', 2), false); assert.equal(g.runeMove(f.id, 'triton', 0), false); assert.equal(g.runeMove(a.id, 'nyx', 0), false); assert.deepEqual([a.by, a.at, f.by || ''], ['suriyan', 1, '']);
+});
