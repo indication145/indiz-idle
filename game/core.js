@@ -371,7 +371,7 @@ const DATA = {
   stun: { boss: .5, gap: 6 },
   // สิทธิ์ระหว่างเป็นพรีเมียม: เพชรรายวัน ทองเพิ่ม และเวลาเก็บทองออฟไลน์
   premium: { daily: 100, gold: .2, offlineCap: 12 * 3600 },
-  plus: { ticket: 3, keys: 2, gold: 1 }, // สิทธิ์เพิ่มของพรีเมียม+ ต่อวัน: ตั๋วสุ่ม (กดรับพร้อมเพชร) กุญแจดันรูนและวัตถุดิบอย่างละกี่ดอก ดันทองกี่ครั้ง (รวมในยอดเต็ม)
+  plus: { ticket: 3, keys: 2, gold: 1, offline: 2 }, // offline = ทองออฟไลน์กี่เท่า (ความเร็ว x3 ไม่มีผลตอนปิดเกม)  ที่เหลือคือสิทธิ์เพิ่มของพรีเมียม+ ต่อวัน: ตั๋วสุ่ม (กดรับพร้อมเพชร) กุญแจดันรูนและวัตถุดิบอย่างละกี่ดอก ดันทองกี่ครั้ง (รวมในยอดเต็ม)
   speed: { free: 2, plus: 3 }, // ความเร็วสูงสุด: ทุกคน / พรีเมียม+
   // รูน: ฮีโร่ตัวละ 6 ช่อง สีละ 2 (แดง=โจมตี น้ำเงิน=ป้องกัน เขียว=ชีวิต) แต่ละเม็ดมีออปชันรอง 3 อย่าง
   // ออปชันหลัก = ดาว x main x (1 + mainLv x เลเวลตีบวก)  ออปชันรองต่อครั้ง = ดาว x per x (0.7 ถึง 1) เพิ่มสุ่ม 1 อย่างทุก subEvery เลเวล
@@ -1735,10 +1735,10 @@ class Game {
 
   // ---------- ออฟไลน์
   offline(sec) {
-    const cap = this.s.shop.until > api.clock() - sec * 1000 ? DATA.premium.offlineCap : DATA.offlineCap; // นับถ้าเป็นพรีเมียมตอนออกจากเกม
-    const t = Math.min(sec, cap), g = this.s.rate * t * DATA.offlineRate;
+    const left = api.clock() - sec * 1000, cap = this.premium(left) ? DATA.premium.offlineCap : DATA.offlineCap, mul = this.plus(left) ? DATA.plus.offline : 1; // นับสิทธิ์ที่มีตอนออกจากเกม
+    const t = Math.min(sec, cap), g = this.s.rate * t * DATA.offlineRate * mul;
     if (g > 0) this.s.gold += g;
-    return { sec: t, gold: g, cap };
+    return { sec: t, gold: g, cap, mul };
   }
 }
 
