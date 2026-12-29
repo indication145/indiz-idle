@@ -763,10 +763,16 @@ function setInfo() {
   const part = k => `<h3 class="shead">ใส่ครบ ${k} เม็ด</h3>${Object.entries(RU.sets).filter(e => e[1].n === k).map(row).join('')}`;
   show('โบนัสชุดรูน', `${mine ? `<p class="note" style="margin:0 0 4px">กำลังดูของ${H[hid].name}</p>` : ''}${part(4)}${part(2)}<p class="note">นับเฉพาะตราชุดเดียวกัน สีและดาวไม่ต้องเหมือนกัน มี 6 ช่อง จัดได้ 4+2 หรือ 2+2+2 ชุด 2 เม็ดใส่ซ้ำได้ โบนัสบวกเพิ่มทุก 2 เม็ด</p>${OK('ปิด')}`);
 }
+let bagBack = ''; // ดันเจี้ยนที่จะกลับไปหลังแยกรูนตอนคลังเต็ม
+const bagStop = (d, id) => !d.ok && game.dgType(id) === 'rune' && game.bagFull();
+// คลังรูนเต็ม ถามก่อนลงดันรูน ไม่ให้รูนถูกแยกโดยไม่รู้ตัว (ผู้ใช้แจ้ง 2026-12-29)
+function bagAsk(id, f, go) {
+  show('คลังรูนเต็ม', `<p class="rmsg">${ico('rune')} <b>${game.s.runes.list.length}/${RU.bag}</b> เม็ด</p><p>รูนที่ได้รอบนี้จะไม่เข้าคลัง แต่ถูกแยกเป็นหินเสริมรูนทั้งหมด แยกหรือแปลงรูนที่ไม่ใช้ก่อน แล้วค่อยลงดันเจี้ยน</p><div class="go two"><button class="btn quiet" data-${go}="${id}:${f}" data-ok="1">ลงต่อ<small>รูนกลายเป็นหิน</small></button><button class="btn gold" data-bulk="${id}:${f}">แยกรูนก่อน</button></div>`);
+}
 function runeBulk(msg = '') {
   at = null;
   show('แยก/แปลงรูน', `<table class="bulk"><tbody>${[1, 2, 3, 4, 5, 6].map(n => { const l = game.spare(n); return `<tr><td>${n} ดาว<small>${l.length} เม็ด</small></td><td><button class="plain mini" data-fuse="${n}" ${n >= RU.fuseMax || l.length < RU.fuse ? 'disabled' : ''}>${n >= RU.fuseMax ? 'แปลงไม่ได้' : `แปลง ${RU.fuse} → 1`}</button> <button class="plain mini warn" data-meltall="${n}" ${l.length ? '' : 'disabled'}>แยก +${l.length * n * n}</button></td></tr>`; }).join('')}</tbody></table>
-    <p class="rmsg" role="status">${msg}</p><p class="note">แปลงแล้วได้ดาวสูงขึ้น 1 สีและชุดสุ่ม ได้สูงสุด ${RU.fuseMax} ดาว นับเฉพาะเม็ดที่ไม่ได้ใส่ ไม่ล็อก และยังไม่ตีบวก</p>${OK('ปิด')}`);
+    <p class="rmsg" role="status">${msg}</p><p class="note">แปลงแล้วได้ดาวสูงขึ้น 1 สีและชุดสุ่ม ได้สูงสุด ${RU.fuseMax} ดาว นับเฉพาะเม็ดที่ไม่ได้ใส่ ไม่ล็อก และยังไม่ตีบวก</p>${bagBack ? `<button class="btn red" data-floor="${bagBack}">กลับไปดันเจี้ยน<small>คลังรูน ${game.s.runes.list.length}/${RU.bag}</small></button>` : OK('ปิด')}`);
 }
 // หน้าต่างเลือกระดับของดันเจี้ยน (ง่าย ปกติ ยาก ฝันร้าย)
 // ดันธาตุตกเป็นตัวละคร ไม่ใช่หิน บอกทางไปย่อย (ผู้ใช้ให้เพิ่ม 2026-12-29) จำนวนอ่านจาก DATA.melt
@@ -842,7 +848,7 @@ function floorInfo(id, f) {
   if (id === 'tower') return towerInfo(f); if (SOUL[id]) return soulInfo(id);
   const d = DG[id], F = FL[f - 1], type = game.dgType(id), el = DATA.monEl[dgBoss(id)], done = f <= dgDone(id), no = !game.canEnter(id, f);
   const drop = d.gold ? `<tr><td><i class="coin"></i> ทอง</td><td>${fmt(game.goldDrop(f))}</td></tr><tr><td>โอกาสได้ 2 เท่า</td><td>${pct(DATA.dungeon.bonus)}</td></tr>` : heroDg(id) ? `<tr><td>ได้${dropName(id)}</td><td>${game.matDrop(id, f)} ตัว</td></tr>${Object.values(game.dropHeroes(id, f)).map(q => `<tr><td>${rar(q.ids[0])} ${q.ids.map(i => H[i].name).join(' ')}</td><td>${q.p}%</td></tr>`).join('')}<tr><td>โอกาสได้ 2 เท่า</td><td>${pct(DATA.dungeon.bonus)}</td></tr>` : d.mat ? `<tr><td>${matIco(d.mat)}${DATA.mats[d.mat]}</td><td>${game.matDrop(id, f)}</td></tr><tr><td>โอกาสได้ 2 เท่า</td><td>${pct(DATA.dungeon.bonus)}</td></tr>`
-    : `${Object.entries(F.stars).map(([s, p]) => `<tr><td>รูน ${s} ดาว</td><td>${p}%</td></tr>`).join('')}<tr><td>จำนวนรูน</td><td>${DATA.dungeon.runeN} เม็ด</td></tr><tr><td>หินเสริมรูน</td><td>${DATA.dungeon.runeStone(f)}</td></tr><tr><td>โอกาสได้รูน 2 เท่า</td><td>${pct(DATA.dungeon.bonus)}</td></tr>`;
+    : `${Object.entries(F.stars).map(([s, p]) => `<tr><td>รูน ${s} ดาว</td><td>${p}%</td></tr>`).join('')}<tr><td>จำนวนรูน</td><td>${DATA.dungeon.runeN} เม็ด</td></tr><tr><td>คลังรูน</td><td>${game.s.runes.list.length}/${RU.bag}${game.bagFull() ? ' (เต็ม)' : ''}</td></tr><tr><td>หินเสริมรูน</td><td>${DATA.dungeon.runeStone(f)}</td></tr><tr><td>โอกาสได้รูน 2 เท่า</td><td>${pct(DATA.dungeon.bonus)}</td></tr>`;
   open(`<div class="dgb head">${dgBan(id)}</div><button class="orb x" data-close aria-label="ปิด">${ico('close')}</button><div class="paper prep"><div class="row"><h2>ระดับ<span class="h${f}">${F.name}</span></h2><button class="plain mini" data-dg="${id}">เลือกระดับ</button></div>
     ${squad(id, f, el)}
     <table><tbody><tr><td>ความยาก</td><td>เท่ากับด่าน ${stg(F.lv)}</td></tr><tr><td>ธาตุบอส</td><td>${EL[el].name}${loses(el) ? ` (แพ้ธาตุ${EL[loses(el)].name})` : ''}</td></tr>${drop}</tbody></table>
@@ -1512,7 +1518,7 @@ const ACT = {
   teamSave() { if (!teamSave(game.s.teamNo)) return; if (teamFrom) { const [id, f] = teamFrom.split(':'); dgPick[id] = dno; floorInfo(id, +f); } else { teamDraw(); toast(`บันทึกทีม ${dno + 1} แล้ว`); } },
   server: () => srvShow(), mail: () => mailShow(), mailAll, news: () => newsShow(), signup: () => signup(), async google(b) { b.disabled = true; b.textContent = 'กำลังไป Google...'; store(); try { await Member.goGoogle(); } catch (e) { signup('เปิดหน้า Google ไม่ได้ ลองใหม่อีกครั้ง'); } }, async leave() { await Member.save(game.s); await Member.leave(); game.box = []; refresh(); settings('ออกจากบัญชีแล้ว เซฟยังอยู่ในเครื่องนี้'); },
   checkin: () => checkShow(), check() { const o = game.claimCheck(today()); if (!o) return checkShow(); SND.first(); after(); checkShow(o); },
-  rates, quest: () => questShow(), deeds() { const l = game.claimDeeds(today()); if (l.length) { got(l); questShow(); } }, clearGet() { const n = game.claimClear(); if (n) { got([{ ticket: n }]); questShow(); } }, firstGet() { const n = game.claimFirst(); if (n) { got([{ gems: n }]); if (dlg.querySelector('.quests')) questShow(); else arenaUI.act.arenaPrize(); } }, book: bookShow, runeBulk: () => runeBulk(), starAll, setInfo: () => setInfo(),
+  rates, quest: () => questShow(), deeds() { const l = game.claimDeeds(today()); if (l.length) { got(l); questShow(); } }, clearGet() { const n = game.claimClear(); if (n) { got([{ ticket: n }]); questShow(); } }, firstGet() { const n = game.claimFirst(); if (n) { got([{ gems: n }]); if (dlg.querySelector('.quests')) questShow(); else arenaUI.act.arenaPrize(); } }, book: bookShow, runeBulk: () => { bagBack = ''; runeBulk(); }, starAll, setInfo: () => setInfo(),
   melt: () => { melt = {}; meltShow(); }, meltAll: () => { melt = Object.keys(melt).length ? {} : Object.fromEntries(game.meltList().filter(x => x.spare).map(x => [x.id, x.spare])); meltShow(); },
   meltGo(b) { if (!game.meltGain(melt) || !twice(b, 'กดอีกครั้ง')) return; const o = game.meltHeroes(melt); melt = {}; after(); drawSkills(); meltShow(`ได้ ${Object.entries(o).map(([k, v]) => `${DATA.mats[k]} ${fmt(v)}`).join(' · ')}`); },
   capGo(b) { const id = b.dataset.id, c = game.capUp(id); if (!c) return; SND.first(); after(); dlg.close(); refresh(); toast(`${H[id].name} อัปเลเวลได้ถึง ${c.to.toLocaleString('en')} แล้ว`); },
@@ -1604,8 +1610,9 @@ document.addEventListener('click', e => {
   else if (d.raidinfo) raidShow(d.raidinfo);
   else if (d.dg) dgInfo(d.dg);
   else if (d.floor) { const [id, f] = d.floor.split(':'); floorInfo(id, +f); }
-  else if (d.enter) { const [id, f] = d.enter.split(':'); if (game.enterDungeon(id, +f, dgTeam(id), SOUL[id] ? palOf(id) : null)) { dlg.close(); openTab('battle'); } }
-  else if (d.sweep) { const [id, f] = d.sweep.split(':'), o = game.sweep(id, +f); if (o) { SND.first(); after(); lootShow(o); } }
+  else if (d.bulk) { bagBack = d.bulk; runeBulk(); }
+  else if (d.enter) { const [id, f] = d.enter.split(':'); if (bagStop(d, id)) bagAsk(id, f, 'enter'); else if (game.enterDungeon(id, +f, dgTeam(id), SOUL[id] ? palOf(id) : null)) { dlg.close(); openTab('battle'); } }
+  else if (d.sweep) { const [id, f] = d.sweep.split(':'), stop = bagStop(d, id), o = stop ? null : game.sweep(id, +f); if (stop) bagAsk(id, f, 'sweep'); else if (o) { SND.first(); after(); lootShow(o); } }
   else if (d.page) toPage(+d.page);
   else if (d.qty) { qty = d.qty === 'max' ? 'max' : +d.qty; redraw(); }
   else if (d.up) { if (held && e.detail) held = false; else levelBtn(d.up); }

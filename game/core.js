@@ -993,7 +993,7 @@ class Game {
     const s = this.s, o = Object.assign({}, this.prize(p)); s.gems += o.gems || 0; s.ticket += o.ticket || 0; s.gold += o.gold || 0; for (const k in o.mat) s.mats[k] = this.mat(k) + o.mat[k];
     if (o.card) { const l = Object.keys(DATA.cards), n = o.card; o.card = {}; for (let i = 0; i < n; i++) { const k = l[Math.floor(this.rnd() * l.length)]; o.card[k] = (o.card[k] || 0) + 1; s.cards[k] = (s.cards[k] || 0) + 1; } this.joinElves(); }
     if (o.hero) o.hero = this.giveHero(o.hero);
-    if (o.rune) { const l = Object.keys(DATA.runes.sets), star = o.rune; o.runes = Array.from({ length: o.runeN || 1 }, () => { const r = this.newRune(star, l[Math.floor(this.rnd() * l.length)]); if (s.runes.list.length < DATA.runes.bag) s.runes.list.push(r); else { r.melted = true; o.stone = (o.stone || 0) + this.runeStones(r); } return r; }); o.rune = o.runes[0]; }
+    if (o.rune) { const l = Object.keys(DATA.runes.sets), star = o.rune, full = this.bagFull(); o.runes = Array.from({ length: o.runeN || 1 }, () => { const r = this.newRune(star, l[Math.floor(this.rnd() * l.length)]); if (!full) s.runes.list.push(r); else { r.melted = true; o.stone = (o.stone || 0) + this.runeStones(r); } return r; }); o.rune = o.runes[0]; }
     s.runes.stone += o.stone || 0; return o;
   }
   // ---------- หอคอย  ระหว่างสู้ dg = { id: 'tower', f }
@@ -1411,11 +1411,11 @@ class Game {
     if (type === 'gold') { const v = this.goldDrop(f) * n; this.s.gold += v; return { id, f, first, gold: v, lucky: n > 1 && !first }; }
     if (mat && mat !== 'soul') return { id, f, first, heroes: Array.from({ length: this.matDrop(id, f) * n }, () => this.dropHero(id, f)), lucky: n > 1 && !first };
     if (mat) { const v = this.matDrop(id, f) * n; this.s.mats[mat] = this.mat(mat) + v; return { id, f, first, mat, n: v, lucky: n > 1 && !first }; }
-    let stone = D.runeStone(f);
+    let stone = D.runeStone(f); const full = this.bagFull(); // มีที่ว่างตอนเริ่ม = เข้าครบทั้งรอบแม้เกินนิดหน่อย เต็มอยู่แล้ว = แยกเป็นหิน (หน้าจอถามก่อนลง)
     for (let i = 0; i < n * D.runeN; i++) {
       let x = this.rnd() * 100, star = 1; for (const k of Object.keys(t)) { star = +k; if ((x -= t[k]) < 0) break; }
       const r = this.newRune(star, sets[Math.floor(this.rnd() * sets.length)]);
-      if (s.list.length < DATA.runes.bag) { s.list.push(r); out.push(r); } else { r.melted = true; stone += this.runeStones(r); out.push(r); } // คลังเต็ม: แยกเป็นหินให้เอง
+      if (full) { r.melted = true; stone += this.runeStones(r); } else s.list.push(r); out.push(r);
     }
     s.stone += stone; return { id, f, first, runes: out, stone, lucky: n > 1 && !first };
   }
@@ -1427,6 +1427,7 @@ class Game {
     return { id: this.s.runes.next++, set, c, star, lv: 0, sub, by: '', at: 0, lock: false, g: 2 };
   }
   subRoll(k, star) { return DATA.runes.stats[k].per * star * (.7 + this.rnd() * .3); }
+  bagFull() { return this.s.runes.list.length >= DATA.runes.bag; }
   rune(id) { return this.s.runes.list.find(r => r.id === id); }
   runeMain(r, lv = r.lv) { return r.star * DATA.runes.main * (1 + DATA.runes.mainLv * lv); }
   worn(hid) { const o = []; for (const r of this.s.runes.list) if (r.by === hid) o[r.at] = r; return o; }

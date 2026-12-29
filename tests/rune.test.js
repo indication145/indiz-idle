@@ -99,3 +99,10 @@ test('ย้ายรูนทั้งชุด: อีกตัวว่าง
   assert.equal(g.runeSwap('nyx', 'triton'), 3); assert.deepEqual([...a, b].map(r => [r.by, r.at]), [['triton', 0], ['triton', 5], ['nyx', 2]]); assert.ok(!f.by);
   assert.equal(g.runeSwap('nyx', 'nyx'), 0); assert.equal(g.runeSwap('nyx', 'circe'), 0); assert.equal(b.by, 'nyx');
 });
+test('ดันรูนตอนคลังใกล้เต็ม: มีที่ว่างก่อนลง = เข้าครบทั้งรอบ เต็มอยู่แล้ว = แยกเป็นหิน เซฟแล้วไม่หาย', () => {
+  const g = make({ best: 100 }), B = DATA.runes.bag, id = Object.keys(DATA.dungeons).find(k => g.dgType(k) === 'rune');
+  while (g.s.runes.list.length < B - 1) g.s.runes.list.push(g.newRune(1, 'life')); assert.equal(g.bagFull(), false);
+  const o = g.loot(id, 1, true); assert.equal(o.runes.length, DATA.dungeon.runeN * 2); assert.ok(o.runes.every(r => !r.melted && g.rune(r.id))); assert.equal(g.s.runes.list.length, B - 1 + o.runes.length);
+  assert.equal(cleanSave(JSON.parse(JSON.stringify(g.s))).runes.list.length, g.s.runes.list.length);
+  const n = g.s.runes.list.length, st = g.s.runes.stone, p = g.loot(id, 1, false); assert.ok(g.bagFull() && p.runes.every(r => r.melted)); assert.equal(g.s.runes.list.length, n); assert.equal(g.s.runes.stone, st + p.stone);
+});
