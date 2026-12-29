@@ -106,6 +106,13 @@ test('ดันรูนตอนคลังใกล้เต็ม: มีท
   assert.equal(cleanSave(JSON.parse(JSON.stringify(g.s))).runes.list.length, g.s.runes.list.length);
   const n = g.s.runes.list.length, st = g.s.runes.stone, p = g.loot(id, 1, false); assert.ok(g.bagFull() && p.runes.every(r => r.melted)); assert.equal(g.s.runes.list.length, n); assert.equal(g.s.runes.stone, st + p.stone);
 });
+test('คลังรูนนับเฉพาะเม็ดที่ไม่ได้ใส่ ใส่ครบทุกตัวแล้วถอดหมด เซฟไม่ตัดรูนทิ้ง', () => {
+  const heroes = {}; for (const id of Object.keys(DATA.heroes)) heroes[id] = { lv: 1, star: 1, dup: 0 }; const g = make({ heroes }), B = DATA.runes.bag, N = Object.keys(heroes).length * 6;
+  for (const id in heroes) for (let at = 0; at < 6; at++) { const r = g.newRune(6, 'life'); r.by = id; r.at = at; g.s.runes.list.push(r); }
+  assert.equal(g.bagN(), 0); while (g.bagN() < B) { assert.equal(g.bagFull(), false); g.s.runes.list.push(g.newRune(1, 'life')); } assert.equal(g.bagFull(), true); assert.equal(g.s.runes.list.length, B + N);
+  const keep = () => cleanSave(JSON.parse(JSON.stringify(g.s))).runes.list.length; assert.equal(keep(), B + N);
+  for (const id in heroes) g.unequipAll(id); assert.equal(g.bagN(), B + N); assert.equal(keep(), B + N); assert.ok(JSON.stringify(g.s).length < 250000);
+});
 test('ความเร็วโจมตีจากรูน: ตีจริงในสนามเท่ากับเลข "ตีทุก" ในหน้าฮีโร่ ไม่ตันที่ความยาวท่า', () => {
   for (const id of ['orion', 'suriyan', 'triton']) for (const n of [0, 2, 4]) for (const dt of [1 / 60, 1 / 30]) {
     const g = new Game({ heroes: { [id]: { lv: 300, star: 15, dup: 0 } }, team: [id], best: 5, stage: 5, guide: 7, eco: 2 }, () => .5), at = { red: 0, green: 4 }; g.s.auto = false;

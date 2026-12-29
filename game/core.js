@@ -694,7 +694,7 @@ function cleanSave(j) {
   s.quest = miss(q, DATA.quests); for (const t of ['week', 'month']) s[t] = miss(obj(j[t]), DATA.missions[t]);
   s.clearGift = int(j.clearGift, 0, 0, 1e5); s.starGift = Object.fromEntries(Object.entries(pick(j.starGift, DATA.heroes, v => int(v, 0, 0, DATA.starGift.length))).filter(([k, v]) => v && !DATA.heroes[k].elf)); if (j.starGift === undefined) s.gems += oldLv(j, heroes);
   s.shop = { ...Object.fromEntries(DATA.shop.filter(p => p.once).map(p => [p.id, w[p.id] === true])), until: num(w.until), plus: Math.min(num(w.plus), num(w.until)), day: day(w.day), plusDay: day(w.plusDay), receipts: arr(w.receipts).filter(k => typeof k === 'string' && /^[\w-]{1,80}$/.test(k)), player: typeof w.player === 'string' && /^[0-9a-f]{32}$/.test(w.player) ? w.player : '' };
-  const list = arr(r.list).slice(0, R.bag + 50).map(obj).filter(x => has(R.sets, x.set) && has(R.colors, x.c) && Number.isInteger(x.id) && x.id > 0 && !ids.has(x.id) && ids.add(x.id)).map(x => {
+  const list = arr(r.list).slice(0, R.bag + 50 + 12 * (Object.keys(DATA.heroes).length + ELVES.length)).map(obj).filter(x => has(R.sets, x.set) && has(R.colors, x.c) && Number.isInteger(x.id) && x.id > 0 && !ids.has(x.id) && ids.add(x.id)).map(x => {
     const o = { id: x.id, set: x.set, c: x.c, star: int(x.star, 1, 1, R.maxStar), lv: int(x.lv, 0, 0, R.rate.length), sub: arr(x.sub).filter(p => Array.isArray(p) && has(R.stats, p[0])).slice(0, 3).map(p => [p[0], num(p[1], 0, 0, 1), ...(int(p[2]) ? [int(p[2], 1, 1, 1 + R.rate.length / R.subEvery)] : [])]), by: '', at: 0, lock: x.lock === true, g: x.g === 2 ? 2 : 1 }, slot = x.by + ':' + x.at;
     if (has(heroes, x.by) && R.slots[x.at] === x.c && !at.has(slot)) { at.add(slot); o.by = x.by; o.at = x.at; } return runeUp(o); });
   s.runes = { list, next: Math.max(int(r.next, 1, 1, 1e12), ...list.map(x => x.id + 1)), stone: int(r.stone), keys: int(r.keys, 0, 0, DATA.dungeon.keyCap + DATA.plus.keys), keyT: num(r.keyT), floor: pick(oldFloors(r), DATA.dungeons, v => int(v, 0, 0, DATA.dungeon.floors.length)), tiers: DATA.dungeon.floors.length };
@@ -1439,7 +1439,8 @@ class Game {
     return { id: this.s.runes.next++, set, c, star, lv: 0, sub, by: '', at: 0, lock: false, g: 2 };
   }
   subRoll(k, star) { return DATA.runes.stats[k].per * star * (.7 + this.rnd() * .3); }
-  bagFull() { return this.s.runes.list.length >= DATA.runes.bag; }
+  bagN() { return this.s.runes.list.filter(r => !r.by).length; } // เม็ดที่ใส่อยู่ไม่กินที่คลัง (ผู้ใช้กำหนด 2026-12-29)
+  bagFull() { return this.bagN() >= DATA.runes.bag; }
   rune(id) { return this.s.runes.list.find(r => r.id === id); }
   runeMain(r, lv = r.lv) { return r.star * DATA.runes.main * (1 + DATA.runes.mainLv * lv); }
   worn(hid) { const o = []; for (const r of this.s.runes.list) if (r.by === hid) o[r.at] = r; return o; }
@@ -1742,7 +1743,7 @@ class Game {
   arenaCan(k, now) { const q = DATA.arena.shop[k], a = this.arenaBox(now); return !!q && a.coin >= q.cost && (a.buy[k] || 0) < q.max; }
   arenaBuy(k, now) {
     if (!this.arenaCan(k, now)) return null; const a = this.s.arena, r = this.s.runes, { n } = DATA.arena.shop[k], out = {};
-    if (k === 'rune' && r.list.length >= DATA.runes.bag || k === 'keys' && this.keys('rune', now) >= DATA.dungeon.keyCap) return { full: true }; // ไม่มีที่เก็บ ไม่เสียเหรียญ
+    if (k === 'rune' && this.bagFull() || k === 'keys' && this.keys('rune', now) >= DATA.dungeon.keyCap) return { full: true }; // ไม่มีที่เก็บ ไม่เสียเหรียญ
     a.coin -= DATA.arena.shop[k].cost; a.buy[k] = (a.buy[k] || 0) + 1;
     if (k === 'rune') { const l = Object.keys(DATA.runes.sets); out.rune = this.newRune(6, l[Math.floor(this.rnd() * l.length)]); r.list.push(out.rune); }
     else if (k === 'soul') this.s.mats.soul = this.mat('soul') + n;
