@@ -570,7 +570,6 @@ dialog.full #dlgBody{flex:1}
 .rib.shut button:not(.ribt){display:none}.rib.shut{padding:4px 0 0}#battle .rib.shut .ribt{min-height:46px}.rib.shut .ribt .ico{rotate:90deg}.rib.shut .ribt span{display:block}.rib:not(.shut) .ribt::after{content:none}
 .norib .rib.r.shut>#openQuest,.norib .rib.r.shut>#openMail{display:grid}
 .ndi{display:grid;gap:10px}.ndv{height:96px;border:2px solid var(--gold2);box-shadow:0 0 0 2px var(--dark);background-size:auto 150%;background-position:28% 58%;image-rendering:pixelated;display:grid;align-items:end}.ndv b{padding:3px 10px;color:#fff;background:linear-gradient(#0000,#150e28d0);text-shadow:0 1px 2px #000}
-@media (max-height:900px){.rib.l [data-tab=runes]{display:none}}
 @media (max-height:1000px){.rib{width:52px;gap:0;padding-top:4px}.rib button{min-height:46px;font-size:11px;gap:1px}.rib button>i{width:28px;height:28px}.rib .ico{width:22px;height:22px}#battle:not(.norib) .rib.r button{min-height:41px;gap:0}#battle:not(.norib) .rib.r button>i{width:26px;height:26px}}
 
 /* จอเล็ก: ปุ่มกลมซ้อนกันแทนที่ป้ายร้านค้า */
@@ -763,6 +762,9 @@ dialog.full #dlgBody{flex:1}
 .frow{gap:6px}.frow .frp{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:48px;color:inherit;font:inherit;text-align:left}.frow .frp>span:last-child{min-width:0}#dlgBody .paper .frow .fb{flex:none;width:auto;min-height:44px;margin:0;padding:4px 16px;font-size:14px}#dlgBody .paper .frbtn{margin:0 0 12px}#avatar.dot{overflow:visible}
 /* มีปุ่มเพื่อน = แถบขวา 6 แถว จอทั่วไปย่อแถวลง ไม่ให้ดันจนต้องซ่อนร้านค้า */
 @media (max-height:1000px){#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])) button:not(.ribt){min-height:40px}#battle:not(.norib) .rib.r .ribt{min-height:22px}#battle .rib.shut.shut .ribt{min-height:46px}}
+/* จอเตี้ย: ป้ายซ้ายเรียง 2 แถว ปุ่มครบทุกปุ่ม ห้ามซ่อน จำนวนคี่ = ปุ่มสุดท้ายอยู่กลาง จอแคบเลื่อนป้ายชื่อด่านกับปุ่มลุยด่านไปทางขวาให้พ้นแถบ */
+@media (max-height:900px){.rib.l:not(.shut){--c:48px;width:calc(var(--c)*2);grid-template-columns:1fr 1fr}.rib.l:not(.shut) .ribt,.rib.l:not(:has(#ribRank:not([hidden]))) [data-tab=runes]{grid-column:1/-1}}
+@media (max-height:900px) and (max-width:429px){.rib.l:not(.shut){--c:44px;left:3px}#battle:not(.norib):has(.rib.l:not(.shut)) .stagebar{left:88px;right:58px;grid-template-columns:30px minmax(0,1fr) 30px}#battle:not(.norib):has(.rib.l:not(.shut)) .plaque{padding-inline:14px}#battle:not(.norib):has(.rib.l:not(.shut)) .plaque span{white-space:nowrap}#battle:not(.norib):has(.rib.l:not(.shut)) .arrow{width:30px}#battle:not(.norib):has(.rib.l:not(.shut)) #push{left:calc(50% + 15px);width:184px;font-size:16px}}
 @media (max-height:900px){#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])){padding-top:2px}#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])) button:not(.ribt){min-height:35px}#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])) button>i{width:22px;height:22px}#battle:not(.norib) .rib.r:has(#ribPal:not([hidden])) button>i .ico{width:21px;height:21px}}
 /* ปลดขีดจำกัดเลเวล */
 .kcv.one{display:flex;justify-content:center}.kcv.one .hc{width:96px;flex:none}
