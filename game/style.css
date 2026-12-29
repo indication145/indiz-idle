@@ -432,7 +432,7 @@ dialog[open]{display:flex;flex-direction:column}
 .bigsum{font:700 34px/1.2 Trirong,serif;color:#8a3d12;margin:10px 0;text-align:center}
 table{width:100%;border-collapse:collapse;font-size:15px}td{padding:8px 4px;border-top:1px solid var(--pline)}td:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 .plain{min-height:46px;width:100%;margin-top:9px;background:linear-gradient(#fff,#d5d3e4);border:1px solid var(--pline);font-weight:600}
-.plain.warn{color:#a3211c}
+.plain.warn{color:#a3211c}.note.lack{margin:6px 0 0;color:#a3211c;font-weight:600;text-align:center}.note.lack:empty{display:none}
 textarea{width:100%;min-height:70px;border:1px solid var(--pline);background:#fff;color:var(--pink);font:16px/1.3 monospace;padding:8px;margin-top:4px}
 dialog.full{width:var(--fw);height:100%;max-height:none;color:var(--ink)}
 dialog.full #dlgBody{flex:1}

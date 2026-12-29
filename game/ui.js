@@ -525,7 +525,7 @@ function refresh() {
   const ids = Object.keys(s.heroes);
   $('openShop').classList.toggle('dot', game.canDaily(calDay()));
   $('openQuest').classList.toggle('dot', game.canCheck(today()) || Object.values(game.deeds(today())).some(Boolean)); const mn = game.mails().length; $('openMail').classList.toggle('dot', mn > 0); $('openMail').setAttribute('aria-label', mn ? `กล่องจดหมาย ${mn} ฉบับ` : 'กล่องจดหมาย');
-  questTick(); if ($('lvg')) html('lvg', sgBox(hid));
+  questTick(); runeTick(); if ($('lvg')) html('lvg', sgBox(hid));
   const soulOn = game.dungeonOpen() && game.soulList().some(id => game.soulLeft(id) > 0), full = t => game.dungeonOpen() && (t === 'gold' ? game.keys(t) > 0 : game.keys(t) >= game.keyMax(t));
   $('t-map').classList.toggle('dot', soulOn || full('rune') || full('mat') || full('gold')); $('ribGold').classList.toggle('dot', full('gold')); $('ribRank').hidden = !(Member.open || Member.email); { const ask = !!friends && friendWho === Member.email && friends.asks.length > 0; $('ribPal').classList.toggle('dot', ask); if ($('ribPal').hidden === !!Member.google) { $('ribPal').hidden = !Member.google; fit(); } } $('ribRune').classList.toggle('dot', full('rune')); $('ribMat').classList.toggle('dot', full('mat'));
   for (const [t, k] of Object.entries(DTYPE)) { const b = $('seg-' + t); if (b) b.classList.toggle('dot', full(k)); set('fk-' + k, `${game.keys(k)}/${game.keyMax(k)}`); }
@@ -714,14 +714,23 @@ function drawCmp() {
   dlg.querySelectorAll('[data-cmp]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.cmp === picked));
 }
 function runeInfo(id, msg = '') {
+// ค่าใช้จ่ายบนปุ่มตีบวกและสุ่มออปชัน: ใช้/มีอยู่  ทองไหลเข้าตลอด runeTick จึงเช็กซ้ำระหว่างเปิดหน้าต่าง พอเมื่อไรปุ่มกดได้ทันที (ผู้ใช้ให้แก้ 2026-12-29)
+const runePay = c => `${ico('stone')}${c.stone}/${fmt(game.s.runes.stone)} <i class="coin"></i>${fmt(c.gold)}/${fmt(game.s.gold)}`;
+const runeLack = c => { const g = c.gold - game.s.gold, t = c.stone - game.s.runes.stone; return [g > 0 && `ทองไม่พอ ขาดอีก ${fmt(g)}`, t > 0 && `หินไม่พอ ขาดอีก ${fmt(t)}`].filter(Boolean).join(' '); };
+function runeTick() {
+  const b = dlg.open && dlg.querySelector('[data-enh],[data-roll]'); if (!b) return;
+  const up = b.dataset.enh, r = game.rune(parseInt(up || b.dataset.roll, 10)); if (!r) return;
+  const c = up ? game.runeCost(r) : game.rerollCost(r), no = up ? !!runeLack(c) : !game.canReroll(r); if (b.disabled !== no) b.disabled = no;
+  html('runePay', runePay(c)); set('runeLack', runeLack(c));
+}
   const r = game.rune(id); if (!r) return dlg.close();
-  const main = RU.colors[r.c].stat, max = r.lv >= RU.rate.length, c = game.runeCost(r), s = game.s, poor = c.stone > s.runes.stone || c.gold > s.gold;
+  const main = RU.colors[r.c].stat, max = r.lv >= RU.rate.length, c = game.runeCost(r);
   const here = at !== null && r.by === hid && r.at === at;
   show(RU.sets[r.set].name, `<div class="rhead">${tile(r, 'disabled')}<div><b>${runeName(r)}${r.lv ? ' +' + r.lv : ''}</b><span>${statUp(main, game.runeMain(r))}${max ? '' : ` → ${p1(game.runeMain(r, r.lv + 1))}`}</span><small>${setText(r.set)}${at !== null ? ` (${here ? 'ใส่อยู่' : 'ใส่แล้วเป็น'} ${game.worn(hid).filter((w, i) => i !== at && w.set === r.set).length + 1}/${RU.sets[r.set].n})` : ''}</small></div></div>
     <table><tbody>${r.sub.map(([k, v]) => `<tr><td>${RU.stats[k].name}</td><td>+${p1(v)}</td></tr>`).join('')}</tbody></table>
     <button class="plain mini" style="width:100%" data-rsub="${id}:0">${ico('rune')}สุ่มออปชันใหม่</button>
     <p class="rmsg" role="status">${msg}</p>
-    ${max ? '<p class="note">ตีบวกเต็มแล้ว</p>' : `<button class="btn gold" data-enh="${id}" ${poor ? 'disabled' : ''}>ตีบวก +${r.lv + 1} (${pct(RU.rate[r.lv])})<small>${ico('stone')}${c.stone}/${fmt(s.runes.stone)} <i class="coin"></i>${fmt(c.gold)}</small></button><p class="note">ทุก +${RU.subEvery} เพิ่มออปชันรองสุ่ม 1 อย่าง ถ้าพลาดเสียหินกับทอง แต่เลเวลไม่ลด</p>`}
+    ${max ? '<p class="note">ตีบวกเต็มแล้ว</p>' : `<button class="btn gold" data-enh="${id}" ${runeLack(c) ? 'disabled' : ''}>ตีบวก +${r.lv + 1} (${pct(RU.rate[r.lv])})<small id="runePay">${runePay(c)}</small></button><p class="note lack" id="runeLack">${runeLack(c)}</p><p class="note">ทุก +${RU.subEvery} เพิ่มออปชันรองสุ่ม 1 อย่าง ถ้าพลาดเสียหินกับทอง แต่เลเวลไม่ลด</p>`}
     ${here ? `<div class="two"><button class="btn blue" data-swap="${at}">เปลี่ยนเม็ด</button><button class="btn quiet" data-off="${id}">ถอด</button></div>` : at !== null ? `<div class="two"><button class="btn quiet" data-swap="${at}" data-sel="${id}">กลับไปเทียบ</button><button class="btn blue" data-put="${id}">ใส่เม็ดนี้</button></div>` : ''}
     <div class="two"><button class="plain" data-lock="${id}">${r.lock ? 'ปลดล็อก' : 'ล็อกไว้'}</button><button class="plain warn" data-melt="${id}" ${r.by || r.lock ? 'disabled' : ''}>${r.by ? 'ใส่อยู่ แยกไม่ได้' : r.lock ? 'ล็อกอยู่' : `แยกได้หิน ${game.runeStones(r)}`}</button></div>`);
 }
@@ -730,15 +739,15 @@ const p2 = v => v < .01 ? (v * 100).toFixed(2) + '%' : p1(v); // ค่าน้
 const subQ = (r, q) => q[1] / game.subMax(q[0], r.star, game.subN(r, q)); // ค่าที่ได้เทียบกับค่าสูงสุดที่ออกได้
 function rollShow(id, i = 0, msg = '') {
   const r = game.rune(id); if (!r) return dlg.close(); if (game.re && (game.re.id !== id || game.re.i !== i)) game.re = null;
-  const e = game.re, c = game.rerollCost(r), s = game.s, ok = game.canReroll(r), pool = game.rerollPool(r, i), n = game.subN(r, r.sub[i]), val = q => `<b>${RU.stats[q[0]].name}</b><span>+${p2(q[1])}</span><small>${Math.round(subQ(r, q) * 100)}% ของค่าสูงสุด</small>`;
+  const e = game.re, c = game.rerollCost(r), ok = game.canReroll(r), pool = game.rerollPool(r, i), n = game.subN(r, r.sub[i]), val = q => `<b>${RU.stats[q[0]].name}</b><span>+${p2(q[1])}</span><small>${Math.round(subQ(r, q) * 100)}% ของค่าสูงสุด</small>`;
   show('สุ่มออปชันใหม่', `<p class="rname">${runeName(r)}${r.lv ? ' +' + r.lv : ''} (${r.star} ดาว)</p>
     ${e ? `<div class="cmp"><div><em>ของเดิม</em>${val(r.sub[i])}</div><div class="cnew"><em>ของใหม่</em>${val(e.sub)}</div></div>
       <div class="two"><button class="btn quiet" data-rkeep="${id}:${i}">เก็บของเดิม</button><button class="btn blue" data-rtake="${id}:${i}">ใช้ของใหม่</button></div>`
     : `<div class="rolls" role="group" aria-label="เลือกออปชันที่จะสุ่ม">${r.sub.map((q, j) => `<button data-rsub="${id}:${j}" aria-pressed="${j === i}">${val(q)}</button>`).join('')}</div>
       <p class="note">ออกได้: ${pool.map(k => `<b>${RU.stats[k].name}</b> +${p2(game.subMax(k, r.star, n) * .7)} ถึง ${p2(game.subMax(k, r.star, n))}`).join(' หรือ ')} โอกาส${pool.length > 1 ? `อย่างละ ${pct(1 / pool.length)}` : ' 100%'}</p>`}
     <p class="rmsg" role="status">${msg}</p>
-    <button class="btn gold" data-roll="${id}:${i}" ${ok ? '' : 'disabled'}>${e ? 'สุ่มอีกครั้ง' : 'สุ่มช่องนี้'}<small>${ico('stone')}${c.stone}/${fmt(s.runes.stone)} <i class="coin"></i>${fmt(c.gold)}</small></button>
-    <p class="note">${ok ? 'สุ่มแล้วเลือกได้ว่าจะเก็บของเดิมหรือใช้ของใหม่ จำนวนครั้งที่ออปชันเคยเพิ่มจากการตีบวกไม่หาย' : c.gold > s.gold ? 'ทองไม่พอ' : 'หินเสริมรูนไม่พอ'}</p>
+    <button class="btn gold" data-roll="${id}:${i}" ${ok ? '' : 'disabled'}>${e ? 'สุ่มอีกครั้ง' : 'สุ่มช่องนี้'}<small id="runePay">${runePay(c)}</small></button>
+    <p class="note lack" id="runeLack">${runeLack(c)}</p><p class="note">สุ่มแล้วเลือกได้ว่าจะเก็บของเดิมหรือใช้ของใหม่ จำนวนครั้งที่ออปชันเคยเพิ่มจากการตีบวกไม่หาย</p>
     <button class="plain" data-rune="${id}">กลับไปหน้ารูน</button>`);
 }
 // ตารางโบนัสชุดทั้งหมด ถ้าเปิดจากหน้าฮีโร่จะบอกจำนวนที่ใส่อยู่ด้วย
