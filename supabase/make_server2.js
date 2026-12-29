@@ -1,8 +1,8 @@
 // สร้าง supabase/server2.sql: ชุดตารางและฟังก์ชันของเซิร์ฟเวอร์ 2 จากไฟล์เดียวกับเซิร์ฟเวอร์ 1 (เปลี่ยน indiz เป็น indiz2)
-// แก้ setup.sql arena.sql raid.sql admin.sql friend.sql แล้วต้องรัน  node supabase/make_server2.js  ใหม่ และวางรัน server2.sql บน Supabase ด้วย
+// แก้ setup.sql arena.sql raid.sql admin.sql friend.sql code.sql แล้วต้องรัน  node supabase/make_server2.js  ใหม่ และวางรัน server2.sql บน Supabase ด้วย
 // แอดมินใช้รายชื่อเดียวกับเซิร์ฟเวอร์ 1 (indiz.admins)
 // ผู้เล่น AI อยู่อีกไฟล์ ai2.sql (สร้างจาก ai.sql พร้อมกัน) รายชื่อ สไตล์ และเวลาเล่นอยู่ที่ AI ด้านล่าง
-const fs = require('fs'), path = require('path'), FILES = ['setup', 'arena', 'raid', 'admin', 'friend'], read = f => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\r\n/g, '\n');
+const fs = require('fs'), path = require('path'), FILES = ['setup', 'arena', 'raid', 'admin', 'friend', 'code'], read = f => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\r\n/g, '\n');
 const make = (no = 2) => {
   const s = 'indiz' + no, body = FILES.map(f => {
     let q = read(f + '.sql').replace(/\bschema if not exists indiz\b/g, `schema if not exists ${s}`).replace(/\bschema indiz\b/g, `schema ${s}`).replace(/\bindiz\./g, s + '.').replace(/\bindiz(\\?_)/g, `${s}$1`);

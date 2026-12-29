@@ -95,6 +95,8 @@ const Member = window.Member = {
   async raid(name, body) { return Member.arena(name, body, 'raid'); },
   // เพื่อน (supabase/friend.sql): '' = รายชื่อ, 'ask' { code }, 'set' { code, ok }, 'duel' { code } = ทีมตั้งรับของเพื่อน  กติกาคำตอบเหมือน arena
   async friend(name, body) { return Member.arena(name, body, 'friend'); },
+  // ไอเทมโค้ด (supabase/code.sql): { ok } = ของเข้ากล่องจดหมายแล้ว ซิงก์เพื่อดึงมา  กติกาคำตอบเหมือน arena
+  async code(code) { return Member.arena('', { code }, 'code'); },
   async leave(token) { const t = token || me && me.token; keep(null); Member.hold = false; if (t) await call('leave', { token: t }).catch(() => {}); },
 };
 })();

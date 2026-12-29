@@ -1075,7 +1075,7 @@ function settings(msg = '') {
     <p class="note">${Member.email ? 'เซฟเก็บทั้งในบัญชีและ' : 'เกมบันทึก'}ในเบราว์เซอร์เครื่องนี้${saveOk ? 'ให้อัตโนมัติ' : `ไม่ได้ กรุณา${noCode() ? 'เข้าบัญชี' : 'คัดลอกรหัสเซฟเก็บไว้'}`} ถ้าย้ายเครื่องให้ใช้${Member.email ? 'อีเมลเดิม' : noCode() ? 'บัญชีอีเมล' : 'รหัสเซฟ'}</p>
     ${noCode() ? '' : `    <label for="code" class="note">รหัสเซฟ</label><textarea id="code" spellcheck="false"></textarea>
     <button class="plain" data-act="export">สร้างและคัดลอกรหัสเซฟ</button><button class="plain" data-act="import">โหลดจากรหัสในช่อง</button>`}
-    ${game.noHero() ? '' : '<button class="plain" data-act="mail">กล่องจดหมาย</button><button class="plain" data-act="news">ประกาศล่าสุด</button>'}
+    ${game.noHero() ? '' : '<button class="plain" data-act="mail">กล่องจดหมาย</button><button class="plain" data-act="news">ประกาศล่าสุด</button>'}${codeBtn()}
     <button class="plain warn" data-act="reset">เริ่มเกมใหม่ทั้งหมด</button><p class="note" id="setMsg">${msg}</p>${OK('ปิด')}`);
 }
 // ---------- ประกาศ: ขึ้นตอนเข้าเกมจนกว่าจะปิดหน้าต่าง 1 ครั้ง ดูซ้ำได้ในตั้งค่า
@@ -1350,8 +1350,20 @@ function mailShow(msg = '') {
   const l = game.mails(), y = dlg.querySelector('.mails') ? dlg.querySelector('.paper').scrollTop : 0;
   show('กล่องจดหมาย', `${msg ? `<p class="rmsg" role="status">${msg}</p>` : ''}<div class="mails">${l.map(m => { const it = game.mailItems(m), loss = game.mailLoss(m); return `<section class="mail ${m.kind}"><p class="mh"><span class="mtype">${Core.MAILS[m.kind]}</span><small>${m.at ? mailDay(m.at) : ''}${m.until ? ` · ${mailLeft(m)}` : ''}</small></p><h3>${esc(m.title)}</h3>${m.note ? `<p class="mnote">${esc(m.note)}</p>` : ''}${it.length ? opTiles(it) : ''}
     ${loss.length ? `<p class="note warnt">ถ้ารับตอนนี้ของจะล้น: ${loss.map(([k, n]) => `${esc(opName(k))} ได้แค่ +${fmt(n)}`).join(', ')} ใช้ของเดิมก่อนแล้วค่อยรับได้</p>` : ''}<button class="btn ${it.length ? 'gold' : 'blue'}" data-mail="${m.id}">${it.length ? 'รับของ' : 'อ่านแล้ว'}</button></section>`; }).join('') || `<p class="kce">${Member.email ? 'ยังไม่มีจดหมาย' : Member.open ? 'เข้าบัญชีก่อน จึงจะรับของขวัญจากทีมงานได้' : 'กล่องจดหมายใช้ได้เมื่อต่อเซิร์ฟเวอร์'}</p>`}</div>
-    ${l.length ? '<p class="note">รับของก่อนหมดเวลา จดหมายที่หมดเวลาแล้วรับไม่ได้</p>' : ''}<div class="go">${l.length > 1 ? '<button class="btn gold" data-act="mailAll">รับทั้งหมด</button>' : !l.length && Member.open && !Member.email ? '<button class="btn gold" data-act="signup">สมัครสมาชิก / เข้าบัญชี</button>' : OK('ปิด')}</div>`);
+    ${l.length ? '<p class="note">รับของก่อนหมดเวลา จดหมายที่หมดเวลาแล้วรับไม่ได้</p>' : ''}${codeBtn()}<div class="go">${l.length > 1 ? '<button class="btn gold" data-act="mailAll">รับทั้งหมด</button>' : !l.length && Member.open && !Member.email ? '<button class="btn gold" data-act="signup">สมัครสมาชิก / เข้าบัญชี</button>' : OK('ปิด')}</div>`);
   dlg.querySelector('.paper').scrollTop = y;
+}
+// ---------- ไอเทมโค้ด: กรอกโค้ดจากทีมงาน ของเข้ากล่องจดหมาย (supabase/code.sql ใช้กับ Supabase เท่านั้น)
+const codeBtn = () => Member.google && !game.noHero() ? '<button class="plain" data-act="code">กรอกไอเทมโค้ด</button>' : '';
+function codeShow() {
+  if (!Member.email) return signup('เข้าบัญชีก่อน จึงจะใช้ไอเทมโค้ดได้');
+  show('ไอเทมโค้ด', `<form id="codeForm" novalidate><label for="icode" class="note">กรอกโค้ดที่ได้รับ ของจะเข้ากล่องจดหมาย</label><input id="icode" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"><p class="rmsg" role="status" id="codeNote"></p><div class="go"><button class="btn gold">ใช้โค้ด</button></div></form>`); $('icode').focus();
+}
+let codeBusy = false;
+async function codeUse() {
+  if (codeBusy) return; const c = $('icode').value.replace(/[\s-]/g, '').toUpperCase(), note = t => { if ($('codeNote')) $('codeNote').textContent = t; }; if (!/^[A-Z0-9]{4,20}$/.test(c)) return note('โค้ดเป็นตัวอักษรอังกฤษและตัวเลข 4 ถึง 20 ตัว');
+  codeBusy = true; note('กำลังตรวจโค้ด...'); let o; try { o = await Member.code(c); if (o && o.ok) await sync(); } finally { codeBusy = false; }
+  if (!o || o.error) return note(o && o.error || 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง'); if (Member.email && (!dlg.open || $('codeForm'))) mailShow(game.mails().length ? 'ใช้โค้ดสำเร็จ กดรับของได้เลย' : 'ใช้โค้ดสำเร็จ ของจะเข้ากล่องจดหมายภายใน 1 นาที');
 }
 // รับแล้วบันทึกและส่งเซฟกลับทันที เซิร์ฟเวอร์จึงรู้ว่ารับแล้ว
 const mailGot = l => { store(); drawSkills(); redraw(); refresh(); sync(); if (l.some(r => r.list.length)) SND.first(); };
@@ -1463,6 +1475,7 @@ const arenaUI = ArenaUI({ $, ico, show, open, sheet, toast, portrait, rim, elem,
 const raidUI = RaidUI({ $, ico, show, open, sheet, toast, portrait, rim, elem, stars, esc, SND, dlg, OK, formOf, cleanPeer, peerList, peerAt, mapSeg, store, redraw, refresh, after, land, wide, prizes, prizeBox, elk, game: () => game, tab: () => tab });
 let armed = 0, speedTip = false; // speedTip = บอกเรื่อง x3 ไปแล้ว (ครั้งเดียวต่อการเปิดเกม)
 const ACT = {
+  code() { codeShow(); },
   home() { homeShow(); },
   friends() { friendShow(); },
   copyCode() { const t = friends && friends.code, ok = () => { $('frNote').textContent = 'คัดลอกแล้ว ส่งให้เพื่อนได้เลย'; }, no = () => { $('frNote').textContent = 'คัดลอกไม่ได้ จดรหัสแล้วส่งให้เพื่อนแทน'; }; if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, no); else no(); },
@@ -1599,7 +1612,7 @@ document.addEventListener('click', e => {
   else if (b.id === 'speed') { if (!speedTip && !game.plus() && game.pace() === DATA.speed.free && Pay.mode !== 'off') { speedTip = true; toast(`เร็ว x${DATA.speed.plus} ใช้ได้เมื่อมีพรีเมียม+ ดูที่ร้านค้า`); } game.nextSpeed(); refresh(); }
   else if (b.id === 'push') { if (game.dg) game.leaveDungeon(); else { game.setPush(!game.s.push); beep(game.s.push ? 440 : 520, .14, 'triangle', .05, game.s.push ? 880 : 260); const r = b.getBoundingClientRect(); toast(game.s.push ? 'ชนะแล้วไปด่านถัดไปเอง' : 'วนสู้เก็บทองที่ด่านนี้', r.bottom + 70 < innerHeight ? r.bottom + 10 : r.top - 60); } refresh(); }
 });
-document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'joinForm') join(); if (e.target.id === 'nameForm') nameSave(); if (e.target.id === 'friendForm') { const c = $('fcode').value.trim().toLowerCase(); if (Core.palCode(c)) friendDo('ask', c); else $('frNote').textContent = 'รหัสเพื่อนมี 8 ตัว เป็นตัวอักษรอังกฤษและตัวเลข'; } });
+document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'joinForm') join(); if (e.target.id === 'nameForm') nameSave(); if (e.target.id === 'codeForm') codeUse(); if (e.target.id === 'friendForm') { const c = $('fcode').value.trim().toLowerCase(); if (Core.palCode(c)) friendDo('ask', c); else $('frNote').textContent = 'รหัสเพื่อนมี 8 ตัว เป็นตัวอักษรอังกฤษและตัวเลข'; } });
 $('cv').addEventListener('pointerdown', () => { if (game.tap()) beep(900, .04, 'square', .02); });
 $('nav').addEventListener('keydown', e => { const l = ['heroes', 'relics', 'battle', 'map', 'gacha'], i = l.indexOf(tab), n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -9; if (n > -9) { openTab(l[(n + 5) % 5]); $('t-' + tab).focus(); } });
 

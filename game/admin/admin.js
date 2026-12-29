@@ -59,6 +59,12 @@ const TAB = {
       ${pager(st.page, pages, 'page')}</div>`;
   },
   async gift() { ops = []; target = null; return `<h1>ส่งจดหมายให้ทุกคนใน ${esc(srv.name)}</h1><p class="dim lead">เข้ากล่องจดหมายของทุกบัญชีที่มีอยู่ตอนนี้และไม่ถูกระงับ ผู้เล่นกดรับเอง คนที่กำลังเล่นเห็นภายใน 1 นาที คนอื่นเห็นตอนเข้าเกมครั้งหน้า คนที่สมัครหลังจากนี้ไม่ได้</p>${builder(false)}`; },
+  // ไอเทมโค้ด (supabase/code.sql): สร้างแล้วส่งให้ใครก็ได้ ผู้เล่นกรอกในเกม ของเข้ากล่องจดหมาย
+  async code() {
+    ops = []; target = null; const l = (await api('codes', { page: codePage })).list;
+    return `<h1>ไอเทมโค้ด ${esc(srv.name)}</h1><p class="dim lead">สร้างโค้ดแล้วส่งให้เพื่อน เพื่อนกรอกในเกมที่ ตั้งค่า หรือกล่องจดหมาย แล้วกดรับของ บัญชีหนึ่งใช้ได้ชุดละ 1 ครั้ง ใช้ได้เฉพาะเซิร์ฟเวอร์ ${esc(srv.name)}</p>${builder(false, true)}
+      <div class="card"><h2>โค้ดที่สร้างไว้</h2><div class="scroll"><table><tbody>${l.map(c => { const end = c.until && Date.parse(c.until) < Date.now(), n = num(c.n), all = n * num(c.top), full = all > 0 && num(c.used) >= all; return `<tr><td><b class="codetxt">${n > 1 ? `ชุด ${n} โค้ด` : esc(c.code)}</b></td><td class="wrap">${c.title ? `<b>${esc(c.title)}</b><br>` : ''}${opText(c.ops)}<br><span class="dim">สร้าง ${when(c.at)} · ${c.until ? 'ใช้ได้ถึง ' + when(c.until) : 'ไม่หมดเวลา'}</span></td><td>ใช้แล้ว ${num(c.used)}${all ? ' / ' + all : ' (ไม่จำกัด)'}</td><td>${c.off ? '<span class="tag bad">ปิดอยู่</span>' : end ? '<span class="tag bad">หมดเวลา</span>' : full ? '<span class="tag">ใช้ครบแล้ว</span>' : '<span class="tag ok">ใช้ได้</span>'}</td><td><button data-codesee="${esc(c.grp)}">ดูและคัดลอก</button> <button data-codeoff="${esc(c.grp)}" data-on="${c.off ? 1 : ''}">${c.off ? 'เปิดใช้' : 'ปิดโค้ด'}</button></td></tr>`; }).join('') || '<tr><td class="dim">ยังไม่มี</td></tr>'}</tbody></table></div>${pager(codePage, codePage + (l.length === 50 ? 2 : 1), 'codepage')}</div>`;
+  },
   async slip() {
     const r = await slipApi('slips', { srv: srv.id, state: slipSt, page: slipPage }), b = r.box || {}, wait = slipSt === 'pending'; slipBadge(r.pending); slipRows = r.list; if (wait) setTimeout(slipScan);
     return `<h1>ตรวจสลิป ${esc(srv.name)}</h1><div class="stats"><div><b>${num(r.pending)}</b>รอตรวจ</div><div><b>฿${esc(Number(r.sum).toLocaleString('en-US'))}</b>ยอดที่อนุมัติ${b.test ? ' (TEST ไม่นับ)' : ''}</div><div><b>${b.open ? 'เปิด' : 'ปิด'}</b>ร้านค้า</div></div>
@@ -157,20 +163,41 @@ function takeForm() {
   if (!Number.isFinite(v) || (h === 'add' && !v)) return 'จำนวนไม่ถูกต้อง';
   putOp(k, h, v); $('opV').value = ''; $('opK').selectedIndex = 0; $('opH').selectedIndex = 0; showOps(); return '';
 }
-const builder = one => `<div class="compose"><div class="card"><h2>1. ของที่ส่ง</h2><div class="row quick">${QUICK.map(([t], i) => `<button type="button" data-quick="${i}">+ ${t}</button>`).join('')}</div><form class="build" id="addOp"><select id="opK" aria-label="ช่อง">${opList()}</select>
+// หน้าต่างโค้ดหลังสร้างหรือกดดู: โค้ดเดียวคัดลอกเป็นข้อความพร้อมวิธีใช้ หลายโค้ดคัดลอกบรรทัดละโค้ด
+let codePage = 0, codeMsg = '';
+const forCode = () => cur === 'code' && !target;
+function codeDlg(title, codes, more = '') {
+  const l = codes.map(String), link = new URL('../', location.href).href; codeMsg = l.length > 1 ? l.join('\n') : `ไอเทมโค้ด Indiz Idle: ${l[0]}\nเข้าเกม ${link}\nเลือกเซิร์ฟเวอร์ ${srv.name} เข้าบัญชี แล้วกดตั้งค่า > กรอกไอเทมโค้ด`;
+  const d = $('ask'); d.innerHTML = `<h1>${title}</h1>${l.length > 1 ? `<textarea class="codetxt" rows="6" readonly aria-label="โค้ดทั้งหมด">${esc(l.join('\n'))}</textarea>` : `<p class="codetxt">${esc(l[0])}</p>`}${more}<div class="row"><button type="button" data-no>ปิด</button><button type="button" class="main" data-codecopy>${l.length > 1 ? 'คัดลอกทุกโค้ด' : 'คัดลอกพร้อมวิธีใช้'}</button></div>`; if (!d.open) d.showModal();
+}
+async function codeSee(grp) {
+  const r = await api('code_see', { grp }), left = r.codes.filter(c => !num(c.top) || num(c.used) < num(c.top)); const many = r.codes.length > 1;
+  codeDlg(many ? `โค้ดที่ยังไม่ถูกใช้ ${left.length} / ${r.codes.length}` : 'ไอเทมโค้ด', (many && left.length ? left : r.codes).map(c => c.code), `<h2>คนที่ใช้แล้ว ${r.uses.length}${r.uses.length === 200 ? ' คนล่าสุด' : ''}</h2><div class="scroll"><table><tbody>${r.uses.map(u => `<tr><td>${name(u.name)}<br><span class="dim">${esc(u.email)}</span></td><td>${many ? esc(u.code) + '<br>' : ''}<span class="dim">${when(u.at)}</span></td></tr>`).join('') || '<tr><td class="dim">ยังไม่มีใครใช้</td></tr>'}</tbody></table></div>`);
+}
+async function codeNew() {
+  const miss = takeForm(); if (miss) throw new Error(miss); const o = pack(); if (!ops.length) throw new Error('ใส่ของที่จะแจกก่อน'); if (mailFix(o)) throw new Error('โค้ดใช้ได้เฉพาะการเพิ่มของ');
+  const whole = (id, lo, hi, t) => { const v = Number($(id).value); if ($(id).value.trim() === '' || !Number.isInteger(v) || v < lo || v > hi) throw new Error(`${t}ต้องอยู่ระหว่าง ${lo.toLocaleString('en-US')} ถึง ${hi.toLocaleString('en-US')}`); return v; };
+  const each = $('cMode').value === 'each', code = each ? '' : $('cName').value.replace(/[\s-]/g, '').toUpperCase(), n = each ? whole('cN', 2, 200, 'จำนวนโค้ด') : 1, top = each ? 1 : whole('cTop', 0, 100000, 'จำนวนคน'), days = whole('days', 0, 365, 'จำนวนวัน');
+  if (code && !/^[A-Z0-9]{4,20}$/.test(code)) throw new Error('โค้ดต้องเป็นตัวอักษรอังกฤษหรือตัวเลข 4 ถึง 20 ตัว');
+  const key = crypto.randomUUID(), title = $('title').value.trim(), note = $('note').value.trim();
+  ask(`สร้างโค้ดใน ${esc(srv.name)}?`, `<p><b>${each ? `${n} โค้ด โค้ดละ 1 คน` : `${code ? esc(code) : 'สุ่มโค้ดให้'} · ${top ? `ใช้ได้ ${top.toLocaleString('en-US')} คน` : '<span class="bad">ไม่จำกัดคน</span>'}`}</b> · ${days ? `ใช้ได้ ${days} วัน` : 'ไม่หมดเวลา'}</p><p>แต่ละคนได้ ${opText(o)}</p>`, 'สร้างโค้ด', false, async () => {
+    const r = await api('code_new', { ops: o, title, note, key, code, n, top, days }); codePage = 0; await tab('code'); codeDlg('สร้างแล้ว ส่งให้เพื่อนได้เลย', r.codes); });
+}
+const codeForm = `<div class="mailf"><label>รูปแบบ<select id="cMode"><option value="one">โค้ดเดียว ใช้ได้หลายคน</option><option value="each">หลายโค้ด โค้ดละ 1 คน</option></select></label><label data-m="one">ตั้งโค้ดเอง (ว่าง = สุ่มให้)<input id="cName" maxlength="24" autocomplete="off" spellcheck="false" placeholder="เช่น FRIEND2027"></label><label data-m="one">ใช้ได้กี่คน (0 = ไม่จำกัด)<input id="cTop" type="number" min="0" max="100000" step="1" value="10"></label><label data-m="each" hidden>กี่โค้ด<input id="cN" type="number" min="2" max="200" step="1" value="10"></label><label>ใช้ได้กี่วัน (0 = ไม่หมดเวลา)<input id="days" type="number" min="0" max="365" step="1" value="30"></label></div><input type="hidden" id="kind" value="gift">`;
+const builder = (one, code) => `<div class="compose"><div class="card"><h2>1. ของที่ส่ง</h2><div class="row quick">${QUICK.map(([t], i) => `<button type="button" data-quick="${i}">+ ${t}</button>`).join('')}</div><form class="build" id="addOp"><select id="opK" aria-label="ช่อง">${opList()}</select>
   <select id="opH" aria-label="วิธี"><option value="add">เพิ่ม / ลด</option>${one ? '<option value="set">ตั้งเป็น</option>' : ''}</select><input id="opV" type="number" step="1" placeholder="จำนวน" aria-label="จำนวน" required><button>ใส่รายการ</button></form>
   <div id="ops"></div>
-  <h2>2. ข้อความ</h2><div class="mailf"><label>ประเภท<select id="kind">${Object.entries(MAILS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label><label>รับได้กี่วัน (0 = ตลอด)<input id="days" type="number" min="0" max="365" step="1" value="30"></label></div>
-  <label>หัวข้อ<input id="title" maxlength="60" placeholder="ไม่ใส่ = ใช้ชื่อประเภท"></label><label>ข้อความถึงผู้เล่น<textarea id="note" maxlength="500" rows="4"></textarea></label></div>
-  <div class="card side"><h2>3. ตรวจแล้วส่ง</h2><p id="how" class="dim"></p><div id="peek"></div><p id="opMsg" class="bad" role="alert"></p><button class="main" id="send" disabled>ตรวจแล้วส่ง</button></div></div>`;
+  <h2>${code ? '2. โค้ดและข้อความ' : '2. ข้อความ'}</h2>${code ? codeForm : `<div class="mailf"><label>ประเภท<select id="kind">${Object.entries(MAILS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label><label>รับได้กี่วัน (0 = ตลอด)<input id="days" type="number" min="0" max="365" step="1" value="30"></label></div>`}
+  <label>หัวข้อ<input id="title" maxlength="60" placeholder="${code ? 'ไม่ใส่ = ของจากไอเทมโค้ด' : 'ไม่ใส่ = ใช้ชื่อประเภท'}"></label><label>ข้อความถึงผู้เล่น<textarea id="note" maxlength="500" rows="4"></textarea></label></div>
+  <div class="card side"><h2>3. ${code ? 'ตรวจแล้วสร้าง' : 'ตรวจแล้วส่ง'}</h2><p id="how" class="dim"></p><div id="peek"></div><p id="opMsg" class="bad" role="alert"></p><button class="main" id="send" disabled>${code ? 'ตรวจแล้วสร้างโค้ด' : 'ตรวจแล้วส่ง'}</button></div></div>`;
 // ตัวอย่างจดหมายแบบที่ผู้เล่นเห็น
 function peek(fix) {
   const k = $('kind').value, d = Math.round(Number($('days').value)), t = $('title').value.trim(), n = $('note').value.trim(), o = opText(pack());
-  $('peek').innerHTML = fix ? `<div class="letter fix"><b>แก้ค่าในบัญชี</b><p>${o}</p></div>` : `<div class="letter"><small>${MAILS[k]}</small><b>${esc(t || MAILS[k] + 'จากทีมงาน')}</b>${n ? `<p class="pre">${esc(n)}</p>` : ''}${o ? `<p class="got">${o}</p>` : ''}<small>${d > 0 ? `รับได้ภายใน ${d} วัน` : 'ไม่หมดเวลา'}</small></div>`;
+  $('peek').innerHTML = fix ? `<div class="letter fix"><b>แก้ค่าในบัญชี</b><p>${o}</p></div>` : `<div class="letter"><small>${MAILS[k]}</small><b>${esc(t || (forCode() ? 'ของจากไอเทมโค้ด' : MAILS[k] + 'จากทีมงาน'))}</b>${n ? `<p class="pre">${esc(n)}</p>` : ''}${o ? `<p class="got">${o}</p>` : ''}<small>${forCode() ? 'กรอกโค้ดแล้วกดรับในกล่องจดหมายได้ 30 วัน' : d > 0 ? `รับได้ภายใน ${d} วัน` : 'ไม่หมดเวลา'}</small></div>`;
 }
 function showOps() {
-  const e = $('ops'); if (!e) return; const fix = mailFix(pack()); $('send').disabled = !ops.length && !$('note').value.trim() && !$('opV').value.trim() || !!(target && !target.save);
-  $('how').textContent = fix ? 'มีการตั้งค่าหรือลดค่า: มีผลทันที ไม่เข้ากล่องจดหมาย ผู้เล่นไม่ต้องกดรับ' : 'เข้ากล่องจดหมาย ผู้เล่นกดรับเอง ส่งข้อความอย่างเดียวได้'; peek(fix); if (!ops.length) return e.innerHTML = `<p class="dim">${target && !target.save ? 'ผู้เล่นนี้ยังไม่มีเซฟในบัญชี' : 'ยังไม่มีรายการ'}</p>`;
+  const e = $('ops'); if (!e) return; const fix = mailFix(pack()); $('send').disabled = !ops.length && (forCode() || !$('note').value.trim()) && !$('opV').value.trim() || !!(target && !target.save);
+  $('how').textContent = forCode() ? 'จดหมายแบบที่เพื่อนเห็นหลังกรอกโค้ด' : fix ? 'มีการตั้งค่าหรือลดค่า: มีผลทันที ไม่เข้ากล่องจดหมาย ผู้เล่นไม่ต้องกดรับ' : 'เข้ากล่องจดหมาย ผู้เล่นกดรับเอง ส่งข้อความอย่างเดียวได้'; peek(fix); if (!ops.length) return e.innerHTML = `<p class="dim">${target && !target.save ? 'ผู้เล่นนี้ยังไม่มีเซฟในบัญชี' : 'ยังไม่มีรายการ'}</p>`;
   const r = target && target.save && applyOps(target.save, pack()), at = k => r && r.list.find(x => x[0] === k);
   e.innerHTML = `<div class="scroll"><table><tbody>${ops.map(([k, h, v], i) => `<tr><td>${esc(OPS[k][0])}</td><td>${h === 'set' ? '=' : v > 0 ? '+' : ''}${esc(v.toLocaleString('en-US'))}</td><td>${!target ? '' : at(k) ? `${big(at(k)[1])} → <b>${big(at(k)[2])}</b>` : '<span class="bad">ไม่มีผล (เต็มหรือค่าเดิม)</span>'}</td><td><button data-del="${i}" aria-label="ลบรายการ">ลบ</button></td></tr>`).join('')}</tbody></table></div>`;
 }
@@ -194,8 +221,8 @@ const player = email => async () => {
     ${box('audit', `<div class="card"><h2>ประวัติจากแอดมิน</h2>${audit(r.audit)}</div>`)}`;
 };
 const mailHead = m => m.kind === 'fix' ? '<span class="tag">แก้ค่า</span> ' : MAILS[m.kind] ? `<span class="tag">${MAILS[m.kind]}</span> ${m.title ? `<b>${esc(m.title)}</b><br>` : ''}` : '';
-const ACT = { send: 'แก้/ส่งของ', send_all: 'ส่งทุกคน', cancel: 'ยกเลิกรายการ', flag: 'เปลี่ยนสถานะ', restore: 'กู้เซฟ', slip_ok: 'อนุมัติสลิป', slip_no: 'ไม่อนุมัติสลิป', slip_box: 'ตั้งค่าร้าน' };
-const audit = (l, all) => `<div class="scroll"><table><tbody>${l.map(a => { const d = a.data || {}; return `<tr><td>${when(a.at)}</td><td>${esc(ACT[a.act] || a.act)}</td>${all ? `<td>${a.email ? `<button class="link" data-open="${esc(a.email)}">${esc(a.email)}</button>` : a.act === 'slip_box' ? '-' : 'ทุกคน'}</td>` : ''}<td class="wrap">${d.item ? `${esc((DATA.shop.find(p => p.id === d.item) || {}).name || d.item)} ฿${num(d.baht)}${d.why ? ' · ' + esc(d.why) : ''}` : a.act === 'slip_box' ? `${d.open ? 'เปิดร้าน' : 'ปิดร้าน'} · ${esc(d.name)}${d.pp ? ` · พร้อมเพย์${esc(d.pp)}` : ''}${d.qr ? ' · เปลี่ยนรูป QR' : ''}` : d.ops ? mailHead(d) + opText(d.ops) + (d.note ? `<br><span class="dim">${esc(d.note)}</span>` : '') : a.act === 'flag' ? (d.banned ? 'ระงับ: ' + esc(d.banned) : 'ไม่ระงับ') + (d.hidden ? ' · ซ่อน' : '') : d.backup ? 'ชุดที่ ' + num(d.backup) : ''}</td><td class="dim">${esc(a.who)}</td></tr>`; }).join('') || '<tr><td class="dim">ยังไม่มี</td></tr>'}</tbody></table></div>`;
+const ACT = { send: 'แก้/ส่งของ', send_all: 'ส่งทุกคน', cancel: 'ยกเลิกรายการ', flag: 'เปลี่ยนสถานะ', restore: 'กู้เซฟ', slip_ok: 'อนุมัติสลิป', slip_no: 'ไม่อนุมัติสลิป', slip_box: 'ตั้งค่าร้าน', code_new: 'สร้างไอเทมโค้ด', code_off: 'ปิดโค้ด', code_on: 'เปิดโค้ด' };
+const audit = (l, all) => `<div class="scroll"><table><tbody>${l.map(a => { const d = a.data || {}; return `<tr><td>${when(a.at)}</td><td>${esc(ACT[a.act] || a.act)}</td>${all ? `<td>${a.email ? `<button class="link" data-open="${esc(a.email)}">${esc(a.email)}</button>` : a.act === 'slip_box' || /^code_/.test(a.act) ? '-' : 'ทุกคน'}</td>` : ''}<td class="wrap">${d.code ? `<b>${esc(d.code)}</b>${num(d.n) > 1 ? ` และอีก ${num(d.n) - 1} โค้ด` : ''} ` : ''}${d.item ? `${esc((DATA.shop.find(p => p.id === d.item) || {}).name || d.item)} ฿${num(d.baht)}${d.why ? ' · ' + esc(d.why) : ''}` : a.act === 'slip_box' ? `${d.open ? 'เปิดร้าน' : 'ปิดร้าน'} · ${esc(d.name)}${d.pp ? ` · พร้อมเพย์${esc(d.pp)}` : ''}${d.qr ? ' · เปลี่ยนรูป QR' : ''}` : d.ops ? mailHead(d) + opText(d.ops) + (d.note ? `<br><span class="dim">${esc(d.note)}</span>` : '') : a.act === 'flag' ? (d.banned ? 'ระงับ: ' + esc(d.banned) : 'ไม่ระงับ') + (d.hidden ? ' · ซ่อน' : '') : d.backup ? 'ชุดที่ ' + num(d.backup) : ''}</td><td class="dim">${esc(a.who)}</td></tr>`; }).join('') || '<tr><td class="dim">ยังไม่มี</td></tr>'}</tbody></table></div>`;
 
 // ---------- ยืนยันก่อนทำทุกครั้ง  key สร้างครั้งเดียวต่อหน้าต่าง กดซ้ำจึงไม่แจกซ้ำ
 let act = null;
@@ -218,6 +245,7 @@ document.addEventListener('submit', async e => {
 document.addEventListener('input', e => { if (['note', 'title', 'kind', 'days', 'opV'].includes(e.target.id)) showOps(); });
 document.addEventListener('change', async e => {
   if (e.target.id === 'qrFile') { const f = e.target.files[0]; if (!f) return; qrNew = ''; $('askE').textContent = ''; try { const d = await qrRead(f); if (!$('qrPic')) return; qrNew = d.split(',')[1]; $('qrPic').src = d; $('qrPic').hidden = false; } catch (x) { $('askE').textContent = 'เปิดรูปนี้ไม่ได้'; } return; }
+  if (e.target.id === 'cMode') { for (const x of document.querySelectorAll('[data-m]')) x.hidden = x.dataset.m !== e.target.value; return; }
   if (e.target.id === 'srv') { try { sessionStorage.setItem(SKEY, e.target.value); } catch (x) { /* เปลี่ยนไม่ได้ */ } return location.reload(); } if (e.target.id === 'sort') $('find').requestSubmit(); });
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, t = target;
@@ -239,12 +267,16 @@ document.addEventListener('click', e => {
   else if ('retry' in d) again();
   else if (d.quick) { const [, k, v] = QUICK[+d.quick]; putOp(k, 'add', v); $('opMsg').textContent = ''; showOps(); }
   else if (d.del) { ops.splice(+d.del, 1); showOps(); }
-  else if (b.id === 'send') { $('opMsg').textContent = ''; b.disabled = true; send().catch(x => { if ($('opMsg')) $('opMsg').textContent = x.message; }).finally(() => { b.disabled = false; }); }
+  else if (b.id === 'send') { $('opMsg').textContent = ''; b.disabled = true; (forCode() ? codeNew() : send()).catch(x => { if ($('opMsg')) $('opMsg').textContent = x.message; }).finally(() => { b.disabled = false; }); }
   else if (d.cancel) ask('ยกเลิกรายการนี้?', '<p>ผู้เล่นยังไม่ได้รับของนี้</p>', 'ยกเลิกรายการ', true, async () => { await api('cancel', { id: +d.cancel }); return done('ยกเลิกแล้ว'); });
   else if (d.restore) ask('กู้เซฟชุดนี้?', '<p>เซฟปัจจุบันจะถูกเก็บเป็นเซฟสำรอง ผู้เล่นจะหลุดจากบัญชี ต้องเข้าบัญชีใหม่แล้วเลือก "เซฟในบัญชี"</p>', 'กู้เซฟ', true, async () => { await api('restore', { email: t.email, id: +d.restore }); return done('กู้แล้ว'); });
   else if ('hide' in d) ask(t.hidden ? 'แสดงบนอันดับ?' : 'ซ่อนจากอันดับและแผนที่?', '<p>ผู้เล่นยังเล่นได้ตามปกติ</p>', 'ยืนยัน', false, async () => { await api('flag', { email: t.email, banned: t.banned, hidden: !t.hidden }); return done('บันทึกแล้ว'); });
   else if ('ban' in d) t.banned ? ask('ปลดระงับ?', '<p>ผู้เล่นเข้าบัญชีได้อีกครั้ง</p>', 'ปลดระงับ', false, async () => { await api('flag', { email: t.email, banned: null, hidden: t.hidden }); return done('ปลดแล้ว'); })
     : ask('ระงับบัญชีนี้?', '<p>เข้าบัญชีและบันทึกเซฟไม่ได้ และหายจากอันดับ แต่เกมในเครื่องผู้เล่นยังเปิดเล่นแบบไม่มีบัญชีได้</p><label>เหตุผล (ผู้เล่นเห็น)<input id="why" maxlength="200" required></label>', 'ระงับ', true, async () => { const w = $('why').value.trim(); if (!w) throw new Error('ใส่เหตุผลก่อน'); await api('flag', { email: t.email, banned: w, hidden: t.hidden }); return done('ระงับแล้ว'); });
+  else if (d.codepage) { codePage = +d.codepage; tab('code'); }
+  else if (d.codesee) { b.disabled = true; codeSee(d.codesee).catch(x => toast(x.message)).finally(() => { b.disabled = false; }); }
+  else if (d.codeoff) ask(d.on ? 'เปิดใช้โค้ดนี้อีกครั้ง?' : 'ปิดโค้ดนี้?', `<p>${d.on ? 'คนที่ยังไม่เคยใช้กรอกได้อีกครั้ง' : 'ไม่มีใครกรอกได้อีก คนที่ใช้ไปแล้วยังได้ของ'}</p>`, d.on ? 'เปิดใช้' : 'ปิดโค้ด', !d.on, async () => { await api('code_off', { grp: d.codeoff, off: !d.on }); return done('บันทึกแล้ว'); });
+  else if ('codecopy' in d) navigator.clipboard.writeText(codeMsg).then(() => { b.textContent = 'คัดลอกแล้ว'; }, () => { b.textContent = 'คัดลอกไม่ได้ แตะโค้ดค้างไว้แทน'; });
   else if ('no' in d) $('ask').close();
 });
 conf().then(() => { if (!url || !pub) return login('ไม่พบที่อยู่ Supabase ใน game/index.html'); me ? enter() : login(); }, () => login('โหลดการตั้งค่าไม่ได้ (หน้านี้ต้องเปิดผ่านเว็บ ไม่ใช่เปิดจากไฟล์)'));
