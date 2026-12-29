@@ -77,7 +77,7 @@ const runeName = r => `${RU.colors[r.c].name}${RU.sets[r.set].name}`;
 const tile = (r, attr = `data-rune="${r.id}"`) => `<button class="rune ${r.c} s${r.star}" ${attr} data-tip="${r.id}" aria-label="${runeName(r)} ${r.star} ดาว +${r.lv}${r.by ? ' ใส่อยู่กับ' + H[r.by].name : ''}${r.lock ? ' ล็อกไว้' : ''}"><img class="gemr" src="assets/rune_${r.set}_${r.c}.png" alt=""><i>${'★'.repeat(r.star)}</i>${r.lv ? `<b>+${r.lv}</b>` : ''}${r.by ? `<img class="face" src="${face(r.by)}" alt="">` : ''}${r.lock ? ico('lock') : ''}</button>`;
 // เอาเมาส์ชี้รูน = กล่องบอกออปชันของเม็ดนั้น (ผู้ใช้ให้เพิ่ม 2026-12-28) เฉพาะเมาส์ จอสัมผัสแตะดูรายละเอียดตามเดิม  ใช้ popover เพราะต้องลอยเหนือหน้าต่าง dialog
 const tipHtml = r => { const w = r.by ? game.worn(r.by).filter(q => q && q.set === r.set).length : 0, S = RU.sets[r.set];
-  return `<b>${runeName(r)}${r.lv ? ' +' + r.lv : ''}</b><i>${'★'.repeat(r.star)}</i><p class="m"><span>${RU.stats[RU.colors[r.c].stat].name}</span><span>+${p2(game.runeMain(r))}</span></p>${r.sub.map(q => `<p><span>${RU.stats[q[0]].name} <em>ขั้น ${game.subN(r, q)}</em></span><span>+${p2(q[1])}</span></p>`).join('') || '<small>ยังไม่มีออปชันรอง</small>'}<small>ชุด${S.name} ${setText(r.set)}${w ? ` (ใส่แล้ว ${w})` : ''}</small>${r.by ? `<small>ใส่อยู่กับ${H[r.by].name}</small>` : ''}`; };
+  return `<b>${runeName(r)}${r.lv ? ' +' + r.lv : ''}</b><i>${'★'.repeat(r.star)}</i><p class="m"><span>${RU.stats[RU.colors[r.c].stat].name}</span><span>+${p2(game.runeMain(r))}</span></p>${r.sub.map(q => `<p><span>${RU.stats[q[0]].name}${subUp(r, q) ? ` <em>${subStep(r, q)}</em>` : ''}</span><span>+${p2(q[1])}</span></p>`).join('') || '<small>ยังไม่มีออปชันรอง</small>'}<small>ชุด${S.name} ${setText(r.set)}${w ? ` (ใส่แล้ว ${w})` : ''}</small>${r.by ? `<small>ใส่อยู่กับ${H[r.by].name}</small>` : ''}`; };
 let tipEl = null, tipOff = null; // tipOff = เม็ดที่เพิ่งกด ไม่ขึ้นกล่องซ้ำจนกว่าเมาส์จะออกไปก่อน
 const tipHide = () => { if (tipEl) { tipEl = null; $('tip').hidePopover(); } };
 function tipShow(el) {
@@ -732,7 +732,7 @@ function runeInfo(id, msg = '') {
   const main = RU.colors[r.c].stat, max = r.lv >= RU.rate.length, c = game.runeCost(r);
   const here = at !== null && r.by === hid && r.at === at;
   show(RU.sets[r.set].name, `<div class="rhead">${tile(r, 'disabled')}<div><b>${runeName(r)}${r.lv ? ' +' + r.lv : ''}</b><span>${statUp(main, game.runeMain(r))}${max ? '' : ` → ${p1(game.runeMain(r, r.lv + 1))}`}</span><small>${setText(r.set)}${at !== null ? ` (${here ? 'ใส่อยู่' : 'ใส่แล้วเป็น'} ${game.worn(hid).filter((w, i) => i !== at && w.set === r.set).length + 1}/${RU.sets[r.set].n})` : ''}</small></div></div>
-    <table class="rsubs"><tbody>${r.sub.map(q => `<tr><td>${RU.stats[q[0]].name}<small><b>ขั้น ${game.subN(r, q)}</b>${pips(game.subN(r, q), subTop)}</small></td><td>+${p2(q[1])}<small>${subGood(r, q)}</small></td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">เริ่มที่ขั้น 1 ตีบวกสำเร็จทุก +${RU.subEvery} สุ่มเพิ่ม 1 ขั้นให้ 1 แถว สูงสุดขั้น ${subTop}<br>% = ค่าที่สุ่มได้เทียบกับค่าสูงสุดของขั้นนั้น</td></tr></tfoot></table>
+    <table class="rsubs"><tbody>${r.sub.map(q => `<tr><td>${RU.stats[q[0]].name}${subUp(r, q) ? `<small><b>${subStep(r, q)}</b>${pips(subUp(r, q), subTop)}</small>` : ''}</td><td>+${p2(q[1])}<small>${subGood(r, q)}</small></td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">ตีบวกสำเร็จทุก +${RU.subEvery} สุ่ม 1 แถวให้ได้ค่าซ้ำเพิ่ม 1 ขั้น สูงสุด ${subTop} ขั้น<br>% = ค่าที่สุ่มได้เทียบกับค่าสูงสุดที่เป็นไปได้</td></tr></tfoot></table>
     <button class="plain mini" style="width:100%" data-rsub="${id}:0">${ico('rune')}สุ่มออปชันใหม่</button>
     <p class="rmsg" role="status">${msg}</p>
     ${max ? '<p class="note">ตีบวกเต็มแล้ว</p>' : `<button class="btn gold" data-enh="${id}" ${runeLack(c) ? 'disabled' : ''}>ตีบวก +${r.lv + 1} (${pct(RU.rate[r.lv])})<small id="runePay">${runePay(c)}</small></button><p class="note lack" id="runeLack">${runeLack(c)}</p><p class="note">ทุก +${RU.subEvery} เพิ่มออปชันรองสุ่ม 1 อย่าง ถ้าพลาดเสียหินกับทอง แต่เลเวลไม่ลด</p>`}
@@ -743,11 +743,11 @@ function runeInfo(id, msg = '') {
 const p2 = v => v < .01 ? (v * 100).toFixed(2) + '%' : p1(v); // ค่าน้อยๆ เช่นฟื้นชีวิต ต้องเห็นความต่าง
 const subQ = (r, q) => q[1] / game.subMax(q[0], r.star, game.subN(r, q)); // ค่าที่ได้เทียบกับค่าสูงสุดที่ออกได้
 let rollLock = false; // ล็อกชนิดเดิม สุ่มแค่ค่า (ผู้ใช้กำหนด 2026-12-29)
-// ขั้นของออปชันรอง (ผู้ใช้ให้เพิ่ม 2026-12-29) = ได้ค่ามาแล้วกี่ครั้ง (subN) ตัวเลขเดียวกันทุกหน้า
-const subTop = 1 + RU.rate.length / RU.subEvery, subGood = (r, q) => { const v = Math.round(subQ(r, q) * 100); return v >= 100 ? 'เต็มค่า' : v + '% ของค่าสูงสุด'; };
+// ขั้นของออปชันรอง = ได้ค่าซ้ำจากตีบวกมาแล้วกี่ครั้ง 1-5 ยังไม่เคยซ้ำไม่ต้องแสดง (ผู้ใช้กำหนด 2026-12-30)
+const subTop = RU.rate.length / RU.subEvery, subUp = (r, q) => Math.min(subTop, game.subN(r, q) - 1), subStep = (r, q) => subUp(r, q) ? 'ซ้ำขั้น ' + subUp(r, q) : '', subGood = (r, q) => { const v = Math.round(subQ(r, q) * 100); return v >= 100 ? 'เต็มค่า' : v + '% ของค่าสูงสุด'; };
 function rollShow(id, i = 0, msg = '') {
   const r = game.rune(id); if (!r) return dlg.close(); if (game.re && (game.re.id !== id || game.re.i !== i)) game.re = null;
-  const e = game.re, c = game.rerollCost(r, rollLock), ok = game.canReroll(r, rollLock), pool = game.rerollPool(r, i, rollLock), n = game.subN(r, r.sub[i]), val = q => `<b>${RU.stats[q[0]].name}</b><span>+${p2(q[1])}</span><small>ขั้น ${game.subN(r, q)} · ${subGood(r, q)}</small>`;
+  const e = game.re, c = game.rerollCost(r, rollLock), ok = game.canReroll(r, rollLock), pool = game.rerollPool(r, i, rollLock), n = game.subN(r, r.sub[i]), val = q => `<b>${RU.stats[q[0]].name}</b><span>+${p2(q[1])}</span><small>${subUp(r, q) ? subStep(r, q) + ' · ' : ''}${subGood(r, q)}</small>`;
   show('สุ่มออปชันใหม่', `<p class="rname">${runeName(r)}${r.lv ? ' +' + r.lv : ''} (${r.star} ดาว)</p>
     ${e ? `<div class="cmp"><div><em>ของเดิม</em>${val(r.sub[i])}</div><div class="cnew"><em>ของใหม่</em>${val(e.sub)}</div></div>
       <div class="two"><button class="btn quiet" data-rkeep="${id}:${i}">เก็บของเดิม</button><button class="btn blue" data-rtake="${id}:${i}">ใช้ของใหม่</button></div>`
