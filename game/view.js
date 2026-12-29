@@ -140,7 +140,7 @@ class View {
   // n = ชนิดตัวเลขใน num.js (hit up down crit hurt heal gold)  ไม่ใส่ = ข้อความธรรมดา
   popup(x, y, text, c, size = 12, n = '', v = 0) {
     if (n && !Num.shows(n)) return;
-    if (n && Num.can(text)) { const o = Num.look(n, n === 'crit' && Num.big(this.pop, v)), i = Num.pic(text, o), p = { num: o, pic: i, w: i.width, h: i.height, x: x + (Math.random() * 12 - 6), y: y - 5, t: 0, life: o.life, turn: Math.random() * .5 }; if (this.pop.length < 60 && Num.place(this.pop, p, 12 + this.hud - this.top)) this.pop.push(p); return; }
+    if (n) { const o = Num.look(n, n === 'crit' && Num.big(this.pop, v)), R = this.sharp && this.sharp.R || 1, i = Num.pic(text, o, R), p = { num: o, text, pic: i, R, w: i.width / R, h: i.height / R, x: x + (Math.random() * 12 - 6), y: y - 5, t: 0, life: o.life, turn: Math.random() * .5 }; if (this.pop.length < 60 && Num.place(this.pop, p, 12 + this.hud - this.top)) this.pop.push(p); return; }
     if (this.pop.length < 46) this.pop.push({ x: x + (Math.random() * 20 - 10), y, text, c, size, t: 0, life: .85 });
   }
 
@@ -282,11 +282,12 @@ class View {
     for (const p of this.fx) { if (p.delay > 0) { p.delay -= dt; continue; } p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.floor && p.y > p.floor) { p.y = p.floor; p.vy *= -.4; } this.effect(p); }
     this.fx = this.fx.filter(p => p.delay > 0 || p.t < p.life);
   }
+  // ตัวเลขและข้อความลอย วาดบนผืนผ้าใบคมชัด (Num.layer) เลื่อนตามฉากที่สั่นอยู่
   popups(dt) {
-    const k = this.c;
-    for (const p of this.pop) { p.t += dt; if (p.num && p.t < p.life) Num.back(k, p); }
-    for (const p of this.pop) { if (p.t >= p.life) continue; if (p.num) { Num.draw(k, p); continue; } k.globalAlpha = Math.min(1, (p.life - p.t) * 4); this.text(p.text, p.x, p.y - Math.min(1, p.t * 3) * 16, p.size, p.c); }
-    k.globalAlpha = 1; this.pop = this.pop.filter(p => p.t < p.life);
+    const L = Num.layer(this); if (!L) return; const k = L.k, t = this.c.getTransform(), m = [t.e, t.f];
+    for (const p of this.pop) { p.t += dt; if (p.num && p.t < p.life) { if (p.R !== L.R) { p.pic = Num.pic(p.text, p.num, L.R); p.R = L.R; } Num.back(L, m, p); } }
+    const main = this.c; this.c = k; for (const p of this.pop) { if (p.t >= p.life) continue; if (p.num) { Num.draw(L, m, p); continue; } k.setTransform(L.R, 0, 0, L.R, m[0] * L.R, m[1] * L.R); k.globalAlpha = Math.min(1, (p.life - p.t) * 4); this.text(p.text, p.x, p.y - Math.min(1, p.t * 3) * 16, p.size, p.c); }
+    this.c = main; k.globalAlpha = 1; this.pop = this.pop.filter(p => p.t < p.life);
   }
   // ทีมฮีโร่ฝั่งศัตรูในหอคอย: วาดผ่าน View อีกตัวที่กลับซ้ายขวา แปลงข้อมูลมอนสเตอร์ใน core.js เป็นหน้าตาเดียวกับฮีโร่ของเรา
   foes() {
