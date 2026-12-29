@@ -106,3 +106,11 @@ test('ดันรูนตอนคลังใกล้เต็ม: มีท
   assert.equal(cleanSave(JSON.parse(JSON.stringify(g.s))).runes.list.length, g.s.runes.list.length);
   const n = g.s.runes.list.length, st = g.s.runes.stone, p = g.loot(id, 1, false); assert.ok(g.bagFull() && p.runes.every(r => r.melted)); assert.equal(g.s.runes.list.length, n); assert.equal(g.s.runes.stone, st + p.stone);
 });
+test('ความเร็วโจมตีจากรูน: ตีจริงในสนามเท่ากับเลข "ตีทุก" ในหน้าฮีโร่ ไม่ตันที่ความยาวท่า', () => {
+  for (const id of ['orion', 'suriyan', 'triton']) for (const n of [0, 2, 4]) for (const dt of [1 / 60, 1 / 30]) {
+    const g = new Game({ heroes: { [id]: { lv: 300, star: 15, dup: 0 } }, team: [id], best: 5, stage: 5, guide: 7, eco: 2 }, () => .5), at = { red: 0, green: 4 }; g.s.auto = false;
+    if (n) g.takeMail([{ id: 1, ops: { add: { 'rune.agility.aspd_red': 2, ...(n > 2 ? { 'rune.assault.aspd_green': 2 } : {}) } } }]); g.s.runes.list.forEach(r => g.equip(r.id, id, at[r.c]++));
+    const u = g.units[0], foe = { x: u.x + 40, hp: 1e30, max: 1e30 }; let hits = 0; g.swing = () => { hits++; }; g.inReach = () => true; for (let t = 0; t < 120; t += dt) g.unitAct(u, foe, dt);
+    const real = 120 / hits, want = g.sheet(id).every.v; assert.ok(Math.abs(real / want - 1) < .03, `${id} รูน ${n} เม็ด ควรตีทุก ${want.toFixed(2)} ตีจริง ${real.toFixed(2)}`);
+  }
+});

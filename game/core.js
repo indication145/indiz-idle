@@ -1186,7 +1186,7 @@ class Game {
     const u = this.units.find(u => u.id === id);
     if (!u || u.dead || u.sk > 0 || this.phase !== 'fight' || !this.alive().length) return false;
     const q = this.sk(id, 'ult'), a = this.atk(u) * (1 + this.raidSum('ult')); if (!q.do) return false; // ภูตธาตุไม่มีอัลติ
-    this.count('ult'); u.sk = this.stat(id).cd * (1 - (q.refund || 0)); u.act = 'attack'; u.t = 0; u.pending = false; u.cd = Math.max(u.cd, .9);
+    this.count('ult'); u.sk = this.stat(id).cd * (1 - (q.refund || 0)); u.act = 'attack'; u.t = 0; u.rush = 1; u.pending = false; u.cd = Math.max(u.cd, .9);
     this.emit('skill', { id, x: u.x, y: u.y, name: q.name, awake: this.awake(id), n: q.n, look: q.look });
     for (const k of q.do) EFFECT[k](this, u, q, a); if (q.plus) for (const k of q.plus.do) EFFECT[k](this, u, q.plus, a);
     for (const w of this.up()) { const h = w !== u && this.sk(w.id, 'passive').allyUlt; if (h && this.healLow(h, w.id)) this.passive(w); }
@@ -1313,7 +1313,7 @@ class Game {
     const d = DATA.heroes[u.id];
     u.sk = Math.max(0, u.sk - dt); u.cd -= dt;
     if (u.act === 'attack') {
-      u.t += dt; u.moving = false;
+      u.t += dt * (u.rush || 1); u.moving = false;
       if (u.pending && u.t >= (d.melee ? .48 : .24)) {
         u.pending = false; let a = this.atk(u) * this.sk(u.id, 'normal').mul; const ps = this.sk(u.id, 'passive');
         if (ps.every && (u.combo = (u.combo || 0) + 1) >= ps.every) { u.combo = 0; a *= ps.mul; this.passive(u); }
@@ -1328,7 +1328,8 @@ class Game {
     }
     if (!this.inReach(u, front, dt)) return;
     if (this.s.auto && u.sk <= 0 && this.wantUlt(u) && this.cast(u.id)) return;
-    if (u.cd <= 0) { u.act = 'attack'; u.t = 0; u.pending = true; u.target = front; u.cd = d.every / (1 + this.runeStat(u.id).aspd); }
+    // ท่าโจมตียาว .72 วินาที ถ้ารูนทำให้ตีถี่กว่านั้น เล่นท่าเร็วขึ้นตาม (rush) ไม่งั้นความเร็วโจมตีตันที่ความยาวท่า
+    if (u.cd <= 0) { const every = d.every / (1 + this.runeStat(u.id).aspd); u.act = 'attack'; u.t = 0; u.rush = Math.max(1, .72 / (every * .9)); u.pending = true; u.target = front; u.cd = every + Math.max(u.cd, -dt); }
   }
   fail(why) {
     this.meter.end = 'fail'; this.phase = 'fail'; this.phaseT = 1.6; this.jobs = []; this.shots = [];
