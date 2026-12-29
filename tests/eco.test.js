@@ -3,7 +3,7 @@ const test = require('node:test'), A = require('node:assert'), { Game, DATA, gro
 const IDS = ['tharawadi', 'lycaon', 'orion', 'eos'], team = (lv, star) => Object.fromEntries(IDS.map(k => [k, { lv, star, dup: 2 }]));
 const rnd = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 test('ดาเมจต่อการตี 1 ครั้งไม่เกิน dmgCap แม้เลเวลสูงมาก', () => {
-  A.equal(DATA.dmgCap, 1e8); const g = new Game({ eco: 2, heroes: team(5000, 15), team: IDS, best: 900, stage: 900, relics: { fang: 100, sword: 60, crown: 60 } }, rnd(5)); let top = 0, n = 0;
+  A.equal(DATA.dmgCap, 1e9); const g = new Game({ eco: 2, heroes: team(5000, 15), team: IDS, best: 900, stage: 900, relics: { fang: 100, sword: 60, crown: 60 } }, rnd(5)); let top = 0, n = 0;
   for (let i = 0; i < 4000; i++) { g.tick(.05); for (const e of g.ev) if (e.type === 'dmg') { top = Math.max(top, e.v); n++; } g.ev.length = 0; } A.ok(n > 50); A.equal(top, DATA.dmgCap);
 });
 test('เลขไม่พุ่ง: ด่าน 500 เลือดบอสและค่าอัปไม่เกินหลักพันล้าน และยังยากขึ้นทุกด่าน', () => {
