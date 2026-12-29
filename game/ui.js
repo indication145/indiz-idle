@@ -1122,8 +1122,14 @@ function newsShow() {
   const oldM = new Set(Object.values(DG).flatMap(d => d.mons)), newM = DATA.biomes.map(b => b.mons.filter(m => !oldM.has(m))); // มอนสเตอร์ใหม่ = ตัวที่ดันเจี้ยนไม่ได้ใช้
   const foeNew = DATA.biomes.map((b, i) => { const el = DATA.monEl[b.mid], win = Object.keys(EL).find(k => EL[k].beats === el); return `<div class="nz"><img src="assets/map_boss_${b.mid}.png" alt=""><div><b>${b.midName}</b><span>ด่าน ${stg(i * CH + DATA.bossEvery)} ${b.name}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div><span class="nms">${newM[i].map(m => `<i style="background-image:url(assets/m_${m}.png)" role="img" aria-label="${DATA.monsters[m]}"></i>`).join('')}</span></div>`; }).join('');
   const ST = DATA.stun, stunner = Object.keys(H).filter(i => H[i].skills.ult.stun).map(i => { const u = H[i].skills.ult; return `<div class="nz"><img src="${skImg(i, 'ult')}" alt=""><div><small>${H[i].name}</small><b>${u.name}</b><span>มึน${u.do.includes('stunFront') ? 'ตัวหน้าสุด' : 'ทุกตัว'} ${u.stun} วินาที อเวค ${u.awake.stun} วินาที</span></div></div>`; }).join('');
-  show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 28 ธ.ค. 2026</p>
-    ${heroNew('atlas')}
+  show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 29 ธ.ค. 2026</p>
+    <h3 class="shead">รูนอัปเกรด ออปชันใหม่ 5 แบบ</h3><p>${['atk', 'def', 'aspd', 'care', 'cdr'].map(k => `<b class="nb">${RU.stats[k].name}</b>`).join(' ')}</p>
+    <table><tbody>${Object.values(RU.colors).map(c => `<tr><td><b class="nb">${c.name}</b></td><td>${c.subs.map(k => `<span class="nb">${RU.stats[k].name}</span>`).join(', ')}</td></tr>`).join('')}</tbody></table>
+    <ul><li>ค่าออปชันรองมากขึ้น ${RU.stats.hp.per / RU.stats.hp.was} เท่า โอกาสคริ ${RU.stats.crit.per / RU.stats.crit.was} เท่า รูนที่มีอยู่เพิ่มให้แล้วทุกเม็ด</li><li>ออปชันในเม็ดเดียวกันซ้ำกันได้ ทั้งตอนดรอปและตอนสุ่มใหม่</li><li>ลดคูลดาวน์จากรูนรวมทั้งตัวได้ไม่เกิน ${pct(RU.stats.cdr.max)}</li></ul>
+    <h3 class="shead">ล็อกชนิด สุ่มแค่ค่า</h3><p>แตะรูนแล้วกด <b>สุ่มออปชันใหม่</b> เลือก <b>ล็อกชนิด สุ่มแค่ค่า</b> ได้ชนิดเดิมแน่นอน ใช้ทองและหิน ${RU.reroll.lock} เท่า</p>
+    <h3 class="shead">อื่นๆ</h3><ul><li>เปลี่ยนคำเรื่องเวลาใช้อัลติเป็น <b>ลดคูลดาวน์</b> ทั้งเกม ผลของสกิลเท่าเดิม</li><li>บอสดันเจี้ยนพิเศษใส่รูนแบบเดียวกับผู้เล่น จึงแรงขึ้นเล็กน้อย</li></ul>
+    <details ${game.s.news < 36 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ฮีโร่ใหม่ ${H.atlas.name}</summary>
+    ${heroNew('atlas')}</details>
     <details ${game.s.news < 35 ? 'open' : ''}><summary>ประกาศก่อนหน้า: สกิลใหม่ มึน</summary>
     <h3 class="shead">สกิลใหม่ มึน</h3><p>ศัตรูที่มึนจะหยุดตีและหยุดนับเวลาอัลติ ฮีโร่ที่ทำได้ตอนนี้</p>${stunner}
     <ul><li>บอสมึน ${pct(ST.boss)} ของเวลา หายแล้วไม่ติดซ้ำ ${ST.gap} วินาที</li><li>บอสโลกไม่ติดมึน</li><li>ใช้ในอารีน่าได้ จึงลดพลังโจมตีและชีวิตของฮีโร่กลุ่มนี้เฉพาะในอารีน่า ที่อื่นพลังเท่าเดิม</li></ul>
