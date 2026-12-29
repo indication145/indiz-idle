@@ -281,7 +281,7 @@ const PANEL = {
   mats: () => dgPanel('mat', `<div class="matbar">${Object.keys(DATA.mats).map(k => `<span>${matIco(k)}<b>${fmt(game.mat(k))}</b><small>${DATA.mats[k]}</small></span>`).join('')}</div>`, `ดันธาตุได้ตัวละคร N R SR ของธาตุนั้น ใส่ช่องอัพดาว หรือย่อยเป็นหินธาตุสำหรับดาวม่วง ${DG.m_soul.name}ได้หินอเวคสำหรับดาวแดง<br>`, `<button class="plain mini" data-act="melt">${ico('stone')}ย่อยเป็นหินธาตุ</button>`),
   golds: () => dgPanel('gold', '', 'ชนะบอสได้ทองก้อนใหญ่ ยิ่งผ่านด่านไกลและลงระดับยากยิ่งได้มาก', `<button class="plain mini" data-tab="heroes">${ico('hero')}ไปอัปเลเวล</button>`),
   runes: () => { const all = game.s.runes.list, wear = runeHeroes(), c = bagC === 'hero' && !wear.length ? '' : bagC, l = c === 'hero' ? wear : sortRunes(all.filter(r => !c || r.c === c)), n = k => k ? all.filter(r => r.c === k).length : all.length;
-    return sheet('คลังรูน', c === 'hero' ? `<div class="wears"><p class="note">ลากรูน = ย้ายหรือสลับช่อง ลากรูปฮีโร่ = ทั้งชุด<br>จอสัมผัสแตะค้างก่อนลาก</p>${l.map(wearRow).join('')}</div>` : l.length ? `<div class="bag">${l.map(r => tile(r)).join('')}</div>` : `<div class="dglock">${ico('rune')}<p>ยังไม่มีรูน${c ? 'สีนี้' : ''}<br>หาได้จากดันเจี้ยนรูน</p><button class="btn gold" data-tab="dungeon">ไปดันเจี้ยน</button></div>`,
+    return sheet('คลังรูน', c === 'hero' ? `<div class="wears"><p class="note">ลากรูน = ย้ายหรือสลับช่อง ลากรูปฮีโร่ = ทั้งชุด<br>จอสัมผัสแตะค้างก่อนลาก</p>${l.map(wearRow).join('')}</div>` : l.length ? bagHtml(c) : `<div class="dglock">${ico('rune')}<p>ยังไม่มีรูน${c ? 'สีนี้' : ''}<br>หาได้จากดันเจี้ยนรูน</p><button class="btn gold" data-tab="dungeon">ไปดันเจี้ยน</button></div>`,
       `<div class="seg wide" role="group" aria-label="เลือกดูรูน">${[['hero', 'ฮีโร่', wear.length], ['', 'ทั้งหมด', n('')], ['red', 'แดง', n('red')], ['blue', 'น้ำเงิน', n('blue')], ['green', 'เขียว', n('green')]].map(([k, t, q]) => `<button data-bag="${k}" aria-pressed="${k === c}" ${k === 'hero' && !q ? 'disabled' : ''}>${t} <small>${q}</small></button>`).join('')}</div><div class="row"><span class="keys">${ico('stone')}<b>${fmt(game.s.runes.stone)}</b> <small>คลัง ${game.bagN()}/${RU.bag}</small></span><span class="minis"><button class="plain mini" data-act="setInfo" aria-label="ดูโบนัสชุดรูน">${ico('info')}ชุด</button><button class="plain mini" data-act="runeBulk">แยก/แปลง</button><button class="plain mini" data-tab="dungeon">ดันเจี้ยน</button></span></div>`); },
   heroes: () => sheet('ฮีโร่', heroGrid(), `<div class="seg wide lines" role="group" aria-label="กรองตามสาย">${[['', 'ทั้งหมด'], ...Object.entries(DATA.classes).map(([k, c]) => [k, c.name])].map(([k, n]) => `<button data-line="${k}" aria-pressed="${k === line}">${k ? ico(CLS[k]) : ''}${n}</button>`).join('')}</div><div class="row hbar"><span class="minis"><button class="plain mini" data-act="team">${ico('team')}จัดทีม</button><button class="plain mini" data-act="melt">${ico('stone')}ย่อย</button><button class="plain mini" data-act="bondInfo" aria-label="ธาตุและโบนัส">${ico('info')}<span><i>ธาตุและ</i>โบนัส</span></button></span>${qtySeg()}</div>`),
   hero: () => `<div class="hpage ${ELEM[hid]}"><div class="stand">${standPic(hid, peek ?? game.form(hid))}${peekTag(hid)}<div class="head"><div class="plaque">${elem(hid)}<h2>${H[hid].name}</h2></div><span>${rar(hid)}${stars(game.s.heroes[hid].star)}<b id="lv-${hid}"></b></span></div>${Object.keys(game.s.heroes).length > 1 ? `<button class="arrow" data-step="-1" aria-label="ฮีโร่ก่อนหน้า">${ico('prev')}</button><button class="arrow" data-step="1" aria-label="ฮีโร่ถัดไป">${ico('next')}</button>` : ''}</div><div class="sheetd"><div class="sub">${SUB[sub](hid)}</div><button class="btn gold" data-up="${hid}" id="up-${hid}"></button></div></div>`,
@@ -307,7 +307,7 @@ const PANEL = {
 };
 function openTab(t) {
   if (game.noHero() && t !== 'gacha' && t !== 'shop') { if (tab === 'gacha' && !dlg.open) toast('อัญเชิญฮีโร่คนแรกก่อน'); t = 'gacha'; } // ยังไม่มีฮีโร่: อยู่ที่ตู้กาชาจนกว่าจะอัญเชิญ
-  tab = t; peek = null; const nav = { hero: 'heroes', dgall: 'map', dungeon: 'map', mats: 'map', golds: 'map', runes: 'map', arena: 'map', tower: 'map', raid: 'map' }[t] || t; if (t === 'arena') arenaUI.load(); if (t === 'raid') raidUI.load();
+  tab = t; peek = null; if (t !== 'runes') { bagM = false; bagT.clear(); } const nav = { hero: 'heroes', dgall: 'map', dungeon: 'map', mats: 'map', golds: 'map', runes: 'map', arena: 'map', tower: 'map', raid: 'map' }[t] || t; if (t === 'arena') arenaUI.load(); if (t === 'raid') raidUI.load();
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === nav));
   $('nav').hidden = t === 'hero'; $('subnav').hidden = t !== 'hero'; $('battle').hidden = t !== 'battle'; $('panel').hidden = t === 'battle';
   $('panel').setAttribute('aria-labelledby', 't-' + nav); $('panel').innerHTML = ''; if (t === 'map') toPage(chapOf(game.s.stage)); else redraw(); if (t === 'battle') fit();
@@ -706,11 +706,33 @@ let picked = null;
 let subF = [];
 const subV = (r, k) => r.sub.reduce((a, q) => a + (q[0] === k ? q[1] : 0), 0);
 const slotRunes = () => sortRunes(game.s.runes.list.filter(r => r.c === RU.slots[at] && !(r.by === hid && r.at === at))).sort((a, b) => !!a.by - !!b.by);
+// ปุ่มกรองกับรายการ ใช้ทั้งหน้าเลือกรูนให้ช่องและคลังรูน (attr = ชื่อ data ของปุ่ม, up = เรียงค่าน้อยก่อน)
+const optHas = (r, l) => l.every(k => subV(r, k));
+const optChips = (attr, all, subs, on) => `<div class="ofil" role="group" aria-label="กรองตามออปชัน"><button data-${attr}="" aria-pressed="${!on.length}">ทั้งหมด <small>${all.length}</small></button>${subs.map(k => { const y = on.includes(k), n = all.filter(r => optHas(r, y ? on : [...on, k])).length; return `<button data-${attr}="${k}" aria-pressed="${y}" ${y || n ? '' : 'disabled'}>${RU.stats[k].name} <small>${n}</small></button>`; }).join('')}</div>`;
+const optList = (all, on, up) => { const sum = r => on.reduce((a, k) => a + subV(r, k) / RU.stats[k].per, 0); return on.length ? all.filter(r => optHas(r, on)).sort((a, b) => up ? sum(a) - sum(b) : sum(b) - sum(a)) : all; };
+const optTile = (r, on, attr) => on.length ? `<div>${tile(r, attr)}${on.map(k => `<small>+${p2(subV(r, k))}</small>`).join('')}</div>` : tile(r, attr);
+const optNone = '<p class="note">ไม่มีรูนที่มีออปชันนี้ แตะ "ทั้งหมด" เพื่อล้างตัวกรอง</p>', optFlip = (l, k) => !k ? [] : l.includes(k) ? l.filter(q => q !== k) : [...l, k];
 function drawPick() {
-  const all = slotRunes(), subs = RU.colors[RU.slots[at]].subs, on = subs.filter(k => subF.includes(k)), has = (r, l) => l.every(k => subV(r, k)), sum = r => on.reduce((a, k) => a + subV(r, k) / RU.stats[k].per, 0);
-  const l = on.length ? all.filter(r => has(r, on)).sort((a, b) => sum(b) - sum(a)) : all;
-  $('rpw').innerHTML = `<div class="ofil" role="group" aria-label="กรองตามออปชัน"><button data-ofil="" aria-pressed="${!on.length}">ทั้งหมด <small>${all.length}</small></button>${subs.map(k => { const y = on.includes(k), n = all.filter(r => has(r, y ? on : [...on, k])).length; return `<button data-ofil="${k}" aria-pressed="${y}" ${y || n ? '' : 'disabled'}>${RU.stats[k].name} <small>${n}</small></button>`; }).join('')}</div>
-    ${l.length ? `<div class="bag rpick">${l.map(r => { const t = tile(r, `data-cmp="${r.id}" aria-pressed="${r.id === picked}"`); return on.length ? `<div>${t}${on.map(k => `<small>+${p2(subV(r, k))}</small>`).join('')}</div>` : t; }).join('')}</div>` : '<p class="note">ไม่มีรูนที่มีออปชันนี้ แตะ "ทั้งหมด" เพื่อล้างตัวกรอง</p>'}`;
+  const all = slotRunes(), subs = RU.colors[RU.slots[at]].subs, on = subs.filter(k => subF.includes(k)), l = optList(all, on);
+  $('rpw').innerHTML = optChips('ofil', all, subs, on) + (l.length ? `<div class="bag rpick">${l.map(r => optTile(r, on, `data-cmp="${r.id}" aria-pressed="${r.id === picked}"`)).join('')}</div>` : optNone);
+}
+// คลังรูน: กรองตามออปชัน และโหมดติ๊กเลือกเพื่อแยกทิ้ง (ผู้ใช้ให้เพิ่ม 2026-12-30)
+// โหมดติ๊กโชว์เฉพาะเม็ดที่แยกได้ เม็ดอ่อนสุดอยู่บน เปลี่ยนตัวกรองแล้วเม็ดที่ไม่เห็นหลุดจากที่ติ๊ก จะได้ไม่แยกเม็ดที่มองไม่เห็น
+let bagF = [], bagM = false; const bagT = new Set();
+function bagView(c) { if (c === 'hero') c = '';
+  let all = sortRunes(game.s.runes.list.filter(r => !c || r.c === c)); if (bagM) all = all.filter(r => !r.by && !r.lock).reverse();
+  const subs = c ? RU.colors[c].subs : Object.keys(RU.stats), on = subs.filter(k => bagF.includes(k)), l = optList(all, on, bagM); return { all, subs, on, l };
+}
+const bagRow = (r, on) => `<button class="mrow" data-btick="${r.id}" aria-pressed="${bagT.has(r.id)}">${tile(r, '').replace(/^<button/, '<span').replace(/button>$/, 'span>')}<span class="mtx">${r.sub.map(q => `<span class="${on.includes(q[0]) ? 'on' : ''}"><i>${RU.stats[q[0]].name}</i><b>+${p2(q[1])}</b></span>`).join('') || 'ไม่มีออปชันรอง'}</span></button>`;
+function bagHtml(c) {
+  const { all, subs, on, l } = bagView(c); for (const id of [...bagT]) if (!bagM || !l.some(r => r.id === id)) bagT.delete(id);
+  return `<button class="plain mtog" data-act="bagMode" aria-pressed="${bagM}">${bagM ? 'ออกจากโหมดแยกรูน' : `${ico('stone')}ติ๊กเลือกรูนเพื่อแยกทิ้ง`}</button>${optChips('bfil', all, subs, on)}
+    ${bagM ? `<p class="note mnote">แตะเพื่อติ๊ก เม็ดอ่อนสุดอยู่บน ไม่แสดงเม็ดที่ใส่อยู่หรือล็อกไว้</p>` : ''}${!l.length ? on.length ? optNone : '<p class="note">ไม่มีรูนที่แยกได้</p>' : bagM ? `<div class="mbag">${l.map(r => bagRow(r, on)).join('')}</div>` : `<div class="bag rpick">${l.map(r => optTile(r, on)).join('')}</div>`}${bagM ? `<div class="mbar" id="mbar">${bagBar(l)}</div>` : ''}`;
+}
+// ปุ่มเลือกทั้งหมดข้ามเม็ดที่ตีบวกแล้ว ต้องติ๊กเอง กันแยกของดีพลาด
+const bagBar = l => { const p = l.filter(r => bagT.has(r.id)), up = p.filter(r => r.lv).length, n = l.filter(r => !r.lv).length; return `${up ? `<p role="status">มีเม็ดที่ตีบวกแล้ว ${up} เม็ด</p>` : ''}<div class="two"><button class="btn quiet" data-act="bagAll" ${p.length || n ? '' : 'disabled'}>${p.length ? 'ล้างที่ติ๊ก' : `เลือกทั้งหมด<small>${n} เม็ดที่ยังไม่ตีบวก</small>`}</button><button class="btn red" data-act="bagMelt" ${p.length ? '' : 'disabled'}>แยก ${p.length} เม็ด<small>${ico('stone')}+${fmt(p.reduce((a, r) => a + game.runeStones(r), 0))}</small></button></div>`; };
+function bagDraw() {
+  const { l } = bagView(bagC); document.querySelectorAll('[data-btick]').forEach(b => b.setAttribute('aria-pressed', bagT.has(+b.dataset.btick))); $('mbar').innerHTML = bagBar(l);
 }
 function slotList(i, c, sel = null) {
   at = i; picked = sel; const l = slotRunes();
@@ -1532,6 +1554,9 @@ const ACT = {
   server: () => srvShow(), mail: () => mailShow(), mailAll, news: () => newsShow(), signup: () => signup(), async google(b) { b.disabled = true; b.textContent = 'กำลังไป Google...'; store(); try { await Member.goGoogle(); } catch (e) { signup('เปิดหน้า Google ไม่ได้ ลองใหม่อีกครั้ง'); } }, async leave() { await Member.save(game.s); await Member.leave(); game.box = []; refresh(); settings('ออกจากบัญชีแล้ว เซฟยังอยู่ในเครื่องนี้'); },
   checkin: () => checkShow(), check() { const o = game.claimCheck(today()); if (!o) return checkShow(); SND.first(); after(); checkShow(o); },
   rates, quest: () => questShow(), deeds() { const l = game.claimDeeds(today()); if (l.length) { got(l); questShow(); } }, clearGet() { const n = game.claimClear(); if (n) { got([{ ticket: n }]); questShow(); } }, firstGet() { const n = game.claimFirst(); if (n) { got([{ gems: n }]); if (dlg.querySelector('.quests')) questShow(); else arenaUI.act.arenaPrize(); } }, book: bookShow, runeBulk: () => { bagBack = ''; runeBulk(); }, starAll, setInfo: () => setInfo(),
+  bagMode() { bagM = !bagM; bagT.clear(); redraw(); const e = document.querySelector('#panel .scroll'); if (e) e.scrollTop = 0; },
+  bagAll() { if (bagT.size) bagT.clear(); else bagView(bagC).l.forEach(r => r.lv || bagT.add(r.id)); bagDraw(); },
+  bagMelt(b) { const n = bagT.size; if (!n || !twice(b, `กดอีกครั้งเพื่อแยก ${n} เม็ด`)) return; const st = game.salvage([...bagT]); bagT.clear(); after(); toast(`แยกรูน ${n} เม็ด ได้หินเสริมรูน ${fmt(st)}`); },
   melt: () => { melt = {}; meltShow(); }, meltAll: () => { melt = Object.keys(melt).length ? {} : Object.fromEntries(game.meltList().filter(x => x.spare).map(x => [x.id, x.spare])); meltShow(); },
   meltGo(b) { if (!game.meltGain(melt) || !twice(b, 'กดอีกครั้ง')) return; const o = game.meltHeroes(melt); melt = {}; after(); drawSkills(); meltShow(`ได้ ${Object.entries(o).map(([k, v]) => `${DATA.mats[k]} ${fmt(v)}`).join(' · ')}`); },
   capGo(b) { const id = b.dataset.id, c = game.capUp(id); if (!c) return; SND.first(); after(); dlg.close(); refresh(); toast(`${H[id].name} อัปเลเวลได้ถึง ${c.to.toLocaleString('en')} แล้ว`); },
@@ -1596,7 +1621,7 @@ document.addEventListener('click', e => {
   else if (d.rune) { if (!b.closest('dialog') || b.closest('.won')) at = null; runeInfo(+d.rune); }
   else if (d.swap) slotList(+d.swap, RU.slots[+d.swap], +d.sel || null);
   else if (d.cmp) { picked = +d.cmp; drawCmp(); }
-  else if ('ofil' in d) { const k = d.ofil; subF = !k ? [] : subF.includes(k) ? subF.filter(q => q !== k) : [...subF, k]; drawPick(); const e = dlg.querySelector(`[data-ofil="${k}"]`); if (e) e.focus({ focusVisible: false, preventScroll: true }); }
+  else if ('ofil' in d) { subF = optFlip(subF, d.ofil); drawPick(); const e = dlg.querySelector(`[data-ofil="${d.ofil}"]`); if (e) e.focus({ focusVisible: false, preventScroll: true }); }
   else if (d.put) { const was = game.runeSets(hid); if (game.equip(+d.put, hid, at)) { SND.first(); after(); dlg.close(); const m = newSets(hid, was); if (m) toast(m); } }
   else if (d.offall) { if (!twice(b, 'กดอีกครั้ง')) return; const n = game.unequipAll(d.offall); if (n) { after(); toast(`ถอดรูน ${n} เม็ดกลับเข้าคลังแล้ว`); } }
   else if (d.off) { game.unequip(+d.off); after(); dlg.close(); }
@@ -1620,7 +1645,9 @@ document.addEventListener('click', e => {
   else if (d.hteam) { heroNo = +d.hteam === game.s.teamNo ? null : +d.hteam; redraw(); const b = document.querySelector(`[data-hteam="${d.hteam}"]`); if (b) b.focus({ focusVisible: false, preventScroll: true }); }
   else if (d.huse) { if (game.setTeams(game.s.teams, +d.huse)) { heroNo = null; store(); drawSkills(); redraw(); SND.first(); toast(game.dg ? `ทีม ${+d.huse + 1} จะลงด่านเมื่อจบดันเจี้ยน` : `ทีม ${+d.huse + 1} ลงด่านแล้ว`); } }
   else if ('line' in d) { line = d.line; redraw(); }
-  else if ('bag' in d) { bagC = d.bag; redraw(); }
+  else if ('bag' in d) { bagC = d.bag; if (bagC === 'hero') bagM = false; redraw(); }
+  else if ('bfil' in d) { bagF = optFlip(bagF, d.bfil); redraw(); const e = document.querySelector(`[data-bfil="${d.bfil}"]`); if (e) e.focus({ focusVisible: false, preventScroll: true }); }
+  else if (d.btick) { const id = +d.btick; if (!bagT.delete(id)) bagT.add(id); bagDraw(); }
   else if (d.raidinfo) raidShow(d.raidinfo);
   else if (d.dg) dgInfo(d.dg);
   else if (d.floor) { const [id, f] = d.floor.split(':'); floorInfo(id, +f); }
