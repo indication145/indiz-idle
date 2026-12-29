@@ -26,3 +26,9 @@ test('ทุกสไตล์เล่นได้จริงและต่�
   for (const style of Object.keys(STYLES)) { let x = 7, now = Date.parse('2026-12-27T05:00:00Z'), save = null; const rnd = () => (x = x * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 4; i++) { save = play(Core, { save, name: 'AI ทดสอบ', min: 5, now, rnd, style }); now += 3e5; } A.ok(save.best > 10, style); A.deepEqual(Core.cleanSave(JSON.parse(JSON.stringify(save))), save, style); r[style] = save; }
   A.equal(r.stage.tower, 0); A.equal(r.chill.tower, 0); A.ok(r.tower.tower > 0); A.ok(r.water.team.every(id => Core.DATA.heroes[id].kind === 'water' || !Object.keys(r.water.heroes).some(k => Core.DATA.heroes[k].kind === 'water' && !r.water.team.includes(k)))); A.ok(r.raid.teams[2].length); A.ok(new Set(Object.values(r).map(s => s.team.join())).size >= 5, 'ทีมไม่ซ้ำกันหมด');
 });
+test('AI เล่นด้วยความเร็วสูงสุดตามสิทธิ์: ปกติ x2 พรีเมียม+ x3', async t => {
+  const was = Core.clock; t.after(() => { Core.clock = was; }); const { play } = await import('../supabase/functions/ai-play/play.mjs'), now = Date.parse('2026-12-27T05:00:00Z'), r = {};
+  const go = mail => { let x = 7, save = null; for (let i = 0; i < 2; i++) save = play(Core, { save, mail, name: 'AI ทดสอบ', min: 5, now: now + i * 3e5, rnd: () => (x = x * 16807 % 2147483647) / 2147483647 }); return save; };
+  r.free = go([]); r.plus = go([{ id: 5, ops: { add: { plus: 30 } }, kind: 'sorry', title: 'x', note: '' }]);
+  A.equal(r.free.speed, Core.DATA.speed.free); A.equal(r.plus.speed, Core.DATA.speed.plus); A.ok(r.plus.shop.plus > now); A.ok(r.plus.kills > r.free.kills * 1.2, `${r.plus.kills} ${r.free.kills}`);
+});
