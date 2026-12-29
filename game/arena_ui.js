@@ -30,10 +30,10 @@ window.ArenaUI = function (ui) {
   const badge = pts => { const t = Core.arenaTier(pts); return `<span class="atier ${t.id}">${ico('arena')}${t.name}</span>`; };
   let foes = [], top = null, log = [], rank = null, at = 0, loading = false, busy = false, pick = -1, team = null, live = null, who = null;
   const canPlay = () => me().arenaOpen() && !busy, teamNo = () => (me().s.teams[team] || []).length ? team : me().s.teamNo;
-  // เติมคู่ซ้อมให้ครบ 3 คน: ง่ายกว่า ใกล้เคียง ยากกว่า
+  // เติมคู่ซ้อมให้ครบ A.foes คน ไล่จากง่ายไปยาก
   // list = [[seed, คะแนน], ...] จากเซิร์ฟเวอร์ (สู้ได้เฉพาะตัวที่เซิร์ฟเวอร์เสนอ)  ไม่มีเซิร์ฟเวอร์ = สุ่มเอง
   function fill(real, list) {
-    const p = me().arenaBox().pts, l = (Array.isArray(list) ? list.filter(q => Array.isArray(q) && q.length === 2 && q.every(v => Number.isInteger(v) && v >= 0)) : [-100, 0, 100].map(d => [Math.floor(Math.random() * 1e9), Math.max(A.floor, p + d)])).slice(0, 3 - real.length); foes = [...real, ...l.map(([seed, pts]) => bot(pts, seed))].sort((a, b) => a.pts - b.pts); foes.forEach(f => { f.pow = power(f); });
+    const p = me().arenaBox().pts, l = (Array.isArray(list) ? list.filter(q => Array.isArray(q) && q.length === 2 && q.every(v => Number.isInteger(v) && v >= 0)) : A.bots.map(d => [Math.floor(Math.random() * 1e9), Math.max(A.floor, p + d)])).slice(0, A.foes - real.length); foes = [...real, ...l.map(([seed, pts]) => bot(pts, seed))].sort((a, b) => a.pts - b.pts); foes.forEach(f => { f.pow = power(f); });
   }
   async function load(fresh) {
     if (!me().arenaOpen() || loading) return; const g = me(); if (who !== g) { who = g; foes = []; top = null; log = []; rank = null; at = 0; }
@@ -42,7 +42,7 @@ window.ArenaUI = function (ui) {
     if (r && !r.error) { // คะแนนและสิทธิ์ยึดตามเซิร์ฟเวอร์
       g.arenaSync(r); rank = r.rank ? int(r.rank) : null;
       top = (Array.isArray(r.top) ? r.top : []).slice(0, 50).map(peerOf); log = (Array.isArray(r.log) ? r.log : []).slice(0, 10).map(l => ({ name: Core.cleanName(l.name) || ui.NONAME, def: l.def === true, win: l.win === true, delta: int(l.delta) }));
-      fill((Array.isArray(r.foes) ? r.foes : []).map(cleanSnap).filter(Boolean).slice(0, 3), Array.isArray(r.bots) ? r.bots : []); ui.store();
+      fill((Array.isArray(r.foes) ? r.foes : []).map(cleanSnap).filter(Boolean).slice(0, A.foes), Array.isArray(r.bots) ? r.bots : []); ui.store();
     } else { top = null; rank = null; log = a.log.map(([name, win, delta]) => ({ name: name || ui.NONAME, win, delta })); fill([]); }
     if (ui.tab() === 'arena') ui.redraw();
   }
@@ -72,7 +72,7 @@ window.ArenaUI = function (ui) {
       <button class="asea ${g.firstReady().length ? 'dot' : ''}" data-act="arenaPrize"><span><b>รางวัลจบสัปดาห์</b><span class="qp">${gems(Core.arenaTier(a.pts).gems)}${coins(Core.arenaTier(a.pts).coin)}</span><small>เหลือ ${left0()}</small></span><span><b>ชนะครั้งแรกวันนี้</b><span class="qp">${ui.prizeRow(g.prize(A.win1))}</span><small>${won1() ? 'รับแล้ว' : 'ยังไม่ได้รับ'}</small></span></button>
       <div class="abtns"><button class="plain mini" data-act="arenaDef">${ico('def')}ทีมตั้งรับ</button><button class="plain mini" data-act="arenaRank">${ico('arena')}อันดับ</button><button class="plain mini" data-act="arenaShop">${coin}ร้าน</button><button class="plain mini" data-act="arenaHelp">${ico('info')}กติกา</button></div>
       <h3 class="ghead">เลือกคู่ต่อสู้<button class="plain mini" data-act="arenaNew" ${loading || !foes.length ? 'disabled' : ''}>${ico('auto')}เปลี่ยนคู่</button></h3>
-      ${foes.length ? foes.map((f, i) => `<div class="afoe"><div class="row"><b>${esc(f.name || ui.NONAME)}${f.bot ? '<small class="abot">คู่ซ้อม</small>' : ''}</b><span>${badge(f.pts)}${fmt(f.pts)}</span></div>${faces(f)}<div class="row"><span class="pw">${ico('battle')}พลัง <b>${fmt(f.pow)}</b></span><button class="btn red" data-foe="${i}" ${left ? '' : 'disabled'}>สู้<small>ชนะ ${gain(f)} คะแนน</small></button></div></div>`).join('') : '<p class="note">กำลังหาคู่...</p>'}
+      ${foes.length ? foes.map((f, i) => `<div class="afoe apick"><div class="row"><b>${esc(f.name || ui.NONAME)}${f.bot ? '<small class="abot">คู่ซ้อม</small>' : ''}</b><span>${badge(f.pts)}${fmt(f.pts)}</span></div>${faces(f)}<div class="row"><span class="pw">${ico('battle')}พลัง <b>${fmt(f.pow)}</b></span><button class="btn red" data-foe="${i}" ${left ? '' : 'disabled'}>สู้<small>ชนะ ${gain(f)} คะแนน</small></button></div></div>`).join('') : '<p class="note">กำลังหาคู่...</p>'}
       ${left ? '' : `<p class="note"><b>สิทธิ์หมดแล้ว ได้คืนชั่วโมงละ 1 ครั้ง</b></p>`}
       ${log.length ? `<h3 class="ghead">ประวัติล่าสุด</h3>${log.map(l => `<div class="alog ${l.win ? 'w' : ''}"><b>${l.def ? (l.win ? 'กันได้' : 'กันไม่ได้') : l.win ? 'ชนะ' : 'แพ้'}</b><span>${l.def ? 'ถูกบุกโดย ' : ''}${esc(l.name)}</span><em>${l.delta >= 0 ? '+' : ''}${l.delta}</em></div>`).join('')}` : ''}`,
     ui.mapSeg() + `<div class="row"><span class="keys">${ico('battle')}<b>${left}/${A.cap}</b> <small id="aWait">${waitText()}</small></span><span class="keys">${coin}<b>${fmt(a.coin)}</b></span></div>`);

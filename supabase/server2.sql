@@ -280,7 +280,7 @@ create or replace function indiz2.arena_top(who text, w date) returns jsonb lang
     'team', (select coalesce(jsonb_agg(jsonb_build_object('id', e.k, 'star', q.t->'heroes'->e.k->'star') order by e.i), '[]'::jsonb) from jsonb_array_elements_text(q.t->'team') with ordinality as e(k, i))) order by q.pts desc, q.win desc, q.email), '[]'::jsonb) from (
     select x.*, m.save, indiz2.arena_team(m.save) as t, left(coalesce(nullif(m.save->>'icon', ''), m.save->'team'->>0, ''), 20) as icon from indiz2.arena x join indiz2.members m on m.email = x.email
       where x.week = w and x.win + x.lose > 0 and m.save is not null and m.banned is null and not m.hidden order by x.pts desc, x.win desc, x.email limit 50) q $$;
--- หน้าอารีน่า: คะแนนของเรา คู่ที่คะแนนใกล้สุด 3 คน (ไม่ซ้ำคนที่สู้ไปแล้ววันนี้) อันดับ 50 คนแรก และประวัติ
+-- หน้าอารีน่า: คะแนนของเรา คู่ที่คะแนนใกล้สุด 6 คน (DATA.arena.foes) (ไม่ซ้ำคนที่สู้ไปแล้ววันนี้) อันดับ 50 คนแรก และประวัติ
 create or replace function public.indiz2_arena(token text) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare u indiz2.members := indiz2.auth($1); a indiz2.arena; foes jsonb; top jsonb; log jsonb; pos bigint; b jsonb;
 begin
@@ -292,9 +292,9 @@ begin
   select coalesce(jsonb_agg(indiz2.arena_team(q.save) || jsonb_build_object('id', q.id, 'pts', q.p) order by q.p), '[]'::jsonb) into foes from (
     select m.save, x.id, indiz2.arena_pts(x, a.week) as p from indiz2.arena x join indiz2.members m on m.email = x.email
       where x.email <> u.email and m.save is not null and m.banned is null and not m.hidden and not exists (select 1 from indiz2.fights f where f.email = u.email and f.day = a.day and f.foe = x.email)
-      order by abs(indiz2.arena_pts(x, a.week) - a.pts), random() limit 3) q;
-  -- คู่ซ้อม 3 คน ง่ายกว่า ใกล้เคียง ยากกว่า: seed มาจากที่นี่ เลือกคู่ซ้อมอ่อนๆ เองไม่ได้
-  select jsonb_agg(jsonb_build_array(floor(random() * 1000000000)::int, greatest(800, a.pts + d)) order by d) into b from unnest(array[-100, 0, 100]) d;
+      order by abs(indiz2.arena_pts(x, a.week) - a.pts), random() limit 6) q;
+  -- คู่ซ้อม 6 คน ไล่จากง่ายไปยาก (DATA.arena.bots): seed มาจากที่นี่ เลือกคู่ซ้อมอ่อนๆ เองไม่ได้
+  select jsonb_agg(jsonb_build_array(floor(random() * 1000000000)::int, greatest(800, a.pts + d)) order by d) into b from unnest(array[-100, -60, -20, 20, 60, 100]) d;
   update indiz2.arena x set bots = b where x.email = u.email;
   select count(*) + 1 into pos from indiz2.arena x join indiz2.members m on m.email = x.email where x.week = a.week and x.win + x.lose > 0 and x.pts > a.pts and m.banned is null and not m.hidden;
   top := indiz2.arena_top(u.email, a.week);

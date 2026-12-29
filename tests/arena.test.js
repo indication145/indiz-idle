@@ -71,3 +71,10 @@ test('โหลดกติกาจากเว็บ: จำไว้ ถา�
   const [a, b] = await Promise.all([L(), L()]); A.equal(a, b); A.equal(seen.length, 3); A.equal(typeof a.Arena.cleanSnap, 'function'); await L(); A.equal(seen.length, 3);
   t = 200; A.equal(await L(), a); A.equal(seen.length, 4); t = 400; v = 'b'; A.notEqual(await L(), a); A.equal(seen.length, 7); t = 600; down = true; A.ok(await L()); await A.rejects(loader('W/', get, () => t)());
 });
+test('คู่ให้เลือก 6 คน ตัวเลขตรงกับ arena.sql และ AI ไม่หยิบคนเดิมซ้ำในรอบเดียว', async t => {
+  const A1 = DATA.arena, q = require('fs').readFileSync(require('path').join(__dirname, '../supabase/arena.sql'), 'utf8'); A.equal(A1.bots.length, A1.foes); A.ok(q.includes(`random() limit ${A1.foes}) q;`)); A.ok(q.includes(`unnest(array[${A1.bots.join(', ')}]) d`));
+  const was = Core.clock; t.after(() => { Core.clock = was; }); const { versus } = await import('../supabase/functions/ai-play/versus.mjs'), Raid = require('../game/raid.js'), team = ['suriyan', 'pan'], hit = [], err = [];
+  const save = cleanSave({ v: 1, eco: 2, best: 40, stage: 40, name: 'AI', heroes: Object.fromEntries(team.map(id => [id, { lv: 50, star: 4, dup: 0 }])), team, teams: [team, [], []] }), foe = id => ({ ...bot(900, 5), bot: undefined, id, name: id });
+  await versus({ Core, Arena: { Arena, bot, snapOf, cleanSnap }, Raid }, { save, now: Date.parse('2026-12-28T05:00:00Z'), style: 'arena', rnd: () => 0, log: e => err.push(e), call: async (fn, b) => { if (fn === 'arena') return { pts: 900, n: 0, wait: 0, win: 0, lose: 0, foes: [foe('x'), foe('y')] }; if (fn === 'arena_fight') { hit.push(b.foe); return { match: 'm', seed: 1 }; } if (fn === 'arena_end') return { pts: 900, delta: 0 }; throw new Error('บอสโลก'); } });
+  A.deepEqual(hit, ['x', 'y', null], 'หมดคนจริงแล้วจึงเป็นคู่ซ้อม'); A.equal(err.filter(e => e.message !== 'บอสโลก').length, 0);
+});

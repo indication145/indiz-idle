@@ -6,8 +6,9 @@ export async function versus({ Core, Arena, Raid }, { save, now, call, rnd = Mat
   const { DATA, Game } = Core; Core.clock = () => now; const g = new Game(Core.cleanSave(save), rnd), s = g.s, mine = () => Arena.snapOf(s, s.teams[s.teamNo]), send = (fn, body) => call(fn, body).catch(() => call(fn, body));
   if (g.arenaOpen()) try { // แต่ละระบบแยกกัน อันหนึ่งล่มอีกอันยังเล่นได้
     const r = await call('arena', {}), a = g.arenaSync(r);
+    const real = r.foes.map(Arena.cleanSnap).filter(Boolean); // หยิบแล้วเอาออก คนเดิมสู้ซ้ำในวันเดียวไม่ได้
     for (let i = 0; i < S.arena && g.arenaLeft(); i++) {
-      const real = r.foes.map(Arena.cleanSnap).filter(Boolean), f = real[Math.floor(rnd() * real.length)] || Arena.bot(a.pts, Math.floor(rnd() * 1e9));
+      const f = real.splice(Math.floor(rnd() * real.length), 1)[0] || Arena.bot(a.pts, Math.floor(rnd() * 1e9));
       const q = await call('arena_fight', { foe: f.id || null, pts: f.pts }), win = new Arena.Arena(mine(), f, q.seed).run(), e = await send('arena_end', { match: q.match, win });
       g.arenaDone(f.name || 'ไม่มีชื่อ', win, f.pts, e.delta); s.arena.pts = e.pts;
     }
