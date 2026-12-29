@@ -24,3 +24,12 @@ test('ปุ่มลัดในหน้าแอดมินชี้ช่�
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../game/admin/admin.js'), 'utf8'), q = [...src.match(/const QUICK = (.*);/)[1].matchAll(/'([a-z.]+)', \d+\]/g)].map(m => m[1]);
   A.ok(q.includes('plus')); for (const k of q) A.ok(Object.hasOwn(OPS, k), k);
 });
+test('ส่งรูน 6 ดาว +15 ออปชันเดียวกัน 3 แถวทางจดหมาย ใส่แล้วค่าขึ้นจริง และอยู่ต่อหลังโหลดเซฟ', () => {
+  const g = make(), add = { 'rune.agility.aspd_red': 2, 'rune.agility.cdr_blue': 2, 'rune.assault.crit_green': 2 }; for (const k in add) A.match(k, /^[a-z0-9_]+(\.[a-z0-9_]+){0,2}$/); // รูปแบบที่ check_ops ใน admin.sql รับ
+  g.putMail([{ id: 3, kind: 'gift', ops: { add } }]); A.deepEqual(g.mailLoss(g.mails()[0]), []); A.deepEqual(g.claimMail(3).list, Object.keys(add).map(k => [k, 0, 2])); A.equal(g.claimMail(3), null);
+  const h = new Game(cleanSave(copy(g.s))), l = h.s.runes.list; A.deepEqual(copy(l), copy(g.s.runes.list)); A.equal(new Set(l.map(r => r.id)).size, 6);
+  for (const r of l) { A.equal(r.star, 6); A.equal(r.lv, 15); A.equal(r.sub.length, 3); A.equal(r.sub.reduce((a, q) => a + q[2], 0), 8); A.ok(DATA.runes.colors[r.c].subs.includes(r.sub[0][0])); }
+  const at = { red: 0, blue: 2, green: 4 }; for (const r of l) A.notEqual(h.equip(r.id, 'suriyan', at[r.c]++), false);
+  const t = h.runeStat('suriyan'), S = DATA.runes.stats; for (const [k, set] of [['aspd', .05], ['cdr', 0], ['crit', .05]]) A.ok(Math.abs(t[k] - S[k].per * 6 * 8 * 2 - set) < 1e-9, k + ' ' + t[k]);
+  A.deepEqual(applyOps(h.s, { set: { 'rune.agility.aspd_red': 5 }, add: { 'rune.agility.cdr_blue': -1 } }).list, []); A.equal(applyOps(h.s, { add: { 'rune.life.hp_blue': 999 } }).save.runes.list.length, 16);
+});

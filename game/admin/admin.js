@@ -151,7 +151,7 @@ function tab(t) { cur = t; for (const b of document.querySelectorAll('[data-tab]
 let ops = [], target = null;
 const opText = o => Object.entries({ set: (o || {}).set || {}, add: (o || {}).add || {} }).flatMap(([h, l]) => Object.entries(l).map(([k, v]) => `${esc(OPS[k] ? OPS[k][0] : k)} ${h === 'set' ? '= ' : v > 0 ? '+' : ''}${esc(num(v).toLocaleString('en-US'))}`)).join(', ');
 const pack = () => { const o = {}; for (const [k, h, v] of ops) (o[h] = o[h] || {})[k] = v; return o; };
-const opGroup = k => { const [a, id] = k.split('.'); return a === 'hero' ? 'ฮีโร่ ' + DATA.heroes[id].name : a === 'relic' ? 'สมบัติ' : a === 'mat' || a === 'card' ? 'หินและภูตธาตุ' : 'ทั่วไป'; };
+const opGroup = k => { const [a, id] = k.split('.'); return a === 'hero' ? 'ฮีโร่ ' + DATA.heroes[id].name : a === 'relic' ? 'สมบัติ' : a === 'rune' ? 'รูน 6 ดาว +15 ' + DATA.runes.sets[id].name : a === 'mat' || a === 'card' ? 'หินและภูตธาตุ' : 'ทั่วไป'; };
 const opList = () => { const g = {}; for (const k in OPS) (g[opGroup(k)] = g[opGroup(k)] || []).push(k); return Object.entries(g).map(([t, l]) => `<optgroup label="${esc(t)}">${l.map(k => `<option value="${k}">${esc(OPS[k][0])}</option>`).join('')}</optgroup>`).join(''); };
 // ปุ่มลัด [ข้อความ, ช่อง, จำนวน] กดแล้วเข้ารายการทันที ไม่ต้องเลือกช่องเอง
 const QUICK = [['พรีเมียม+ 30 วัน', 'plus', 30], ['พรีเมียม+ 7 วัน', 'plus', 7], ['พรีเมียม 30 วัน', 'premium', 30], ['ตั๋วสุ่ม 10 ใบ', 'ticket', 10]];

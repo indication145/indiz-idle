@@ -720,12 +720,23 @@ for (const k in DATA.cards) OPS['card.' + k] = [DATA.cards[k], s => [s.cards, k]
 for (const k in DATA.mats) OPS['mat.' + k] = [DATA.mats[k], s => [s.mats, k]];
 for (const k in DATA.relics) OPS['relic.' + k] = ['สมบัติ ' + DATA.relics[k].name + ' (เลเวล)', s => [s.relics, k]];
 for (const k in DATA.heroes) for (const [f, t] of [['lv', 'เลเวล'], ['star', 'ดาว 1-15 (1 = เหลือง 4, 4 = ม่วง 1, 10 = แดง 1)'], ['dup', 'ตัวซ้ำ']]) OPS[`hero.${k}.${f}`] = [`${DATA.heroes[k].name} ${t}`, s => [s.heroes[k] = s.heroes[k] || { lv: 1, star: 1, dup: 0 }, f]];
+// รูนสำเร็จรูป rune.<ชุด>.<ออปชัน>_<สี>: 6 ดาว +15 ออปชันรองเหมือนกัน 3 แถวเต็มค่า จำนวน = กี่เม็ด เพิ่มได้อย่างเดียว ครั้งละไม่เกิน 10
+const MADE = {};
+for (const u in DATA.runes.sets) for (const c in DATA.runes.colors) for (const k of DATA.runes.colors[c].subs) {
+  const id = `rune.${u}.${k}_${c}`, R = DATA.runes; MADE[id] = { u, c, k }; OPS[id] = [`${R.colors[c].name} ${R.sets[u].name} 6 ดาว +15 ${R.stats[k].name} 3 แถว`, null];
+}
+const madeN = (s, { u, c, k }) => s.runes.list.filter(r => r.set === u && r.c === c && r.star === DATA.runes.maxStar && r.lv === DATA.runes.rate.length && r.sub.length === 3 && r.sub.every(q => q[0] === k)).length;
+function madeAdd(s, { u, c, k }, n) {
+  const R = DATA.runes, roll = 3 + R.rate.length / R.subEvery; // 3 แถว + ครั้งที่อัปตอนตีบวกถึง +15
+  for (let i = 0; i < Math.min(10, Math.floor(n)); i++) s.runes.list.push({ id: s.runes.next++, set: u, c, star: R.maxStar, lv: R.rate.length, sub: [0, 1, 2].map(j => { const t = Math.floor((roll + 2 - j) / 3); return [k, R.stats[k].per * R.maxStar * t, t]; }), by: '', at: 0, lock: false, g: 2 });
+}
 // คืน { save: เซฟใหม่ที่ล้างค่าแล้ว, list: [[ช่อง, ก่อน, หลัง]] } ไม่แตะเซฟเดิม  ช่องที่ไม่รู้จักหรือค่าที่ไม่ใช่ตัวเลขถูกข้าม
 function applyOps(save, ops, now = api.clock()) {
   const old = cleanSave(save), s = cleanSave(save), used = []; if (!s) return null;
-  const days = x => Math.max(0, x.shop.until - now) / 864e5, read = (x, k) => { if (k === 'premium') return Math.ceil(days(x)); if (k === 'plus') return Math.ceil(Math.max(0, x.shop.plus - now) / 864e5); const h = k.startsWith('hero.') && k.split('.'); if (h && !x.heroes[h[1]]) return 0; const [o, f] = OPS[k][1](x); return o[f] || 0; };
+  const days = x => Math.max(0, x.shop.until - now) / 864e5, read = (x, k) => { if (MADE[k]) return madeN(x, MADE[k]); if (k === 'premium') return Math.ceil(days(x)); if (k === 'plus') return Math.ceil(Math.max(0, x.shop.plus - now) / 864e5); const h = k.startsWith('hero.') && k.split('.'); if (h && !x.heroes[h[1]]) return 0; const [o, f] = OPS[k][1](x); return o[f] || 0; };
   for (const how of ['set', 'add']) for (const [k, v] of Object.entries((ops && ops[how]) || {})) {
     if (!Object.hasOwn(OPS, k) || typeof v !== 'number' || !Number.isFinite(v)) continue; if (!used.includes(k)) used.push(k);
+    if (MADE[k]) { if (how === 'add') madeAdd(s, MADE[k], v); continue; }
     if (k === 'premium') { s.shop.until = Math.max(0, how === 'set' ? (v > 0 ? now + v * 864e5 : 0) : Math.max(now, s.shop.until) + v * 864e5); continue; }
     if (k === 'plus') { const w = s.shop, had = Math.max(now, w.plus); w.plus = Math.max(0, how === 'set' ? (v > 0 ? now + v * 864e5 : 0) : had + v * 864e5); if (w.plus > had) w.until = Math.max(now, w.until) + w.plus - had; continue; } // วันพรีเมียมเดิมต่อท้าย เหมือนตอนซื้อ
     const [o, f] = OPS[k][1](s); o[f] = how === 'set' ? v : (o[f] || 0) + v;
