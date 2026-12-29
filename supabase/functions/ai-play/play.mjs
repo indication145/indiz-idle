@@ -44,11 +44,13 @@ export function play(Core, { save, mail = [], name, min, now, rnd, style }) {
       if (!l.some(x => x[1]())) break; // ตัวที่อยากอัปทองไม่พอ ลองตัวถัดไป
     }
   };
+  let fitted = '', known = new Set(); // จัดรูนกิน CPU มากสุด (เกินโควตาแล้วรอบนั้นหาย รหัส 546) จึงคิดใหม่เฉพาะตอนมีรูนว่างเม็ดใหม่หรือทีมเปลี่ยน
   const runes = () => {
     // เม็ดดาวต่ำที่ตีบวกไว้คะแนนชนะเม็ดดาวสูงที่ยังไม่ตี จึงค้างอยู่ตลอด: มีเม็ดว่างสีเดียวกันดาวสูงกว่า 2 ดาวขึ้นไป เปลี่ยนแล้วแยกเม็ดเก่า
     const free = s().runes.list.filter(r => !r.by && !r.lock).sort((a, b) => b.star - a.star), low = s().runes.list.filter(r => r.by && !r.lock && s().team.includes(r.by)).sort((a, b) => a.star - b.star);
     for (const o of low) { const k = free.findIndex(r => r.c === o.c && r.star >= o.star + 2); if (k >= 0) { const [n] = free.splice(k, 1); if (g.equip(n.id, o.by, o.at)) g.salvage([o.id]); } }
-    for (const id of s().team) g.autoEquip(id);
+    const loose = () => s().runes.list.filter(r => !r.by).map(r => r.id), who = s().team.join();
+    if (who !== fitted || loose().some(id => !known.has(id))) { for (const id of s().team) g.autoEquip(id); fitted = who; known = new Set(loose()); }
     const b = s().runes; if (b.list.length > DATA.runes.bag * .8) g.salvage(b.list.filter(r => !r.by && !r.lock && r.star < 6).sort((a, c) => a.star - c.star).slice(0, 80).map(r => r.id));
     for (const r of b.list.filter(r => r.by && s().team.includes(r.by)).sort((a, c) => c.star - a.star)) for (let i = 0; i < 3 && r.lv < (r.star < 4 ? Math.min(6, S.rune[0]) : S.rune[0]) && g.runeCost(r).gold < s().gold * S.rune[1] && g.enhance(r.id); i++);
   };
