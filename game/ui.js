@@ -1306,7 +1306,7 @@ async function sync(leaving) {
   const m = Member.google ? 'บัญชีถูกเปิดที่เครื่องอื่น หรือยังไม่ได้ยืนยันด้วย Google เซฟในเครื่องนี้ยังอยู่ เข้าบัญชีเพื่อบันทึกต่อ' : 'บัญชีนี้ถูกเปิดที่เครื่องอื่น เครื่องนี้หยุดบันทึกขึ้นบัญชีแล้ว ถ้าจะเล่นเครื่องนี้ต่อ เข้าบัญชีอีกครั้ง'; if (dlg.open) toast('ต้องเข้าบัญชีใหม่'); whenFree(() => { if (!Member.email) signup(m); });
 }
 // ---------- ประกาศทั้งเซิร์ฟเวอร์: ใครสุ่ม 10 ครั้งได้ SSR ตั้งแต่ DATA.pull.shout ตัว หรือทำฮีโร่ตัวแรกถึงแดง 1 แดง 6 (เซิร์ฟเวอร์เทียบเซฟเอง o.star = ดาวที่ถึง)  รายการมากับคำตอบตอนซิงก์ ขึ้นทีละอันเมื่อไม่มีหน้าต่างเปิดอยู่
-const SHOUTKEY = Member.slot('indiz-idle-shout'), SHOUT_MS = 6500; let shouts = [], shoutAt = 0, shoutNo = 0; try { shoutNo = +localStorage.getItem(SHOUTKEY) || 0; } catch (e) { /* เห็นซ้ำได้ */ }
+const SHOUTKEY = Member.slot('indiz-idle-shout'), SHOUT_MS = 10000; let shouts = [], shoutAt = 0, shoutNo = 0; try { shoutNo = +localStorage.getItem(SHOUTKEY) || 0; } catch (e) { /* เห็นซ้ำได้ */ }
 const ssrOnly = l => (Array.isArray(l) ? l : []).filter(id => typeof id === 'string' && Object.hasOwn(H, id) && H[id].rare === 'SSR').slice(0, 10);
 const addShout = (name, l, me) => { if (l.length >= DATA.pull.shout) shouts[me ? 'unshift' : 'push']({ name, l, me }); };
 const addRed = (name, o) => { const id = Array.isArray(o.heroes) && o.heroes[0], me = o.me === true; if (typeof id === 'string' && Object.hasOwn(H, id) && redMark(o.star)) shouts[me ? 'unshift' : 'push']({ name, l: [id], me, star: o.star }); };
