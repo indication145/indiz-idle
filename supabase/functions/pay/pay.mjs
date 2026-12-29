@@ -3,6 +3,8 @@ import { chillpay } from './chillpay.mjs';
 // ราคาต้องตรงกับ DATA.shop ใน game/core.js (มีเทสต์เทียบ) แก้ราคาแล้วต้องลงฟังก์ชันใหม่ ไม่งั้นปุ่มซื้อจะขึ้นว่าราคาเปลี่ยน
 export const ITEMS = {
   starter: { name: 'แพ็กเริ่มต้น', baht: 35, once: true },
+  helios1: { name: 'แพ็กเริ่มต้น เฮลิออส', baht: 35, once: true },
+  helios2: { name: 'แพ็กเฮลิออส ดาวแดง', baht: 199, once: true },
   premium: { name: 'พรีเมียมรายเดือน', baht: 149 },
   plus: { name: 'พรีเมียม+ รายเดือน', baht: 399 },
   gem1: { name: 'เพชรกำมือ', baht: 69 },
