@@ -289,13 +289,12 @@ const PANEL = {
     if (!game.relicOpen(id)) return `<div class="item locked"><div class="rel off"><img class="tile" src="assets/relic_${id}.png" alt="">${ico('lock')}</div><div><h3>${r.name}</h3><p>${r.text}</p><p class="need">ปลดล็อกเมื่อมีฮีโร่ถึงเลเวล ${r.need}</p><div class="bar"><i id="rl-${id}"></i></div></div></div>`;
     return `<div class="item"><div class="rel ${lv ? '' : 'off'}"><img class="tile" src="assets/relic_${id}.png" alt=""><b>Lv.${lv}${r.max ? '/' + r.max : ''}</b></div><div><h3>${r.name}</h3><p>${r.text}</p><p class="lvl" id="rv-${id}"></p></div><button class="btn gold" data-relic="${id}" id="rup-${id}"></button></div>`; }).join('') + `<p class="note">สมบัติเป็นพาสซีฟของทั้งทีม ทำงานตลอดเวลา อัปเลเวลด้วยทอง ชิ้นที่ขึ้นเป็น x จะคูณทบทุกเลเวล</p>`, qtyBar()),
   shop: () => { slipLook(); const w = game.s.shop, P = DATA.premium, prem = game.premium(), off = Pay.mode === 'off';
-    const buy = p => `<button class="btn ${p.star ? 'red' : 'gold'}" data-buy="${p.id}" ${off || !game.canBuy(p.id) ? 'disabled' : ''}>${p.once && w[p.id] ? 'ซื้อแล้ว' : '฿' + p.baht}</button>`, one = id => DATA.shop.find(p => p.id === id), month = one('premium'), plus = one('plus'), gems = DATA.shop.filter(p => /^gem/.test(p.id)), isPlus = game.plus();
+    const buy = buyBtn, one = id => DATA.shop.find(p => p.id === id), month = one('premium'), plus = one('plus'), gems = DATA.shop.filter(p => /^gem/.test(p.id)), isPlus = game.plus();
     return sheet('ร้านค้า', `${off ? '<p class="shopnote">ร้านค้ายังไม่เปิดขาย</p>' : Pay.mode === 'test' ? '<p class="shopnote">โหมดทดสอบ: กดซื้อได้ แต่ไม่ตัดเงินจริง</p>' : `<p class="shopnote">${Pay.sandbox ? 'โหมดทดสอบระบบจ่ายเงิน: ไม่ตัดเงินจริง' : Pay.slip ? 'สแกน QR โอนเงินแล้วแนบสลิป ของเข้าเมื่อทีมงานตรวจแล้ว' : Pay.ways.includes('card') ? 'จ่ายด้วยพร้อมเพย์หรือบัตร' : 'จ่ายด้วยพร้อมเพย์ สแกน QR ได้ทุกแอปธนาคาร'}</p>${paidWipe()}`}<div id="slips">${slipRows()}</div>
       <div class="pack prem"><h3>${ico('form')}${month.name}</h3><ul><li>รับทันที <i class="gem"></i> <b>${fmt(month.gems)}</b></li><li>รับทุกวัน <i class="gem"></i> <b>${P.daily}</b> (กดรับวันละครั้ง)</li><li>ทองจากมอนสเตอร์ <b>+${pct(P.gold)}</b></li><li>เก็บทองออฟไลน์ได้ <b>${P.offlineCap / 3600} ชั่วโมง</b> (ปกติ ${DATA.offlineCap / 3600})</li></ul>
         ${prem ? `<p class="left">เหลือ ${Math.ceil((w.until - now()) / 864e5)} วัน</p><button class="btn blue" data-act="daily" ${game.canDaily(calDay()) ? '' : 'disabled'}>${game.canDaily(calDay()) ? giftText(game.dailyGift(calDay())) : 'รับของวันนี้แล้ว'}</button>` : ''}${buy(month)}<small>${month.days} วันต่อการซื้อ 1 ครั้ง ไม่ต่ออายุหรือตัดเงินเอง${prem ? ' ซื้อเพิ่ม = ต่อวัน' : ''}</small></div>
       <div class="pack prem pplus"><h3>${ico('speed')}${plus.name}</h3><ul><li>ความเร็ว <b>x${DATA.speed.plus}</b> ทุกสนาม (ปกติสูงสุด x${DATA.speed.free})</li><li>รับทันที <i class="gem"></i> <b>${fmt(plus.gems)}</b></li><li>รับทุกวัน ${ico('ticket')} ตั๋วสุ่ม <b>${DATA.plus.ticket} ใบ</b> (กดรับวันละครั้ง)</li><li>กุญแจดันรูน <b>+${DATA.plus.keys}</b> และวัตถุดิบ <b>+${DATA.plus.keys}</b> ต่อวัน</li><li>ดันเจี้ยนทอง <b>+${DATA.plus.gold}</b> ครั้งต่อวัน</li><li>ได้สิทธิ์พรีเมียมรายเดือน<b>ครบทุกข้อ</b></li></ul>
         ${isPlus ? `<p class="left">เหลือ ${Math.ceil((w.plus - now()) / 864e5)} วัน</p>` : ''}${buy(plus)}<small>${plus.days} วันต่อการซื้อ 1 ครั้ง ไม่ต่ออายุหรือตัดเงินเอง${prem && !isPlus ? ' วันพรีเมียมเดิมไม่หาย ใช้ต่อหลังหมดพรีเมียม+' : ''}</small></div>
-      ${stepPacks(buy)}
       <div class="gems">${gems.map((p, i) => `<div class="pack"><i class="gem" style="width:${34 + i * 9}px;height:${34 + i * 9}px"></i><b>${fmt(p.gems)}</b><span>${p.name}</span>${buy(p)}</div>`).join('')}</div>${TERMS}`); },
   // แผนที่ทั้งบท: หมุดวาดด้วย nodesHtml แตะหมุดดูข้อมูลด่าน
   map: () => { const s = game.s, top = chapOf(s.best); page = Math.max(0, Math.min(page, top)); const from = page * CH + 1, b = game.biome(from), done = Math.max(0, Math.min(CH, s.best - from));
@@ -460,7 +459,7 @@ const wide = (w, h, tall = 360) => { const z = Math.max(w / 960, Math.min(w / 54
   return [Math.max(0, Math.ceil(h / z) - 270), Math.ceil(w / z), z]; };
 // ปรับ canvas ให้เต็มสนามรบ ส่วนที่สูงเกินฉากเดิมจะเป็นท้องฟ้า
 function fit() {
-  const f = $('field'), w = f.clientWidth, h = f.clientHeight; if (!w || !h) return; view.land = land.matches;
+  const f = $('field'), w = f.clientWidth, h = f.clientHeight; if (!w || !h) return; $('firstPack').classList.toggle('up', w >= 480); view.land = land.matches;
   if (land.matches) {
     const [top, W, z] = wide(w, h); $('battle').className = game.dg ? 'norib' : ''; view.resize(top, W); view.hud = 270 - h / z + 66 / z - 10; // แถบบอสอยู่ใต้ป้ายชื่อด่าน
     $('cv').style.width = W * z + 'px'; $('cv').style.height = (270 + top) * z + 'px'; f.style.setProperty('--px', z + 'px'); return;
@@ -1415,10 +1414,13 @@ function slipTell(had) { if ($('slips')) $('slips').innerHTML = slipRows(); cons
 setInterval(() => { if (started && Pay.waiting && !document.hidden && !halted) { const had = Pay.rows; collect().then(() => slipTell(had)); } }, 6e4);
 // แพ็กปั้นฮีโร่เป็นขั้น (DATA.shop ที่มี star): ขั้นที่ยังไม่ผ่านด่านไม่แสดง ของและดาวอ่านจาก DATA ทั้งหมด
 const packBox = p => prizeBox({ hero: p.hero && { id: p.hero[0], pack: p.hero[1] }, ticket: p.ticket, gems: p.gems, mat: p.mat, card: p.card });
-function stepPacks(buy) {
+const buyBtn = p => `<button class="btn ${p.star ? 'red' : 'gold'}" data-buy="${p.id}" ${Pay.mode === 'off' || !game.canBuy(p.id) ? 'disabled' : ''}>${p.once && game.s.shop[p.id] ? 'ซื้อแล้ว' : '฿' + p.baht}</button>`;
+// หน้าขายเฉพาะเฮลิออส เปิดจากไอคอน #firstPack ไม่ปนกับร้านค้า (ผู้ใช้กำหนด 2026-12-29)
+const packShow = () => show('เติมครั้งแรก', stepPacks() + OK('ปิด'));
+function stepPacks() {
   const l = DATA.shop.filter(p => p.star && !p.off), hero = l[0].hero[0], see = l.filter(p => game.packOpen(p) || game.s.shop[p.id]);
   return `<div class="pack start steps"><h3><img src="assets/pack_first.webp" alt=""><span>แพ็กปั้น${H[hero].name}<small>${rar(hero)} ${H[hero].element} จนถึงดาวแดง</small></span></h3>${see.map(p => { const pre = p.after && !game.s.shop[p.after] && l.find(q => q.id === p.after);
-    return `<section class="${game.s.shop[p.id] ? 'old' : ''}"><div class="sthd">${portrait(hero, formOf(p.star))}<div><b>${p.name}</b>${stars(p.star)}</div></div>${packBox(p)}${buy(p)}<small>${game.s.shop[p.id] ? 'อัพดาวได้ที่หน้าฮีโร่' : p.hero && game.noHero() ? 'อัญเชิญฮีโร่คนแรกก่อน จึงซื้อได้' : pre ? `ซื้อ${pre.name}ก่อน จึงซื้อขั้นนี้ได้` : 'ซื้อได้ครั้งเดียว'}</small></section>`; }).join('')}<small>ของพอให้${H[hero].name}ที่เพิ่งได้มาไปถึงดาวในรูปพอดี เมื่อซื้อตามลำดับและใช้กับ${H[hero].name}ทั้งหมด กดอัพดาวเองที่หน้าฮีโร่</small></div>`;
+    return `<section class="${game.s.shop[p.id] ? 'old' : ''}"><div class="sthd">${portrait(hero, formOf(p.star))}<div><b>${p.name}</b>${stars(p.star)}</div></div>${packBox(p)}${buyBtn(p)}<small>${game.s.shop[p.id] ? 'อัพดาวได้ที่หน้าฮีโร่' : p.hero && game.noHero() ? 'อัญเชิญฮีโร่คนแรกก่อน จึงซื้อได้' : pre ? `ซื้อ${pre.name}ก่อน จึงซื้อขั้นนี้ได้` : 'ซื้อได้ครั้งเดียว'}</small></section>`; }).join('')}<small>ของพอให้${H[hero].name}ที่เพิ่งได้มาไปถึงดาวในรูปพอดี เมื่อซื้อตามลำดับและใช้กับ${H[hero].name}ทั้งหมด กดอัพดาวเองที่หน้าฮีโร่</small></div>`;
 }
 function thanks(l) {
   l = l.filter(Boolean); if (!l.length) return; store(); SND.first(); redraw();
@@ -1471,7 +1473,7 @@ const ACT = {
   capHelp: () => capHelp(), starHelp: () => starHelp(), starHelpIn: () => starHelp(true), feedBack: () => feedShow(),
   feedAuto: () => { feed = game.feedPlan(hid, true); feedDraw('[data-act=feedGo]'); }, feedGo: b => { const n = feedOver(hid); if (!n || twice(b, `ใช้ SSR ${n} ตัว?`)) starUp(feed); },
   slipSend,
-  firstPack() { openTab('shop'); document.querySelector('.steps')?.scrollIntoView({ block: 'start' }); },
+  firstPack() { packShow(); },
   rib() { ribShut('l', !ribIsShut('l')); },
   ribR() { ribShut('r', !ribIsShut('r')); },
   daily() { const n = game.claimDaily(calDay()); if (n) { store(); SND.first(); toast(giftText(n).replace('รับของวันนี้:', 'ได้')); } redraw(); refresh(); },
@@ -1618,7 +1620,7 @@ function step(now, seen) {
 function events(quiet) {
   for (const e of game.ev) {
     if (!quiet) { if (tab === 'battle') { view.event(e); if (e.type === 'skill') cutin(e); } SND[e.type] && SND[e.type](e); }
-    if (e.type === 'first') { const n = e.st % DATA.perBiome ? 0 : game.clearTicket(e.st / DATA.perBiome), pk = Pay.mode !== 'off' && DATA.shop.find(p => p.need === e.st && game.canBuy(p.id)); toast(`ผ่านด่าน ${stg(e.st)} ได้ <span><i class="gem"></i> ${e.gems}</span>${n ? ` และ <span>${ico('ticket')} ตั๋วสุ่ม ${n} ใบ</span><br><small>กดรับตั๋วที่ปุ่มภารกิจ แท็บท้าทาย</small>` : ''}${pk ? `<br><small>${pk.name}เปิดในร้านค้าแล้ว</small>` : ''}`, 0, n || pk ? 3400 : 1900); }
+    if (e.type === 'first') { const n = e.st % DATA.perBiome ? 0 : game.clearTicket(e.st / DATA.perBiome), pk = Pay.mode !== 'off' && DATA.shop.find(p => p.need === e.st && game.canBuy(p.id)); toast(`ผ่านด่าน ${stg(e.st)} ได้ <span><i class="gem"></i> ${e.gems}</span>${n ? ` และ <span>${ico('ticket')} ตั๋วสุ่ม ${n} ใบ</span><br><small>กดรับตั๋วที่ปุ่มภารกิจ แท็บท้าทาย</small>` : ''}${pk ? `<br><small>${pk.name}เปิดแล้ว แตะไอคอนเติมครั้งแรกในสนามรบ</small>` : ''}`, 0, n || pk ? 3400 : 1900); }
     if (e.type === 'plevel') { toast(`เลเวลผู้เล่นเพิ่มเป็น ${e.lv} ได้เพชร ${e.gems}`); if (!quiet) SND.first(); }
     if (e.type === 'loot') { if (!quiet) SND.first(); store(); if (e.soul) sync(); /* ส่งเซฟทันทีเหมือนอัญเชิญ กันย้อนมาสุ่มใหม่ */ if (tab === 'battle' && !dlg.open) lootShow(e); else if (e.id === 'tower') { toast(`ผ่านหอคอยชั้น ${e.f} แล้ว`); if (tab === 'tower') redraw(); } else if (e.soul) { toast(e.hero ? `ชนะแล้ว ได้รับ ${H[e.hero.id].name}!` : `ชนะแล้ว ได้${DATA.mats[e.mat]} ${e.n}`); if (tab === 'dgall') redraw(); } else { toast(`ชนะ${DG[e.id].name} ได้${e.gold ? 'ทอง ' + fmt(e.gold) : e.heroes ? `ตัวละคร ${e.heroes.length} ตัว` : e.mat ? `${DATA.mats[e.mat]} ${e.n}` : `รูน ${e.runes.length} เม็ด`}`); if (DTYPE[tab] || tab === 'dgall' || tab === 'runes') redraw(); } }
   }

@@ -96,7 +96,8 @@ dialog:has(.chk),dialog:has(.quests){width:min(780px,calc(100vw - 16px - var(--s
 .scroll>.ahead{grid-column:span 3!important}.scroll>.asea{grid-column:span 3!important}.scroll>.abtns{gap:5px}.scroll>.abtns .plain{flex-direction:row;gap:5px;min-height:38px;padding:2px}.scroll>.afoe{grid-column:span 2!important;padding:7px 8px}
 .afoe .afaces{gap:9px;margin-block:7px 6px}.afoe .row{flex-wrap:wrap;gap:2px 6px;font-size:13px}.afoe .af .stars{font-size:7px}.afoe .btn{width:100%;min-width:0;min-height:44px}
 /* ไอคอนแพ็กเติมเงินครั้งแรก */
-#firstPack{top:calc(var(--top) + 6px);right:calc(66px + var(--sr))}#firstPack img{width:54px;height:54px}
+#firstPack#firstPack{top:calc(var(--top) + 6px);right:calc(66px + var(--sr))}#firstPack#firstPack img{width:54px;height:54px}
+@supports selector(:has(*)){.steps:has(section+section){display:grid;grid-template-columns:1fr 1fr;gap:9px}.steps:has(section+section)>:is(h3,small){grid-column:1/-1;margin:0}.steps:has(section+section) section{margin:0;display:flex;flex-direction:column}.steps:has(section+section) section .btn{margin-top:auto}}
 /* ร้านค้า */
 .scroll:has(>.pack){display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}.scroll:has(>.pack)>:is(#slips,.shopnote,.warnt,.gems,.start,.terms){grid-column:1/-1;margin:0}.scroll>.pack{margin:0;display:flex;flex-direction:column}.scroll>.pack ul{margin-bottom:auto}.scroll>.pack>.btn{margin-top:8px}
 .gems{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
