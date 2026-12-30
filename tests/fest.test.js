@@ -23,7 +23,7 @@ test('แลกของ: หักพลุ จำกัดจำนวน ไ�
     A.ok(!q.get.gold); const g = make(); g.festBox().coin = 1e4; for (let i = 0; i < q.max; i++) A.ok(g.festBuy(k), k); A.equal(g.festBuy(k), null, k + ' เกินจำนวน'); A.equal(g.s.fest.coin, 1e4 - q.cost * q.max);
     const h = make(); h.festBox().coin = q.cost - 1; A.equal(h.festBuy(k), null);
   }
-  const g = make(), b = g.festBox(); b.coin = 1e4; g.festBuy('ticket'); A.equal(g.s.ticket, 1); g.festBuy('soul'); A.equal(g.mat('soul'), 25); g.festBuy('stone'); A.equal(g.s.runes.stone, 250); A.equal(g.festBuy('rune').rune.star, 6); A.equal(DATA.heroes[g.festBuy('hero').hero.id].rare, 'SR');
+  const g = make(), b = g.festBox(); b.coin = 1e4; g.festBuy('ticket'); A.equal(g.s.ticket, 10); g.festBuy('soul'); A.equal(g.mat('soul'), 50); g.festBuy('stone'); A.equal(g.s.runes.stone, 250); A.equal(g.festBuy('rune').rune.star, 6); A.equal(DATA.heroes[g.festBuy('hero').hero.id].rare, 'SR');
   g.bagFull = () => true; const c = b.coin; A.deepEqual(g.festBuy('rune'), { full: true }); A.equal(b.coin, c);
   A.ok(Object.values(F.shop).reduce((a, q) => a + q.cost * q.max, 0) > F.days * 100, 'เล่นครบก็ยังต้องเลือก');
 });
@@ -34,6 +34,6 @@ test('กรอบรูป: แลกแล้วใส่ให้ ใช้�
 });
 test('เซฟ: ค่าไม่หาย ค่าปลอมถูกตัด อีเวนต์อื่นเริ่มใหม่', () => {
   at(T0 + 1000); const g = make(); g.festCount('kill', 20); g.festBox().coin = 60; g.festBuy('ticket'); g.festGift(); A.deepEqual(copy(g).s.fest, g.s.fest);
-  const s = cleanSave({ ...g.s, frames: ['ny2027', 'ny2027', '<b>', 5], fest: { id: F.id, day: '<x>', coin: 1e99, got: { kill: -5, zzz: 9 }, buy: { ticket: 99, hero: 'x' }, gift: 'yes' } }); A.deepEqual(s.frames, ['ny2027']); A.deepEqual(s.fest, { id: F.id, day: '', coin: 1e5, got: { kill: 0 }, buy: { ticket: 15, hero: 0 }, gift: false });
+  const s = cleanSave({ ...g.s, frames: ['ny2027', 'ny2027', '<b>', 5], fest: { id: F.id, day: '<x>', coin: 1e99, got: { kill: -5, zzz: 9 }, buy: { ticket: 99, hero: 'x' }, gift: 'yes' } }); A.deepEqual(s.frames, ['ny2027']); A.deepEqual(s.fest, { id: F.id, day: '', coin: 1e5, got: { kill: 0 }, buy: { ticket: 10, hero: 0 }, gift: false });
   A.equal(cleanSave({ ...g.s, fest: { id: 'old', coin: 500 } }).fest.coin, 0); g.s.fest = { id: 'old', day: '', coin: 500, got: {}, buy: { ticket: 15 }, gift: true }; A.equal(g.festBox().coin, 0); A.equal(g.festBox().gift, false);
 });

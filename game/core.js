@@ -298,8 +298,8 @@ const DATA = {
     },
     shop: {
       frame:  { cost: 150, max: 1, get: { frame: 'ny2027' } },
-      ticket: { cost: 20, max: 15, get: { ticket: 1 } },
-      soul:   { cost: 40, max: 6, get: { mat: { soul: 25 } } },
+      ticket: { cost: 30, max: 10, get: { ticket: 10 } },
+      soul:   { cost: 40, max: 6, get: { mat: { soul: 50 } } },
       rune:   { cost: 40, max: 5, get: { rune: 6 } },
       card:   { cost: 15, max: 10, get: { card: 1 } },
       hero:   { cost: 100, max: 1, get: { hero: 'SR' } },
