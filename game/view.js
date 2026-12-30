@@ -22,7 +22,7 @@ ready.then(() => { for (const n of FX) (img['fx_' + n] = new Image()).src = `ass
 
 // แถวและจำนวนเฟรมในสไปรต์ชีต  [แถว, จำนวนเฟรม, วินาทีต่อเฟรม]
 const SHEET = {
-  suriyan:   { idle: [0, 4, .18], run: [1, 6, .09], attack: [2, 9, .08] },
+  suriyan:   { idle: [0, 4, .18], run: [1, 6, .09], attack: [2, 9, .08], h: 126 },
   tharawadi: { idle: [0, 4, .18], run: [1, 8, .08], attack: [2, 9, .08] },
   chandra:   { idle: [0, 4, .2], run: [1, 8, .08], attack: [2, 9, .08] },
   circe:     { idle: [0, 4, .2], run: [1, 6, .1], attack: [2, 9, .08], h: 134 },

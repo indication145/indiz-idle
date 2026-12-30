@@ -26,8 +26,10 @@ def edge(a, m):  # ลบขอบขาวรอบดาบ
         e = np.pad(a[..., 3] < 128, 1, constant_values=True); e = e[:-2, 1:-1] | e[2:, 1:-1] | e[1:-1, :-2] | e[1:-1, 2:]; c = a[..., :3].astype(int)
         a[m & e & (c.min(-1) > 120) & (c.max(-1) - c.min(-1) < 70), 3] = 0
     return a
-OUT = {'idle': idle(), 'run': cut(black(load('run')), (585, 480, 832, 700), 58, 14), 'run2': cut(black(load('run2')), (600, 480, 832, 700), 58, 14),
-       'wind': cut(edge(black(load('wind')), ((X < 520) & (Y < 440)) | (X > 628)), (0, 0, 380, 450), -90, -50), 'attack': cut(load('attack'), (640, 330, 832, 540), 105, 0)}
-m = Image.fromarray(OUT['wind']); d = ImageDraw.Draw(m)  # ดาบตอนง้าง: เติมขอบไฟที่ปลายและคมล่างให้เหมือนท่าอื่น
-L = [(312, 236), (206, 236), (267, 319), (452, 424)]; d.line(L, fill=(200, 52, 14, 255), width=15, joint='curve'); d.line(L, fill=(255, 150, 36, 255), width=7, joint='curve'); OUT['wind'] = np.array(m)
-for k, a in OUT.items(): Image.fromarray(a).save(D / f'red_{k}.png')
+def main():
+    OUT = {'idle': idle(), 'run': cut(black(load('run')), (585, 480, 832, 700), 58, 14), 'run2': cut(black(load('run2')), (600, 480, 832, 700), 58, 14),
+           'wind': cut(edge(black(load('wind')), ((X < 520) & (Y < 440)) | (X > 628)), (0, 0, 380, 450), -90, -50), 'attack': cut(load('attack'), (640, 330, 832, 540), 105, 0)}
+    m = Image.fromarray(OUT['wind']); d = ImageDraw.Draw(m)  # ดาบตอนง้าง: เติมขอบไฟที่ปลายและคมล่างให้เหมือนท่าอื่น
+    L = [(312, 236), (206, 236), (267, 319), (452, 424)]; d.line(L, fill=(200, 52, 14, 255), width=15, joint='curve'); d.line(L, fill=(255, 150, 36, 255), width=7, joint='curve'); OUT['wind'] = np.array(m)
+    for k, a in OUT.items(): Image.fromarray(a).save(D / f'red_{k}.png')
+if __name__ == '__main__': main()
