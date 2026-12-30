@@ -19,6 +19,11 @@ const PARTS = [
     { id: 'gacha_sr', name: 'ได้ SR', when: 'คริสตัลสีม่วงแตก ระดับสูงสุดที่ได้คือ SR', opts: four('gacha_sr'), now: 'gacha_sr_3' },
     { id: 'gacha_ssr', name: 'ได้ SSR', when: 'คริสตัลสีทองแตก และตอนเงาดำเผยตัว SSR', opts: four('gacha_ssr'), now: 'gacha_ssr_3' },
   ] },
+  { id: 'battle', name: 'ผลการต่อสู้', rows: [
+    { id: 'battle_boss', name: 'บอสมา', when: 'บอสโผล่ในคลื่นสุดท้ายของด่าน x-5 และ x-10 ดันเจี้ยน และหอคอย รวมตอนเริ่มตีบอสโลก', opts: four('battle_boss'), now: '' },
+    { id: 'battle_win', name: 'ชนะ', when: 'ผ่านด่าน x-5 หรือ x-10 ครั้งแรก ชนะดันเจี้ยน หอคอย และอารีน่า (ด่านธรรมดาไม่ดัง เพราะผ่านถี่มาก)', opts: four('battle_win'), now: '' },
+    { id: 'battle_lose', name: 'แพ้', when: 'ทีมล้มหมดหรือหมดเวลา ในด่าน ดันเจี้ยน หอคอย และแพ้อารีน่า (แทนเสียงไม่สำเร็จ)', opts: four('battle_lose'), now: '' },
+  ] },
 ];
 const files = p => [...new Set(p.rows.flatMap(r => r.opts.map(o => o[0])))];
 // เปิดชุดเสียง: ไฟล์ = iv 12 ไบต์ + AES-256-GCM ของ [ความยาวหัว 4 ไบต์][หัว JSON { ชื่อ: [ตัวอย่างต่อวินาที, เริ่ม, จำนวน] }][เสียง 16 บิต]

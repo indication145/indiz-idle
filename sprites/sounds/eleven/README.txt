@@ -12,3 +12,9 @@ gacha_card 0.8 วิ: Mobile fantasy RPG magic card reveal, quick soft card fli
 gacha_sr 2 วิ: Mobile fantasy RPG rare hero summon reveal, crystal bursts open with a soft magic impact, then bright warm crystal bells, purple sparkle tail, clean, no voice
 gacha_ssr 3.5 วิ: Mobile fantasy RPG legendary hero summon reveal, big crystal shatter with deep warm magic boom, then triumphant rising golden crystal bells and a short majestic orchestral swell, long sparkle tail, epic but clean, no voice
 ui_tap_5-8 0.5 วิ (ผู้ใช้ขอทุ้ม นุ่ม สั้น อย่าต่ำกว่าราว 250 Hz ลำโพงมือถือไม่ออกเสียง): Mobile game button tap, single very short soft hollow wooden marimba tap with a felt mallet, warm mellow mid-low tone around 500 Hz, rounded, gentle, dry, no sharp click, no reverb, no voice
+battle_* สร้างผ่าน API ด้วย ../gen_eleven.py (รุ่น eleven_text_to_sound_v3 influence .3) แกะไฟล์กลับได้จาก game/admin/snd_battle.bin
+battle_boss_1 2 4 2 วิ: Mobile fantasy RPG boss appears, ominous mid-range brass horn call around 400 Hz, two dramatic notes, with a dark ringing crystal bell and a short magic swell, clear on small phone speakers, no sub bass, no drum boom, no voice
+battle_boss_3 2 วิ: Mobile fantasy RPG boss appears warning, deep warm war horn note around 200 Hz with a soft heavy drum hit and a low dark crystal bell shimmer, ominous but clean, short tail, no voice
+battle_win_1 2 3 2.5 วิ: Mobile fantasy RPG battle victory fanfare, short triumphant rising warm crystal bells with soft brass and a light golden sparkle tail, bright, clean, uplifting, no voice
+battle_win_4 2.5 วิ: Mobile fantasy RPG battle victory fanfare, short triumphant rising warm crystal bells with soft brass around 700 Hz, round and warm, light sparkle tail, no hiss, no voice
+battle_lose 2 วิ: Mobile fantasy RPG battle defeat sound, three soft low warm crystal bell notes falling slowly, muted sorrowful magic shimmer fading out, gentle, not harsh, no voice
