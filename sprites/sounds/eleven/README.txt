@@ -95,3 +95,48 @@ hit_chandra_c: Game hit sound: hollow glass orb popping with a soft dark echo ta
 hit_chandra_d: Game hit sound: short synth arcane pluck bending down in pitch, mysterious moon spell hit, mid tone around 600 Hz, no bass, no hiss, starts immediately, dry, no voice
 hit_selene_c: Game hit sound: single vibraphone note with soft mallet, gentle warm mid tone around 800 Hz, very short, starts immediately, dry, no high frequencies, no hiss, no voice
 hit_asteria_c: Game hit sound: two very quick rising toy celesta notes with soft mallets, round mid tone around 1300 Hz, very short, starts immediately, dry, no hiss, no voice
+เสียงอัลติ SR 11 ตัว (2026-12-30) ใช้กติกาเดียวกับ SSR ข้างบน เตรียมด้วย prep_ult.py <id>:
+hero_chandra_upA .8 วิ: Falling star streaking down from the night sky, airy whistle rushing closer, ends at the peak
+hero_chandra_upB .8 วิ: Dark moon spell gathering, hollow mystical shimmer rising in pitch, ends at the peak
+hero_chandra_hitA 1.5 วิ: Meteor strikes the ground, punchy rocky blast with sparkling star debris, starts immediately
+hero_chandra_hitB 1.5 วิ: Arcane star explosion, glassy crystal burst with an airy magical whoomp, starts immediately
+hero_phana_upA .8 วิ: Many bow strings released together, arrows whooshing upward, rising in pitch, ends at the peak
+hero_phana_upB .8 วิ: Forest wind rushing through leaves with a longbow drawn tight, rising, ends at the peak
+hero_phana_hitA 1.5 วิ: Rain of arrows striking wood and ground, rapid sharp thuds in quick succession, starts immediately
+hero_phana_hitB 1.5 วิ: Storm of arrows whistling down and landing, fast whooshes with crisp impacts and leaves flying, starts immediately
+hero_pan_upA .8 วิ: Thick vines and roots growing fast, creaking wood rising in pitch, ends at the peak
+hero_pan_upB .8 วิ: Forest leaves swirling together with a rustic pan flute breath rising, ends at the peak
+hero_pan_hitA 1.5 วิ: Giant tree roots burst from the ground and lock together into a wooden wall, solid woody thump and creak, starts immediately
+hero_pan_hitB 1.5 วิ: Living forest shield closes, dense leaves rustle with a warm hollow wood knock and soft magical glow, starts immediately
+hero_thetis_upA .8 วิ: Pearl harp glissando rising like a gentle wave, soothing
+hero_thetis_upB .8 วิ: Bubbles rising through clear water with a soft swelling shimmer, soothing
+hero_thetis_hitA 1.5 วิ: Harp chord blooming with a gentle ocean wave, protective water bubble forms, warm and soothing, no impact, starts immediately
+hero_thetis_hitB 1.5 วิ: Magic water shield wraps around, smooth watery whoosh with soft ringing pearl bells, no impact, starts immediately
+hero_nyx_upA .8 วิ: Large scythe swung in a wide circle, dark airy whoosh rising, ends at the peak
+hero_nyx_upB .8 วิ: Shadows sucked inward, reversed hollow wind rising in pitch, ends at the peak
+hero_nyx_hitA 1.5 วิ: Huge scythe slash, long sharp metal slice through darkness with a hollow night wind tail, starts immediately
+hero_nyx_hitB 1.5 วิ: Eclipse slash, crisp blade cut followed by a dark shadow burst and eerie shimmer, starts immediately
+hero_eos_upA .8 วิ: Sunrise light growing, warm shimmering bells rising, soothing
+hero_eos_upB .8 วิ: Gentle morning breeze with a soft rising harp and tiny bird chirps, soothing
+hero_eos_hitA 1.5 วิ: Golden dawn light blooms, warm radiant bell chord with a soft airy glow, uplifting, no impact, starts immediately
+hero_eos_hitB 1.5 วิ: Sun rays spread out, bright gentle chime cascade with a warm breath of flame, no impact, starts immediately
+hero_proteus_upA .8 วิ: Water serpent swimming fast toward the listener, rushing water rising in pitch, ends at the peak
+hero_proteus_upB .8 วิ: Sea serpent hiss building with swirling water, ends at the peak
+hero_proteus_hitA 1.5 วิ: Giant water serpent sweeps across, powerful rushing water torrent with a big splash, starts immediately
+hero_proteus_hitB 1.5 วิ: Sea dragon bites and crashes in a wave, wet snarl and heavy splash, starts immediately
+hero_prometheus_upA .8 วิ: Heavy iron chains shooting up from the ground, fast metal rattling rising, ends at the peak
+hero_prometheus_upB .8 วิ: Torch flame flaring up with hot chain links clinking faster, ends at the peak
+hero_prometheus_hitA 1.5 วิ: Burning chains snap tight around an enemy, heavy metal chain clank with a fire burst, starts immediately
+hero_prometheus_hitB 1.5 วิ: Fire eagle screech tears the chains apart, metal links breaking and flames bursting, starts immediately
+hero_medea_upA .8 วิ: Old spellbook pages fluttering faster and faster in the wind, rising, ends at the peak
+hero_medea_upB .8 วิ: Whispery dark fire magic swirling around paper pages, rising in pitch, ends at the peak
+hero_medea_hitA 1.5 วิ: Burning book pages ignite all at once, crackling paper fire burst with a sharp whoosh, starts immediately
+hero_medea_hitB 1.5 วิ: Fire dragon coils and erupts, fierce flame roar with crackling embers, starts immediately
+hero_dionysus_upA .8 วิ: Grape juice pouring and swirling in a golden goblet, bubbly and rising in pitch, cheerful
+hero_dionysus_upB .8 วิ: Vines curling with a light tambourine shake rising, festive
+hero_dionysus_hitA 1.5 วิ: Joyful splash of juice from a golden cup, bright goblet ring with a juicy stream splash and warm healing sparkle, starts immediately
+hero_dionysus_hitB 1.5 วิ: Festive nature blessing, tambourine hit with leafy vines and a warm wooden flute flourish, starts immediately
+hero_atlas_upA .8 วิ: Giant stone globe lifted slowly with grinding stone and a starry hum rising, ends at the peak
+hero_atlas_upB .8 วิ: Cosmic energy gathering, deep airy choir hum rising with twinkling stars, ends at the peak
+hero_atlas_hitA 1.5 วิ: Dome of stars locks into place overhead, solid resonant stone and crystal thud with a wide shimmering tail, starts immediately
+hero_atlas_hitB 1.5 วิ: Celestial shield opens, big glassy resonance with a warm cosmic whoosh, starts immediately

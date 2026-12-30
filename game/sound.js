@@ -126,7 +126,7 @@ const TAP = { slash: 'blade', reap: 'blade', cross: 'blade', chop: 'blade', claw
 const HITVOL = .6, HITGAP = .13, AGAIN = [1.12, .75, .09], hitBuf = {}; // ดังเทียบกับเสียงปุ่ม (vol ใน admin/sounds.js), วินาทีที่กลุ่มเดียวกันต้องห่างกัน, ตีซ้ำ [สูงขึ้น, เบาลง, ห่างจากครั้งแรกอย่างน้อยกี่วินาที] (ผู้ใช้เลือกแบบ 1)
 
 // ---------- อัลติ: LEAD = วินาทีที่ระเบิดเริ่มในไฟล์ (prep_ult.py), ULTGAP = ท่าที่กระแทกหลายครั้ง ห่างกันกี่วินาที (ตรงกับ hitAt ใน awake.js)
-const LEAD = .6, ULTGAP = { aegis: .3, crescent: .25, claw: .12, underworld: .3 }, ultBuf = {};
+const LEAD = .6, ULTGAP = { meteor: .22, rain: .09, aegis: .3, crescent: .25, claw: .12, underworld: .3 }, ultBuf = {};
 
 // เสียงอัลติแบบสร้างด้วยโค้ด (HIT MUSIC ข้างบน) เกมไม่เล่นแล้ว เหลือไว้จนทำเสียงใหม่ครบทุกฮีโร่
 // วางเสียงทั้งชุดลงใน context (ทดสอบใช้กับ OfflineAudioContext ได้) music = false เมื่ออัลติออกซ้อนกัน
