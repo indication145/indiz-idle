@@ -284,7 +284,7 @@ document.addEventListener('click', e => {
   else if ('google' in d) { st = { ...st, google: d.google === '' ? null : d.google === '1', page: 0 }; tab('players'); }
   else if (d.page) { st.page = +d.page; tab('players'); }
   else if (d.log) { logPage = +d.log; tab('log'); }
-  else if (d.play) { const r = sndRow(d.row) || {}; sndPlay(d.play, b, sndParts(r, d.play), r.vol); }
+  else if (d.play) { const r = sndRow(d.row) || {}; sndPlay(d.play, b, sndParts(r, d.play), (r.opts?.find(o => o[0] === d.play) || [])[2] || r.vol); }
   else if (d.snd) { if (b.getAttribute('aria-pressed') === 'true') return; b.disabled = true; sndSave(d.snd, d.f).then(() => { toast('บันทึกแล้ว'); const x = document.querySelector(`[data-snd="${d.snd}"][data-f="${d.f}"]`); if (x) x.focus({ preventScroll: true }); }, x => { b.disabled = false; toast(x.message); }); }
   else if (d.sndno) ask(`สร้าง "${esc(sndRow(d.sndno).name)}" ใหม่?`, '<label>อยากได้เสียงแบบไหน (ไม่ใส่ก็ได้)<input id="sndNote" maxlength="300" placeholder="เช่น ทุ้มกว่านี้ สั้นกว่านี้"></label>', 'บันทึก', false, async () => { await sndSave(d.sndno, '', $('sndNote').value); $('ask').close(); toast('บันทึกแล้ว'); });
   else if (d.slipst) { slipSt = d.slipst; slipPage = 0; tab('slip'); }

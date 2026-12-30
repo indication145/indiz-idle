@@ -1210,7 +1210,7 @@ class Game {
     if (o.by) this.meterAdd(o.by, 'out', dmg); else this.meter.tap += dmg; if (m.boss || m.hero) this.meter.boss += dmg;
     if (m.shield > 0) { const k = Math.min(m.shield, dmg); m.shield -= k; dmg -= k; }
     m.hp -= dmg; m.hurt = .16;
-    this.emit('dmg', { x: m.x, y: m.y, v: dmg, crit, boss: m.boss || !!m.hero, man: !!m.hero, kind: o.kind, adv: o.adv || 0, by: o.mark ? o.by : '' }); // by = ใครโจมตีปกติ ใช้วาดรอยอาวุธ (hit.js) อัลติไม่ใส่
+    this.emit('dmg', { x: m.x, y: m.y, v: dmg, crit, boss: m.boss || !!m.hero, man: !!m.hero, kind: o.kind, adv: o.adv || 0, by: o.mark ? o.by : '', again: !!(o.mark && this.again) }); // by = ใครโจมตีปกติ ใช้วาดรอยอาวุธ (hit.js) อัลติไม่ใส่  again = ครั้งที่สองของตีซ้ำ (เสียง)
     if (m.hp <= 0) {
       m.hp = 0; m.die = .45; this.s.kills++; this.count('kill'); if (m.boss) this.count('boss'); this.levelGems();
       const g = this.killGold() * (m.boss ? DATA.bossGold : 1);
@@ -1312,7 +1312,7 @@ class Game {
   }
   passive(u) { this.emit('passive', { id: u.id, x: u.x, y: u.y }); }
   guard() { return this.units.reduce((a, u) => u.dead ? a : a * (1 - (this.sk(u.id, 'passive').guard || 0)), 1); }
-  landShot(p) { const m = p.m.hp > 0 ? p.m : this.nearest(), u = this.units.find(u => u.id === p.id); if (m && u) this.land(u, m, p.dmg); }
+  landShot(p) { const m = p.m.hp > 0 ? p.m : this.nearest(), u = this.units.find(u => u.id === p.id); if (m && u) this.landHit(u, m, p.dmg, p.again); }
   // โจมตีปกติโดนเป้า: พาสซีฟที่ทำงานตอนตีโดนอยู่ตรงนี้ทั้งหมด
   land(u, m, a) {
     const d = DATA.heroes[u.id], ps = this.sk(u.id, 'passive'), nm = this.sk(u.id, 'normal');
@@ -1329,11 +1329,12 @@ class Game {
   }
   splash(id, m, dmg, kind) { const s = this.sk(id, 'normal').splash; if (s) for (const o of this.alive()) if (o !== m) this.strike(id, o, dmg * s, { mark: true, kind }); }
   // ปล่อยโจมตีปกติ 1 ครั้ง
-  swing(u, m, a) {
+  swing(u, m, a, again = false) { // again = ครั้งที่สองของตีซ้ำ ใช้เลือกเสียงเท่านั้น
     if (!m) return; const d = DATA.heroes[u.id];
-    if (d.melee) this.land(u, m, a);
-    else this.shots.push({ id: u.id, x: u.x + 26, y: u.y, m, dmg: a, t: 0, dur: d.shot || .38, kind: d.kind });
+    if (d.melee) this.landHit(u, m, a, again);
+    else this.shots.push({ id: u.id, x: u.x + 26, y: u.y, m, dmg: a, t: 0, dur: d.shot || .38, kind: d.kind, again });
   }
+  landHit(u, m, a, again) { this.again = again; this.land(u, m, a); this.again = false; }
   fight(dt) {
     this.meter.t += dt; if (this.boss || this.duel) this.meter.bossT += dt;
     if (this.boss || this.duel) { this.bossT -= dt; if (this.bossT <= 0 && (this.duel ? this.alive().length : this.boss.hp > 0)) return this.fail(this.duel ? 'หมดเวลาประลอง' : 'หมดเวลาสู้บอส'); }
@@ -1407,7 +1408,7 @@ class Game {
         const r = this.runeStat(u.id);
         if (r.regen) this.mend(u, u.max * r.regen, u.id, true);
         const multi = r.multi + (this.sk(u.id, 'normal').multi || 0);
-        if (multi && this.rnd() < multi) { this.emit('proc', { x: u.x, y: u.y, text: 'ตีซ้ำ!' }); this.later(.16, () => { if (!u.dead && this.phase === 'fight') this.swing(u, this.nearest(), a); }); }
+        if (multi && this.rnd() < multi) { this.emit('proc', { x: u.x, y: u.y, text: 'ตีซ้ำ!' }); this.later(.16, () => { if (!u.dead && this.phase === 'fight') this.swing(u, this.nearest(), a, true); }); }
       }
       if (u.t > .72) { u.act = null; u.t = 0; }
       return;

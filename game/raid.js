@@ -14,7 +14,7 @@ class RaidSide extends Side {
     if (m.vulnT > 0) dmg *= 1 + m.vuln; if (by && by.weakT > 0) dmg *= 1 - by.weak; if (o.crit) dmg *= o.critMul || 2;
     dmg *= .92 + this.rnd() * .16; const like = by && DATA.heroes[by.id].kind === this.arena.el; if (like) dmg *= 1 + R.favor;
     this.arena.total += dmg; if (by) by.dealt = (by.dealt || 0) + dmg; m.hurt = .1;
-    this.emit('dmg', { x: m.x, y: m.y, v: dmg, crit: !!o.crit, boss: true, kind: o.kind, adv: like ? 1 : 0, by: o.mark ? o.by : '' });
+    this.emit('dmg', { x: m.x, y: m.y, v: dmg, crit: !!o.crit, boss: true, kind: o.kind, adv: like ? 1 : 0, by: o.mark ? o.by : '', again: !!(o.mark && this.again) });
     if (m.mirrorT > 0 && by && !by.dead && !(by.mirrorT > 0)) { by.mirrorT = SKILL.scales.every; this.lose(by, by.max * SKILL.scales.back, 1); } // ตราชั่งกรรม: ตีแล้วเจ็บเอง แต่ไม่ถึงตาย
   }
   // เสียเลือดโดยไม่คิดเกราะ (โล่กันได้) เหลืออย่างน้อย min

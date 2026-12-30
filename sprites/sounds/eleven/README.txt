@@ -71,3 +71,6 @@ hit_critB .6 วิ: Game critical hit accent, one bright metallic clang, sharp 
 hit_critC .6 วิ: Game critical hit accent, one short explosive spark burst, crackling pop with fiery sizzle, punchy, starts immediately, no tail
 hit_critD .6 วิ: Game critical hit accent, one vicious fast blade slash tearing through, sharp aggressive slice, dry, starts immediately, no tail
 hit_critE .6 วิ: Game critical hit accent, one brutal punch impact with a loud snappy crack, mid range smack audible on phone speakers, little bass, starts immediately, no tail (ใช้แทน critA ที่เบสต่ำจนมือถือไม่ได้ยิน) เตรียมด้วย prep_crit.py
+battle_boss_5 = battle_boss_4 เปิดเบาลงในแท็บเสียง (ผู้ใช้บอกว่าเสียงบอสมาดังไป)
+battle_boss_6 7 1.6 วิ: Mobile fantasy RPG boss appears, soft distant horn swell, two gentle low-mid notes with slow fade in, faint dark crystal shimmer, calm but ominous, quiet, no hard attack, no drum, no sub bass, no voice
+battle_boss_8 9 1.6 วิ: Mobile fantasy RPG boss warning, soft muted dark bell toll with airy breathy whoosh, mysterious, gentle, low intensity, warm mid range, short tail, no drum, no sub bass, no voice

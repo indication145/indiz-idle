@@ -3,7 +3,7 @@
 import base64, json, os, sys, wave
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
-PICK = {'tap': 8, 'open': 3, 'reward': 4, 'win': 2, 'fail': 3}  # ผู้ใช้เลือก 2026-12-30  อัปเลเวลใช้เสียงเดียวกับรับรางวัล (UISAME ใน game/sound.js)
+PICK = {'tap': 8, 'open': 1, 'reward': 4, 'win': 2, 'fail': 1}  # ผู้ใช้เลือก 2026-12-30  อัปเลเวลใช้เสียงเดียวกับรับรางวัล (UISAME ใน game/sound.js)
 RATE = {'tap': 48000, 'reward': 32000, 'win': 32000}  # เสียงที่มีความถี่สูงมากต้องเก็บละเอียด ไม่ใส่ = 24000
 LOUD = 1.7  # เก็บในไฟล์ดังกว่าหน้าลองฟังเท่านี้ (ไม่ให้แตก) แล้วลดกลับตอนเล่นที่ UIVOL ใน game/sound.js
 G = os.path.join(HERE, '..', '..', 'game', 'ui_sfx.js'); out = {}; old = json.loads(open(G, encoding='utf-8').read().split('UISFX = ')[1].rstrip(';\n')) if sys.argv[1:] else {}
