@@ -29,7 +29,7 @@ test('โจมตีปกติ: ทุกรอยอาวุธมีเส
   } finally { delete globalThis.SFX; }
 });
 test('เปิดเฉพาะเสียงปุ่มและเมนู ส่วนอื่นปิดจนกว่าผู้ใช้จะ approve และทุกที่ที่เรียกต้องผ่านสวิตช์ของส่วนนั้น', () => {
-  const s = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), n = x => s.split(x).length - 1; A.match(s, /const SNDON = \{ ui: true, fx: false, hit: false, ult: false \}/);
+  const s = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), n = x => s.split(x).length - 1; A.match(s, /const SNDON = \{ ui: true, gacha: (?:true|false), fx: false, hit: false, ult: false \}/);
   A.equal(n('Sound.hit('), n('if (SNDON.hit && ')); A.equal(n('Sound.ult('), n('if (SNDON.ult && ')); A.equal(n('createOscillator'), 1); A.match(s, /const beep = [^\n]*\n\s*if \(!SNDON\.fx \|\| /); A.equal(n('Sound.ctx('), 2); A.equal(n('Sound.ui('), 1); A.ok(s.includes('if (SNDON.ui && game.s.sound'));
   for (const f of ['arena_ui.js', 'raid_ui.js', 'summon.js']) A.ok(!/AudioContext|Sound\.|new Audio/.test(fs.readFileSync(path.join(__dirname, '../game', f), 'utf8')), f);
   if (/hit: false, ult: false/.test(s)) A.ok(!fs.readFileSync(path.join(__dirname, '../game/index.html'), 'utf8').includes('"sfx.js'), 'ปิดอยู่ไม่ต้องให้ผู้เล่นโหลดไฟล์เสียง');
@@ -44,5 +44,24 @@ test('เสียงปุ่ม: มีไฟล์ครบ อัปเล�
     S.ui('level'); S.ui('tap'); await wait(); A.deepEqual(got, [len('reward')]); S.ui('ไม่มี'); await wait(); A.equal(got.length, 1);
     S.ui('level'); await wait(); A.equal(got.length, 1, 'กดค้างอัปรัวไม่ดังถี่เกิน'); c.currentTime = 1.4; S.ui('tap'); S.ui('open'); S.ui('reward'); await wait(); A.deepEqual(got.slice(1), [len('reward')]); S.stop();
   } finally { delete require.cache[f]; delete globalThis.AudioContext; delete globalThis.UISFX; delete globalThis.Sound; if (had) globalThis.window = had; else delete globalThis.window; }
+});
+test('ความดังรวม: ทุกเสียงผ่านปุ่มเดียวกัน ลากแล้วเปลี่ยนทันที', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../game/sound.js'), 'utf8'), ui = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'); A.equal(src.split('connect(c.destination)').length, 2, 'ต่อเข้าลำโพงที่ outOf ที่เดียว'); A.ok(!ui.includes('.destination'));
+  const c = { state: 'running', createGain: () => ({ gain: { value: 1 }, connect: n => n }) }, f = path.join(__dirname, '../game/sound.js'), had = globalThis.window; globalThis.AudioContext = function () { return c; }; globalThis.window = globalThis; delete require.cache[f]; const S = require(f);
+  try { S.ctx(); A.equal(S.out(c).gain.value, 1); A.equal(S.volume(.5), .5); A.equal(S.out(c).gain.value, .25); S.volume(0); A.equal(S.out(c).gain.value, 0); A.equal(S.volume(9), 1); A.equal(S.volume('x'), 0); }
+  finally { delete require.cache[f]; delete globalThis.AudioContext; delete globalThis.Sound; if (had) globalThis.window = had; else delete globalThis.window; }
+});
+test('เสียงอัญเชิญ: รวมแสงซ้อนกันได้แล้วจางเมื่อคริสตัลแตก หางเสียงไม่ขาด ไม่ดังทับเสียงแตะปุ่ม และเปิดสวิตช์ได้เมื่อมีไฟล์', async () => {
+  const at = f => path.join(__dirname, '..', f), ui = fs.readFileSync(at('game/ui.js'), 'utf8'), on = ui.includes('gacha: true'), html = fs.readFileSync(at('game/index.html'), 'utf8'); A.equal(on, html.includes('src="gacha_sfx.js"')); A.equal(on, fs.existsSync(at('game/gacha_sfx.js')));
+  A.equal(ui.split('Sound.gacha(').length - 1, 1); A.ok(ui.includes('if (SNDON.gacha && game.s.sound')); const seq = require('../game/admin/sounds.js').PARTS.find(p => p.id === 'gacha').rows[0].seq; A.deepEqual(JSON.parse(ui.match(/gaSnd\('charge', (\[.*?\])/)[1].replace(/\s/g, '')), seq.map(s => s[1]));
+  const src = fs.readFileSync(at('game/summon.js'), 'utf8'), [, C, S] = src.match(/CHARGE = (\.\d+), STEP = (\.\d+)/).map(Number); seq.slice(1).forEach((s, i) => A.ok(Math.abs(s[0] - C - S * i) < .001, 'จังหวะเปลี่ยนสีตรงกับที่ผู้ใช้ฟัง'));
+  const log = [], one = [1000, Buffer.alloc(8).toString('base64')], f = at('game/sound.js'), had = globalThis.window, node = () => ({ playbackRate: { value: 1 }, gain: { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {} }, connect: n => n, start() { this.id = log.push(['+', this.buffer.k, this.playbackRate.value]); }, stop() { log.push(['-', this.buffer.k]); } });
+  const c = { state: 'running', currentTime: 1, createGain: node, createBufferSource: node, createBuffer: (a, n, r) => ({ k: r, getChannelData: () => new Float32Array(n) }) }; globalThis.AudioContext = function () { return c; }; globalThis.window = globalThis; globalThis.UISFX = { tap: [1, one[1]], win: [2, one[1]] }; globalThis.GACHASFX = { charge: [10, one[1]], card: [11, one[1]], sr: [12, one[1]], ssr: [13, one[1]] };
+  delete require.cache[f]; const X = require(f), wait = () => new Promise(r => setTimeout(r, 15)), take = () => log.splice(0);
+  try {
+    X.ui('tap'); X.gacha('charge'); X.ui('open'); await wait(); A.deepEqual(take(), [['+', 10, 1]], 'กดอัญเชิญดังแค่เสียงรวมแสง'); X.gacha('charge', 1.12); await wait(); A.deepEqual(take(), [['+', 10, 1.12]]);
+    X.gacha('ssr'); await wait(); A.deepEqual(take(), [['-', 10], ['-', 10], ['+', 13, 1]]); X.gacha('card'); X.ui('tap'); await wait(); A.deepEqual(take(), [['+', 11, 1]], 'หางเสียง SSR ดังต่อ'); X.gacha('card'); await wait(); A.deepEqual(take(), [['-', 11], ['+', 11, 1]]);
+    X.gacha('charge'); X.hush(); A.deepEqual(take().at(-1), ['-', 10]); await wait(); X.ui('tap'); await wait(); A.deepEqual(take(), [['+', 1, 1]], 'ปุ่มอื่นกลับมาดังปกติ'); X.stop();
+  } finally { delete require.cache[f]; delete globalThis.AudioContext; delete globalThis.UISFX; delete globalThis.GACHASFX; delete globalThis.Sound; if (had) globalThis.window = had; else delete globalThis.window; }
 });
 test('โหลด sound.js ก่อน ui.js', () => { const s = fs.readFileSync(path.join(__dirname, '../game/index.html'), 'utf8'); A.ok(s.indexOf('src="sound.js"') > 0 && s.indexOf('src="sound.js"') < s.indexOf('src="ui.js"')); });

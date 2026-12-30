@@ -23,15 +23,27 @@ const ELEM = Object.fromEntries([...Object.keys(H), ...URS, ...ELVES].map(id => 
 
 // ---------- เสียงสั้นๆ
 const lastPlay = {}; // เสียงอัลติอยู่ใน sound.js ใช้เครื่องเสียงร่วมกัน
-const SNDON = { ui: true, fx: false, hit: false, ult: false }, anySnd = Object.values(SNDON).includes(true); // เสียงแยกเป็นส่วน เปิดทีละส่วนหลังผู้ใช้ approve ตามแผนใน ROADMAP.md หัวข้อ 19  ui = ปุ่มและเมนู (เปิดแล้ว 2026-12-30) fx = เสียงบี๊บเดิมของอัญเชิญและผลการต่อสู้
+const SNDON = { ui: true, gacha: false, fx: false, hit: false, ult: false }, anySnd = Object.values(SNDON).includes(true); // เสียงแยกเป็นส่วน เปิดทีละส่วนหลังผู้ใช้ approve ตามแผนใน ROADMAP.md หัวข้อ 19  ui = ปุ่มและเมนู (เปิดแล้ว 2026-12-30) gacha = อัญเชิญ  fx = เสียงบี๊บเดิมของฉากอัพดาวและผลการต่อสู้
 addEventListener('pointerup', () => { if (anySnd && game.s.sound) Sound.ctx(); }); // มือถือปลดล็อกเสียงได้เฉพาะตอนแตะจอ
 const beep = (f, d, type = 'square', v = .035, to) => {
   if (!SNDON.fx || !game.s.sound) return; const n = performance.now(); if (n - (lastPlay[f] || 0) < 70) return; lastPlay[f] = n;
-  try { const ac = Sound.ctx(), o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); } catch (e) { /* ไม่มีเสียงก็เล่นต่อได้ */ }
+  try { const ac = Sound.ctx(), o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(Sound.out(ac)); o.start(t); o.stop(t + d); } catch (e) { /* ไม่มีเสียงก็เล่นต่อได้ */ }
 };
 const anim = () => [1, 1.5, 2][game.pace() - 1]; // ความเร็วภาพและเสียงที่ความเร็ว x1 x2 x3
+// ความดัง 5-100 จำในเครื่อง ไม่อยู่ในเซฟ  ส่วนเปิดหรือปิดคือ s.sound เหมือนเดิม ลากไปซ้ายสุด = ปิด
+const VOLKEY = 'indiz-idle-vol'; let vol = 100; try { const v = +localStorage.getItem(VOLKEY); if (v >= 5 && v <= 100) vol = v; } catch (e) { /* ดังเต็ม */ } Sound.volume(vol / 100);
+const volNow = () => game.s.sound ? vol : 0, volText = v => v ? v + '%' : 'ปิด';
+const volRow = () => `<div class="row fxl volr"><span id="volL">เสียง</span><button class="volb" data-act="sound" aria-label="เปิดปิดเสียง" aria-pressed="${game.s.sound}">${ico('vol')}</button><input type="range" id="vol" min="0" max="100" step="5" value="${volNow()}" style="--v:${volNow()}%" aria-labelledby="volL" aria-valuetext="${volText(volNow())}"><output for="vol" id="volN">${volText(volNow())}</output></div>`;
+function volSet(v) { // ระหว่างลาก: เปลี่ยนความดังทันที ยังไม่บันทึก
+  if (v) { vol = v; Sound.volume(v / 100); } game.s.sound = v > 0; if (!v) Sound.stop(); const e = $('vol'); if (!e) return;
+  e.value = v; e.style.setProperty('--v', v + '%'); e.setAttribute('aria-valuetext', volText(v)); set('volN', volText(v)); dlg.querySelector('.volb').setAttribute('aria-pressed', v > 0);
+}
+function volKeep() { try { localStorage.setItem(VOLKEY, vol); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } store(); }
 const uiSnd = k => { if (SNDON.ui && game.s.sound && !document.hidden) Sound.ui(k); };
-// ok = สำเร็จ  gift = ได้ของ  no = ไม่สำเร็จ ใช้กับสิ่งที่ผู้เล่นกดเอง  ส่วน first rise burst fail boss รอเสียงของส่วนที่ 2 และ 3
+const gaSnd = (k, rate) => { if (SNDON.gacha && game.s.sound && !document.hidden) Sound.gacha(k, rate); };
+// จังหวะต้องตรงกับ seq ใน game/admin/sounds.js ที่ผู้ใช้ฟังแล้วเลือก: คริสตัลเปลี่ยนสีครั้งหนึ่งเสียงสูงขึ้นหนึ่งขั้น  best = ระดับสูงสุดที่ได้
+const GA = { charge: i => gaSnd('charge', [1, 1.12, 1.26, 1.42][i]), open: best => gaSnd({ SR: 'sr', SSR: 'ssr' }[best] || 'card'), card: k => gaSnd(k === 'SSR' ? 'ssr' : 'card') };
+// ok = สำเร็จ  gift = ได้ของ  no = ไม่สำเร็จ ใช้กับสิ่งที่ผู้เล่นกดเอง  ส่วน first rise burst (ฉากอัพดาว) fail boss ยังไม่มีเสียงใหม่ เงียบไว้
 const SND = { ok: () => uiSnd('win'), gift: () => uiSnd('reward'), no: () => uiSnd('fail'), dmg: (e, rate) => { if (SNDON.hit && game.s.sound && (rate || tab === 'battle')) Sound.hit(e.by ? View.WEAPON[e.by] || 'slash' : '', e.kind, { crit: e.crit, boss: e.boss && !e.man }); }, skill: (e, rate) => { if (SNDON.ult && game.s.sound && (rate || tab === 'battle')) Sound.ult(e, H[e.id].kind, View.hitAt(e), { rate: rate || anim() }); }, foeult: e => { if (SNDON.ult && game.s.sound && tab === 'battle') Sound.ult(e, H[e.id].kind, View.hitAt(e), { rate: anim(), vol: .7 }); }, first: () => { beep(660, .12); setTimeout(() => beep(880, .2), 110); }, rise: i => { beep(330 + i * 130, .45, 'triangle', .06, 520 + i * 220); setTimeout(() => beep(700 + i * 260, .25, 'sine', .04), 90); }, burst: k => { beep(140, .6, 'sawtooth', .05, 40); if (k === 'SSR') [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, i === 4 ? .7 : .22, 'triangle', .07), 120 + i * 95)); else setTimeout(() => beep(880, .2), 110); }, fail: () => beep(260, .5, 'triangle', .06, 90), boss: () => beep(110, .6, 'sawtooth', .05, 70) };
 
 // ---------- ภาพฮีโร่และไอคอน
@@ -663,7 +675,7 @@ addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) dragEn
 dlg.addEventListener('dragstart', e => { if (e.target.closest('[data-pos]')) e.preventDefault(); }); dlg.addEventListener('close', () => dragEnd(false));
 dlg.addEventListener('keydown', e => { const el = e.target.closest('[data-pos]'), k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!el || !k || drag) return; e.preventDefault(); const a = +el.dataset.pos, b = a + k; if (draft[b]) teamSwap(a, b); });
 const OK = t => `<button class="btn gold" data-close>${t}</button>`;
-let queue = [], closed = null; dlg.addEventListener('close', () => { queue = []; tapFx = null; const f = closed; closed = null; if (f) f(); }); // ปิดกลางคันแล้วเกมต้องเดินต่อ
+let queue = [], closed = null; dlg.addEventListener('close', () => { queue = []; tapFx = null; Sound.hush(); const f = closed; closed = null; if (f) f(); }); // ปิดกลางคันแล้วเกมต้องเดินต่อ
 // หน้าต่างรูน: at = ช่องของฮีโร่ hid ที่กำลังเลือกให้ (null = เปิดจากคลัง)
 let at = null;
 const after = () => { store(); redraw(); };
@@ -1129,8 +1141,8 @@ let sumNow = null; // ข้ามไปหน้าสรุป
 // ราคาบนปุ่มอัญเชิญ: ใช้ตั๋วก่อน ที่ขาดจ่ายเพชร
 const pullPay = n => { const c = game.pullCost(n); return `<small>${[c.ticket && `${ico('ticket')} ${c.gems ? c.ticket : `ตั๋ว ${c.ticket} ใบ`}`, c.gems && `<i class="gem"></i> ${c.gems}`].filter(Boolean).join(' + ')}</small>`; };
 // การ์ดทีละตัว: SSR ขึ้นเงาดำกับแสงทองก่อน แล้วค่อยเปิดตัว
-const heroCardShow = (o, skip = '') => { const k = H[o.id].rare, big = k === 'SSR' && !still.matches; cardHtml(o, k, big, skip); if (still.matches) return; if (k !== 'N') Summon.sparks($('spark'), k); if (!big) return;
-    const e = document.querySelector('.reveal'), go = () => { if (tapFx !== go) return; tapFx = null; e.classList.remove('lure'); SND.burst('SSR'); }; tapFx = go; SND.rise(3); setTimeout(go, 1700); };
+const heroCardShow = (o, skip = '') => { const k = H[o.id].rare, big = k === 'SSR' && !still.matches; cardHtml(o, k, big, skip); if (!big) GA.card(k); if (still.matches) return; if (k !== 'N') Summon.sparks($('spark'), k); if (!big) return;
+    const e = document.querySelector('.reveal'), go = () => { if (tapFx !== go) return; tapFx = null; e.classList.remove('lure'); GA.card('SSR'); }; tapFx = go; setTimeout(go, 1700); };
 const cardHtml = (o, k, big, skip) => open(`<button class="reveal ${ELEM[o.id]} ${k} ${big ? 'lure' : ''}" data-next>${o.isNew ? '<span class="new">ใหม่!</span>' : ''}<span class="stand"><span class="rays"></span>${big ? `<img class="shade" src="assets/cover_${o.id}.webp" alt=""><b class="stamp">SSR</b>` : ''}${standPic(o.id, formOf(o.star))}<canvas id="spark"></canvas></span><span class="plate who1" style="display:block"><h2>${H[o.id].name}${rar(o.id)}</h2><span class="elt">${elem(o.id)}${H[o.id].element}</span><span class="tap">แตะเพื่อไปต่อ</span></span></button>${skip}`, true);
 function doPull(n) {
   const first = game.noHero(), r = game.pull(n, today()); if (!r) return toast('ตั๋วหรือเพชรไม่พอ'); store(); const hit = n === 10 ? ssrOnly(r.map(o => o.id)) : [], sent = sync(); if (hit.length >= DATA.pull.shout) { addShout(game.s.name || NONAME, hit, true); sent.then(() => Member.shout(hit)); } drawSkills(); redraw();
@@ -1138,11 +1150,11 @@ function doPull(n) {
     return `<div class="it hero ${ELEM[o.id]} ${H[o.id].rare}" ${d}><div class="tile"><span class="clip"><img src="${face(o.id)}" alt=""></span>${rim(o.id, 1)}${rar(o.id)}</div>${H[o.id].name}<br><b>${o.isNew ? 'ใหม่!' : 'ตัวซ้ำ +1'}</b></div>`; };
   const sum = () => open(`<div class="congrats"><h2>ยินดีด้วย!</h2><div class="res ${n === 1 ? 'one' : ''}">${r.map(item).join('')}</div><div class="btns">${game.canPull(n) ? `<button class="btn red" data-pull="${n}">อัญเชิญอีก ${n} ครั้ง${pullPay(n)}</button>` : ''}${dupReady().length ? `<button class="btn blue" data-act="starAll">อัพดาวจากตัวซ้ำ (${dupReady().length} ตัว)</button>` : ''}<button class="btn gold" data-close>ตกลง</button></div></div>`, true);
   const skip = n > 1 ? '<button class="skip" data-skip>ข้ามทั้งหมด</button>' : '';
-  queue = r.map(o => () => heroCardShow(o, skip)); queue.push(sum); sumNow = () => { queue = []; tapFx = null; sum(); };
-  if (still.matches) { SND.first(); return nextReveal(); }
+  queue = r.map(o => () => heroCardShow(o, skip)); queue.push(sum); sumNow = () => { queue = []; tapFx = null; Sound.hush(); sum(); };
+  if (still.matches) return nextReveal();
   for (const o of r) new Image().src = `assets/cover_${o.id}.webp`; // โหลดภาพรอระหว่างเล่นฉากเปิด
-  open(`<button class="gate" data-next aria-label="กำลังอัญเชิญ แตะเพื่อเร่ง"><canvas id="gate"></canvas><span class="tap">แตะเพื่อเร่ง</span></button>${skip}`, true); SND.rise(0);
-  tapFx = Summon.play($('gate'), r.map(o => H[o.id].rare), { step: SND.rise, burst: SND.burst, done: () => { tapFx = null; nextReveal(); } });
+  open(`<button class="gate" data-next aria-label="กำลังอัญเชิญ แตะเพื่อเร่ง"><canvas id="gate"></canvas><span class="tap">แตะเพื่อเร่ง</span></button>${skip}`, true); GA.charge(0);
+  tapFx = Summon.play($('gate'), r.map(o => H[o.id].rare), { step: GA.charge, burst: GA.open, done: () => { tapFx = null; nextReveal(); } });
 }
 // ---------- กระเป๋าไอเทม (ปุ่ม #ribSack) รวมของทุกอย่าง แตะแล้วบอกว่าใช้ทำอะไร หาจากไหน และพาไปใช้  ของอ่านจากช่องเซฟเดิม มีแค่กล่องที่เป็นช่องใหม่ (s.boxes)
 let sackK = '', boxId = '';
@@ -1178,7 +1190,7 @@ function boxPick(id = '') {
 // เปิดกล่องแล้วส่งเซฟขึ้นบัญชีทันทีเหมือนกาชา ย้อนมาเปิดใหม่ไม่ได้
 function boxOpen(k, id) {
   const o = game.openBox(k, id); if (!o) return; after(); sync(); drawSkills(); redraw(); boxId = '';
-  queue = [() => heroCardShow({ ...o, star: 1 }), () => sackShow()]; tapFx = null; if (still.matches) SND.first(); nextReveal();
+  queue = [() => heroCardShow({ ...o, star: 1 }), () => sackShow()]; tapFx = null; nextReveal();
 }
 // สกิลของฮีโร่ในตู้ ดูได้ก่อนสุ่ม แถวรูปด้านบน = ทุกตัวที่ออกได้
 function skillShow(id) {
@@ -1231,7 +1243,7 @@ function homeShow() {
   show('เพิ่มลงหน้าจอโฮม', `<ol class="homeol">${(isApple ? ['เปิดเกมนี้ใน Safari', 'แตะปุ่มแชร์', 'เลือก "เพิ่มไปยังหน้าจอโฮม" แล้วแตะเพิ่ม'] : ['เปิดเกมนี้ใน Chrome', 'แตะปุ่มเมนู 3 จุด มุมขวาบน', 'เลือก "เพิ่มลงในหน้าจอหลัก" หรือ "ติดตั้งแอป"']).map(t => `<li>${t}</li>`).join('')}</ol><p class="note">ถ้าเปิดจากลิงก์ใน LINE หรือ Facebook ให้เลือกเปิดในเบราว์เซอร์ก่อน และเข้าบัญชีไว้ เซฟจะได้ตามไป</p>${OK('ปิด')}`);
 }
 function settings(msg = '') {
-  show('ตั้งค่า', `${manySrv ? `<button class="plain" data-act="server">${esc(Member.srv.name)} · เปลี่ยนเซิร์ฟเวอร์</button>` : ''}${account()}${anySnd ? `<button class="plain" data-act="sound">เสียง: ${game.s.sound ? 'เปิด' : 'ปิด'}</button>` : ''}
+  show('ตั้งค่า', `${manySrv ? `<button class="plain" data-act="server">${esc(Member.srv.name)} · เปลี่ยนเซิร์ฟเวอร์</button>` : ''}${account()}${anySnd ? volRow() : ''}
     ${stayRow()}${fxRow()}${numRow()}${homeBtn()}
     <p class="note">${Member.email ? 'เซฟเก็บทั้งในบัญชีและ' : 'เกมบันทึก'}ในเบราว์เซอร์เครื่องนี้${saveOk ? 'ให้อัตโนมัติ' : `ไม่ได้ กรุณา${noCode() ? 'เข้าบัญชี' : 'คัดลอกรหัสเซฟเก็บไว้'}`} ถ้าย้ายเครื่องให้ใช้${Member.email ? 'อีเมลเดิม' : noCode() ? 'บัญชีอีเมล' : 'รหัสเซฟ'}</p>
     ${noCode() ? '' : `    <label for="code" class="note">รหัสเซฟ</label><textarea id="code" spellcheck="false"></textarea>
@@ -1588,7 +1600,9 @@ async function shrink(file, side = 1600, max = 600000) {
     throw new Error('รูปใหญ่เกินไป');
   } finally { URL.revokeObjectURL(u); }
 }
+dlg.addEventListener('input', e => { if (e.target.id === 'vol') volSet(+e.target.value); });
 dlg.addEventListener('change', async e => {
+  if (e.target.id === 'vol') { volKeep(); return uiSnd('tap'); } // ปล่อยนิ้วแล้วดังให้ลองฟัง 1 ครั้ง
   if (e.target.id !== 'slipFile') return; const f = e.target.files[0]; if (!f) return; slipImg = ''; $('slipGo').disabled = true; set('slipMsg', 'กำลังเตรียมรูป...');
   let d = ''; try { d = await shrink(f); } catch (x) { /* แจ้งด้านล่าง */ } if (!$('slipPic') || e.target.files[0] !== f || !e.target.isConnected) return;
   $('slipPic').hidden = !d; if (!d) return set('slipMsg', 'เปิดรูปนี้ไม่ได้ ลองแคปหน้าจอสลิปแล้วเลือกใหม่'); slipImg = d; $('slipPic').src = d; set('slipName', 'เปลี่ยนรูปสลิป'); set('slipMsg', 'ตรวจว่าเห็นยอดเงิน วันเวลา และเลขรายการชัด'); $('slipGo').disabled = false;
@@ -1677,7 +1691,7 @@ const ACT = {
   rib() { ribShut('l', !ribIsShut('l')); },
   ribR() { ribShut('r', !ribIsShut('r')); },
   daily() { const n = game.claimDaily(calDay()); if (n) { store(); SND.gift(); toast(giftText(n).replace('รับของวันนี้:', 'ได้')); } redraw(); refresh(); },
-  sound(b) { game.s.sound = !game.s.sound; if (!game.s.sound) Sound.stop(); b.textContent = 'เสียง: ' + (game.s.sound ? 'เปิด' : 'ปิด'); SND.ok(); store(); },
+  sound() { volSet(game.s.sound ? 0 : vol); volKeep(); },
   export() { store(); const t = $('code'); t.value = btoa(unescape(encodeURIComponent(JSON.stringify(game.s)))); t.select(); const p = navigator.clipboard && navigator.clipboard.writeText(t.value); p ? p.then(() => set('setMsg', 'คัดลอกแล้ว'), () => set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย')) : set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย'); },
   import() { if (noCode()) return; try { const j = Core.cleanSave(JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))))); if (!j) throw 0; const me = game.s.shop.player; swap(j); game.s.shop.player = game.s.shop.player || me; store(); set('setMsg', 'โหลดเซฟแล้ว'); } catch (e) { set('setMsg', 'รหัสไม่ถูกต้อง ลองคัดลอกใหม่ทั้งหมด'); } },
   reset(b) { if (Date.now() - armed > 4000) { armed = Date.now(); b.textContent = 'กดอีกครั้งเพื่อลบความคืบหน้าทั้งหมด'; return; } armed = 0; const shop = game.s.shop; swap(null); game.s.shop = shop; if (DATA.cbt && !game.canGift()) game.s.gems += DATA.cbt.gems; store(); redraw(); // สิทธิ์ที่ซื้อไว้ไม่หาย
