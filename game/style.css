@@ -829,3 +829,18 @@ dialog.full #dlgBody{flex:1}
 /* หุบเมนูขวา: ไอคอนลอยหลบซ้ายให้ปุ่มออโต้กับความเร็วที่เลื่อนขึ้นมา (ผู้ใช้กำหนด 2026-12-30) */
 .stack .rib.r.shut~:is(#fest,#firstPack):not(.up){right:66px}
 @media (max-width:379px){.stack .rib.r.shut~:is(#fest,#firstPack):not(.up){right:57px}.stack:has(.rib.r.shut) .actions{margin-right:3px}}
+/* จอตั้งแคบ มีไอคอนแพ็กหรืออีเวนต์: ไอคอนชิดขอบบน ป้ายชื่อด่าน แถบคลื่น และปุ่มลุยด่านย่อลงอยู่ในช่องว่างระหว่างเมนูซ้าย (--L) กับไอคอน (--R) (ผู้ใช้กำหนด 2026-12-30) */
+#battle:not(.norib):has(#firstPack:not(.up)):has(:is(#fest,#firstPack):not([hidden])){--L:66px;--R:117px;
+  &.stack:has(.rib.r.shut){--R:126px}
+  @media (max-height:900px){&:has(.rib.l:not(.shut)){--L:104px}}
+  @media (max-height:900px) and (max-width:429px){&:has(.rib.l:not(.shut)){--L:93px}}
+  @media (max-width:379px){&.stack:has(.rib.r.shut){--R:117px}}
+  & .stagebar.stagebar{top:6px;left:var(--L);right:var(--R);grid-template-columns:28px minmax(0,140px) 28px;column-gap:1px}
+  & .stagebar .arrow.arrow{width:28px;height:44px}& .stagebar .arrow .ico{width:22px;height:22px}
+  & .stagebar .plaque.plaque{padding:2px 12px 3px}& .stagebar .plaque.plaque strong{font-size:16px}& .stagebar .plaque.plaque span{font-size:11px;white-space:nowrap}
+  & .waves{zoom:.84}
+  & #push#push{left:calc(50% + (var(--L) - var(--R))/2);top:80px;width:min(178px,100% - var(--L) - var(--R));height:46px;gap:5px;font-size:15px}
+  & #push#push .ico{width:21px;height:21px}& #push#push small{font-size:10px}
+  & #firstPack{top:4px}& #fest#fest{top:4px}& #fest#fest:has(+#firstPack:not([hidden])){top:72px}}
+@media (max-width:379px){#battle:not(.norib):has(#firstPack:not(.up)):has(:is(#fest,#firstPack):not([hidden])) #push#push{gap:3px;font-size:14px}}
+@media (max-width:379px){#battle:not(.norib):has(.rib.l:not(.shut)):has(#firstPack:not(.up)):has(:is(#fest,#firstPack):not([hidden])) .stagebar.stagebar{grid-template-columns:22px minmax(0,1fr) 22px;& .arrow.arrow{width:22px}& .plaque.plaque{padding-inline:4px;& span{font-size:9.5px}}}}
