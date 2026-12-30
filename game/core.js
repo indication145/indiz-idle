@@ -263,7 +263,7 @@ const DATA = {
   // กาชาออกฮีโร่ทุกครั้ง  pity = ถ้ายังไม่ครบทุกตัว ได้ตัวใหม่แน่นอนภายในกี่ครั้ง (ครั้งแรกสุดได้ตัวใหม่เสมอ)
   // rates = โอกาสออกของแต่ละระดับ (%) รวมกันต้องได้ 100 ในระดับเดียวกันทุกตัวออกเท่ากัน  ssr = ได้ SSR แน่นอนภายในกี่ครั้ง
   resetHour: 23, // ขึ้นวันใหม่กี่โมง (เวลาไทย): รอบดันเจี้ยนและอารีน่ากลับมาเต็ม ภารกิจ เช็คอิน และสุ่มฟรีเริ่มใหม่
-  news: 37, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
+  news: 38, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
   // ตู้กาชา: SSR รวม 6% เท่ากันทุกตู้ N R SR ออกได้ครบทุกตู้ (ฮีโร่ประจำดันเจี้ยนพิเศษใน souls ไม่ออก)
   // ตู้เรทอัพ: ssr = SSR ที่ออกในตู้นี้เท่านั้น (รวมตัว up), up = ตัวที่ออกมากกว่าองค์อื่นในตู้ mul เท่า  id ตู้ห้ามใช้ชื่อฮีโร่ล้วน (เซฟเก่ามีค่านั้นค้างอยู่)
   // ชดเชยฮีโร่ที่ลดเป็น SR: คนที่มี had อยู่ก่อนอัปเดตรับ get 1 ตัว ครั้งเดียว  key = ช่องในเซฟ (ต้องมีใน newSave ด้วย), was = ชื่อเดิมถ้าเปลี่ยนชื่อ
@@ -285,6 +285,28 @@ const DATA = {
       { id: 'thetis', stat: 'care', v: .5 }, { id: 'glaucus', stat: 'hp', el: 'water', v: .5 }, { id: 'hypnos', stat: 'hp', v: .3 }, { id: 'nyx', stat: 'atk', v: .3 },
       { id: 'orion', stat: 'atk', v: -.5 }, { id: 'atalanta', stat: 'hp', v: -.3 }] },
   } },
+  // อีเวนต์จำกัดเวลา (ปีใหม่ 2027 ผู้ใช้อนุมัติกติกา 2026-12-30): ทำกิจกรรมได้พลุ (coin) เอาไปแลกของ  เปิดใหม่คราวหน้าเปลี่ยน id start และของในร้าน
+  // start = วันแรกแยกตามเซิร์ฟเวอร์ เริ่ม resetHour ของคืนก่อนหน้า ('' = ปิด), days = เก็บพลุได้กี่วัน, after = ร้านเปิดต่ออีกกี่วัน
+  // earn: ทำครบทุก per ครั้งได้ give ดอก ไม่เกิน max ต่อวัน (จำกัดเพราะจำนวนมอนสเตอร์ที่ฆ่าได้ต่างกันมากตามด่าน)  gift = รับได้ครั้งเดียว  ของในร้านใช้รูปแบบ gain() และห้ามแจกทอง
+  fest: { id: 'ny2027', name: 'พลุฉลองปีใหม่', coin: 'พลุ', start: { 1: '2027-01-01', 2: '2027-01-01' }, days: 10, after: 3, gift: { gems: 2027, ticket: 10 },
+    earn: {
+      login:   { text: 'เข้าเกมกดรับ', per: 1, give: 20, max: 20 },
+      kill:    { text: 'กำจัดมอนสเตอร์', per: 5, give: 1, max: 30 },
+      dungeon: { text: 'ลงดันเจี้ยน', per: 1, give: 2, max: 20 },
+      arena:   { text: 'สู้ในอารีน่า', per: 1, give: 4, max: 20 },
+      raid:    { text: 'ตีบอสโลก', per: 1, give: 10, max: 10 },
+    },
+    shop: {
+      frame:  { cost: 150, max: 1, get: { frame: 'ny2027' } },
+      ticket: { cost: 20, max: 15, get: { ticket: 1 } },
+      soul:   { cost: 40, max: 6, get: { mat: { soul: 25 } } },
+      rune:   { cost: 40, max: 5, get: { rune: 6 } },
+      card:   { cost: 15, max: 10, get: { card: 1 } },
+      hero:   { cost: 100, max: 1, get: { hero: 'SR' } },
+      stone:  { cost: 10, max: 10, get: { stone: 250 } },
+    },
+  },
+  frames: { ny2027: { name: 'ปีใหม่ 2027', from: 'อีเวนต์ปีใหม่' } }, // กรอบรูปที่ได้มาแล้วใช้ได้ตลอด (s.frames) ภาพ vip_<id>.webp  id ใหม่ต้องเพิ่มใน indiz.face_frame และ .vfr ใน style.css ด้วย
   // ภารกิจรายวัน: ทำครบ n แล้วกดรับเพชร เริ่มนับใหม่ทุกวัน
   quests: {
     kill: { text: 'กำจัดมอนสเตอร์', n: 300, gems: 300 },
@@ -634,6 +656,7 @@ const newSave = () => ({
   arena: { day: '', n: 0, at: 0, week: '', pts: DATA.arena.pts, win: 0, lose: 0, coin: 0, def: [], buy: {}, log: [], top: 0, first: 0, won: '' }, // n = สิทธิ์ที่ใช้ไปและยังไม่คืน, at = เวลาที่เริ่มนับคืนครั้งถัดไป, top = คะแนนสูงสุดที่เคยถึง, first = รับรางวัลขั้นแรกถึงไปแล้วกี่ขั้น, won = วันที่รับรางวัลชนะครั้งแรกล่าสุด
   raid: { day: '', n: 0, week: '', dmg: 0, best: 0, part: 1, mine: 0, team: 0, old: null }, used: { tower: [], raid: [] }, // used = ทีมล่าสุดที่ผ่านหอคอย และทีมที่ทำดาเมจบอสโลกสูงสุดของสัปดาห์ (ใช้สรุปเมต้าในหน้าแอดมิน)  บอสโลก: old = { week, team } สัปดาห์ก่อนที่รอเลือดสุดท้ายจากเซิร์ฟเวอร์, n = ตีไปแล้ววันนี้, dmg/best = ดาเมจรวม/สูงสุดของสัปดาห์, part = เลือดบอสที่เห็นล่าสุด, mine/team = รับรางวัลไปแล้วกี่ขั้น
   swap: 0, swap2: 0, // ของชดเชย DATA.swaps: 1 = รอรับ, 0 = รับแล้วหรือไม่มีสิทธิ์ (เซฟเก่าที่ยังไม่มีช่องนี้คิดใน oldSwap)
+  fest: { id: '', day: '', coin: 0, got: {}, buy: {}, gift: false }, frames: [], // fest = อีเวนต์: got = วันนี้ทำไปกี่ครั้ง buy = แลกไปกี่ครั้ง, frames = กรอบรูปที่ได้มา (DATA.frames)
   book: [], // สมุดฮีโร่: id ฮีโร่ที่รับเพชรครั้งแรกไปแล้ว
   mail: [], // เลขของแจกจากแอดมินที่รับแล้ว (200 รายการล่าสุด)
   news: DATA.news, // เลขประกาศล่าสุดที่อ่านแล้ว (ผู้เล่นใหม่ไม่ต้องเห็นประกาศเก่า)
@@ -688,7 +711,8 @@ function cleanSave(j) {
   s.mail = [...new Set(arr(j.mail).filter(n => Number.isSafeInteger(n) && n > 0))].slice(-200);
   s.book = [...new Set(arr(j.book).filter(k => hero(k) && !DATA.heroes[k].elf))];
   for (const w of DATA.swaps) s[w.key] = int(j[w.key], oldSwap(j, w), 0, 1); s.news = int(j.news, 0, 0, DATA.news); s.name = cleanName(j.name); s.guide = int(j.guide, oldGuide(j), 0, DATA.guide.length);
-  s.speed = int(j.speed, 1, 1, DATA.speed.plus); s.freeDay = day(j.freeDay); if (has(DATA.banners, j.banner)) s.banner = j.banner; if (hero(j.icon)) s.icon = j.icon; if (['', 'vip', 'plus'].includes(j.frame)) s.frame = j.frame;
+  s.speed = int(j.speed, 1, 1, DATA.speed.plus); s.freeDay = day(j.freeDay); if (has(DATA.banners, j.banner)) s.banner = j.banner; if (hero(j.icon)) s.icon = j.icon; s.frames = [...new Set(arr(j.frames).filter(k => has(DATA.frames, k)))]; if (['', 'vip', 'plus'].includes(j.frame) || has(DATA.frames, j.frame)) s.frame = j.frame;
+  const fe = obj(j.fest); if (fe.id === DATA.fest.id) s.fest = { id: fe.id, day: day(fe.day), coin: int(fe.coin, 0, 0, 1e5), got: pick(fe.got, DATA.fest.earn, v => int(v, 0, 0, 1e4)), buy: pick(fe.buy, DATA.fest.shop, (v, k) => int(v, 0, 0, DATA.fest.shop[k].max)), gift: fe.gift === true };
   const q = obj(j.quest), w = obj(j.shop), r = obj(j.runes), ids = new Set(), at = new Set();
   const miss = (q, D) => ({ day: day(q.day), ...pick(q, D, v => int(v, 0, 0, 1e9)), got: [...new Set(arr(q.got).filter(k => has(D, k)))] });
   s.quest = miss(q, DATA.quests); for (const t of ['week', 'month']) s[t] = miss(obj(j[t]), DATA.missions[t]);
@@ -965,7 +989,31 @@ class Game {
     if (this.s[k].day !== today) this.s[k] = { day: today, got: [] }; return this.s[k];
   }
   // นับความคืบหน้าของภารกิจทุกแบบ (k = ชื่อใน DATA.quests DATA.missions)
-  count(k, n = 1) { for (const q of [this.s.quest, this.s.week, this.s.month]) q[k] = (q[k] || 0) + n; }
+  count(k, n = 1) { for (const q of [this.s.quest, this.s.week, this.s.month]) q[k] = (q[k] || 0) + n; this.festCount(k, n); }
+  // ---------- อีเวนต์ (DATA.fest)  on = ยังเปิดอยู่ (รวมช่วงร้าน), open = เก็บพลุได้, left = เก็บได้อีกกี่วัน, shop = ร้านเปิดอีกกี่วัน (นับวันนี้ด้วย), wait = อีกกี่วันเริ่ม
+  festAt(now = api.clock()) {
+    const F = DATA.fest, start = F.start[api.server] || ''; if (!start) return { on: false, open: false, left: 0, shop: 0, wait: 0 };
+    const n = Math.round((Date.parse(arenaDay(now).day) - Date.parse(start)) / 864e5), all = F.days + F.after; return { on: n >= 0 && n < all, open: n >= 0 && n < F.days, left: n < 0 ? 0 : Math.max(0, F.days - n), shop: n < 0 ? 0 : Math.max(0, all - n), wait: Math.max(0, -n) };
+  }
+  // null = ไม่ได้อยู่ในช่วงอีเวนต์
+  festBox(now = api.clock()) {
+    if (!this.festAt(now).on) return null; const F = DATA.fest, { day } = arenaDay(now); let b = this.s.fest;
+    if (!b || b.id !== F.id) b = this.s.fest = { id: F.id, day, coin: 0, got: {}, buy: {}, gift: false }; if (b.day !== day) { b.day = day; b.got = {}; } return b;
+  }
+  festCount(k, n = 1) {
+    const e = DATA.fest.earn[k]; if (!e || !this.s.shop || !this.festAt().open) return 0; const b = this.festBox(), was = this.festGot(k); // เกินเพดานของวันไม่นับ
+    b.got[k] = Math.min(e.max / e.give * e.per, (b.got[k] || 0) + n); const v = this.festGot(k) - was; b.coin += v; return v;
+  }
+  festGot(k) { const e = DATA.fest.earn[k], b = this.festBox(); return b ? Math.floor((b.got[k] || 0) / e.per) * e.give : 0; } // วันนี้ได้จากช่องนี้กี่ดอก
+  festLogin() { return !this.noHero() && !this.festGot('login') ? this.festCount('login') : 0; }
+  festGift() { const b = this.festBox(); if (!b || b.gift || this.noHero()) return null; b.gift = true; return this.gain(DATA.fest.gift); }
+  festReady() { const b = this.festBox(); return !!b && !this.noHero() && (!b.gift || this.festAt().open && !this.festGot('login')); } // มีของให้กดรับ
+  festCan(k) { const q = DATA.fest.shop[k], b = this.festBox(); return !!q && !!b && !this.noHero() && b.coin >= q.cost && (b.buy[k] || 0) < q.max && !(q.get.frame && this.s.frames.includes(q.get.frame)); }
+  // คืนของที่ได้, { full } = คลังรูนเต็ม ไม่เสียพลุ, null = แลกไม่ได้
+  festBuy(k) {
+    if (!this.festCan(k)) return null; const q = DATA.fest.shop[k], b = this.festBox(); if (q.get.rune && this.bagFull()) return { full: true };
+    b.coin -= q.cost; b.buy[k] = (b.buy[k] || 0) + 1; if (q.get.frame) { this.s.frames.push(q.get.frame); this.s.frame = q.get.frame; return { ...q.get }; } return this.gain(q.get);
+  }
   canQuest(k, today, t = 'day') { const q = this.quest(today, t), d = this.questList(t)[k]; return !!d && q[k] >= d.n && !q.got.includes(k); }
   // คืนของที่ได้ หรือ null
   claimQuest(k, today, t = 'day') { if (!this.canQuest(k, today, t)) return null; this.s[t === 'day' ? 'quest' : t].got.push(k); const { text, n, ...p } = this.questList(t)[k]; return this.gain(p); }
@@ -1617,8 +1665,8 @@ class Game {
   }
 
   // ---------- ร้านค้า (การเก็บเงินอยู่ใน pay.js ตรงนี้แค่ให้ของ)
-  // กรอบรูปโปรไฟล์: ใช้ได้ตามสิทธิ์ที่มีตอนนี้ หมดอายุแล้วหายเอง  s.frame = ที่เลือกไว้ ('' ไม่ใส่ 'vip' 'plus') ไม่มีช่องนี้ = ใส่อันสูงสุดให้
-  frameOk(k) { return k === 'plus' ? this.plus() : k === 'vip' ? this.premium() : true; }
+  // กรอบรูปโปรไฟล์: ใช้ได้ตามสิทธิ์ที่มีตอนนี้ หมดอายุแล้วหายเอง กรอบจากอีเวนต์ (s.frames) ใช้ได้ตลอด  s.frame = ที่เลือกไว้ ('' ไม่ใส่ 'vip' 'plus') ไม่มีช่องนี้ = ใส่อันสูงสุดให้
+  frameOk(k) { return k === 'plus' ? this.plus() : k === 'vip' ? this.premium() : !k || (this.s.frames || []).includes(k); }
   frame() { const k = this.s.frame ?? 'plus'; return this.frameOk(k) ? k : k && this.premium() ? 'vip' : ''; }
   premium(now = api.clock()) { return this.s.shop.until > now; }
   // พรีเมียม+ เป็นพรีเมียมด้วยเสมอ (plus ไม่เกิน until)
@@ -1698,7 +1746,7 @@ class Game {
     return a;
   }
   raidLeft(now) { return Math.max(0, DATA.raid.daily - this.raidBox(now).n); }
-  raidDone(dmg, now, team) { const a = this.raidBox(now); if (a.n >= DATA.raid.daily) return false; dmg = Math.min(DATA.raid.cap, Math.max(0, Math.round(dmg) || 0)); a.n++; a.dmg += dmg; if (team && dmg > a.best) this.s.used.raid = team.slice(); a.best = Math.max(a.best, dmg); return true; }
+  raidDone(dmg, now, team) { const a = this.raidBox(now); if (a.n >= DATA.raid.daily) return false; dmg = Math.min(DATA.raid.cap, Math.max(0, Math.round(dmg) || 0)); a.n++; this.festCount('raid'); a.dmg += dmg; if (team && dmg > a.best) this.s.used.raid = team.slice(); a.best = Math.max(a.best, dmg); return true; }
   // จำนวนขั้นที่ถึงแล้ว [ของเรา, ของทุกคน]
   raidGot(a = this.s.raid) { const R = DATA.raid; return [R.mine.filter(q => a.dmg >= q.at).length, a.dmg > 0 ? R.team.filter(q => a.part <= q.at).length : 0]; }
   raidReady(now) { const a = this.raidBox(now), [m, t] = this.raidGot(a); return Math.max(0, m - a.mine) + Math.max(0, t - a.team); }

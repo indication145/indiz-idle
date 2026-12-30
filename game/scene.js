@@ -130,6 +130,7 @@ function drift(k, t, s, a, b, c, w, cs) {
   const v = 14 + c * 12 + w * 9, x = wrap(a * (W + 40) - t * v - s) | 0, y = mod(b * (290 + TOP) + t * (13 + c * 12), 290 + TOP) - 10 - TOP + Math.sin(t * 1.7 + a * 9) * 7, f = Math.sin(t * 4 + b * 20);
   k.globalAlpha = .9; k.fillStyle = cs[c * 3 | 0]; f > .3 ? k.fillRect(x, y | 0, 3, 2) : f > -.3 ? k.fillRect(x, y | 0, 2, 2) : k.fillRect(x, y | 0, 2, 3);
 }
+const PARTY = [['#fff0a8', '#ffb43c'], ['#ffd0f0', '#ff5cb0'], ['#c8f4ff', '#3cb4ff'], ['#dcffc8', '#4cd86a'], ['#ffd8c8', '#ff5a4a']]; // สีพลุ [หัว, หาง]
 const FRONT = { leaf: 1, petal: 1, rain: 1, ember: 1, firefly: 1, snow: 1, ash: 1, sand: 1 }; // ชนิดที่ครึ่งหนึ่งลอยอยู่หน้าตัวละคร
 
 class Scene {
@@ -149,6 +150,17 @@ class Scene {
     k.drawImage(glow.canvas, 0, 0); this.capKey = key; return this.cap = k.canvas;
   }
   // ต่อฟ้าด้านบน: ฟ้าจาก skyTop แล้วเติมดาว เมฆ หรือพุ่มไม้ (ป่า)
+  // พลุฉลองอีเวนต์ (party = ระดับเอฟเฟกต์ 0-2, 0 = ไม่มี) พุ่งขึ้นแล้วแตกบนฟ้า หลังภูเขา
+  fireworks(k, t) {
+    if (!t) return; for (let i = 0; i < this.party + 1; i++) {
+      const T = 3.4 + i * .9, q = t / T + i * .37, n = Math.floor(q), a = (q - n) * T, r = j => hash(n * 7.3 + i * 31 + j), x = (.08 + r(1) * .84) * W, lo = Math.min(96, 70 + TOP * .1), y = lo - r(2) * (lo - 40 + TOP * .45), c = PARTY[Math.floor(r(3) * PARTY.length)];
+      if (a < .7) { const f = a / .7, h = 170 + (y - 170) * (1 - (1 - f) ** 2); k.fillStyle = '#fff2c0'; for (let j = 0; j < 5; j++) { k.globalAlpha = .9 - j * .17; k.fillRect(x | 0, (h + j * 4) | 0, 1, 3); } continue; }
+      const f = (a - .7) / 1.7; if (f > 1) continue; const e = 1 - (1 - f) ** 3, R = 34 + r(4) * 26, m = 30;
+      if (f < .12) { k.globalAlpha = 1 - f / .12; k.fillStyle = '#fff'; k.fillRect((x - 4) | 0, (y - 4) | 0, 9, 9); }
+      for (let j = 0; j < m; j++) { const g = j / m * Math.PI * 2 + r(5), in_ = j % 2 ? 1 : .58; for (let z = 7; z >= 0; z--) { const d = R * in_ * Math.max(0, e - z * .055); k.globalAlpha = Math.max(0, (1 - f ** 3) * (1 - z * .11)) * (f > .6 && (j + (t * 14 | 0)) % 3 === 0 ? .25 : 1); k.fillStyle = z ? c[1] : c[0]; const p = z > 4 ? 1 : z ? 2 : 3; k.fillRect((x + Math.cos(g) * d) | 0, (y + Math.sin(g) * d + f * f * 16) | 0, p, p); } }
+    }
+    k.globalAlpha = 1;
+  }
   above(k, s, x, t) {
     if (!TOP) return; const sky = this.img[`bg_${s.id}_sky`]; if (sky && sky.width) k.drawImage(this.skyTop(s.id, sky), 0, -TOP);
     if (s.def.stars) { k.fillStyle = '#fff'; for (let i = 0; i < TOP / 4; i++) { k.globalAlpha = .25 + .55 * hash(i + 300) * (.7 + .3 * Math.sin(t * 2 + i)); k.fillRect(hash(i + 400) * W | 0, -(hash(i + 500) * TOP | 0) - 1, 1, 1); } k.globalAlpha = 1; }
@@ -193,6 +205,7 @@ class Scene {
       const sky = l === 'sky' && W > 480 && this.skyWide(s.id); if (sky) k.drawImage(sky, 0, 0); else this.tile(k, s.id, l, x);
       if (l === 'mid' && s.id === 'forest') this.canopy(k, x);
       if (l === 'sky') this.skyLife(k, d, t);
+      if (l === 'cloud' && this.party) this.fireworks(k, t);
       if (l === 'far' && d.falls) this.falls(k, d.falls, x, t);
       if (l === 'hill' && m.rays) this.rays(k, d.rays, m.rays, t);
     }

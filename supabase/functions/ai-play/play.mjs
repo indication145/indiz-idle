@@ -79,13 +79,15 @@ export function play(Core, { save, mail = [], name, min, now, rnd, style }) {
   pulls(); if (g.noHero()) throw new Error('ไม่มีฮีโร่'); team();
   g.putMail(mail); g.claimAll(now); g.claimCheck(day); g.quest(day);
   pulls(); team(); stars(); runes(); if (g.owned().includes(S.fav[0])) s().icon = S.fav[0];
+  // อีเวนต์: กติกาเดียวกับผู้เล่น แลกของที่ช่วยทีมก่อน กรอบรูปทีหลัง (เกมรุ่นเก่าไม่มีระบบนี้)
+  const fest = () => { if (!g.festBox?.()) return; g.festGift(); g.festLogin(); for (const k of ['soul', 'ticket', 'rune', 'card', 'hero', 'frame', 'stone']) while (g.festCan(k)) { const o = g.festBuy(k); if (!o || o.full) break; } };
   let pushed = -1e9; const end = Math.round(min * 60 / .05); s().auto = true; s().speed = g.topSpeed(); g.setPush(false); // ความเร็วสูงสุดตามสิทธิ์เหมือนผู้เล่น (x2 พรีเมียม+ x3) เวลาในลูปนับเป็นเวลาจริง
   for (let i = 0; i < end || g.dg && i < end + 3600; i++) { // หมดเวลาแล้วยังสู้ดันค้างอยู่ รอให้จบก่อน (ไม่เกิน 3 นาที)
     for (let k = g.pace(); k > 0; k--) g.tick(.05); for (const e of g.ev) if (e.type === 'fail' && e.dg) lost.add('tower'); g.ev.length = 0;
     if (i % 100 || i >= end) continue;
     if (S.retry && i % (S.retry * 20) === 0) lost.clear();
     if (!g.dg && !s().push && !S.todo.some(k => (k === 'tower' ? tower : dungeon)()) && i - pushed >= S.push * 20) { pushed = i; g.setPush(true); }
-    if (i % 600 === 0) { pulls(); g.claimDeeds(day); g.claimGuide(); team(); stars(); runes(); }
+    if (i % 600 === 0) { pulls(); g.claimDeeds(day); g.claimGuide(); fest(); team(); stars(); runes(); }
     if (i % (S.spend * 20) === 0) spend();
   }
   if (g.dg) g.leaveDungeon();

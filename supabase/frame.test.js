@@ -8,7 +8,7 @@ test('กรอบรูปในอันดับตรงกับในเ�
   const T = Date.now(), on = T + 864e5, off = T - 864e5, want = {};
   for (const s of ['indiz', 'indiz2']) {
     let i = 0;
-    for (const frame of [undefined, '', 'vip', 'plus']) for (const until of [0, off, on]) for (const plus of [0, off, on]) {
+    for (const frames of [undefined, [], ['ny2027']]) for (const frame of [undefined, '', 'vip', 'plus', 'ny2027']) for (const until of [0, off, on]) for (const plus of [0, off, on]) {
       const save = newSave(); save.frame = frame; save.shop.until = until; save.shop.plus = plus; save.heroes = { pan: { lv: 1, star: 1 } }; save.team = ['pan']; save.tower = 5; save.name = 'p' + i;
       const g = new Game(save); want['p' + i] = g.frame(); const js = JSON.parse(JSON.stringify(save));
       A.equal((await db.query(`select ${s}.face_frame($1) r`, [js])).rows[0].r, g.frame(), JSON.stringify([frame, until, plus]));

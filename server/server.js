@@ -9,7 +9,7 @@ const { DATA: { shop: SHOP }, cleanSave } = require('../game/core.js');
 
 const GAME = path.resolve(__dirname, '../game');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json' };
-const faceFrame = s => { const k = s.frame ?? 'plus', t = Date.now(); return !k || !(s.shop.until > t) ? '' : k === 'plus' && s.shop.plus > t ? 'plus' : 'vip'; }; // กรอบรูปที่ใส่อยู่ ตรงกับ game.frame()
+const faceFrame = s => { const k = s.frame ?? 'plus', t = Date.now(); return k === 'ny2027' && (s.frames || []).includes(k) ? k : !k || !(s.shop.until > t) ? '' : k === 'plus' && s.shop.plus > t ? 'plus' : 'vip'; }; // กรอบรูปที่ใส่อยู่ ตรงกับ game.frame()
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 class Bad extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 

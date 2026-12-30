@@ -3,6 +3,8 @@
 // ลงดันเจี้ยนทองครบทุกวัน (ปิด: GOLD=0) เช็คอินทุกวัน (ปิด: CHECK=0) ขึ้นหอคอยเมื่อด่านตันจนแพ้ (ปิด: TOWER=0) แต่ละรอบจำลองรันขนานกัน
 const Core = require('../game/core.js'), { Game, DATA, towerFloor, raidPrize, fmt } = Core, T0 = Date.parse('2027-01-04T05:00:00Z'), MIN = +process.argv[2] || 60, DAYS = +process.argv[3] || 30, DG = +process.argv[4] || 0, RUNS = 4, N = Object.keys(DATA.heroes).length, log = {}, done = [];
 if (process.env.LVCAP === '0') DATA.lvCap.base = [1e6, 1e6, 1e6]; else if (process.env.LVCAP) Object.assign(DATA.lvCap, JSON.parse(process.env.LVCAP)); // ลองเพดานเลเวลอื่น: LVCAP='{"gold":2}' ปิด: LVCAP=0
+// อีเวนต์: FEST=1 เริ่มวันแรกของการจำลอง ทำครบทุกอย่างทุกวัน แลกตั๋วกับหินก่อน (ไม่ใส่ = ปิด)
+DATA.fest.start = { 1: process.env.FEST ? new Date(T0 + (process.env.FEST - 1) * 864e5).toISOString().slice(0, 10) : '' };
 function run(k) {
   let x = k * 97 + 5, full = 0, caps = 0, spent = 0; const g = new Game(null, () => (x = x * 16807 % 2147483647) / 2147483647);
   if (process.env.PLUS) { g.s.shop.until = g.s.shop.plus = 9e12; DATA.plus.offline = +process.env.PLUS; } // PLUS=2 คนที่มีพรีเมียม+ ตลอด เลข = ทองออฟไลน์กี่เท่า (1 = ปิดเทียบ) ปิดเกมวันละ 12 ชม.
@@ -12,6 +14,7 @@ function run(k) {
     if (process.env.ARENA !== '0' && g.arenaOpen()) for (let i = +process.env.ARENA || DATA.arena.cap; i > 0; i--) { g.s.arena.n = 0; g.arenaDone('', g.rnd() < .6, g.s.arena.pts); }
     if (process.env.ARENA !== '0' && g.arenaOpen()) while (g.arenaBuy('gold')?.gold); // แลกเหรียญอารีน่าเป็นทองเท่าที่ซื้อได้
     if (g.dungeonOpen()) g.count('dungeon', DATA.dungeon.keyCap * 2 - DG); // ใช้กุญแจครบ (ของที่ได้จากดันไม่นับที่นี่)
+    if (g.festBox()) { g.festGift(); g.festLogin(); if (g.raidOpen()) g.festCount('raid'); }
     g.offline((process.env.PLUS ? 12 : 8) * 3600); if (process.env.CHECK !== '0') g.claimCheck(t); if (process.env.RAID !== '0' && d % 7 === 0 && g.raidOpen()) for (const q of [...DATA.raid.mine.slice(0, d < 30 ? 4 : 5), ...DATA.raid.team]) g.gain(raidPrize(q, '')); // บอสโลกล้มทุกสัปดาห์ (ปิด: RAID=0)
     
     // ฟาร์มดันเจี้ยนชั้นที่ไหวให้ฮีโร่ดาวสูงสุด แล้วอัพดาว
@@ -35,6 +38,7 @@ function run(k) {
         if (g.towerOk(nf, tm)) { const ts = g.s.teams.slice(); ts[1] = tm; g.setTeams(ts, g.s.teamNo); { for (let q = 0; q < 400; q++) { const c = tm.filter(id => g.cost(id) < g.s.gold * .2).sort((a, b) => g.cost(a) - g.cost(b))[0]; if (!c || !g.levelUp(c, 1)) break; } g.enterDungeon('tower', nf, 1); } }
       }
       if (!g.dg && !g.s.push && i % 2400 === 0) g.setPush(true);
+      if (g.festBox()) for (const k of ['ticket', 'soul', 'frame', 'rune', 'card', 'hero', 'stone']) while (g.festCan(k)) if (g.festBuy(k).full) break;
       while (g.canPull(1, t)) g.pull(1, t); // สุ่มทันทีที่พอ
       if (process.env.DEEDS !== '0') g.claimDeeds(t); g.claimGuide(); g.claimBook(); g.claimBook();
       const best = g.owned().sort((a, b) => g.power([b]) - g.power([a])).slice(0, 4); if (!g.dg && best.some(i => !g.s.team.includes(i))) g.setTeam(g.lineUp(best));

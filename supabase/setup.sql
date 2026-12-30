@@ -163,12 +163,12 @@ create or replace function indiz.stage_team(s jsonb) returns jsonb language sql 
   t as (select e.k, min(e.i) as i from l, jsonb_array_elements_text(case when jsonb_typeof(l.a) = 'array' and l.a <> '[]'::jsonb then l.a when jsonb_typeof(s->'team') = 'array' then s->'team' else '[]'::jsonb end) with ordinality as e(k, i)
     where jsonb_typeof(s->'heroes'->e.k) = 'object' group by e.k order by 2 limit 4)
   select coalesce(jsonb_agg(jsonb_build_object('id', t.k, 'star', indiz.num(s->'heroes'->t.k->'star'), 'lv', indiz.num(s->'heroes'->t.k->'lv')) order by t.i), '[]'::jsonb) from t $$;
--- กรอบรูปโปรไฟล์ที่ใส่อยู่ ('' | 'vip' | 'plus') ตรงกับ game.frame() ใน core.js  บอกแค่ชื่อกรอบ ห้ามส่งวันหมดอายุพรีเมียม
+-- กรอบรูปโปรไฟล์ที่ใส่อยู่ ('' | 'vip' | 'plus' | กรอบอีเวนต์ใน DATA.frames ที่มีในเซฟ) ตรงกับ game.frame() ใน core.js  บอกแค่ชื่อกรอบ ห้ามส่งวันหมดอายุพรีเมียม
 create or replace function indiz.face_frame(s jsonb) returns text language sql stable set search_path = '' as $$
   with t as (select coalesce(s->>'frame', 'plus') as k, extract(epoch from now()) * 1000 as ms), p as (select t.k,
       case when jsonb_typeof(s->'shop'->'until') = 'number' then (s->'shop'->>'until')::numeric > t.ms else false end as vip,
       case when jsonb_typeof(s->'shop'->'plus') = 'number' then (s->'shop'->>'plus')::numeric > t.ms else false end as plus from t)
-  select case when p.k = '' or not p.vip then '' when p.k = 'plus' and p.plus then 'plus' else 'vip' end from p $$;
+  select case when p.k = 'ny2027' and s->'frames' ? p.k then p.k when p.k = '' or not p.vip then '' when p.k = 'plus' and p.plus then 'plus' else 'vip' end from p $$;
 create or replace function public.indiz_map(token text, page int) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare u indiz.members := indiz.auth($1); lo int; hi int; r jsonb;
 begin

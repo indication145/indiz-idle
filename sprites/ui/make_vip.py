@@ -1,12 +1,12 @@
-"""กรอบรูปโปรไฟล์ VIP (พรีเมียม) และ VIP+ (พรีเมียม+) จากภาพ NovelAI พื้นใส art/novelai/frame_vip.png, frame_vip_plus.png
-รัน: py sprites/ui/make_vip.py   ได้ game/assets/vip_<vip|plus>.webp
+"""กรอบรูปโปรไฟล์ VIP (พรีเมียม) และ VIP+ (พรีเมียม+) จากภาพ NovelAI พื้นใส art/novelai/frame_vip.png, frame_vip_plus.png และกรอบอีเวนต์ frame_ny2027.png
+รัน: py sprites/ui/make_vip.py   ได้ game/assets/vip_<vip|plus|ny2027>.webp และไอคอนพลุ fest_firework.webp
 ช่องรูปถูกจัดให้อยู่กลางภาพ ลายล้นออกด้านละ OVER % ของรูป ต้องตรงกับ inset ของ .v-vip .v-plus ใน style.css
 แบบสำรองอยู่ที่ art/novelai/alt/frame_<vip|plus>_<เลข>.png
 """
 from pathlib import Path
 from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
-UNIT, OVER = 2, {'vip': 32, 'plus': 56}  # รูป 100 หน่วย หน่วยละ 2 พิกเซล
+UNIT, OVER = 2, {'vip': 32, 'plus': 56, 'ny2027': 48}  # รูป 100 หน่วย หน่วยละ 2 พิกเซล
 
 
 def hole(im):
@@ -20,7 +20,7 @@ def hole(im):
     return l, run(q, h // 2, 0, -1), r, run(q, h // 2, 0, 1)
 
 
-for name, src in (('vip', 'frame_vip'), ('plus', 'frame_vip_plus')):
+for name, src in (('vip', 'frame_vip'), ('plus', 'frame_vip_plus'), ('ny2027', 'frame_ny2027')):
     SIZE, HOLE = (100 + OVER[name] * 2) * UNIT, 97 * UNIT  # ช่องเล็กกว่ารูปนิดเดียว ขอบรูปจะได้ไม่โผล่
     im = Image.open(ROOT / 'art' / 'novelai' / f'{src}.png').convert('RGBA')
     l, t, r, b = hole(im); kx, ky = SIZE * (r - l) / HOLE / 2, SIZE * (b - t) / HOLE / 2; cx, cy = (l + r) / 2, (t + b) / 2
@@ -28,3 +28,7 @@ for name, src in (('vip', 'frame_vip'), ('plus', 'frame_vip_plus')):
     out = big.convert('RGBa').resize((SIZE, SIZE), Image.LANCZOS, (cx - kx + pad, cy - ky + pad, cx + kx + pad, cy + ky + pad)).convert('RGBA')
     f = ROOT / 'game' / 'assets' / f'vip_{name}.webp'; out.save(f, quality=90, method=6)
     print(f.name, f.stat().st_size, 'ช่อง', (l, t, r, b), 'ลาย', out.getchannel('A').point(lambda v: 255 * (v > 60)).getbbox())
+
+im = Image.open(ROOT / 'art' / 'novelai' / 'fest_firework.png').convert('RGBA'); im = im.crop(im.getchannel('A').point(lambda v: 255 * (v > 40)).getbbox())
+s = max(im.size); sq = Image.new('RGBA', (s, s)); sq.paste(im, ((s - im.width) // 2, (s - im.height) // 2))
+f = ROOT / 'game' / 'assets' / 'fest_firework.webp'; sq.convert('RGBa').resize((144, 144), Image.LANCZOS).convert('RGBA').save(f, quality=90, method=6); print(f.name, f.stat().st_size)
