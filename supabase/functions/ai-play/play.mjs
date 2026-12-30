@@ -80,7 +80,7 @@ export function play(Core, { save, mail = [], name, min, now, rnd, style }) {
   g.putMail(mail); g.claimAll(now); g.claimCheck(day); g.quest(day);
   pulls(); team(); stars(); runes(); if (g.owned().includes(S.fav[0])) s().icon = S.fav[0];
   // อีเวนต์: กติกาเดียวกับผู้เล่น แลกของที่ช่วยทีมก่อน กรอบรูปทีหลัง (เกมรุ่นเก่าไม่มีระบบนี้)
-  const fest = () => { if (!g.festBox?.()) return; g.festGift(); g.festLogin(); for (const k of ['soul', 'ticket', 'rune', 'card', 'hero', 'frame', 'stone']) while (g.festCan(k)) { const o = g.festBuy(k); if (!o || o.full) break; } };
+  const fest = () => { if (!g.festBox?.()) return; g.festGift(); g.festLogin(); for (const k of ['soul', 'ticket', 'keys', 'card', 'hero', 'frame']) while (g.festCan(k)) { const o = g.festBuy(k); if (!o || o.full) break; } };
   let pushed = -1e9; const end = Math.round(min * 60 / .05); s().auto = true; s().speed = g.topSpeed(); g.setPush(false); // ความเร็วสูงสุดตามสิทธิ์เหมือนผู้เล่น (x2 พรีเมียม+ x3) เวลาในลูปนับเป็นเวลาจริง
   for (let i = 0; i < end || g.dg && i < end + 3600; i++) { // หมดเวลาแล้วยังสู้ดันค้างอยู่ รอให้จบก่อน (ไม่เกิน 3 นาที)
     for (let k = g.pace(); k > 0; k--) g.tick(.05); for (const e of g.ev) if (e.type === 'fail' && e.dg) lost.add('tower'); g.ev.length = 0;

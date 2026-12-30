@@ -18,13 +18,12 @@ test('พลุต่อวันไม่เกินเพดาน วัน�
 test('นับจากการเล่นจริง: อารีน่า บอสโลก ดันเจี้ยน', () => {
   at(T0 + 1000); const g = make(); g.arenaDone('x', true, 900); A.equal(g.festGot('arena'), 4); g.raidDone(5); g.raidDone(5); A.equal(g.festGot('raid'), 10); g.s.runes.floor.m_fire = 1; A.ok(g.sweep('m_fire', 1)); A.equal(g.festGot('dungeon'), 2); A.equal(g.s.fest.coin, 16);
 });
-test('แลกของ: หักพลุ จำกัดจำนวน ได้ของครบ ไม่แจกทอง คลังรูนเต็มไม่เสียพลุ', () => {
+test('แลกของ: หักพลุ จำกัดจำนวน ได้ของครบ ไม่แจกทอง กุญแจเกินเต็มได้', () => {
   at(T0 + 1000); for (const [k, q] of Object.entries(F.shop)) {
     A.ok(!q.get.gold); const g = make(); g.festBox().coin = 1e4; for (let i = 0; i < q.max; i++) A.ok(g.festBuy(k), k); A.equal(g.festBuy(k), null, k + ' เกินจำนวน'); A.equal(g.s.fest.coin, 1e4 - q.cost * q.max);
     const h = make(); h.festBox().coin = q.cost - 1; A.equal(h.festBuy(k), null);
   }
-  const g = make(), b = g.festBox(); b.coin = 1e4; g.festBuy('ticket'); A.equal(g.s.ticket, 10); g.festBuy('soul'); A.equal(g.mat('soul'), 50); g.festBuy('stone'); A.equal(g.s.runes.stone, 250); A.equal(g.festBuy('rune').rune.star, 6); A.equal(DATA.heroes[g.festBuy('hero').hero.id].rare, 'SR');
-  g.bagFull = () => true; const c = b.coin; A.deepEqual(g.festBuy('rune'), { full: true }); A.equal(b.coin, c);
+  const g = make(), b = g.festBox(); b.coin = 1e4; g.festBuy('ticket'); A.equal(g.s.ticket, 10); g.festBuy('soul'); A.equal(g.mat('soul'), 50); g.s.runes.keys = g.keyMax('rune'); const full = g.keys('rune'); A.equal(full, g.keyMax('rune')); g.festBuy('keys'); A.equal(g.keys('rune'), full + 5); A.equal(copy(g).keys('rune'), full + 5); A.equal(DATA.heroes[g.festBuy('hero').hero.id].rare, 'SR');
   A.ok(Object.values(F.shop).reduce((a, q) => a + q.cost * q.max, 0) > F.days * 100, 'เล่นครบก็ยังต้องเลือก');
 });
 test('ของขวัญรับได้ครั้งเดียว ผู้เล่นใหม่ที่ยังไม่มีฮีโร่รับไม่ได้', () => { at(T0 + 1000); const g = make(), n = g.s.gems; A.ok(g.festReady()); A.ok(g.festGift()); A.equal(g.s.gems, n + F.gift.gems); A.equal(g.s.ticket, F.gift.ticket); A.equal(g.festGift(), null); A.equal(copy(g).festGift(), null); const e = new Game(); A.equal(e.festGift(), null); A.equal(e.festLogin(), 0); A.ok(!e.festReady()); });

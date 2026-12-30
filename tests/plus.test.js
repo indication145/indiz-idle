@@ -29,7 +29,7 @@ test('ของรายวัน: ตั๋ว 3 กุญแจ +2 ดัน�
   g.s.runes.keys = 3; g.deliver('plus', 'a', now); A.deepEqual(all(), [3 + X.keys, D.keyCap + X.keys, D.goldDaily + X.gold]); g.deliver('plus', 'b', now); A.deepEqual(all(), [3 + X.keys, D.keyCap + X.keys, D.goldDaily + X.gold]);
   const s = copy(g.s); A.equal(s.matKeys.keys, D.keyCap + X.keys); g.s.runes.keys = D.keyCap + X.keys; A.equal(copy(g.s).runes.keys, D.keyCap + X.keys);
   g.s.runes.keys = g.s.matKeys.keys = 0; g.goldBox(now).n = 3; A.equal(copy(g.s).goldRun.n, 3); now += 864e5; A.deepEqual(all(), [D.keyCap + X.keys, D.keyCap + X.keys, D.goldDaily + X.gold]);
-  g.s.shop.plus = 0; g.s.goldRun.n = 3; A.deepEqual([g.keys('rune', now), g.keys('gold', now)], [D.keyCap, 0]); if (api) api.clock = old;
+  g.s.shop.plus = 0; g.s.goldRun.n = 3; A.deepEqual([g.keys('rune', now), g.keyMax('rune', now), g.keys('gold', now)], [D.keyCap + X.keys, D.keyCap, 0]); if (api) api.clock = old;
 });
 test('รับของรายวัน: เพชรกับตั๋วนับแยกวัน รับซ้ำไม่ได้', () => {
   const g = make(); g.s.ticket = 0; A.equal(g.claimDaily('2026-1-1'), null); g.deliver('premium', 'x'); A.deepEqual(g.claimDaily('2026-1-1'), { gems: DATA.premium.daily, ticket: 0 }); A.equal(g.claimDaily('2026-1-1'), null);

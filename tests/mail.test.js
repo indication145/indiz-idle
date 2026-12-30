@@ -20,6 +20,10 @@ test('กุญแจจะล้น: เตือนก่อน และร�
   const [m] = g.mails().filter(m => m.id === 1); A.deepEqual(g.mailLoss(m), [['key.mat', 2]]); const r = g.claimAll(); A.deepEqual([r.list.length, r.left, g.s.gems, g.mails().map(m => m.id)], [2, 1, 105, [1]]);
   A.equal(g.s.matKeys.keys, C - 2); g.s.matKeys.keys = 0; g.s.matKeys.keyT = Date.now(); A.deepEqual(g.mailLoss(m), []); A.equal(g.claimAll().left, 0); A.equal(g.s.matKeys.keys, 5);
 });
+test('กุญแจเต็มแล้วยังรับจดหมายได้ เกินเต็มไม่หาย และวันใหม่ไม่ลดลง', () => {
+  const g = make(), C = g.keyMax('rune'); g.putMail([{ id: 1, ops: { add: { 'key.rune': 5, 'key.mat': 5 } } }]); A.equal(g.keys('rune'), C); A.deepEqual(g.mailLoss(g.mails()[0]), []); A.equal(g.claimAll().left, 0); A.deepEqual([g.keys('rune'), g.keys('mat')], [C + 5, C + 5]);
+  const t = Date.now() + 864e5; A.equal(g.keys('rune', t), C + 5); g.s.runes.keys = 3; A.equal(g.keys('rune', t + 864e5), C);
+});
 test('ข้อมูลแปลกจากเซิร์ฟเวอร์ไม่ทำให้พัง', () => {
   const g = make(); for (const bad of [null, 5, {}, [null, 1, { id: 'x' }, { id: -1 }, { id: 1.5 }]]) { A.equal(g.putMail(bad).fresh, 0); A.equal(g.mails().length, 0); }
   g.putMail([{ id: 1, kind: 'constructor', title: 5, note: 'ก'.repeat(999), until: 'x', ops: { add: { gems: 'a', nope: 3, gold: 2 } } }]); const [m] = g.mails(); A.equal(m.kind, 'gift'); A.equal(m.note.length, 500); A.deepEqual(g.mailItems(m), [['gold', 2]]); A.ok(MAILS[m.kind]); A.ok(g.claimMail(1)); A.equal(g.s.gold, 52);

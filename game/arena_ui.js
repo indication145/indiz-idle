@@ -161,7 +161,7 @@ window.ArenaUI = function (ui) {
     show('ร้านอารีน่า', `<div class="row"><span>ซื้อได้จำกัดต่อสัปดาห์<small class="ahow">เหรียญได้จากการสู้และรางวัลจบสัปดาห์</small></span><span class="keys">${coin}<b>${fmt(a.coin)}</b></span></div>${Object.entries(A.shop).map(([k, q]) => `<div class="qrow ashop"><span class="aimg">${pic[k]}</span><div>${q.name}<small>เหลือ ${q.max - (a.buy[k] || 0)}/${q.max} ครั้ง</small></div><button class="btn gold" data-abuy="${k}" ${g.arenaCan(k) ? '' : 'disabled'}>${(a.buy[k] || 0) < q.max ? `${coin} ${q.cost}` : 'หมดแล้ว'}</button></div>`).join('')}<p class="rmsg" role="status">${msg}</p>`);
   }
   function buy(k) {
-    const o = me().arenaBuy(k); if (!o) return; if (o.full) return shop(k === 'rune' ? 'คลังรูนเต็ม แยกรูนก่อน' : 'กุญแจเกือบเต็มแล้ว ใช้ก่อนค่อยซื้อ');
+    const o = me().arenaBuy(k); if (!o) return; if (o.full) return shop('คลังรูนเต็ม แยกรูนก่อน');
     ui.store(); SND.first(); shop(o.rune ? `ได้${ui.runeName(o.rune)} 6 ดาว อยู่ในคลังรูน` : o.gold ? `ได้ทอง ${fmt(o.gold)}` : `ได้${A.shop[k].name}`); ui.redraw();
   }
   function defend() {

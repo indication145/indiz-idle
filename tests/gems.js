@@ -38,7 +38,7 @@ function run(k) {
         if (g.towerOk(nf, tm)) { const ts = g.s.teams.slice(); ts[1] = tm; g.setTeams(ts, g.s.teamNo); { for (let q = 0; q < 400; q++) { const c = tm.filter(id => g.cost(id) < g.s.gold * .2).sort((a, b) => g.cost(a) - g.cost(b))[0]; if (!c || !g.levelUp(c, 1)) break; } g.enterDungeon('tower', nf, 1); } }
       }
       if (!g.dg && !g.s.push && i % 2400 === 0) g.setPush(true);
-      if (g.festBox()) for (const k of ['ticket', 'soul', 'frame', 'rune', 'card', 'hero', 'stone']) while (g.festCan(k)) if (g.festBuy(k).full) break;
+      if (g.festBox()) for (const k of ['ticket', 'soul', 'frame', 'keys', 'card', 'hero']) while (g.festCan(k) && (k !== 'keys' || fl)) if (g.festBuy(k).key) { const R = Object.keys(DATA.dungeons).filter(q => g.dgType(q) === 'rune'); for (let j = 0; j < 5; j++) { g.s.runes.floor[R[j % 3]] = fl; g.sweep(R[j % 3], fl); } }
       while (g.canPull(1, t)) g.pull(1, t); // สุ่มทันทีที่พอ
       if (process.env.DEEDS !== '0') g.claimDeeds(t); g.claimGuide(); g.claimBook(); g.claimBook();
       const best = g.owned().sort((a, b) => g.power([b]) - g.power([a])).slice(0, 4); if (!g.dg && best.some(i => !g.s.team.includes(i))) g.setTeam(g.lineUp(best));

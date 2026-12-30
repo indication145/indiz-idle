@@ -300,10 +300,9 @@ const DATA = {
       frame:  { cost: 150, max: 1, get: { frame: 'ny2027' } },
       ticket: { cost: 30, max: 10, get: { ticket: 10 } },
       soul:   { cost: 40, max: 6, get: { mat: { soul: 50 } } },
-      rune:   { cost: 40, max: 5, get: { rune: 6 } },
+      keys:   { cost: 40, max: 5, get: { key: { rune: 5 } } },
       card:   { cost: 15, max: 10, get: { card: 1 } },
       hero:   { cost: 100, max: 1, get: { hero: 'SR' } },
-      stone:  { cost: 10, max: 10, get: { stone: 250 } },
     },
   },
   frames: { ny2027: { name: 'ปีใหม่ 2027', from: 'อีเวนต์ปีใหม่' } }, // กรอบรูปที่ได้มาแล้วใช้ได้ตลอด (s.frames) ภาพ vip_<id>.webp  id ใหม่ต้องเพิ่มใน indiz.face_frame และ .vfr ใน style.css ด้วย
@@ -450,7 +449,7 @@ const DATA = {
   },
   // lv = ความยากเทียบเท่าด่านนั้น, stars = โอกาสได้ดาวต่างๆ (%)  กุญแจเสียเมื่อชนะเท่านั้น
   dungeon: {
-    need: 10, keyCap: 10, keyHold: 20, bonus: .25, // กุญแจรูนและวัตถุดิบ (แยกกัน): เติมเต็มทุกวันตอน resetHour (วันละ 10 รอบ) คุมเวลาไปถึงดาวแดง  keyHold = กุญแจวัตถุดิบที่ถือเกินได้จากเซฟเดิมหรือของแจก
+    need: 10, keyCap: 10, keyHold: 999, bonus: .25, // กุญแจรูนและวัตถุดิบ (แยกกัน): เติมเต็มทุกวันตอน resetHour (วันละ 10 รอบ) คุมเวลาไปถึงดาวแดง  keyHold = ถือเกินเต็มได้ถึงเท่านี้ (จดหมาย ร้านค้า อีเวนต์ เช่น 17/12) วันใหม่ไม่เติมเพิ่มจนกว่าจะใช้ลงมาต่ำกว่าเต็ม
     runeN: 5, runeStone: f => [77, 134, 182, 230][f - 1], // รูนกี่เม็ดและหินเสริมรูนต่อรอบของระดับ f
     goldDaily: 2, goldKills: f => [180, 360, 520, 660][f - 1], // ดันเจี้ยนทอง: ชนะได้วันละกี่ครั้ง / ทองที่ได้เท่ากับมอนสเตอร์กี่ตัวของด่านสูงสุดที่ไปถึง
     // ดันธาตุ 4 แห่งตกตัวละคร N R SR ของธาตุนั้นแทนหินธาตุ (ผู้ใช้กำหนด 2026-12-28 หินธาตุได้จากการย่อย): heroN = กี่ตัวต่อรอบ, heroRate = โอกาส (%) ของระดับ f  แท่นอเวคยังให้หิน (soul)
@@ -721,7 +720,7 @@ function cleanSave(j) {
   const list = arr(r.list).slice(0, R.bag + 50 + 12 * (Object.keys(DATA.heroes).length + ELVES.length)).map(obj).filter(x => has(R.sets, x.set) && has(R.colors, x.c) && Number.isInteger(x.id) && x.id > 0 && !ids.has(x.id) && ids.add(x.id)).map(x => {
     const o = { id: x.id, set: x.set, c: x.c, star: int(x.star, 1, 1, R.maxStar), lv: int(x.lv, 0, 0, R.rate.length), sub: arr(x.sub).filter(p => Array.isArray(p) && has(R.stats, p[0])).slice(0, 3).map(p => [p[0], num(p[1], 0, 0, 1), ...(int(p[2]) ? [int(p[2], 1, 1, 1 + R.rate.length / R.subEvery)] : [])]), by: '', at: 0, lock: x.lock === true, g: x.g === 2 ? 2 : 1 }, slot = x.by + ':' + x.at;
     if (has(heroes, x.by) && R.slots[x.at] === x.c && !at.has(slot)) { at.add(slot); o.by = x.by; o.at = x.at; } return runeUp(o); });
-  s.runes = { list, next: Math.max(int(r.next, 1, 1, 1e12), ...list.map(x => x.id + 1)), stone: int(r.stone), keys: int(r.keys, 0, 0, DATA.dungeon.keyCap + DATA.plus.keys), keyT: num(r.keyT), floor: pick(oldFloors(r), DATA.dungeons, v => int(v, 0, 0, DATA.dungeon.floors.length)), tiers: DATA.dungeon.floors.length };
+  s.runes = { list, next: Math.max(int(r.next, 1, 1, 1e12), ...list.map(x => x.id + 1)), stone: int(r.stone), keys: int(r.keys, 0, 0, DATA.dungeon.keyHold), keyT: num(r.keyT), floor: pick(oldFloors(r), DATA.dungeons, v => int(v, 0, 0, DATA.dungeon.floors.length)), tiers: DATA.dungeon.floors.length };
   const mk = obj(j.matKeys); s.matKeys = { keys: int(mk.keys, DATA.dungeon.keyCap, 0, DATA.dungeon.keyHold), keyT: num(mk.keyT) }; // เกิน keyCap ได้ (เซฟเดิมและของแจก) แต่ไม่เติมเพิ่มจนกว่าจะใช้ไป
   const gr = obj(j.goldRun); s.goldRun = { day: day(gr.day), n: int(gr.n, 0, 0, DATA.dungeon.goldDaily + DATA.plus.gold), x: int(gr.x, 0, 0, 99) };
   const so = obj(j.soul); s.soul = { id: has(SOUL, so.id) ? so.id : '', start: day(so.start), day: day(so.day), n: int(so.n, 0, 0, DATA.souls.daily), win: int(so.win, 0, 0, 1e4), miss: int(so.miss, 0, 0, DATA.souls.pity - 1), help: [...new Set(arr(so.help).filter(palCode))].slice(0, DATA.souls.daily) };
@@ -1009,7 +1008,7 @@ class Game {
   festGift() { const b = this.festBox(); if (!b || b.gift || this.noHero()) return null; b.gift = true; return this.gain(DATA.fest.gift); }
   festReady() { const b = this.festBox(); return !!b && !this.noHero() && (!b.gift || this.festAt().open && !this.festGot('login')); } // มีของให้กดรับ
   festCan(k) { const q = DATA.fest.shop[k], b = this.festBox(); return !!q && !!b && !this.noHero() && b.coin >= q.cost && (b.buy[k] || 0) < q.max && !(q.get.frame && this.s.frames.includes(q.get.frame)); }
-  // คืนของที่ได้, { full } = คลังรูนเต็ม ไม่เสียพลุ, null = แลกไม่ได้
+  // คืนของที่ได้, { full } = คลังรูนเต็ม ไม่เสียพลุ (ถ้ามีรูนในร้าน), null = แลกไม่ได้
   festBuy(k) {
     if (!this.festCan(k)) return null; const q = DATA.fest.shop[k], b = this.festBox(); if (q.get.rune && this.bagFull()) return { full: true };
     b.coin -= q.cost; b.buy[k] = (b.buy[k] || 0) + 1; if (q.get.frame) { this.s.frames.push(q.get.frame); this.s.frame = q.get.frame; return { ...q.get }; } return this.gain(q.get);
@@ -1053,6 +1052,7 @@ class Game {
     if (o.card) { const l = Object.keys(DATA.cards), n = o.card; o.card = {}; for (let i = 0; i < n; i++) { const k = l[Math.floor(this.rnd() * l.length)]; o.card[k] = (o.card[k] || 0) + 1; s.cards[k] = (s.cards[k] || 0) + 1; } this.joinElves(); }
     if (o.hero) o.hero = this.giveHero(o.hero);
     if (o.rune) { const l = Object.keys(DATA.runes.sets), star = o.rune, full = this.bagFull(); o.runes = Array.from({ length: o.runeN || 1 }, () => { const r = this.newRune(star, l[Math.floor(this.rnd() * l.length)]); if (!full) s.runes.list.push(r); else { r.melted = true; o.stone = (o.stone || 0) + this.runeStones(r); } return r; }); o.rune = o.runes[0]; }
+    for (const k in o.key) { const have = this.keys(k); this.keyBox(k).keys = have + o.key[k]; } // เกินเต็มได้
     s.runes.stone += o.stone || 0; return o;
   }
   // ---------- หอคอย  ระหว่างสู้ dg = { id: 'tower', f }
@@ -1446,7 +1446,7 @@ class Game {
   keyMax(type, now = api.clock()) { const D = DATA.dungeon, P = this.plus(now) ? DATA.plus : { keys: 0, gold: 0 }; return type === 'gold' ? D.goldDaily + P.gold : D.keyCap + P.keys; }
   keys(type, now = api.clock()) {
     if (type === 'gold') { const b = this.goldBox(now); return Math.max(0, this.keyMax(type, now) - b.n) + (b.x || 0); }
-    const s = this.keyBox(type), cap = this.keyMax(type, now); if (type === 'rune') s.keys = Math.min(cap, s.keys); // เซฟเดิมมีได้ถึง 20 ดอก
+    const s = this.keyBox(type), cap = this.keyMax(type, now);
     if (s.keyT && now > s.keyT && arenaDay(now).day !== arenaDay(s.keyT).day) s.keys = Math.max(cap, s.keys);
     s.keyT = now;
     return s.keys;
@@ -1791,7 +1791,7 @@ class Game {
   arenaCan(k, now) { const q = DATA.arena.shop[k], a = this.arenaBox(now); return !!q && a.coin >= q.cost && (a.buy[k] || 0) < q.max; }
   arenaBuy(k, now) {
     if (!this.arenaCan(k, now)) return null; const a = this.s.arena, r = this.s.runes, { n } = DATA.arena.shop[k], out = {};
-    if (k === 'rune' && this.bagFull() || k === 'keys' && this.keys('rune', now) >= DATA.dungeon.keyCap) return { full: true }; // ไม่มีที่เก็บ ไม่เสียเหรียญ
+    if (k === 'rune' && this.bagFull()) return { full: true }; // ไม่มีที่เก็บ ไม่เสียเหรียญ
     a.coin -= DATA.arena.shop[k].cost; a.buy[k] = (a.buy[k] || 0) + 1;
     if (k === 'rune') { const l = Object.keys(DATA.runes.sets); out.rune = this.newRune(6, l[Math.floor(this.rnd() * l.length)]); r.list.push(out.rune); }
     else if (k === 'soul') this.s.mats.soul = this.mat('soul') + n;

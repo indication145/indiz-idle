@@ -52,7 +52,7 @@ test('สิทธิ์ต่อวัน คะแนน เหรียญ �
 test('ร้านเหรียญ: จำกัดต่อสัปดาห์ ของเข้าจริง และไม่เสียเหรียญเมื่อเต็ม', () => {
   const g = player(), s = g.s; s.arena.coin = 5000; s.runes.keys = 0; s.runes.keyT = NOW; const n = s.runes.list.length, S = D.shop; for (let i = 1; i <= S.rune.max; i++) { A.equal(g.arenaBuy('rune', NOW).rune.star, 6); A.equal(s.runes.list.length, n + i); } A.equal(g.arenaBuy('rune', NOW), null);
   g.arenaBuy('soul', NOW); A.equal(s.mats.soul, S.soul.n); for (const k of ['soul', 'stone']) A.ok(S[k].name.includes(` ${S[k].n} `)); g.arenaBuy('keys', NOW); A.equal(s.runes.keys, 1); g.arenaBuy('stone', NOW); A.equal(s.runes.stone, S.stone.n); A.ok(g.arenaBuy('gold', NOW).gold > 0); A.equal(s.arena.coin, 5000 - S.rune.max * S.rune.cost - S.soul.cost - S.keys.cost - S.stone.cost - S.gold.cost);
-  s.runes.keys = DATA.dungeon.keyCap; const c = s.arena.coin; A.deepEqual(g.arenaBuy('keys', NOW), { full: true }); A.equal(s.arena.coin, c); s.arena.coin = 0; A.equal(g.arenaBuy('gold', NOW), null); A.equal(g.arenaBuy('zzz', NOW), null);
+  s.runes.keys = DATA.dungeon.keyCap; A.ok(g.arenaBuy('keys', NOW)); A.equal(g.keys('rune', NOW), DATA.dungeon.keyCap + 1); s.arena.coin = 0; A.equal(g.arenaBuy('gold', NOW), null); A.equal(g.arenaBuy('zzz', NOW), null);
 });
 test('เซฟ: ไปกลับไม่เพี้ยน เซฟเก่าไม่มีช่องอารีน่าก็เล่นได้ และทีมตั้งรับ', () => {
   const g = player(); g.arenaDone('ชื่อ', true, 900, undefined, NOW); A.ok(g.setArenaTeam(['pan', 'chloris'])); A.ok(!g.setArenaTeam(['nyx'])); A.ok(!g.setArenaTeam([])); const j = JSON.parse(JSON.stringify(g.s)); A.deepEqual(cleanSave(j).arena, j.arena);
