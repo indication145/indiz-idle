@@ -304,7 +304,7 @@ const DATA = {
       soul:   { cost: 40, max: 6, get: { mat: { soul: 50 } } },
       keys:   { cost: 40, max: 5, get: { key: { rune: 5 } } },
       card:   { cost: 15, max: 10, get: { card: 1 } },
-      hero:   { cost: 100, max: 1, get: { hero: 'SR' } },
+      hero:   { cost: 100, max: 1, get: { hero: 'SSR' } },
     },
   },
   frames: { ny2027: { name: 'ปีใหม่ 2027', from: 'อีเวนต์ปีใหม่' } }, // กรอบรูปที่ได้มาแล้วใช้ได้ตลอด (s.frames) ภาพ vip_<id>.webp  id ใหม่ต้องเพิ่มใน indiz.face_frame และ .vfr ใน style.css ด้วย
