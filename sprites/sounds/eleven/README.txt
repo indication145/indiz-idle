@@ -29,20 +29,40 @@ hit_magic_5: water droplet plop with a soft punch, magical orb hitting target, m
 hit_magic_6: two quick soft plucked notes with a tiny pop, kalimba spell hit, mobile game, dry, no reverb, no voice
 hit_magic_7: Game hit sound: short airy swoosh with a light snappy tap, soft wind spell, mid tone around 1000 Hz, no bass, starts immediately, dry, no voice
 hit_magic_8: Game hit sound: single quick small flame burst, crisp airy fire puff with a snappy pop, bright mid tone around 1200 Hz, no bass, no rumble, starts immediately, dry, no voice
-ult_<ธาตุ>_<up|hit>_1 ถึง 4 = ต้นฉบับ A_1 A_2 B_1 B_2 ผ่าน ../prep_ult.py  ทุก prompt ต่อท้ายด้วย "Mobile fantasy RPG, clear on small phone speakers, no sub bass, no music, no voice"
-ult_fire_upA .8 วิ: Fire power charging up fast, flames roaring inward and rising in pitch, ends at the peak without impact
-ult_fire_upB .8 วิ: Quick rising fiery whoosh with crackling embers, building tension, ends abruptly at the peak
-ult_water_upA .8 วิ: Water surge gathering fast, swirling rushing water rising in pitch, ends at the peak without splash
-ult_water_upB .8 วิ: Bubbling water swell quickly rising into a tight whirl, building tension, ends abruptly at the peak
-ult_leaf_upA .8 วิ: Leaves and wind spiralling inward fast, rustling whoosh rising in pitch, ends at the peak without impact
-ult_leaf_upB .8 วิ: Wooden bow creak and vines tightening quickly with a rising airy whoosh, ends abruptly at the peak
-ult_moon_upA .8 วิ: Dark moonlight energy drawn inward, smooth reversed airy swell rising, mysterious, ends at the peak without impact
-ult_moon_upB .8 วิ: Quick reversed glass bell swell rising, ethereal night spell charge, warm mid tone, ends abruptly at the peak
-ult_fire_hitA 1.5 วิ: Powerful fire explosion hit, punchy mid-range blast with roaring flames and a short crackling tail, starts immediately
-ult_fire_hitB 1.5 วิ: Huge flaming sword strike impact, sharp hot burst then flames whooshing away, starts immediately
-ult_water_hitA 1.5 วิ: Powerful wave crash hit, big splash burst with water spray falling, punchy, starts immediately
-ult_water_hitB 1.5 วิ: Water spell explosion, heavy round plunge impact then splashing droplets, starts immediately
-ult_leaf_hitA 1.5 วิ: Nature spell impact, wooden crack and thump with a burst of leaves swirling away in the wind, starts immediately
-ult_leaf_hitB 1.5 วิ: Strong gust and earthy impact, roots breaking through ground, then soft rustling leaves tail, starts immediately
-ult_moon_hitA 1.5 วิ: Moonlight spell impact, deep resonant bell strike with a dark airy shockwave, warm, elegant tail, starts immediately
-ult_moon_hitB 1.5 วิ: Dark night magic slash burst, punchy hit then ghostly whoosh fading away with a low glassy ring, starts immediately
+ult_<ฮีโร่>_1 ถึง 4 = hero_<ฮีโร่>_up + _hit ต้นฉบับ A_1 A_2 B_1 B_2 ผ่าน ../prep_ult.py  ทุก prompt ต่อท้ายด้วย "fantasy RPG, clear on small phone speakers, no sub bass, no music, no voice"
+hero_suriyan_upA .8 วิ: Greatsword igniting, flames roar up along the blade rising in pitch, ends at the peak
+hero_suriyan_upB .8 วิ: Heavy sword swing winding up with a hot rising whoosh, ends at the peak
+hero_suriyan_hitA 1.5 วิ: Giant flaming greatsword slash impact, sharp steel cut and fire burst, flames whooshing away, starts immediately
+hero_suriyan_hitB 1.5 วิ: Blazing sun sword cleaves the ground, bright metal clang with a fiery explosion and crackling embers, starts immediately
+hero_circe_upA .8 วิ: Fire spell circle spinning up, hot shimmering whoosh rising in pitch, ends at the peak
+hero_circe_upB .8 วิ: Phoenix cry rising with a sweep of burning wings, ends at the peak
+hero_circe_hitA 1.5 วิ: Column of fire erupting from a spell circle, roaring flame burst with a bright sizzling tail, starts immediately
+hero_circe_hitB 1.5 วิ: Phoenix dives and explodes in flames, wing beat and fiery blast, bright crackle, starts immediately
+hero_tharawadi_upA .8 วิ: Ocean wave gathering and rushing closer, rising in pitch, ends at the peak
+hero_tharawadi_upB .8 วิ: Whirlpool spinning faster with a rising trident hum, ends at the peak
+hero_tharawadi_hitA 1.5 วิ: Huge ocean wave crashes down, big bright splash and spray falling, starts immediately
+hero_tharawadi_hitB 1.5 วิ: Crystal trident thrust into water, sharp ring and a water column bursting upward, starts immediately
+hero_achilles_upA .8 วิ: Heavy bronze shield charge, rushing water and metal rising in pitch, ends at the peak
+hero_achilles_upB .8 วิ: Galloping sea horses in the surf getting closer quickly, ends at the peak
+hero_achilles_hitA 1.5 วิ: Bronze shield bash, solid metal clang with a wave splash, starts immediately
+hero_achilles_hitB 1.5 วิ: Spear pierces armor, sharp metal strike with a powerful water burst, starts immediately
+hero_orion_upA .8 วิ: Bow string drawn tight with a rising starry hum, ends at the peak
+hero_orion_upB .8 วิ: Wooden longbow creaking as energy gathers, airy tone rising, ends at the peak
+hero_orion_hitA 1.5 วิ: Bow release and fast glowing arrow whistle into a bright impact with twinkling tail, starts immediately
+hero_orion_hitB 1.5 วิ: Volley of star arrows strike the ground, quick thuds and a bright airy burst, starts immediately
+hero_artemis_upA .8 วิ: Twin crescent blades spinning faster, metallic whirring whoosh rising, ends at the peak
+hero_artemis_upB .8 วิ: Forest wind and galloping stag hooves approaching quickly, ends at the peak
+hero_artemis_hitA 1.5 วิ: Spinning crescent blade slash, quick clean metal slice with leaves swirling, starts immediately
+hero_artemis_hitB 1.5 วิ: Twin blades cross cut, double sharp slash and a gust of wind, starts immediately
+hero_lycaon_upA .8 วิ: Wolf growl building into a snarl, ends at the peak
+hero_lycaon_upB .8 วิ: Short wolf howl rising with night wind, ends at the peak
+hero_lycaon_hitA 1.5 วิ: Savage claw swipe tearing through armor, fast and punchy, starts immediately
+hero_lycaon_hitB 1.5 วิ: Beast claw slash with a deep snarl and airy shadow burst, starts immediately
+hero_selene_upA .8 วิ: Gentle moonlight rising, soft choir breath and harp glissando going up, soothing
+hero_selene_upB .8 วิ: Soft feather wings opening with warm rising chimes, soothing
+hero_selene_hitA 1.5 วิ: Healing light blooms, soft warm bell chord with a gentle airy glow, no impact, starts immediately
+hero_selene_hitB 1.5 วิ: Angelic revival, soft harp chord and warm breathy choir swell fading, starts immediately
+hero_hades_upA .8 วิ: Massive underworld stone gate grinding open, dark rising rumble in mid range, ends at the peak
+hero_hades_upB .8 วิ: Ghostly whispers and souls rushing closer, rising in pitch, ends at the peak
+hero_hades_hitA 1.5 วิ: Giant hellhound bite, snapping jaws with a vicious bark and dark blast, starts immediately
+hero_hades_hitB 1.5 วิ: Ghost hands slam down, dark heavy impact with chains and hollow ghostly tail, starts immediately
