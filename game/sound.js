@@ -125,6 +125,10 @@ const awake = (k, T, care) => {
 const TAP = { slash: 'blade', reap: 'blade', cross: 'blade', chop: 'blade', claw: 'blade', smash: 'heavy', bash: 'heavy', pierce: 'pierce', fork: 'pierce', arrow: 'pierce', magic: 'magic', light: 'magic', petal: 'magic', blast: 'magic', sound: 'magic', splash: 'magic' };
 const HITVOL = .6, HITGAP = .13, hitBuf = {}; // ดังเทียบกับเสียงปุ่ม (vol ใน admin/sounds.js), วินาทีที่กลุ่มเดียวกันต้องห่างกัน
 
+// ---------- อัลติ: LEAD = วินาทีที่ระเบิดเริ่มในไฟล์ (prep_ult.py), ULTGAP = ท่าที่กระแทกหลายครั้ง ห่างกันกี่วินาที (ตรงกับ hitAt ใน awake.js)
+const LEAD = .6, ULTGAP = { aegis: .3, crescent: .25, claw: .12, underworld: .3 }, ultBuf = {};
+
+// เสียงอัลติแบบสร้างด้วยโค้ด (HIT MUSIC ข้างบน) เกมไม่เล่นแล้ว เหลือไว้จนทำเสียงใหม่ครบทุกฮีโร่
 // วางเสียงทั้งชุดลงใน context (ทดสอบใช้กับ OfflineAudioContext ได้) music = false เมื่ออัลติออกซ้อนกัน
 function score(c, e, kind, T, opt = {}) {
   const k = new Kit(c, opt), big = !!e.awake, care = CARE.includes(e.look), q = Object.assign({}, e, { n: e.n || 1 }), up = Math.min(T, .5);
@@ -162,15 +166,20 @@ const busy = now => live.some(k => k.end - .5 > now); // อัลติกำ�
 const room = (now, key, gap) => { hits = hits.filter(k => k.end > now); if (hits.length > 3 || now - (hitAt[key] || -9) < gap) return false; hitAt[key] = now; return true; };
 const ctx = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') Promise.resolve(ac.resume()).catch(() => {}); } catch (e) { /* ไม่มีเสียงก็เล่นต่อได้ */ } return ac; };
 const Sound = {
-  HIT, MUSIC, TAP, score, ctx, out: outOf,
+  HIT, MUSIC, TAP, ULTGAP, score, ctx, out: outOf,
   // ความดังรวม 0-1 มีผลกับเสียงที่กำลังดังอยู่ด้วย  1 = ดังเท่าที่ผู้ใช้ approve ไว้
   volume(v) { level = Math.max(0, Math.min(1, +v || 0)); if (ac) outOf(ac).gain.value = loud(level); return level; },
-  // e = เหตุการณ์ skill, kind = ธาตุ, T = วินาทีที่กระแทก, rate = ความเร็วภาพ
-  ult(e, kind, T, { rate = 1, vol = 1 } = {}) {
-    const c = ctx(); if (!c || c.state !== 'running') return; // ยังไม่ปลดล็อกเสียง: ข้ามไป ไม่งั้นค้างไว้แล้วดังพร้อมกันหมด
-    const now = c.currentTime; live = live.filter(k => k.end + 1 > now); if (live.filter(k => k.end > now).length > 3) return;
-    const near = now - last < .45; last = now;
-    try { live.push(score(c, e, kind, T, { rate, vol: vol * (near ? .4 : .62), music: !near })); } catch (x) { /* เสียงพลาดต้องไม่ทำให้เกมหยุด */ }
+  // อัลติ (ult_sfx.js แยกรายฮีโร่) e = เหตุการณ์ skill, T = วินาทีที่กระแทกครั้งสุดท้าย, rate = ความเร็วภาพ  ฮีโร่ที่ยังไม่มีไฟล์ = เงียบ
+  // ความสูงของเสียงไม่เปลี่ยนตามความเร็ว: ตัดหัวช่วงรวมพลังออกแทน ให้ระเบิดตรงกับดาเมจเสมอ  ครั้งก่อนสุดท้ายดังสั้นและเบาแบบที่ผู้ใช้ฟัง
+  ult(e, T, { rate = 1, vol = 1 } = {}) {
+    const S = typeof ULTSFX === 'undefined' ? null : ULTSFX; if (!S || !S[e.id]) return; const c = ctx(); if (!c || c.state !== 'running') return; // ยังไม่ปลดล็อกเสียง: ข้ามไป ไม่งั้นค้างไว้แล้วดังพร้อมกันหมด
+    const now = c.currentTime; live = live.filter(k => k.end > now); if (live.length > 3) return; const near = now - last < .45; last = now;
+    try {
+      const b = ultBuf[e.id] ||= pcm(c, S[e.id]), bus = c.createGain(), gap = ULTGAP[e.look] || 0, n = gap ? e.n || 1 : 1, t0 = now + (T - (n - 1) * gap) / rate, cut = Math.max(0, LEAD - (t0 - now)); bus.gain.value = vol * (near ? .5 : 1); bus.connect(outOf(c));
+      const play = (t, from, len, v) => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.setValueAtTime(from && from < LEAD ? 0 : v, t); if (from && from < LEAD) g.gain.linearRampToValueAtTime(v, t + .02); if (len) { g.gain.setValueAtTime(v, t + len - .02); g.gain.linearRampToValueAtTime(0, t + len); } s.connect(g).connect(bus); s.start(t, from); if (len) s.stop(t + len); };
+      play(t0 - LEAD + cut, cut, LEAD - cut, 1); for (let i = 0; i < n; i++) play(t0 + i * gap / rate, LEAD, i < n - 1 ? Math.max(.2, gap) / rate : 0, i < n - 1 ? .6 : 1);
+      live.push({ bus, end: now + T / rate + b.duration - LEAD });
+    } catch (x) { /* เสียงพลาดต้องไม่ทำให้เกมหยุด */ }
   },
   // ฮีโร่ตีโดน: shape = รอยอาวุธ ('' = ดาเมจอย่างอื่น ไม่มีเสียง)
   hit(shape) {

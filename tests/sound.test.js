@@ -27,10 +27,21 @@ test('โจมตีปกติ: ทุกรอยอาวุธมีกล
   } finally { delete require.cache[f]; delete globalThis.AudioContext; delete globalThis.HITSFX; delete globalThis.Sound; if (had) globalThis.window = had; else delete globalThis.window; }
 });
 test('เปิดเฉพาะส่วนที่ผู้ใช้เลือกแล้ว ส่วนอื่นปิดจนกว่าผู้ใช้จะ approve และทุกที่ที่เรียกต้องผ่านสวิตช์ของส่วนนั้น', () => {
-  const s = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), n = x => s.split(x).length - 1; A.match(s, /const SNDON = \{ ui: true, gacha: true, battle: true, fx: false, hit: true, ult: false \}/);
+  const s = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), n = x => s.split(x).length - 1; A.match(s, /const SNDON = \{ ui: true, gacha: true, battle: true, fx: false, hit: true, ult: true \}/);
   A.equal(n('Sound.hit('), n('if (SNDON.hit && ')); A.equal(n('Sound.ult('), n('if (SNDON.ult && ')); A.equal(n('createOscillator'), 1); A.match(s, /const beep = [^\n]*\n\s*if \(!SNDON\.fx \|\| /); A.equal(n('Sound.ctx('), 2); A.equal(n('Sound.ui('), 1); A.ok(s.includes('if (SNDON.ui && game.s.sound'));
   for (const f of ['arena_ui.js', 'raid_ui.js', 'summon.js']) A.ok(!/AudioContext|Sound\.|new Audio/.test(fs.readFileSync(path.join(__dirname, '../game', f), 'utf8')), f);
-  if (/ult: false/.test(s)) A.ok(!fs.readFileSync(path.join(__dirname, '../game/index.html'), 'utf8').includes('"sfx.js'), 'ปิดอยู่ไม่ต้องให้ผู้เล่นโหลดไฟล์เสียง');
+  A.ok(!fs.readFileSync(path.join(__dirname, '../game/index.html'), 'utf8').includes('"sfx.js'), 'เสียงอัลติเดิมไม่ใช้แล้ว ไม่ต้องให้ผู้เล่นโหลด');
+});
+test('อัลติรายฮีโร่: ระเบิดตรงกับดาเมจทุกความเร็ว ครบทุกครั้งที่โดน จังหวะตรงกับภาพและที่ผู้ใช้ฟัง ตัวที่ยังไม่มีไฟล์เงียบ', () => {
+  const at = f => path.join(__dirname, '../game', f), { ULTSFX } = require('../game/ult_sfx.js'), rows = require('../game/admin/sounds.js').PARTS.find(p => p.id === 'ult').rows, aw = fs.readFileSync(at('awake.js'), 'utf8'), hitAt = eval(aw.match(/const hitAt = (.*);/)[1]);
+  A.ok(fs.readFileSync(at('index.html'), 'utf8').includes('src="ult_sfx.js" async')); A.ok(fs.statSync(at('ult_sfx.js')).size < 3e6); A.deepEqual(Object.keys(ULTSFX).sort(), rows.filter(r => r.now).map(r => r.id.slice(4)).sort());
+  const log = [], P = () => ({ value: 1, setValueAtTime(v, t) { A.ok(t >= 0 && v >= 0); }, linearRampToValueAtTime(v, t) { A.ok(t >= 0); }, cancelScheduledValues() {} }), node = () => ({ playbackRate: P(), gain: P(), connect: n => n, start(t, from) { A.ok(t >= c.currentTime - 1e-9 && from >= 0 && from < this.buffer.duration); log.push([t - c.currentTime, from]); }, stop() {} }), c = { state: 'running', currentTime: 10, createGain: node, createBufferSource: node, createBuffer: (a, n, r) => ({ duration: n / r, getChannelData: () => new Float32Array(n) }) };
+  const f = at('sound.js'), had = globalThis.window; globalThis.AudioContext = function () { return c; }; globalThis.window = globalThis; globalThis.ULTSFX = ULTSFX; delete require.cache[f]; const S = require(f), near = (a, b, w) => A.ok(Math.abs(a - b) < 1e-6, `${w} ${a} ${b}`);
+  try {
+    for (const r of rows) { const id = r.id.slice(4), u = DATA.heroes[id].skills.ult, gap = S.ULTGAP[u.look] || 0; A.equal(r.cut, .6); A.deepEqual(r.hits, [gap ? u.n : 1, gap], id); if (gap) near(hitAt({ look: u.look, n: 3 }) - hitAt({ look: u.look, n: 2 }), gap, id);
+      for (const n of [u.n, u.awake.n || u.n]) for (const rate of [1, 1.5, 2]) { c.currentTime += 9; log.length = 0; const e = { id, look: u.look, n }, T = hitAt(e); S.ult(e, T, { rate }); const [lead, ...hit] = log; A.equal(hit.length, gap ? n : 1, id); near(hit.at(-1)[0], T / rate, id); near(hit[0][0], (T - (hit.length - 1) * gap) / rate, id); for (const h of hit) A.equal(h[1], .6); near(lead[0] + .6 - lead[1], hit[0][0], 'รวมพลังจบตรงระเบิดพอดี'); } }
+    c.currentTime += 9; log.length = 0; for (const id of Object.keys(DATA.heroes).filter(id => !ULTSFX[id])) S.ult({ id, look: 'slash' }, .5); A.equal(log.length, 0); for (let i = 0; i < 9; i++) S.ult({ id: 'circe', look: 'inferno' }, .5); A.equal(log.length, 8, 'ดังพร้อมกันไม่เกิน 4 ท่า'); S.stop();
+  } finally { delete require.cache[f]; delete globalThis.AudioContext; delete globalThis.ULTSFX; delete globalThis.Sound; if (had) globalThis.window = had; else delete globalThis.window; }
 });
 test('เสียงปุ่ม: มีไฟล์ครบ อัปเลเวลใช้เสียงรับรางวัล กดครั้งเดียวดังเสียงเดียวที่สำคัญสุด และเปิดปิดได้', async () => {
   const { UISFX } = require('../game/ui_sfx.js'), ui = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'); A.deepEqual(Object.keys(UISFX), ['tap', 'open', 'reward', 'win', 'fail']);
