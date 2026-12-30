@@ -132,9 +132,16 @@ test('รูนแนะนำ: ครบทุกฮีโร่ ใช้ไ�
   for (const id of ids) {
     const a = all[id] = g.runeAdvice(id); assert.equal(a.sets.reduce((n, [s, k]) => n + R.sets[s].n * k, 0), R.slots.length, id);
     for (const c in R.colors) { assert.equal(a.subs[c].length, R.top); assert.equal(new Set(a.subs[c]).size, R.top); assert.ok(a.subs[c].every(k => R.colors[c].subs.includes(k))); }
-    const stats = a.sets.map(([s]) => R.sets[s].stat), cls = DATA.heroes[id].cls; if (cls === 'attack' || cls === 'hybrid') assert.ok(stats.includes('crit') || stats.includes('atk'), id); else assert.ok(stats.includes('def') || stats.includes('hp'), id);
+    assert.ok(a.or.every(s => R.sets[s].n === 4 && !a.sets.some(q => q[0] === s)));
+    const stats = a.sets.map(([s]) => R.sets[s].stat), cls = DATA.heroes[id].cls; if (cls === 'attack' || cls === 'hybrid') assert.ok(['crit', 'atk'].some(k => stats.includes(k)), id); else assert.ok(stats.includes('def') || stats.includes('hp'), id);
   }
   const keep = new Game({ heroes }, rnd(4)); for (let i = 0; i < 40; i++) keep.s.runes.list.push(keep.newRune(6, Object.keys(R.sets)[i % 8]));
   const n = keep.s.runes.list.length, sum = () => keep.runeFit('atlas')(keep.runeStat('atlas')); keep.autoEquip('atlas'); const was = sum(); keep.autoEquip('atlas', true); assert.ok(sum() >= was); assert.equal(keep.s.runes.list.length, n); assert.equal(keep.worn('atlas').filter(Boolean).length, R.slots.length);
   assert.deepEqual(keep.runeAdvice('atlas'), all.atlas);
+});
+test('ชุด 4 เม็ดทุกชุดสูสีกัน: ไม่มีชุดไหนทิ้งห่างหรือไม่มีใครใช้ได้ (ว่องไวเคยอ่อนเกิน)', () => {
+  const R = DATA.runes, ids = Object.keys(DATA.heroes).filter(id => ['attack', 'hybrid'].includes(DATA.heroes[id].cls)), g = new Game({ heroes: Object.fromEntries(ids.map(id => [id, { lv: 50, star: 10, dup: 0 }])) }, rnd(2)), sum = {};
+  for (const id of ids) { const fit = g.runeFit(id), base = g.runeSum([]); for (const k in R.stats) base[k] += R.stats[k].per * 5; base.atk += .6;
+    const v = Object.keys(R.sets).filter(s => R.sets[s].n === 4).map(s => [s, fit({ ...base, [R.sets[s].stat]: base[R.sets[s].stat] + R.sets[s].v })]), top = Math.max(...v.map(q => q[1])); for (const [s, n] of v) sum[s] = Math.max(sum[s] || 0, n / top); }
+  for (const s in sum) assert.ok(sum[s] > .93, s + ' ' + sum[s]);
 });

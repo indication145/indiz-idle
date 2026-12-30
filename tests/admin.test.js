@@ -30,6 +30,6 @@ test('ส่งรูน 6 ดาว +15 ออปชันเดียวกั
   const h = new Game(cleanSave(copy(g.s))), l = h.s.runes.list; A.deepEqual(copy(l), copy(g.s.runes.list)); A.equal(new Set(l.map(r => r.id)).size, 6);
   for (const r of l) { A.equal(r.star, 6); A.equal(r.lv, 15); A.equal(r.sub.length, 3); A.equal(r.sub.reduce((a, q) => a + q[2], 0), 8); A.ok(DATA.runes.colors[r.c].subs.includes(r.sub[0][0])); }
   const at = { red: 0, blue: 2, green: 4 }; for (const r of l) A.notEqual(h.equip(r.id, 'suriyan', at[r.c]++), false);
-  const t = h.runeStat('suriyan'), S = DATA.runes.stats; for (const [k, set] of [['aspd', .05], ['cdr', 0], ['crit', .05]]) A.ok(Math.abs(t[k] - S[k].per * 6 * 8 * 2 - set) < 1e-9, k + ' ' + t[k]);
+  const t = h.runeStat('suriyan'), S = DATA.runes.stats; for (const [k, set] of [['aspd', DATA.runes.sets.agility.v], ['cdr', 0], ['crit', DATA.runes.sets.assault.v]]) A.ok(Math.abs(t[k] - S[k].per * 6 * 8 * 2 - set) < 1e-9, k + ' ' + t[k]);
   A.deepEqual(applyOps(h.s, { set: { 'rune.agility.aspd_red': 5 }, add: { 'rune.agility.cdr_blue': -1 } }).list, []); A.equal(applyOps(h.s, { add: { 'rune.life.hp_blue': 999 } }).save.runes.list.length, 16);
 });

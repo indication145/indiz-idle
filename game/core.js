@@ -425,14 +425,14 @@ const DATA = {
       rage:    { name: 'เกรี้ยวกราด', n: 4, stat: 'atk', v: .20, fit: 'ตัวดาเมจทุกตัว' },
       ruin:    { name: 'ทำลายล้าง',  n: 4, stat: 'cdmg', v: .40, fit: 'ตัวที่คริบ่อย ใส่คู่ชุดจู่โจม' },
       speed:   { name: 'ต่อเนื่อง',   n: 4, stat: 'multi', v: .20, fit: 'ตัวที่โจมตีปกติแรงหรือโดนหลายตัว' },
-      agility: { name: 'ว่องไว',     n: 4, stat: 'aspd', v: .05, fit: 'ตัวที่พึ่งโจมตีปกติและพาสซีฟ' },
+      agility: { name: 'ว่องไว',     n: 4, stat: 'aspd', v: .25, fit: 'ตัวที่พึ่งโจมตีปกติและพาสซีฟ' },
       assault: { name: 'จู่โจม',     n: 2, stat: 'crit', v: .05, fit: 'ตัวดาเมจสายคริ' },
       protect: { name: 'พิทักษ์',    n: 2, stat: 'def', v: .10, fit: 'แนวหน้าที่ต้องการความอึด' },
       life:    { name: 'ชีวา',      n: 2, stat: 'hp', v: .10, fit: 'แนวหน้าและตัวฮีล' },
       revenge: { name: 'ล้างแค้น',   n: 2, stat: 'counter', v: .10, fit: 'แนวหน้าที่โดนตีบ่อย' },
     },
-    // คะแนนรูนของแต่ละสาย (runeFit): [ดาเมจ, ความอึด, การช่วยทีม]  foes = ศัตรูเฉลี่ยที่โดนท่าหมู่, hits = โดนตีวินาทีละกี่ครั้ง [สายป้องกัน, ตีใกล้, ตีไกล]  top = แนะนำออปชันรองสีละกี่แบบ
-    fit: { attack: [1, .5, 0], hybrid: [1, .5, .1], defense: [.5, 1, .4], support: [.4, .7, .8], foes: 2, hits: [1, .3, .1] }, top: 3,
+    // คะแนนรูนของแต่ละสาย (runeFit): [ดาเมจ, ความอึด, การช่วยทีม]  foes = ศัตรูเฉลี่ยที่โดนท่าหมู่, hits = โดนตีวินาทีละกี่ครั้ง [สายป้องกัน, ตีใกล้, ตีไกล]  haste = ความเร็วโจมตีให้ผลจริงกี่ส่วน (ช่วงร่ายอัลติไม่ได้ตี เทียบกับผลจำลองบอสโลก 2026-12-30)  near = ชุดที่คะแนนห่างจากดีสุดไม่เกินนี้ถือว่าใช้แทนกันได้  top = แนะนำออปชันรองสีละกี่แบบ
+    fit: { attack: [1, .5, 0], hybrid: [1, .5, .1], defense: [.4, 1, .4], support: [.3, .7, .8], foes: 2, hits: [1, .3, .1], haste: .85, near: .02 }, top: 3,
     main: .02, mainLv: .2, subEvery: 3, maxStar: 6, bag: 400,
     // โอกาสตีบวกสำเร็จ +1 ถึง +15 พลาดแล้วเสียหินกับทอง แต่เลเวลไม่ลด
     rate: [1, 1, 1, .9, .85, .8, .7, .65, .6, .45, .4, .35, .15, .1, .05],
@@ -1549,22 +1549,23 @@ class Game {
     const burst = has(['hitAll', 'hitFront', 'hitRandom']) ? u.mul * (u.n || 1) * (has(['hitAll']) ? F.foes : 1) : 0, cares = has(['heal', 'regen', 'revive', 'shield', 'shieldSelf']) || p.healLow || p.waveShield || p.allyUlt || n.healLow;
     const crit = (c, m, t) => 1 + Math.min(1, c + t.crit) * ((m || 2) - 1 + t.cdmg);
     return t => {
-      const rate = (1 + t.aspd) / d.every, cast = u.do ? (1 + (p.haste || 0) * rate) / (d.cd * (1 - t.cdr)) : 0;
+      const rate = (1 + t.aspd * F.haste) / d.every, cast = u.do ? (1 + (p.haste || 0) * rate) / (d.cd * (1 - t.cdr)) : 0;
       const out = (1 + t.atk) * (1 + t.boss * .5) * (base * rate * (1 + (n.multi || 0) + t.multi) * crit(pc, p.critMul, t) + burst * cast * crit(u.chance || 0, u.critMul, t) + t.counter * hits * crit(0, 2, t));
       return out ** dmg * ((1 + t.hp) * (1 + t.def) * (1 + t.regen * 10 * rate)) ** live * ((cast || 1) * (cares ? 1 + t.care : 1)) ** aid;
     };
   }
-  // ชุดและออปชันรองที่เหมาะกับฮีโร่ ไม่ขึ้นกับรูนที่มีอยู่ คำแนะนำจึงไม่เปลี่ยนไปมา  คืน { sets: [[ชุด, ครบกี่รอบ]], subs: { สี: [ออปชันรองเรียงจากดีสุด] } }
+  // ชุดและออปชันรองที่เหมาะกับฮีโร่ ไม่ขึ้นกับรูนที่มีอยู่ คำแนะนำจึงไม่เปลี่ยนไปมา  คืน { sets: [[ชุด, ครบกี่รอบ]], or: ชุด 4 เม็ดอื่นที่ใช้แทนได้ (อาจว่าง), subs: { สี: [ออปชันรองเรียงจากดีสุด] } }
   runeAdvice(hid) {
     const R = DATA.runes, fit = this.runeFit(hid), base = this.runeSum([]), S = Object.keys(R.sets), subs = {}; for (const c of R.slots) base[R.colors[c].stat] += this.runeMain({ star: R.maxStar, lv: 9 });
     for (const k of Object.keys(R.stats)) base[k] += R.stats[k].per * 5; // ฐานเปรียบเทียบ = ใส่รูน 6 ดาว +9 ครบ และมีออปชันรองติดมาบ้าง
     const v = Object.fromEntries(Object.keys(R.stats).map(k => [k, fit({ ...base, [k]: base[k] + R.stats[k].per * 3 })]));
     for (const c of Object.keys(R.colors)) subs[c] = R.colors[c].subs.slice().sort((a, b) => v[b] - v[a]).slice(0, R.top);
-    let top = 0, best = []; const walk = (i, left, l) => {
-      if (!left) { const t = { ...base }; for (const s of l) t[R.sets[s].stat] += R.sets[s].v; const n = fit(t); if (n > top) { top = n; best = l; } return; }
+    let top = 0, best = []; const four = {}, walk = (i, left, l) => {
+      if (!left) { const t = { ...base }; for (const s of l) t[R.sets[s].stat] += R.sets[s].v; const n = fit(t), k = l.find(s => R.sets[s].n === 4); if (k) four[k] = Math.max(four[k] || 0, n); if (n > top) { top = n; best = l; } return; }
       for (let j = i; j < S.length; j++) if (R.sets[S[j]].n <= left) walk(j, left - R.sets[S[j]].n, [...l, S[j]]);
     }; walk(0, R.slots.length, []);
-    return { sets: [...new Set(best)].map(s => [s, best.filter(q => q === s).length]), subs };
+    const main = best.some(s => R.sets[s].n === 4); // ชุดหลักเป็นแบบ 2 เม็ดล้วน (สายอึด) ไม่ต้องเสนอชุด 4 เม็ดแทน
+    return { sets: [...new Set(best)].sort((a, b) => R.sets[b].n - R.sets[a].n).map(s => [s, best.filter(q => q === s).length]), or: main ? Object.keys(four).filter(s => !best.includes(s) && four[s] >= top * (1 - R.fit.near)).sort((a, b) => four[b] - four[a]) : [], subs };
   }
   // เลือกรูนที่ดีที่สุดจากที่ใส่อยู่และเม็ดว่างในคลัง (ไม่ดึงจากฮีโร่ตัวอื่น) คืนจำนวนช่องที่เปลี่ยน
   // role = เลือกตามรูนแนะนำ (runeFit) แทนแบบเน้นลุยด่าน
