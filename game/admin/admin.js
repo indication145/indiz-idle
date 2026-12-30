@@ -90,15 +90,15 @@ let slipSt = 'pending', slipPage = 0, slipRows = [], qrNew = '';
 // เสียงตัวอย่าง: sndSel = แบบที่เลือกไว้ ('' = ให้สร้างใหม่, null = ยังไม่ได้เลือก) แบบที่ถูกเอาออกจากรายการแล้วถือว่ายังไม่ได้เลือก
 let sndPick = {}, sndCtx = null, sndNow = []; const sndBuf = {}, sndRow = id => SoundList.PARTS.flatMap(p => p.rows).find(r => r.id === id);
 const sndSel = r => { const k = sndPick[r.id]; const now = r.now || null; return !k ? now : !k.pick || r.opts.some(o => o[0] === k.pick) ? k.pick : now; };
-// [เริ่มวินาทีที่, ความเร็ว, เริ่มจากวินาทีไหนของไฟล์, เล่นนานเท่าไร, ความดัง] ท่าที่โดนหลายครั้ง: ครั้งก่อนๆ ดังสั้นและเบา ครั้งสุดท้ายดังเต็ม
+// [เริ่มวินาทีที่, ความเร็ว, เริ่มจากวินาทีไหนของไฟล์, เล่นนานเท่าไร, ความดัง, ไฟล์อื่น] ท่าที่โดนหลายครั้ง: ครั้งก่อนๆ ดังสั้นและเบา ครั้งสุดท้ายดังเต็ม
 const sndParts = r => {
-  if (!r.cut) return (r.seq || [[0, 1]]).map(([at, rate]) => [at, rate, 0, 99, 1]); const [k, gap] = r.hits;
+  if (!r.cut) return [...(r.under || []).map(([f, at]) => [at, 1, 0, 99, 1, f]), ...(r.seq || [[0, 1]]).map(([at, rate]) => [at, rate, 0, 99, 1])]; const [k, gap] = r.hits;
   return [[0, 1, 0, r.cut, 1], ...Array.from({ length: k }, (_, i) => [r.cut + i * gap, 1, r.cut, i < k - 1 ? Math.max(.2, gap) : 99, i < k - 1 ? .6 : 1])];
 };
 function sndPlay(f, b, l, vol = 1) {
   const s = sndBuf[f]; if (!s) return; sndCtx = sndCtx || new (window.AudioContext || window.webkitAudioContext)(); sndCtx.resume(); for (const n of sndNow) { n.onended = null; n.stop(); } for (const x of document.querySelectorAll('.play.on')) x.classList.remove('on');
-  const a = sndCtx.createBuffer(1, s.data.length, s.rate), t = sndCtx.currentTime; a.copyToChannel(s.data, 0); b.classList.add('on');
-  sndNow = l.map(([at, rate, off, dur, loud]) => { const n = sndCtx.createBufferSource(); n.buffer = a; n.playbackRate.value = rate; const g = sndCtx.createGain(); g.gain.value = vol * loud; n.connect(g).connect(sndCtx.destination); n.start(t + at, off, dur); return n; }); sndNow[l.length - 1].onended = () => b.classList.remove('on');
+  const made = {}, buf = k => { if (!made[k]) { const s = sndBuf[k]; made[k] = sndCtx.createBuffer(1, s.data.length, s.rate); made[k].copyToChannel(s.data, 0); } return made[k]; }, t = sndCtx.currentTime; b.classList.add('on');
+  sndNow = l.map(([at, rate, off, dur, loud, other]) => { const n = sndCtx.createBufferSource(); n.buffer = buf(other || f); n.playbackRate.value = rate; const g = sndCtx.createGain(); g.gain.value = vol * loud; n.connect(g).connect(sndCtx.destination); n.start(t + at, off, dur); return n; }); sndNow[l.length - 1].onended = () => b.classList.remove('on');
 }
 const sndSave = async (slot, pick, note = '') => { await slipApi('sound_pick', { slot, pick, note }); const y = scrollY; await tab('sound'); scrollTo(0, y); };
 const slipApi = (fn, body) => api(fn, body, 'indiz'), jpg = s => /^[\w+/=]+$/.test(s || '') ? 'data:image/jpeg;base64,' + s : '';

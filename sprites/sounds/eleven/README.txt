@@ -66,3 +66,8 @@ hero_hades_upA .8 วิ: Massive underworld stone gate grinding open, dark risi
 hero_hades_upB .8 วิ: Ghostly whispers and souls rushing closer, rising in pitch, ends at the peak
 hero_hades_hitA 1.5 วิ: Giant hellhound bite, snapping jaws with a vicious bark and dark blast, starts immediately
 hero_hades_hitB 1.5 วิ: Ghost hands slam down, dark heavy impact with chains and hollow ghostly tail, starts immediately
+hit_critA .6 วิ: Game critical hit accent, one very heavy punchy body impact, deep tight thud with a hard crack on top, dry, starts immediately, no tail
+hit_critB .6 วิ: Game critical hit accent, one bright metallic clang, sharp sword strike ring, short and crisp, starts immediately, no long tail
+hit_critC .6 วิ: Game critical hit accent, one short explosive spark burst, crackling pop with fiery sizzle, punchy, starts immediately, no tail
+hit_critD .6 วิ: Game critical hit accent, one vicious fast blade slash tearing through, sharp aggressive slice, dry, starts immediately, no tail
+hit_critE .6 วิ: Game critical hit accent, one brutal punch impact with a loud snappy crack, mid range smack audible on phone speakers, little bass, starts immediately, no tail (ใช้แทน critA ที่เบสต่ำจนมือถือไม่ได้ยิน) เตรียมด้วย prep_crit.py
