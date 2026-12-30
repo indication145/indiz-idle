@@ -27,9 +27,18 @@ const SNDON = { ui: true, fx: false, hit: false, ult: false }, anySnd = Object.v
 addEventListener('pointerup', () => { if (anySnd && game.s.sound) Sound.ctx(); }); // มือถือปลดล็อกเสียงได้เฉพาะตอนแตะจอ
 const beep = (f, d, type = 'square', v = .035, to) => {
   if (!SNDON.fx || !game.s.sound) return; const n = performance.now(); if (n - (lastPlay[f] || 0) < 70) return; lastPlay[f] = n;
-  try { const ac = Sound.ctx(), o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); } catch (e) { /* ไม่มีเสียงก็เล่นต่อได้ */ }
+  try { const ac = Sound.ctx(), o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(Sound.out(ac)); o.start(t); o.stop(t + d); } catch (e) { /* ไม่มีเสียงก็เล่นต่อได้ */ }
 };
 const anim = () => [1, 1.5, 2][game.pace() - 1]; // ความเร็วภาพและเสียงที่ความเร็ว x1 x2 x3
+// ความดัง 5-100 จำในเครื่อง ไม่อยู่ในเซฟ  ส่วนเปิดหรือปิดคือ s.sound เหมือนเดิม ลากไปซ้ายสุด = ปิด
+const VOLKEY = 'indiz-idle-vol'; let vol = 100; try { const v = +localStorage.getItem(VOLKEY); if (v >= 5 && v <= 100) vol = v; } catch (e) { /* ดังเต็ม */ } Sound.volume(vol / 100);
+const volNow = () => game.s.sound ? vol : 0, volText = v => v ? v + '%' : 'ปิด';
+const volRow = () => `<div class="row fxl volr"><span id="volL">เสียง</span><button class="volb" data-act="sound" aria-label="เปิดปิดเสียง" aria-pressed="${game.s.sound}">${ico('vol')}</button><input type="range" id="vol" min="0" max="100" step="5" value="${volNow()}" style="--v:${volNow()}%" aria-labelledby="volL" aria-valuetext="${volText(volNow())}"><output for="vol" id="volN">${volText(volNow())}</output></div>`;
+function volSet(v) { // ระหว่างลาก: เปลี่ยนความดังทันที ยังไม่บันทึก
+  if (v) { vol = v; Sound.volume(v / 100); } game.s.sound = v > 0; if (!v) Sound.stop(); const e = $('vol'); if (!e) return;
+  e.value = v; e.style.setProperty('--v', v + '%'); e.setAttribute('aria-valuetext', volText(v)); set('volN', volText(v)); dlg.querySelector('.volb').setAttribute('aria-pressed', v > 0);
+}
+function volKeep() { try { localStorage.setItem(VOLKEY, vol); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } store(); }
 const uiSnd = k => { if (SNDON.ui && game.s.sound && !document.hidden) Sound.ui(k); };
 // ok = สำเร็จ  gift = ได้ของ  no = ไม่สำเร็จ ใช้กับสิ่งที่ผู้เล่นกดเอง  ส่วน first rise burst fail boss รอเสียงของส่วนที่ 2 และ 3
 const SND = { ok: () => uiSnd('win'), gift: () => uiSnd('reward'), no: () => uiSnd('fail'), dmg: (e, rate) => { if (SNDON.hit && game.s.sound && (rate || tab === 'battle')) Sound.hit(e.by ? View.WEAPON[e.by] || 'slash' : '', e.kind, { crit: e.crit, boss: e.boss && !e.man }); }, skill: (e, rate) => { if (SNDON.ult && game.s.sound && (rate || tab === 'battle')) Sound.ult(e, H[e.id].kind, View.hitAt(e), { rate: rate || anim() }); }, foeult: e => { if (SNDON.ult && game.s.sound && tab === 'battle') Sound.ult(e, H[e.id].kind, View.hitAt(e), { rate: anim(), vol: .7 }); }, first: () => { beep(660, .12); setTimeout(() => beep(880, .2), 110); }, rise: i => { beep(330 + i * 130, .45, 'triangle', .06, 520 + i * 220); setTimeout(() => beep(700 + i * 260, .25, 'sine', .04), 90); }, burst: k => { beep(140, .6, 'sawtooth', .05, 40); if (k === 'SSR') [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, i === 4 ? .7 : .22, 'triangle', .07), 120 + i * 95)); else setTimeout(() => beep(880, .2), 110); }, fail: () => beep(260, .5, 'triangle', .06, 90), boss: () => beep(110, .6, 'sawtooth', .05, 70) };
@@ -1231,7 +1240,7 @@ function homeShow() {
   show('เพิ่มลงหน้าจอโฮม', `<ol class="homeol">${(isApple ? ['เปิดเกมนี้ใน Safari', 'แตะปุ่มแชร์', 'เลือก "เพิ่มไปยังหน้าจอโฮม" แล้วแตะเพิ่ม'] : ['เปิดเกมนี้ใน Chrome', 'แตะปุ่มเมนู 3 จุด มุมขวาบน', 'เลือก "เพิ่มลงในหน้าจอหลัก" หรือ "ติดตั้งแอป"']).map(t => `<li>${t}</li>`).join('')}</ol><p class="note">ถ้าเปิดจากลิงก์ใน LINE หรือ Facebook ให้เลือกเปิดในเบราว์เซอร์ก่อน และเข้าบัญชีไว้ เซฟจะได้ตามไป</p>${OK('ปิด')}`);
 }
 function settings(msg = '') {
-  show('ตั้งค่า', `${manySrv ? `<button class="plain" data-act="server">${esc(Member.srv.name)} · เปลี่ยนเซิร์ฟเวอร์</button>` : ''}${account()}${anySnd ? `<button class="plain" data-act="sound">เสียง: ${game.s.sound ? 'เปิด' : 'ปิด'}</button>` : ''}
+  show('ตั้งค่า', `${manySrv ? `<button class="plain" data-act="server">${esc(Member.srv.name)} · เปลี่ยนเซิร์ฟเวอร์</button>` : ''}${account()}${anySnd ? volRow() : ''}
     ${stayRow()}${fxRow()}${numRow()}${homeBtn()}
     <p class="note">${Member.email ? 'เซฟเก็บทั้งในบัญชีและ' : 'เกมบันทึก'}ในเบราว์เซอร์เครื่องนี้${saveOk ? 'ให้อัตโนมัติ' : `ไม่ได้ กรุณา${noCode() ? 'เข้าบัญชี' : 'คัดลอกรหัสเซฟเก็บไว้'}`} ถ้าย้ายเครื่องให้ใช้${Member.email ? 'อีเมลเดิม' : noCode() ? 'บัญชีอีเมล' : 'รหัสเซฟ'}</p>
     ${noCode() ? '' : `    <label for="code" class="note">รหัสเซฟ</label><textarea id="code" spellcheck="false"></textarea>
@@ -1588,7 +1597,9 @@ async function shrink(file, side = 1600, max = 600000) {
     throw new Error('รูปใหญ่เกินไป');
   } finally { URL.revokeObjectURL(u); }
 }
+dlg.addEventListener('input', e => { if (e.target.id === 'vol') volSet(+e.target.value); });
 dlg.addEventListener('change', async e => {
+  if (e.target.id === 'vol') { volKeep(); return uiSnd('tap'); } // ปล่อยนิ้วแล้วดังให้ลองฟัง 1 ครั้ง
   if (e.target.id !== 'slipFile') return; const f = e.target.files[0]; if (!f) return; slipImg = ''; $('slipGo').disabled = true; set('slipMsg', 'กำลังเตรียมรูป...');
   let d = ''; try { d = await shrink(f); } catch (x) { /* แจ้งด้านล่าง */ } if (!$('slipPic') || e.target.files[0] !== f || !e.target.isConnected) return;
   $('slipPic').hidden = !d; if (!d) return set('slipMsg', 'เปิดรูปนี้ไม่ได้ ลองแคปหน้าจอสลิปแล้วเลือกใหม่'); slipImg = d; $('slipPic').src = d; set('slipName', 'เปลี่ยนรูปสลิป'); set('slipMsg', 'ตรวจว่าเห็นยอดเงิน วันเวลา และเลขรายการชัด'); $('slipGo').disabled = false;
@@ -1677,7 +1688,7 @@ const ACT = {
   rib() { ribShut('l', !ribIsShut('l')); },
   ribR() { ribShut('r', !ribIsShut('r')); },
   daily() { const n = game.claimDaily(calDay()); if (n) { store(); SND.gift(); toast(giftText(n).replace('รับของวันนี้:', 'ได้')); } redraw(); refresh(); },
-  sound(b) { game.s.sound = !game.s.sound; if (!game.s.sound) Sound.stop(); b.textContent = 'เสียง: ' + (game.s.sound ? 'เปิด' : 'ปิด'); SND.ok(); store(); },
+  sound() { volSet(game.s.sound ? 0 : vol); volKeep(); },
   export() { store(); const t = $('code'); t.value = btoa(unescape(encodeURIComponent(JSON.stringify(game.s)))); t.select(); const p = navigator.clipboard && navigator.clipboard.writeText(t.value); p ? p.then(() => set('setMsg', 'คัดลอกแล้ว'), () => set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย')) : set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย'); },
   import() { if (noCode()) return; try { const j = Core.cleanSave(JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))))); if (!j) throw 0; const me = game.s.shop.player; swap(j); game.s.shop.player = game.s.shop.player || me; store(); set('setMsg', 'โหลดเซฟแล้ว'); } catch (e) { set('setMsg', 'รหัสไม่ถูกต้อง ลองคัดลอกใหม่ทั้งหมด'); } },
   reset(b) { if (Date.now() - armed > 4000) { armed = Date.now(); b.textContent = 'กดอีกครั้งเพื่อลบความคืบหน้าทั้งหมด'; return; } armed = 0; const shop = game.s.shop; swap(null); game.s.shop = shop; if (DATA.cbt && !game.canGift()) game.s.gems += DATA.cbt.gems; store(); redraw(); // สิทธิ์ที่ซื้อไว้ไม่หาย

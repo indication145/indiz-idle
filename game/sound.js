@@ -7,6 +7,10 @@
 const CARE = ['bloom', 'song', 'moonbeam', 'vines', 'dawn', 'revel', 'firmament']; // ท่าช่วยทีม: เสียงนุ่ม ไม่มีแรงระเบิด
 const hz = m => 440 * 2 ** ((m - 69) / 12); // เลขโน้ต MIDI > ความถี่
 
+// ---------- ปุ่มความดังรวม (แถบลากในตั้งค่า): ทุกเสียงต้องต่อเข้า outOf(c) ห้ามต่อเข้า c.destination ตรงๆ
+let level = 1; const outs = new WeakMap(), loud = v => v * v; // หูได้ยินไม่เป็นเส้นตรง ยกกำลังสองแล้วลากครึ่งทางฟังเหมือนดังครึ่งหนึ่ง
+const outOf = c => { let g = outs.get(c); if (!g) { g = c.createGain(); g.gain.value = loud(level); g.connect(c.destination); outs.set(c, g); } return g; };
+
 // ---------- เครื่องเสียง 1 ชุดต่อ 1 context: เสียงแห้ง + เสียงก้อง > กันเสียงแตก > ลำโพง
 const rigs = new WeakMap();
 const rigOf = c => {
@@ -15,7 +19,7 @@ const rigOf = c => {
   const noise = r.noise = c.createBuffer(1, rate * 2, rate), n = noise.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
   const ir = c.createBuffer(2, rate * 1.5 | 0, rate); for (let h = 0; h < 2; h++) { const d = ir.getChannelData(h); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3.2; } room.buffer = ir;
   comp.threshold.value = -16; comp.ratio.value = 8; comp.attack.value = .003; comp.release.value = .18;
-  r.dry.connect(comp); r.wet.connect(room).connect(comp); comp.connect(c.destination); rigs.set(c, r); return r;
+  r.dry.connect(comp); r.wet.connect(room).connect(comp); comp.connect(outOf(c)); rigs.set(c, r); return r;
 };
 
 // เสียงจริง: แกะครั้งแรกที่ใช้แล้วเก็บไว้ คืน [บัฟเฟอร์, วินาทีที่ดังสุด]
@@ -159,7 +163,7 @@ function uiPlay(name) { // UISAME = ใช้ไฟล์เดียวกั�
   const c = ctx(), S = typeof UISFX === 'undefined' ? null : UISFX, file = UISAME[name] || name; if (!c || !S || !S[file]) return; const t = Date.now();
   const go = () => {
     if (c.state !== 'running' || Date.now() - t > 400) return; const n = c.currentTime; if (n - (uiAt[name] ?? -9) < (UIGAP[name] || .05)) return; uiAt[name] = n; // ช้าเกินไปแล้วไม่ต้องดัง
-    try { const b = uiBuf[file] ||= pcm(c, S[file]), s = c.createBufferSource(), g = c.createGain(); uiCut(.08); s.buffer = b; g.gain.value = UIVOL; s.connect(g).connect(c.destination); s.start(n); uiLive.push([s, g]); } catch (e) { /* เสียงพลาดต้องไม่ทำให้เกมหยุด */ }
+    try { const b = uiBuf[file] ||= pcm(c, S[file]), s = c.createBufferSource(), g = c.createGain(); uiCut(.08); s.buffer = b; g.gain.value = UIVOL; s.connect(g).connect(outOf(c)); s.start(n); uiLive.push([s, g]); } catch (e) { /* เสียงพลาดต้องไม่ทำให้เกมหยุด */ }
   };
   if (c.state === 'running') go(); else Promise.resolve(c.resume()).then(go, () => {}); // แตะครั้งแรก: รอเบราว์เซอร์ปลดล็อกเสียง
 }
@@ -171,7 +175,9 @@ const busy = now => live.some(k => k.end - .5 > now); // อัลติกำ�
 const room = (now, key, gap) => { hits = hits.filter(k => k.end > now); if (hits.length > 5 || now - (hitAt[key] || -9) < gap) return false; hitAt[key] = now; return true; };
 const ctx = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') Promise.resolve(ac.resume()).catch(() => {}); } catch (e) { /* ไม่มีเสียงก็เล่นต่อได้ */ } return ac; };
 const Sound = {
-  HIT, MUSIC, TAP, score, tap, ctx,
+  HIT, MUSIC, TAP, score, tap, ctx, out: outOf,
+  // ความดังรวม 0-1 มีผลกับเสียงที่กำลังดังอยู่ด้วย  1 = ดังเท่าที่ผู้ใช้ approve ไว้
+  volume(v) { level = Math.max(0, Math.min(1, +v || 0)); if (ac) outOf(ac).gain.value = loud(level); return level; },
   // e = เหตุการณ์ skill, kind = ธาตุ, T = วินาทีที่กระแทก, rate = ความเร็วภาพ
   ult(e, kind, T, { rate = 1, vol = 1 } = {}) {
     const c = ctx(); if (!c || c.state !== 'running') return; // ยังไม่ปลดล็อกเสียง: ข้ามไป ไม่งั้นค้างไว้แล้วดังพร้อมกันหมด
