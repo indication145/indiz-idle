@@ -42,7 +42,7 @@ function login(msg = '') {
   $('main').innerHTML = `<form class="card login" id="login"><h1>Indiz แอดมิน</h1><p class="dim">สำหรับทีมงานเท่านั้น</p><label>อีเมล<input id="em" type="email" autocomplete="username" required></label><label>รหัสผ่าน<input id="pw" type="password" autocomplete="current-password" required></label><p class="bad" role="alert">${esc(msg)}</p><button class="main">เข้าสู่ระบบ</button></form>`;
 }
 async function enter() {
-  try { const i = await api('me'); $('who').textContent = i.email; $('srv').innerHTML = DATA.servers.map(s => `<option value="${s.id}"${s === srv ? ' selected' : ''}>${esc(s.name)}</option>`).join(''); $('top').hidden = false; tab('players'); slipCount(); }
+  try { const i = await api('me'); $('who').textContent = i.email; $('srv').innerHTML = DATA.servers.map(s => `<option value="${s.id}"${s === srv ? ' selected' : ''}>${esc(s.name)}</option>`).join(''); $('top').hidden = false; tab('players'); slipCount(); guardLoad().catch(() => {}); }
   catch (e) { if (me) { keep(null); try { sessionStorage.removeItem(SKEY); } catch (x) { /* ไม่ได้จำไว้ */ } const s = srv; srv = DATA.servers[0]; login(`${s.name}: ${e.message}`); } }
 }
 
@@ -83,8 +83,26 @@ const TAB = {
       <div class="sliplist">${r.list.map(o => `<div class="sliprow"><div><b>${esc(o.name || o.item)}</b> <b class="amt">฿${esc(Number(o.baht).toLocaleString('en-US'))}</b> ${wait ? '' : `<span class="tag ${o.state === 'dead' ? 'bad' : 'ok'}">${o.state === 'dead' ? 'ไม่อนุมัติ' : o.state === 'done' ? 'ได้ของแล้ว' : 'อนุมัติแล้ว รอผู้เล่นเข้าเกม'}</span>`}${num(o.same) ? ' <span class="tag bad">รูปซ้ำกับรายการอื่น</span>' : ''}${slipTags(o)}<br><button class="link" data-open="${esc(o.email)}">${esc(o.email)}</button><br><span class="dim">ส่ง ${when(o.at)}${o.done ? ` · ตรวจ ${when(o.done)} โดย ${esc(o.by)}` : ''}${o.why ? `<br>เหตุผล: ${esc(o.why)}` : ''}</span></div><button class="${wait ? 'main' : ''}" data-slip="${esc(o.id)}">${wait ? 'ตรวจสลิป' : 'ดูสลิป'}</button></div>`).join('') || `<p class="dim">${wait ? 'ไม่มีสลิปรอตรวจ' : 'ยังไม่มี'}</p>`}</div>
       ${pager(slipPage, slipPage + (r.list.length === 50 ? 2 : 1), 'slippage')}</div>`;
   },
+  // ตรวจเซฟผิดปกติ (guard.js, supabase/guard.sql): แจ้งอย่างเดียว ไม่แบนหรือแก้เซฟเอง
+  async guard() {
+    const all = await guardLoad(), l = all.filter(x => x.isNew), old = all.filter(x => !x.isNew), hard = l.filter(x => x.level === 2).length;
+    return `<h1>ตรวจเซฟ ${esc(srv.name)}</h1><p class="dim lead">เทียบของในเซฟกับมากสุดที่เกมให้ได้ตามเวลาที่เล่นจริง หักของที่ทีมงานส่งและที่ซื้อแล้ว ระบบแค่แจ้ง ไม่ระงับหรือแก้เซฟให้ ตรวจคนที่เล่นใน 30 วันล่าสุด</p>
+      <div class="stats"><div><b>${guardAll}</b>ตรวจแล้ว</div><div><b>${hard}</b>เป็นไปไม่ได้</div><div><b>${l.length - hard}</b>น่าสงสัย</div><div><b>${old.length}</b>ดูแล้ว ปกติ</div></div>
+      <div class="card"><div class="row"><h2>ต้องดู</h2><button class="ghost" data-retry>ตรวจใหม่</button></div>${l.map(guardRow).join('') || '<p class="dim">ไม่พบเซฟผิดปกติ</p>'}</div>
+      ${old.length ? `<details class="card"><summary>ดูแล้วว่าปกติ (${old.length})</summary>${old.map(guardRow).join('')}</details>` : ''}`;
+  },
   async log() { const l = (await api('log', { page: logPage })).list; return `<h1>บันทึกการทำงานของแอดมิน ${esc(srv.name)}</h1><div class="card">${audit(l, true)}${pager(logPage, logPage + (l.length === 50 ? 2 : 1), 'log')}</div>`; },
 };
+let guardRows = [], guardAll = 0;
+async function guardLoad() {
+  const r = await api('guard', { srv: srv.id, every: DATA.runes.subEvery }, 'indiz'), n = $('guardN'); guardAll = r.list.length; guardRows = Guard.scan(r.list, Date.parse(r.now));
+  const k = guardRows.filter(x => x.isNew).length; n.hidden = !k; n.textContent = k; return guardRows;
+}
+const guardWhy = f => { const n = v => esc(big(v)), t = Guard.TEXT[f.key] || f.key; return `<li class="${f.hard ? 'hard' : ''}">${esc(t)}${f.key === 'stage' ? ` (ต้องกำจัดอย่างน้อย ${n(f.v)} ตัว แต่มี ${n(f.max)})` : f.key === 'sub' ? ` (${esc(f.v.toFixed(1))} เท่าของค่าเต็ม)` : f.max > 0 ? ` ${n(f.v)} มากสุดที่เป็นไปได้ ${n(f.max)}` : ''}${f.at ? ` <span class="dim">ช่วงก่อน ${when(f.at)}</span>` : ''}</li>`; };
+const guardRow = x => { const r = x.row; return `<div class="guard"><div><button class="link" data-open="${esc(r.email)}">${name(r.name)}</button> <span class="tag ${x.level === 2 ? 'bad' : 'warn'}">${x.level === 2 ? 'เป็นไปไม่ได้' : 'น่าสงสัย'}</span>${r.ai ? ' <span class="tag">AI</span>' : ''}${r.banned ? ' <span class="tag bad">ระงับแล้ว</span>' : ''}${r.hidden ? ' <span class="tag">ซ่อนจากอันดับ</span>' : ''}<p class="dim">${esc(r.email)} · ด่าน ${esc(stageName(num(r.best) || 1))} · เล่น ${num(r.days)} วัน · ล่าสุด ${ago(r.seen)}</p></div>
+  <ul>${x.flags.map(guardWhy).join('')}</ul>${r.ok ? `<p class="dim">ตรวจโดย ${esc(r.ok.by)} ${when(r.ok.at)}${r.ok.note ? ` · ${esc(r.ok.note)}` : ''}</p>` : ''}
+  <div class="row"><button data-open="${esc(r.email)}">ดูผู้เล่น / ระงับ</button>${x.isNew ? `<button class="ghost" data-guardok="${esc(r.email)}">ตรวจแล้ว ปกติ</button>` : `<button class="ghost" data-guardno="${esc(r.email)}">เอากลับมาตรวจใหม่</button>`}</div></div>`; };
+const guardSet = async (email, keys, note) => { await api('guard_ok', { srv: srv.id, email, keys, note }, 'indiz'); return done('บันทึกแล้ว'); };
 // ตรวจสลิป (supabase/slip.sql): ฟังก์ชันชุดเดียวใช้ทุกเซิร์ฟเวอร์ ส่งเลขเซิร์ฟเวอร์ไปด้วย
 let slipSt = 'pending', slipPage = 0, slipRows = [], qrNew = '';
 // เสียงตัวอย่าง: sndSel = แบบที่เลือกไว้ ('' = ให้สร้างใหม่, null = ยังไม่ได้เลือก) แบบที่ถูกเอาออกจากรายการแล้วถือว่ายังไม่ได้เลือก
@@ -246,7 +264,7 @@ const player = email => async () => {
     ${box('audit', `<div class="card"><h2>ประวัติจากแอดมิน</h2>${audit(r.audit)}</div>`)}`;
 };
 const mailHead = m => m.kind === 'fix' ? '<span class="tag">แก้ค่า</span> ' : MAILS[m.kind] ? `<span class="tag">${MAILS[m.kind]}</span> ${m.title ? `<b>${esc(m.title)}</b><br>` : ''}` : '';
-const ACT = { send: 'แก้/ส่งของ', send_all: 'ส่งทุกคน', cancel: 'ยกเลิกรายการ', flag: 'เปลี่ยนสถานะ', restore: 'กู้เซฟ', slip_ok: 'อนุมัติสลิป', slip_no: 'ไม่อนุมัติสลิป', slip_box: 'ตั้งค่าร้าน', code_new: 'สร้างไอเทมโค้ด', code_off: 'ปิดโค้ด', code_on: 'เปิดโค้ด' };
+const ACT = { send: 'แก้/ส่งของ', send_all: 'ส่งทุกคน', cancel: 'ยกเลิกรายการ', flag: 'เปลี่ยนสถานะ', restore: 'กู้เซฟ', slip_ok: 'อนุมัติสลิป', slip_no: 'ไม่อนุมัติสลิป', slip_box: 'ตั้งค่าร้าน', code_new: 'สร้างไอเทมโค้ด', code_off: 'ปิดโค้ด', code_on: 'เปิดโค้ด', guard: 'ตรวจเซฟผิดปกติ' };
 const audit = (l, all) => `<div class="scroll"><table><tbody>${l.map(a => { const d = a.data || {}; return `<tr><td>${when(a.at)}</td><td>${esc(ACT[a.act] || a.act)}</td>${all ? `<td>${a.email ? `<button class="link" data-open="${esc(a.email)}">${esc(a.email)}</button>` : a.act === 'slip_box' || /^code_/.test(a.act) ? '-' : 'ทุกคน'}</td>` : ''}<td class="wrap">${d.code ? `<b>${esc(d.code)}</b>${num(d.n) > 1 ? ` และอีก ${num(d.n) - 1} โค้ด` : ''} ` : ''}${d.item ? `${esc((DATA.shop.find(p => p.id === d.item) || {}).name || d.item)} ฿${num(d.baht)}${d.why ? ' · ' + esc(d.why) : ''}` : a.act === 'slip_box' ? `${d.open ? 'เปิดร้าน' : 'ปิดร้าน'} · ${esc(d.name)}${d.pp ? ` · พร้อมเพย์${esc(d.pp)}` : ''}${d.qr ? ' · เปลี่ยนรูป QR' : ''}` : d.ops ? mailHead(d) + opText(d.ops) + (d.note ? `<br><span class="dim">${esc(d.note)}</span>` : '') : a.act === 'flag' ? (d.banned ? 'ระงับ: ' + esc(d.banned) : 'ไม่ระงับ') + (d.hidden ? ' · ซ่อน' : '') : d.backup ? 'ชุดที่ ' + num(d.backup) : ''}</td><td class="dim">${esc(a.who)}</td></tr>`; }).join('') || '<tr><td class="dim">ยังไม่มี</td></tr>'}</tbody></table></div>`;
 
 // ---------- ยืนยันก่อนทำทุกครั้ง  key สร้างครั้งเดียวต่อหน้าต่าง กดซ้ำจึงไม่แจกซ้ำ
@@ -291,6 +309,8 @@ document.addEventListener('click', e => {
   else if (d.slippage) { slipPage = +d.slippage; tab('slip'); }
   else if (d.slip) { b.disabled = true; slipSee(d.slip).catch(x => toast(x.message)).finally(() => { b.disabled = false; }); }
   else if ('slipbox' in d) { b.disabled = true; slipBox().catch(x => toast(x.message)).finally(() => { b.disabled = false; }); }
+  else if (d.guardok) { const x = guardRows.find(x => x.row.email === d.guardok); target = null; ask('เซฟนี้ปกติ?', `<p>ย้ายออกจากรายการที่ต้องดู ถ้าตัวเลขเพิ่มผิดปกติกว่านี้หรือเจอข้อใหม่ ระบบจะเตือนอีก</p><label>เหตุผล (เห็นเฉพาะแอดมิน)<input id="guardNote" maxlength="300" placeholder="เช่น บัญชีทดสอบของทีมงาน"></label>`, 'ปกติ', false, () => guardSet(d.guardok, Guard.keysOf(x), $('guardNote').value)); }
+  else if (d.guardno) { target = null; b.disabled = true; guardSet(d.guardno, null, '').catch(x => { toast(x.message); b.disabled = false; }); }
   else if (d.slipno) { const w = $('slipWhy').value.trim(); if (!w) { $('askE').textContent = 'ใส่เหตุผลให้ผู้เล่นรู้ก่อน'; return $('slipWhy').focus(); } b.disabled = true; slipApi('slip_do', { id: d.slipno, ok: false, why: w }).then(() => done('แจ้งผู้เล่นแล้ว'), x => { b.disabled = false; $('askE').textContent = x.message; }); }
   else if ('retry' in d) again();
   else if (d.quick) { const [, k, v] = QUICK[+d.quick]; putOp(k, 'add', v); $('opMsg').textContent = ''; showOps(); }
