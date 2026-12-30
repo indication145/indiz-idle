@@ -50,3 +50,4 @@ test('โบนัสมีผลเฉพาะคนในทีม และ�
   assert.ok(g.power(['suriyan', 'chandra']) > g.power(['suriyan']) + g.power(['chandra'])); assert.equal(g.bondSum(), g.bondSum(g.s.team));
   const p = new Game({ gems: 1e5, freeDay: 'x' }, rng(3)); for (let i = 0; i < 12; i++) p.pull(1); for (const u of p.units) near(u.max, p.stat(u.id).hp, 1e-9);
 });
+test('พลังรายตัวรวมกันเท่ากับพลังทีม', () => { const ids = ['suriyan', 'chandra'], g = new Game({ eco: 2, heroes: Object.fromEntries(ids.map(id => [id, { lv: 40, star: 5, dup: 0 }])), team: ids }); const l = g.powerOf(); assert.deepEqual(l.map(r => r.id), g.s.team); assert.ok(l.every(r => r.hit > 0 && r.live > 0)); assert.ok(Math.abs(l.reduce((a, r) => a + r.hit + r.live, 0) - g.power()) < 1e-6 * g.power()); });

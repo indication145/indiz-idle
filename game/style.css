@@ -216,6 +216,9 @@ nav [aria-selected=true] .ico{filter:drop-shadow(0 0 5px #ffd77acc);transform:tr
 .item .need{font-weight:700;color:#8a3d12}.locked .bar{height:7px;margin-top:4px;overflow:hidden;background:#2a1b50;border-radius:4px}.locked .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#d59f3c,#ffe7a6)}
 
 /* ---------- ร้านค้า ---------- */
+#openPow{position:relative}#openPow::before{content:"";position:absolute;inset:-7px 0}
+/* พลังทีมรายตัว (powShow) */
+.pwr{display:grid;gap:10px}.pws{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 6px;font-size:28px;line-height:1.2;font-variant-numeric:tabular-nums}.pws .ico{width:30px;height:30px}.pwi{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;width:100%;padding:8px 0;text-align:left;color:inherit;border-bottom:1px solid var(--pline)}.pwi .tile{width:52px;height:52px;overflow:hidden}.pwd{display:grid;gap:4px}.pwn{display:flex;justify-content:space-between;gap:8px;font-size:15px;line-height:1.3}.pwn strong{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}.pwn .ico{width:17px;height:17px}.pwb{display:flex;height:9px;border-radius:5px;overflow:hidden;background:#1a123022}.pwb i{background:#d8452a}.pwb i.v{background:#2f8f45}.pwt{display:flex;flex-wrap:wrap;gap:0 10px;font-size:12.5px;line-height:1.4;font-weight:600;color:#a92a20}.pwt .v{color:#1f7a34}.pwt small{margin-left:auto;font-size:12.5px;color:var(--pdim)}.pwh p{margin:0 0 4px;font-size:13px;line-height:1.5}
 #openShop{position:relative;flex:1.3;gap:3px;height:30px;padding-right:3px;border-color:var(--gold2)}#openShop::before{content:"";position:absolute;inset:-7px 0}
 .plus{margin-left:auto;flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:700 17px/1 Trirong,serif;color:var(--dark);background:linear-gradient(#ffe7a6,#d59f3c)}
 #openShop.dot::after{top:-4px;right:-2px}

@@ -949,7 +949,9 @@ class Game {
     return need <= 0 && !!this.meltHeroes(pick);
   }
   sk(id, kind) { return skillAt(id, kind, this.who(id).star); }
-  power(ids = this.s.team) { const bo = this.bondSum(ids); return ids.reduce((a, id) => { const t = this.stat(id, ids), r = this.runeStat(id); return a + t.atk / DATA.heroes[id].every * 8 * (1 + r.aspd) * (1 + r.multi) * (1 + Math.min(1, r.crit + bo.crit) * (1 + r.cdmg)) + t.hp * (1 + r.def) / (1 - bo.guard); }, 0); }
+  // พลังรายตัว: hit = ส่วนจากโจมตี, live = ส่วนจากชีวิต  พลังทีม = รวมทุกตัว
+  powerOf(ids = this.s.team) { const bo = this.bondSum(ids); return ids.map(id => { const t = this.stat(id, ids), r = this.runeStat(id); return { id, hit: t.atk / DATA.heroes[id].every * 8 * (1 + r.aspd) * (1 + r.multi) * (1 + Math.min(1, r.crit + bo.crit) * (1 + r.cdmg)), live: t.hp * (1 + r.def) / (1 - bo.guard) }; }); }
+  power(ids) { return this.powerOf(ids).reduce((a, r) => a + r.hit + r.live, 0); }
   // เลเวลเกินเพดาน = Infinity (อัปไม่ได้จนกว่าจะปลดหรืออัพดาว)
   cost(id, n = 1) {
     const lv = this.s.heroes[id].lv; return n > this.lvRoom(id) ? Infinity : costTo(lv + n) - costTo(lv);

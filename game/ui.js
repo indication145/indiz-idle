@@ -456,6 +456,12 @@ function dpsShow(old = false) {
     <div class="dpsg" id="dpsGate"></div></div>
     <div class="dpsr">${ids.map(id => `<div><span class="tile">${portrait(id)}${rim(id, 1)}</span><div><b>${H[id].name}</b><span class="dl"><em>Dmg</em><i class="db"><i id="do-${id}"></i></i><span id="dot-${id}"></span></span><span class="dl r"><em>Tank</em><i class="db"><i id="di-${id}"></i></i><span id="dit-${id}"></span></span><span class="dl h"><em>Heal</em><i class="db"><i id="dh-${id}"></i><i class="v" id="dv-${id}"></i></i><span id="dht-${id}"></span></span></div></div>`).join('')}<p class="note" id="dpsTap"></p><p class="note">Dmg = ดาเมจที่ทำ Tank = ดาเมจที่รับ Heal = เลือดที่ฟื้นให้ทีมได้จริง ส่วนสีอ่อนคือดูดเลือดคืนตัวเองตอนตี เลือดเต็มอยู่แล้วไม่นับ</p></div></div>`); dpsDraw();
 }
+// พลังทีมรายตัว เปิดจากเลขพลังบนแถบบน (ผู้ใช้ให้เพิ่ม 2026-12-30)
+function powShow() {
+  const l = game.powerOf().map(r => ({ ...r, all: r.hit + r.live })).sort((a, b) => b.all - a.all), sum = l.reduce((a, r) => a + r.all, 0), top = l.length ? l[0].all : 1;
+  const row = r => { const own = game.s.heroes[r.id], t = own ? 'button' : 'div'; return `<${t} class="pwi" ${own ? `data-info="${r.id}"` : ''}><span class="tile">${portrait(r.id)}${rim(r.id, 1)}</span><span class="pwd"><span class="pwn"><b>${H[r.id].name}</b><strong>${ico('battle')}${fmt(r.all)}</strong></span><i class="pwb"><i style="width:${r.hit / top * 100}%"></i><i class="v" style="width:${r.live / top * 100}%"></i></i><span class="pwt"><span>โจมตี ${fmt(r.hit)}</span><span class="v">ชีวิต ${fmt(r.live)}</span><small>${Math.round(r.all / sum * 100)}% ของทีม</small></span></span></${t}>`; };
+  show('พลังทีม', l.length ? `<div class="pwr"><div class="pwl"><p class="pws">${ico('battle')}<b>${fmt(sum)}</b></p><div class="bonds">${bondList(l.map(r => r.id))}</div></div><div class="pwx">${l.map(row).join('')}</div><div class="pwh"><p><b>โจมตี</b> = ดาเมจโจมตีปกติต่อวินาที รวมคริ ตีซ้ำ และความเร็ว คูณ 8</p><p><b>ชีวิต</b> = ชีวิตสูงสุด เพิ่มตามพลังป้องกันจากรูน</p><p>รวมเลเวล ดาว รูน สมบัติ และโบนัสทีมแล้ว แต่ไม่นับอัลติ พาสซีฟ การรักษา และธาตุ ทีมที่เด่นเรื่องนี้จึงเก่งกว่าตัวเลข</p></div></div>` : '<p class="note">ยังไม่มีฮีโร่ในทีม</p>');
+}
 function dpsDraw() {
   if (!dlg.open || !$('dpsGate')) return; const m = dpsRec(); if (Object.keys(m.who).join() !== dpsIds) return dpsShow(dpsOld);
   const o = game.meterSum(m), g = m.gate, bar = (id, v) => { $(id).style.transform = `scaleX(${v})`; }, top = Math.max(1e-9, ...o.rows.map(r => r.part)), hot = Math.max(1e-9, ...o.rows.map(r => r.hurt)), cure = Math.max(1e-9, ...o.rows.map(r => r.heal));
@@ -1725,7 +1731,7 @@ const ACT = {
   stay(b) { Stay.set(!Stay.on); b.textContent = stayLabel(); set('stayNote', stayNote()); },
   num0: () => numSet(0), num1: () => numSet(1), num2: () => numSet(2),
   fx0: () => fxSet(0), fx1: () => fxSet(1), fx2: () => fxSet(2),
-  ...arenaUI.act, ...raidUI.act, rank: () => rankShow(), dps: () => dpsShow(), dpsNow: () => dpsShow(), dpsPrev: () => dpsShow(true), rename: () => naming(), guide: guideGo,
+  ...arenaUI.act, ...raidUI.act, rank: () => rankShow(), dps: () => dpsShow(), pow: () => powShow(), dpsNow: () => dpsShow(), dpsPrev: () => dpsShow(true), rename: () => naming(), guide: guideGo,
 };
 
 // ---------- กดปุ่มอัปเลเวล (หรือการ์ดในหน้าย่อยฮีโร่) ค้าง = รัวจนปล่อยนิ้ว เร็วขึ้นเรื่อยๆ (แตะสั้น = 1 ครั้งตามเดิม) ทองไม่พอปุ่มจะปิดและหยุดเอง
@@ -1817,7 +1823,7 @@ document.addEventListener('click', e => {
   else if (d.relic) { if (game.relicUp(d.relic, relicNeed(d.relic))) { uiSnd('level'); store(); redraw(); } }
   else if (d.buy) confirmBuy(DATA.shop.find(p => p.id === d.buy));
   else if (d.pay) pay(d.pay, d.way);
-  else if (d.info) { if (b.closest('.quests')) dlg.close(); info(d.info, d.at); }
+  else if (d.info) { if (b.closest('.quests,.pwr')) dlg.close(); info(d.info, d.at); }
   else if (d.skills) skillShow(d.skills);
   else if (d.book) { const n = game.claimBook(d.book === 'all' ? '' : d.book); if (n) { after(); SND.gift(); toast(`ได้เพชร ${n}`); bookShow(); } }
   else if (d.mail) mailTake(+d.mail);
