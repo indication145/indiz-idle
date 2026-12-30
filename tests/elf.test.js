@@ -39,3 +39,8 @@ test('อารีน่า: ทีมที่มีภูตสู้จบไ
   const g = make({ cards: { fire: 1, leaf: 1 } }), a = cleanSnap(snapOf(g.s, ['elf_leaf', 'hestia', 'elf_fire'])); assert.deepEqual(a.team, ['elf_leaf', 'hestia', 'elf_fire']);
   const go = seed => { const x = new Arena(a, bot(1000, 3), seed); return [x.run(), x.t, x.result]; }; assert.ok(['win', 'lose'].includes(go(42)[2])); assert.deepEqual(go(42), go(42));
 });
+test('ภูตธาตุตั้งเป็นรูปโปรไฟล์ได้ และเซฟจำไว้', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8');
+  assert.match(ui, /const pickIcon = [^\n]*\.\.\.ELVES/);
+  for (const k in DATA.cards) { const s = cleanSave({ v: 1, eco: 2, best: 5, stage: 5, heroes: { suriyan: { lv: 1, star: 1, dup: 0 }, ['elf_' + k]: { lv: 1, star: 1, dup: 0 } }, team: ['suriyan'], icon: 'elf_' + k }); assert.equal(s.icon, 'elf_' + k); }
+});
