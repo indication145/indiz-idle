@@ -181,9 +181,9 @@ const Sound = {
       live.push({ bus, end: now + T / rate + b.duration - LEAD });
     } catch (x) { /* เสียงพลาดต้องไม่ทำให้เกมหยุด */ }
   },
-  // ฮีโร่ตีโดน: shape = รอยอาวุธ ('' = ดาเมจอย่างอื่น ไม่มีเสียง)  again = ครั้งที่สองของตีซ้ำ: เลื่อนให้ห่างจากครั้งแรกพอได้ยินแยกกันทุกความเร็วเกม
-  hit(shape, again = false) {
-    const S = typeof HITSFX === 'undefined' ? null : HITSFX, g = TAP[shape]; if (!g || !S || !S[g]) return; const c = ctx(); if (!c || c.state !== 'running') return; const now = c.currentTime;
+  // ฮีโร่ตีโดน: shape = รอยอาวุธ ('' = ดาเมจอย่างอื่น ไม่มีเสียง)  id = ฮีโร่ มีเสียงของตัวเองใช้เสียงนั้นก่อนเสียงกลุ่ม  again = ครั้งที่สองของตีซ้ำ: เลื่อนให้ห่างจากครั้งแรกพอได้ยินแยกกันทุกความเร็วเกม
+  hit(shape, again = false, id = '') {
+    const S = typeof HITSFX === 'undefined' ? null : HITSFX, g = S && id && S[id] ? id : TAP[shape]; if (!g || !S || !S[g]) return; const c = ctx(); if (!c || c.state !== 'running') return; const now = c.currentTime;
     if (again) { if (now - (twiceAt[g] || -9) < HITGAP || !room(now, g, -1)) return; twiceAt[g] = now; } else if (!room(now, g, HITGAP)) return;
     const at = again ? Math.max(now, (hitDone[g] || -9) + AGAIN[2]) : now, near = !again && now - hitLast < .08, rate = (.94 + Math.random() * .13) * (again ? AGAIN[0] : 1); hitLast = now; hitDone[g] = at; // สูงต่ำต่างกันเล็กน้อย ตีรัวแล้วไม่ซ้ำเป็นเครื่องจักร
     try { const s = c.createBufferSource(), bus = c.createGain(); s.buffer = hitBuf[g] ||= pcm(c, S[g]); s.playbackRate.value = rate; bus.gain.value = HITVOL * (busy(now) ? .5 : 1) * (near ? .7 : 1) * (again ? AGAIN[1] : 1); s.connect(bus).connect(outOf(c)); s.start(at); hits.push({ bus, end: at + S[g][1].length * 3 / 8 / S[g][0] / rate }); } catch (x) { /* เสียงพลาดต้องไม่ทำให้เกมหยุด */ }
