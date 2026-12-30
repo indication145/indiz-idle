@@ -6,7 +6,7 @@
 const four = f => [1, 2, 3, 4].map(n => [`${f}_${n}`, `แบบ ${n}`]);
 const PARTS = [
   { id: 'ui', name: 'ปุ่มและเมนู', rows: [
-    { id: 'ui_tap', name: 'แตะปุ่ม', when: 'กดปุ่ม แท็บ หรือลิงก์ทุกอันที่ไม่มีเสียงของตัวเอง', opts: four('ui_tap'), now: 'ui_tap_4' },
+    { id: 'ui_tap', name: 'แตะปุ่ม', when: 'กดปุ่ม แท็บ หรือลิงก์ทุกอันที่ไม่มีเสียงของตัวเอง', opts: [...four('ui_tap'), ...[5, 6, 7, 8].map(n => [`ui_tap_${n}`, `แบบ ${n} (ใหม่)`])], now: 'ui_tap_4' },
     { id: 'ui_open', name: 'เปิดหน้าต่าง', when: 'หน้าต่างเด้งขึ้นมา และตอนเข้าเกม', opts: four('ui_open'), now: 'ui_open_3' },
     { id: 'ui_level', name: 'อัปเลเวล', when: 'อัปเลเวลฮีโร่หรือสมบัติ รวมตอนกดค้างอัปรัว', opts: [...four('ui_level'), ['ui_reward_4', 'รับรางวัล 4']], now: 'ui_reward_4' },
     { id: 'ui_reward', name: 'รับรางวัล', when: 'รับของจากเช็คชื่อ ภารกิจ จดหมาย สมุดฮีโร่ และดันเจี้ยน', opts: four('ui_reward'), now: 'ui_reward_4' },

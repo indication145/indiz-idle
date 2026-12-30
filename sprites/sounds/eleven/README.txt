@@ -11,3 +11,4 @@ gacha_charge 3.5 วิ: Mobile fantasy RPG summoning charge up, magic energy ga
 gacha_card 0.8 วิ: Mobile fantasy RPG magic card reveal, quick soft card flip whoosh into one small warm crystal chime, dry, clear, gentle, no voice
 gacha_sr 2 วิ: Mobile fantasy RPG rare hero summon reveal, crystal bursts open with a soft magic impact, then bright warm crystal bells, purple sparkle tail, clean, no voice
 gacha_ssr 3.5 วิ: Mobile fantasy RPG legendary hero summon reveal, big crystal shatter with deep warm magic boom, then triumphant rising golden crystal bells and a short majestic orchestral swell, long sparkle tail, epic but clean, no voice
+ui_tap_5-8 0.5 วิ (ผู้ใช้ขอทุ้ม นุ่ม สั้น อย่าต่ำกว่าราว 250 Hz ลำโพงมือถือไม่ออกเสียง): Mobile game button tap, single very short soft hollow wooden marimba tap with a felt mallet, warm mellow mid-low tone around 500 Hz, rounded, gentle, dry, no sharp click, no reverb, no voice
