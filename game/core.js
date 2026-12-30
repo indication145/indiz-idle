@@ -1178,7 +1178,7 @@ class Game {
     if (o.by) this.meterAdd(o.by, 'out', dmg); else this.meter.tap += dmg; if (m.boss || m.hero) this.meter.boss += dmg;
     if (m.shield > 0) { const k = Math.min(m.shield, dmg); m.shield -= k; dmg -= k; }
     m.hp -= dmg; m.hurt = .16;
-    this.emit('dmg', { x: m.x, y: m.y, v: dmg, crit, boss: m.boss || !!m.hero, kind: o.kind, adv: o.adv || 0 });
+    this.emit('dmg', { x: m.x, y: m.y, v: dmg, crit, boss: m.boss || !!m.hero, man: !!m.hero, kind: o.kind, adv: o.adv || 0, by: o.mark ? o.by : '' }); // by = ใครโจมตีปกติ ใช้วาดรอยอาวุธ (hit.js) อัลติไม่ใส่
     if (m.hp <= 0) {
       m.hp = 0; m.die = .45; this.s.kills++; this.count('kill'); if (m.boss) this.count('boss'); this.levelGems();
       const g = this.killGold() * (m.boss ? DATA.bossGold : 1);
@@ -1190,7 +1190,7 @@ class Game {
   strike(id, m, dmg, o = {}) {
     if (!m || m.hp <= 0) return false;
     const r = this.runeStat(id), crit = this.rnd() < (o.chance || 0) + r.crit + this.bondSum().crit, el = DATA.heroes[id].kind;
-    this.hit(m, dmg * (m.boss || m.lord ? 1 + r.boss : 1) * elemMul(el, m.el), { by: id, kind: o.kind, adv: versus(el, m.el), crit, critMul: (o.critMul || 2) + r.cdmg }); return crit;
+    this.hit(m, dmg * (m.boss || m.lord ? 1 + r.boss : 1) * elemMul(el, m.el), { by: id, mark: o.mark, kind: o.kind, adv: versus(el, m.el), crit, critMul: (o.critMul || 2) + r.cdmg }); return crit;
   }
   later(t, fn) { this.jobs.push({ t, fn }); }
   // ---------- ชิ้นส่วนที่ EFFECT และพาสซีฟใช้
@@ -1285,7 +1285,7 @@ class Game {
     const d = DATA.heroes[u.id], ps = this.sk(u.id, 'passive'), nm = this.sk(u.id, 'normal');
     if (ps.haste && u.sk > 0) { u.sk = Math.max(0, u.sk - ps.haste); this.passive(u); }
     const exec = ps.execAt && m.hp / m.max < ps.execAt; if (exec) this.passive(u);
-    const crit = this.strike(u.id, m, exec ? a * ps.execMul : a, { kind: d.kind, chance: (ps.crit || (d.melee ? .08 : 0)) + (nm.crit || 0), critMul: ps.critMul });
+    const crit = this.strike(u.id, m, exec ? a * ps.execMul : a, { mark: true, kind: d.kind, chance: (ps.crit || (d.melee ? .08 : 0)) + (nm.crit || 0), critMul: ps.critMul });
     if (crit && ps.crit) this.passive(u);
     if ((ps.vuln || ps.weak) && m.hp > 0 && (ps.on === 'crit' ? crit : this.rnd() < ps.odds)) { this.weaken(m, ps); if (ps.on !== 'crit') this.passive(u); }
     if (ps.healEvery && (u.hits = (u.hits || 0) + 1) >= ps.healEvery) { u.hits = 0; if (this.healLow(ps.healLow, u.id)) this.passive(u); }
@@ -1294,7 +1294,7 @@ class Game {
     if (nm.healLow) this.healLow(nm.healLow, u.id);
     this.splash(u.id, m, a, d.kind);
   }
-  splash(id, m, dmg, kind) { const s = this.sk(id, 'normal').splash; if (s) for (const o of this.alive()) if (o !== m) this.strike(id, o, dmg * s, { kind }); }
+  splash(id, m, dmg, kind) { const s = this.sk(id, 'normal').splash; if (s) for (const o of this.alive()) if (o !== m) this.strike(id, o, dmg * s, { mark: true, kind }); }
   // ปล่อยโจมตีปกติ 1 ครั้ง
   swing(u, m, a) {
     if (!m) return; const d = DATA.heroes[u.id];
