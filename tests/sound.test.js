@@ -87,3 +87,8 @@ test('เกมใหม่เริ่มแบบเปิดเสียง 5
   const C = require('../game/core.js'); A.equal(C.newSave().sound, true); for (const v of [false, true]) A.equal(C.cleanSave({ ...C.newSave(), sound: v }).sound, v);
   A.match(fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), /let vol = 50; try/);
 });
+test('เสียงอัลติดังเฉพาะเอฟเฟกต์ระดับสูง เสียงตีดังทุกระดับ', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8').match(/^const SND = .*$/m)[0], got = [], View = { level: 2, WEAPON: {}, hitAt: () => 1 };
+  const SND = new Function('SNDON', 'View', 'game', 'document', 'tab', 'anim', 'Sound', 'longSnd', 'uiSnd', 'beep', src + '; return SND;')({ hit: true, ult: true }, View, { s: { sound: true } }, { hidden: false }, 'battle', () => 1, { ult: () => got.push('ult'), hit: () => got.push('hit') });
+  for (const [lv, want] of [[2, ['ult', 'ult', 'ult', 'hit']], [1, ['hit']], [0, ['hit']]]) { got.length = 0; View.level = lv; SND.skill({}); SND.skill({}, 1); SND.foeult({}); SND.dmg({ by: 'circe' }); A.deepEqual(got, want, 'ระดับ ' + lv); }
+});
