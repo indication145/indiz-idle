@@ -856,8 +856,8 @@ function bagAsk(id, f, go) {
 }
 function runeBulk(msg = '') {
   at = null;
-  show('แยก/แปลงรูน', `<table class="bulk"><tbody>${[1, 2, 3, 4, 5, 6].map(n => { const l = game.spare(n); return `<tr><td>${n} ดาว<small>${l.length} เม็ด</small></td><td><button class="plain mini" data-fuse="${n}" ${l.length < (RU.fuse[n] || Infinity) ? 'disabled' : ''}>${RU.fuse[n] ? `แปลง ${RU.fuse[n]} → 1` : 'ดาวสูงสุด'}</button> <button class="plain mini warn" data-meltall="${n}" ${l.length ? '' : 'disabled'}>แยก +${l.length * n * n}</button></td></tr>`; }).join('')}</tbody></table>
-    <p class="rmsg" role="status">${msg}</p><p class="note">แปลงแล้วได้ดาวสูงขึ้น 1 สีและชุดสุ่ม รูน 5 ดาวใช้ ${RU.fuse[5]} เม็ดต่อรูน 6 ดาว 1 เม็ด นับเฉพาะเม็ดที่ไม่ได้ใส่ ไม่ล็อก และยังไม่ตีบวก</p>${bagBack ? `<button class="btn red" data-floor="${bagBack}">กลับไปดันเจี้ยน<small>คลังรูน ${game.bagN()}/${RU.bag}</small></button>` : OK('ปิด')}`);
+  show('แยก/แปลงรูน', `<table class="bulk"><tbody>${[1, 2, 3, 4, 5, 6].map(n => { const l = game.spare(n); return `<tr><td>${n} ดาว<small>${l.length} เม็ด</small></td><td>${RU.fuse[n] ? `<button class="plain mini" data-fuse="${n}" ${l.length < RU.fuse[n] ? 'disabled' : ''}>แปลง ${RU.fuse[n]} → 1</button>` : ''} <button class="plain mini warn" data-meltall="${n}" ${l.length ? '' : 'disabled'}>แยก +${l.length * n * n}</button></td></tr>`; }).join('')}</tbody></table>
+    <p class="rmsg" role="status">${msg}</p><p class="note">แปลงแล้วได้ดาวสูงขึ้น 1 สีและชุดสุ่ม แปลงได้สูงสุดเป็น 5 ดาว รูน 6 ดาวหาได้จากดันรูนระดับ${DATA.dungeon.floors[3].name} นับเฉพาะเม็ดที่ไม่ได้ใส่ ไม่ล็อก และยังไม่ตีบวก</p>${bagBack ? `<button class="btn red" data-floor="${bagBack}">กลับไปดันเจี้ยน<small>คลังรูน ${game.bagN()}/${RU.bag}</small></button>` : OK('ปิด')}`);
 }
 // หน้าต่างเลือกระดับของดันเจี้ยน (ง่าย ปกติ ยาก ฝันร้าย)
 // ดันธาตุตกเป็นตัวละคร ไม่ใช่หิน บอกทางไปย่อย (ผู้ใช้ให้เพิ่ม 2026-12-29) จำนวนอ่านจาก DATA.melt
@@ -1289,6 +1289,17 @@ const towerNews = () => {
     <p><b>รางวัลรวมของชั้นใหม่:</b> <i class="gem"></i> ${sum('gems')} ตั๋วสุ่ม ${sum('ticket')} ใบ ${DATA.mats.soul} ${soul.toLocaleString('en')} ก้อน รูน 6 ดาว ${sum('runeN')} เม็ด</p>
     <h3 class="shead">ชุดรูน${A.name}แรงขึ้น</h3><ul><li>ใส่ครบ ${A.n} เม็ด ได้${RU.stats[A.stat].name} +${pct(A.v)} (เดิม 5%) คนที่ใส่อยู่ได้ผลทันที</li><li>แท็บรูนของฮีโร่มี<b>รูนแนะนำ</b> บอกชุดและออปชันที่เหมาะ พร้อมชุดที่ใช้แทนได้</li></ul>`;
 };
+// ประกาศเลข 40: รูน 6 ดาวหายากขึ้น (ค่าใหม่อ่านจากระบบ)
+const runeNews = () => {
+  const F = FL[3], r = l => game.rerollCost({ star: 6 }, l).stone, up = n => game.runeCost({ star: 6, lv: n - 1 }).stone, row = l => l.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td><b>${c}</b></td></tr>`).join(''), tb = (h, l) => `<table class="nlv"><thead><tr><th>${h}</th><th>เดิม</th><th>ใหม่</th></tr></thead><tbody>${row(l)}</tbody></table>`;
+  return `<h3 class="shead">รูน 6 ดาวหายากขึ้น</h3><p>รูน 6 ดาวได้มาง่ายเกินไป จึงปรับให้เป็นของหายากจริงๆ</p>
+    ${tb(`ดันรูนระดับ${F.name}`, [['รูน 6 ดาว', '35%', F.stars[6] + '%'], ['รูน 5 ดาว', '65%', F.stars[5] + '%']])}
+    <p class="warnt"><b>เปลี่ยน:</b> แปลงรูน 5 ดาวเป็น 6 ดาวไม่ได้แล้ว ใครเก็บรูน 5 ดาวไว้รอแปลง ใช้ต่อหรือแยกเป็นหินได้</p>
+    <ul><li>รูน 6 ดาวที่มีอยู่ <b>ไม่หายและไม่ลดค่า</b></li><li>รูน 1-4 ดาวยังแปลง ${RU.fuse[4]} เม็ดเป็นดาวสูงขึ้นได้เหมือนเดิม</li><li>เช็คชื่อ หอคอย และร้านอารีน่ายังให้รูน 6 ดาวเท่าเดิม</li></ul>
+    <h3 class="shead">หินเสริมรูนใช้มากขึ้น</h3>
+    ${tb('รูน 6 ดาว ต่อครั้ง', [['สุ่มออปชันใหม่', '30', r()], ['สุ่มแบบล็อกชนิด', '60', r(true)], ['ตีบวก +10 ถึง +12', '24', up(10)], ['ตีบวก +13 ถึง +15', '30', up(13)]])}
+    <ul><li>ทองที่ใช้เท่าเดิมทุกอย่าง</li><li>ตีบวกถึง +9 ใช้หินเท่าเดิม</li></ul>`;
+};
 function newsShow() {
   const B = DATA.banners, ids = game.pullIds(), P = DATA.pull, own = DATA.starUp.purple.own.SSR, slot = DATA.starUp.purple.slot;
   const ban = Object.keys(B).map(k => { const o = game.odds(ids, k), up = B[k].up, other = ssrIn(k).find(id => id !== up); return `<li><b>${B[k].name}</b> ${up ? `เรทอัพ ${H[up].name} ${p4(o[up])} องค์อื่นองค์ละ ${p4(o[other])}` : `ตู้รวม SSR ${SSRS.length} องค์ องค์ละ ${p4(o[other])}`}</li>`; }).join('');
@@ -1308,8 +1319,10 @@ function newsShow() {
   const oldM = new Set(Object.values(DG).flatMap(d => d.mons)), newM = DATA.biomes.map(b => b.mons.filter(m => !oldM.has(m))); // มอนสเตอร์ใหม่ = ตัวที่ดันเจี้ยนไม่ได้ใช้
   const foeNew = DATA.biomes.map((b, i) => { const el = DATA.monEl[b.mid], win = Object.keys(EL).find(k => EL[k].beats === el); return `<div class="nz"><img src="assets/map_boss_${b.mid}.png" alt=""><div><b>${b.midName}</b><span>ด่าน ${stg(i * CH + DATA.bossEvery)} ${b.name}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div><span class="nms">${newM[i].map(m => `<i style="background-image:url(assets/m_${m}.png)" role="img" aria-label="${DATA.monsters[m]}"></i>`).join('')}</span></div>`; }).join('');
   const ST = DATA.stun, stunner = Object.keys(H).filter(i => H[i].skills.ult.stun).map(i => { const u = H[i].skills.ult; return `<div class="nz"><img src="${skImg(i, 'ult')}" alt=""><div><small>${H[i].name}</small><b>${u.name}</b><span>มึน${u.do.includes('stunFront') ? 'ตัวหน้าสุด' : 'ทุกตัว'} ${u.stun} วินาที อเวค ${u.awake.stun} วินาที</span></div></div>`; }).join('');
-  show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 30 ธ.ค. 2026</p>
-    ${towerNews()}
+  show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 31 ธ.ค. 2026</p>
+    ${runeNews()}
+    <details ${game.s.news < 39 ? 'open' : ''}><summary>ประกาศก่อนหน้า: หอคอยชั้น 101-200 และชุดรูนว่องไว</summary>
+    ${towerNews()}</details>
     <details ${game.s.news < 38 ? 'open' : ''}><summary>ประกาศก่อนหน้า: อีเวนต์ ${FE.name}</summary>
     ${festNews()}</details>
     <details ${game.s.news < 37 ? 'open' : ''}><summary>ประกาศก่อนหน้า: รูนอัปเกรด ออปชันใหม่ 5 แบบ</summary>

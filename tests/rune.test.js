@@ -121,13 +121,14 @@ test('ความเร็วโจมตีจากรูน: ตีจริ
     const real = 120 / hits, want = g.sheet(id).every.v; assert.ok(Math.abs(real / want - 1) < .03, `${id} รูน ${n} เม็ด ควรตีทุก ${want.toFixed(2)} ตีจริง ${real.toFixed(2)}`);
   }
 });
-test('แปลงรูน: 1-4 ดาวใช้ 3 เม็ด 5 ดาวใช้ 10 เม็ดได้ 6 ดาว ส่วน 6 ดาวแปลงต่อไม่ได้', () => {
-  const g = make(), set = Object.keys(DATA.runes.sets)[0]; assert.deepEqual(DATA.runes.fuse, { 1: 3, 2: 3, 3: 3, 4: 3, 5: 10 });
-  for (const star of [4, 5]) {
-    const n = DATA.runes.fuse[star]; g.s.runes.list = Array.from({ length: n - 1 }, () => g.newRune(star, set)); assert.equal(g.fuse(star), null); assert.equal(g.s.runes.list.length, n - 1);
-    g.s.runes.list.push(g.newRune(star, set), g.newRune(star, set)); const r = g.fuse(star); assert.equal(r.star, star + 1); assert.equal(g.s.runes.list.length, 2); assert.equal(g.spare(star).length, 1);
-  }
-  g.s.runes.list = Array.from({ length: 12 }, () => g.newRune(6, set)); assert.equal(g.fuse(6), null); assert.equal(g.s.runes.list.length, 12);
+test('แปลงรูน: 1-4 ดาวใช้ 3 เม็ด ส่วน 5 และ 6 ดาวแปลงต่อไม่ได้', () => {
+  const g = make(), set = Object.keys(DATA.runes.sets)[0], fill = (star, n) => { g.s.runes.list = Array.from({ length: n }, () => g.newRune(star, set)); }; assert.deepEqual(DATA.runes.fuse, { 1: 3, 2: 3, 3: 3, 4: 3 });
+  for (const star of [1, 2, 3, 4]) { fill(star, 2); assert.equal(g.fuse(star), null); fill(star, 4); assert.equal(g.fuse(star).star, star + 1); assert.deepEqual([g.s.runes.list.length, g.spare(star).length], [2, 1]); }
+  for (const star of [5, 6]) { fill(star, 30); assert.equal(g.fuse(star), null); assert.equal(g.s.runes.list.length, 30); }
+});
+test('รูน 6 ดาวหายาก และหินที่ใช้ตีบวกไม่ถูกลงเมื่อบวกสูงขึ้น', () => {
+  const R = DATA.runes, F = DATA.dungeon.floors; assert.equal(F[3].stars[6], 10); for (const f of F) assert.equal(Object.values(f.stars).reduce((a, b) => a + b, 0), 100);
+  assert.equal(R.stoneUp.length, R.rate.length); R.stoneUp.forEach((v, i) => assert.ok(!i || v >= R.stoneUp[i - 1])); assert.equal(make().runeCost({ star: 6, lv: 14 }).stone, 90); assert.deepEqual([false, true].map(l => make().rerollCost({ star: 6 }, l).stone), [150, 300]);
 });
 test('รูนที่ล็อกไว้แยกไม่ได้ แปลงไม่ได้ และยังล็อกอยู่หลังโหลดเซฟ', () => {
   const g = make(), n = DATA.runes.fuse[3], set = Object.keys(DATA.runes.sets)[0]; for (let i = 0; i < n; i++) g.s.runes.list.push(g.newRune(3, set));
