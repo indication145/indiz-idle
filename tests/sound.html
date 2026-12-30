@@ -1,9 +1,14 @@
-<!DOCTYPE html><html lang="th"><meta charset="utf-8"><title>ฟังเสียงอัลติ</title>
+<!DOCTYPE html><html lang="th"><meta charset="utf-8"><title>ฟังเสียงในเกม</title>
 <style>body{font:16px sans-serif;background:#1a1030;color:#eee;max-width:640px;margin:20px auto;padding:0 12px}button{font:inherit;padding:8px 14px;margin:3px}p{display:flex;align-items:center;gap:6px;margin:4px 0}b{flex:1}</style>
-<h1>ฟังเสียงอัลติ</h1><label>ความเร็ว <select id="r"><option value="1">x1</option><option value="1.5">x2</option></select></label><div id="l"></div>
+<h1>เสียงตีมอนสเตอร์</h1><div id="t"></div><h1>เสียงอัลติ</h1><label>ความเร็ว <select id="r"><option value="1">x1</option><option value="1.5">x2</option></select></label><div id="l"></div>
 <script src="../game/core.js"></script><script src="../game/sound.js"></script><script src="../game/sfx.js"></script>
 <script>
 const at = e => ({ meteor: .46 + (e.n - 1) * .22, dance: .45 + (e.n - 1) * .12, claw: .45 + (e.n - 1) * .12, axes: .45 + (e.n - 1) * .14, rain: .3 + e.n * .09 })[e.look] || .5; // เหมือน hitAt ใน awake.js
 const ev = (h, awake) => { const u = Core.DATA.heroes[h].skills.ult; return { look: u.look, awake, n: awake && u.awake.n || u.n }; };
 for (const [id, h] of Object.entries(Core.DATA.heroes)) { const p = document.createElement('p'); p.innerHTML = `<b>${h.name} (${h.skills.ult.name})</b>`; for (const aw of [false, true]) { const b = document.createElement('button'); b.textContent = aw ? 'อเวค' : 'ปกติ'; b.onclick = async () => { Sound.stop(); await Sound.ctx().resume(); const e = ev(id, aw); Sound.ult(e, h.kind, at(e), { rate: +r.value }); }; p.append(b); } l.append(p); }
+// โจมตีปกติ: ชื่อรอยต้องตรงกับ WEAPON ใน game/hit.js  "รัว" = 8 ครั้งแบบในสนามรบ
+const TH = { slash: 'ดาบ', reap: 'เคียว', cross: 'ดาบคู่', chop: 'ขวานคู่', claw: 'กรงเล็บ', pierce: 'หอก', fork: 'ทวนสองง่าม', smash: 'ค้อน สมอ คบเพลิง ลูกโลก', bash: 'โล่', arrow: 'ธนู', magic: 'เวท', light: 'แสงดาว', petal: 'ดอกไม้', blast: 'ระเบิดขวด', sound: 'พิณ', splash: 'น้ำ', soft: 'ดาเมจอื่น (พาสซีฟ ไฟไหม้)' };
+const row = (name, l) => { const p = document.createElement('p'); p.innerHTML = `<b>${name}</b>`; for (const [n, f] of l) { const b = document.createElement('button'); b.textContent = n; b.onclick = async () => { await Sound.ctx().resume(); f(); }; p.append(b); } t.append(p); };
+for (const s in Sound.TAP) { const hit = o => Sound.hit(s === 'soft' ? '' : s, 'fire', o); row(TH[s] || s, [['ปกติ', () => hit()], ['คริ', () => hit({ crit: true })], ['รัว', () => { for (let i = 0; i < 8; i++) setTimeout(() => hit({ crit: i % 4 === 3 }), i * 260); }]]); }
+row('ศัตรูล้ม', [['มอนสเตอร์', () => Sound.kill(false)], ['บอส', () => Sound.kill(true)]]);
 </script></html>

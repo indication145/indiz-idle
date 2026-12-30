@@ -1,5 +1,6 @@
 // เสียงและดนตรีตอนใช้อัลติ: เสียงจริงจาก sfx.js (ดาบ น้ำ เวท) ผสมกับเสียงสร้างด้วยโค้ด ถ้า sfx.js ยังไม่มาใช้เสียงโค้ดล้วน
 // ลำดับแบบ Knights Chronicle: รวมพลัง (เสียงไต่ขึ้น) > กระแทกตรงกับดาเมจ > ดนตรีสั้นประจำธาตุค้างต่อ
+// TAP = เสียงโจมตีปกติโดนศัตรู แยกตามรอยอาวุธ (SHAPE ใน hit.js)
 // HIT = เสียงของแต่ละ look, MUSIC = ดนตรีของแต่ละธาตุ (ทุกธาตุอยู่ในบันไดเสียงเดียวกัน ออกซ้อนกันได้ไม่เพี้ยน)
 (function () {
 'use strict';
@@ -27,9 +28,9 @@ const clipOf = (c, name) => {
 
 // ---------- เครื่องดนตรี: t = วินาทีในเกมนับจากกดอัลติ (หารด้วยความเร็วเกมให้เอง), d = ความยาว, v = ความดัง
 class Kit {
-  constructor(c, { rate = 1, vol = 1, at } = {}) {
+  constructor(c, { rate = 1, vol = 1, at, wet = .45 } = {}) {
     const r = rigOf(c); this.c = c; this.rate = rate; this.t0 = at === undefined ? c.currentTime + .01 : at; this.noise = r.noise; this.end = 0;
-    this.bus = c.createGain(); this.bus.gain.value = vol; this.bus.connect(r.dry); const send = c.createGain(); send.gain.value = .45; this.bus.connect(send).connect(r.wet);
+    this.bus = c.createGain(); this.bus.gain.value = vol; this.bus.connect(r.dry); const send = c.createGain(); send.gain.value = wet; this.bus.connect(send).connect(r.wet);
   }
   // ขึ้นใน a วินาที แล้วค่อยๆ หาย (hold = ค้างก่อนหาย)
   env(t, d, v, a = .004, hold = 0) { const g = this.c.createGain(), p = g.gain, s = this.t0 + t / this.rate; a = Math.min(a, d * .9); p.setValueAtTime(.0001, s); p.exponentialRampToValueAtTime(Math.max(v, .0002), s + a); if (hold) p.setValueAtTime(Math.max(v, .0002), s + a + hold); p.exponentialRampToValueAtTime(.0001, s + Math.max(d, a + hold + .02)); g.connect(this.bus); this.end = Math.max(this.end, s + d); return [g, s]; }
@@ -116,6 +117,35 @@ const awake = (k, T, care) => {
   k.clip(T + .3, 'glow', .3); k.tone(T, 82, 1.5, .55, { to: 27 }); k.boom(T + .14, .45); k.hiss(T, 1.6, .12, 5000, 1200, { q: .4 });
 };
 
+// ---------- โจมตีปกติโดนศัตรู แยกตามรอยอาวุธใน hit.js (p = คีย์สุ่มเล็กน้อย ตีรัวแล้วไม่ซ้ำเป็นเครื่องจักร, kind = ธาตุ) สั้นและแห้ง เพราะดังตลอดการสู้
+const X = .025, cut = (k, t, f, v, p, d = .1) => k.hiss(t, d, .5 * v, f * p, f * .25 * p, { q: 1.1, a: .008 }), body = (k, t, f, v, p, d = .13) => k.tone(t, f * p, d, .5 * v, { to: f * .4 * p, type: 'triangle' });
+const any = l => l[Math.random() * l.length | 0], flesh = (k, t, v, sp) => k.clip(t, any(['flesh1', 'flesh2']), v, sp);
+const TAP = {
+  slash(k, p) { cut(k, 0, 5600, 1, p); k.clip(X, 'clink', .22, p); flesh(k, X, .6, p); body(k, 0, 210, .5, p); },
+  reap(k, p) { cut(k, 0, 3400, 1, p, .17); flesh(k, X, .6, .8 * p); body(k, 0, 170, .7, p, .18); },
+  cross(k, p) { cut(k, 0, 6400, .8, p, .07); cut(k, .075, 5000, .9, p, .08); k.clip(.1, 'clink', .25, 1.1 * p); flesh(k, X, .4, 1.15 * p); flesh(k, .1, .5, p); body(k, .075, 210, .4, p); },
+  chop(k, p) { cut(k, 0, 3800, .7, p, .07); k.clip(X, 'knock', .4, .7 * p); body(k, 0, 190, .6, p); cut(k, .085, 3200, .8, p, .08); k.clip(.11, 'knock', .5, .62 * p); body(k, .085, 160, .7, p); },
+  claw(k, p) { for (let i = 0; i < 3; i++) cut(k, i * .028, 4200 - i * 500, .7, p, .06); k.clip(X, 'bite', .6, .9 * p); body(k, 0, 180, .4, p); },
+  pierce(k, p) { cut(k, 0, 7600, .8, p, .06); k.clip(X, 'clink', .4, .85 * p); flesh(k, X, .6, 1.2 * p); body(k, 0, 260, .5, p, .09); },
+  fork(k, p) { for (const t of [0, .04]) { cut(k, t, 6000, .7, p, .07); k.clip(t + X, 'clink', .3, .68 * p); } flesh(k, X, .6, .8 * p); body(k, 0, 180, .8, p, .18); },
+  smash(k, p) { body(k, 0, 175, 1.1, p, .2); k.hiss(0, .13, .5, 1400 * p, 220, { type: 'lowpass' }); k.clip(X, 'mail', .5, .85 * p); k.clip(X, 'pound', .5, .8 * p); },
+  bash(k, p) { body(k, 0, 230, .8, p, .12); k.clip(X, 'pound', .8, p); k.clip(X, 'knock', .2, .55 * p); },
+  arrow(k, p) { k.tone(0, 1500 * p, .05, .12, { to: 420, type: 'triangle' }); k.clip(X, 'knock', .6, p); flesh(k, X, .35, 1.25 * p); body(k, 0, 280, .4, p, .08); },
+  magic(k, p, kind) { k.tone(0, 940 * p, .17, .2, { to: 260, type: 'triangle' }); k.tone(0, 1410 * p, .1, .07, { to: 480 }); k.hiss(0, .16, .3, 2600 * p, 700, { q: .8 }); if (kind === 'fire') for (let i = 0; i < 3; i++) k.hiss(.05 + i * .035, .025, .3, 3000 + Math.random() * 2000); else k.bell(.03, any([74, 77, 81]), .5, .3); body(k, 0, 190, .5, p); },
+  light(k, p) { const m = any([77, 81, 84]); k.bell(0, m, .9, .35); k.bell(.05, m + 12, .5, .3); k.hiss(0, .12, .14, 6500 * p, 3500, { q: .8 }); body(k, 0, 240, .45, p, .1); },
+  petal(k, p) { k.hiss(0, .16, .3, 4200 * p, 2200, { q: .9, a: .02 }); k.harp(0, any([72, 77, 79]), .9); body(k, 0, 250, .35, p, .09); },
+  blast(k, p) { k.clip(X, 'glass', .5, 1.15 * p); body(k, 0, 200, .9, p, .2); k.hiss(0, .2, .5, 2200 * p, 240, { type: 'lowpass' }); for (let i = 0; i < 3; i++) k.hiss(.06 + i * .04, .025, .22, 3200 + Math.random() * 2200); },
+  sound(k, p) { const m = any([65, 69, 72]); k.harp(0, m, 1.1); k.harp(.035, m + 12, .7); k.hiss(0, .1, .12, 1800 * p, 900, { q: 2 }); body(k, 0, 220, .4, p, .1); },
+  splash(k, p) { k.hiss(0, .19, .4, 900 * p, 2600, { q: .6, a: .015 }); k.clip(X, 'pop', .6, 1.1 * p); flesh(k, X, .3, .9 * p); body(k, 0, 210, .4, p, .1); },
+  soft(k, p) { body(k, 0, 200, .5, p, .08); k.hiss(0, .06, .15, 1600 * p, 500, { type: 'lowpass' }); }, // ดาเมจอื่นที่ไม่ใช่โจมตีปกติ (พาสซีฟ ไฟไหม้ แตะช่วยตี)
+};
+const GAIN = { claw: 1.8, magic: 2.2, light: 2.4, petal: 2.2, sound: 1.9, pierce: 1.7, slash: 1.5, reap: 1.3, arrow: 1.4, soft: 1.8, cross: .9, chop: .9 }; // ปรับให้ทุกอาวุธดังใกล้กัน (วัดจริงแล้ว) ไม่ใส่ = 1
+const crit = (k, p, v) => { k.clip(X, 'clink', .7 * v, 1.3 * p); k.tone(0, 150 * p, .22, .7 * v, { to: 48 }); k.hiss(0, .09, .45 * v, 7000, 2600, { q: .7 }); };
+const fall = (k, boss) => { if (boss) { k.boom(0, .9); for (let i = 0; i < 5; i++) k.clip(.18 + i * .09, 'coin', .3, 1 + i * .05); return; } k.clip(X, 'pop', .4, .8); k.hiss(0, .14, .2, 1800, 500, { q: .7 }); k.clip(.09, 'coin', .26, .95 + Math.random() * .15); }; // ศัตรูล้ม: ฟุบแล้วเหรียญกระเด็น
+function tap(c, shape, kind, { crit: big, boss, vol = 1, at } = {}) {
+  const g = GAIN[shape] || 1, k = new Kit(c, { vol: vol * g, at, wet: .1 }), p = (.93 + Math.random() * .14) * (boss ? .9 : 1); (TAP[shape] || TAP.slash)(k, p, kind); if (big) crit(k, p, 1 / g); return k;
+}
+
 // วางเสียงทั้งชุดลงใน context (ทดสอบใช้กับ OfflineAudioContext ได้) music = false เมื่ออัลติออกซ้อนกัน
 function score(c, e, kind, T, opt = {}) {
   const k = new Kit(c, opt), big = !!e.awake, care = CARE.includes(e.look), q = Object.assign({}, e, { n: e.n || 1 }), up = Math.min(T, .5);
@@ -124,10 +154,13 @@ function score(c, e, kind, T, opt = {}) {
   return k;
 }
 
-let ac = null, last = -9, live = [];
+let ac = null, last = -9, live = [], hits = [], hitAt = {}, hitLast = -9;
+const busy = now => live.some(k => k.end - .5 > now); // อัลติกำลังดัง เสียงตีต้องหลบให้
+// ตีรัวหรือโดนหลายตัวพร้อมกันนับเป็นครั้งเดียว ชนิดเดียวกันห่างกันอย่างน้อย gap วินาที และดังพร้อมกันไม่เกิน 6
+const room = (now, key, gap) => { hits = hits.filter(k => k.end > now); if (hits.length > 5 || now - (hitAt[key] || -9) < gap) return false; hitAt[key] = now; return true; };
 const ctx = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') Promise.resolve(ac.resume()).catch(() => {}); } catch (e) { /* ไม่มีเสียงก็เล่นต่อได้ */ } return ac; };
 const Sound = {
-  HIT, MUSIC, score, ctx,
+  HIT, MUSIC, TAP, score, tap, ctx,
   // e = เหตุการณ์ skill, kind = ธาตุ, T = วินาทีที่กระแทก, rate = ความเร็วภาพ
   ult(e, kind, T, { rate = 1, vol = 1 } = {}) {
     const c = ctx(); if (!c || c.state !== 'running') return; // ยังไม่ปลดล็อกเสียง: ข้ามไป ไม่งั้นค้างไว้แล้วดังพร้อมกันหมด
@@ -135,7 +168,18 @@ const Sound = {
     const near = now - last < .45; last = now;
     try { live.push(score(c, e, kind, T, { rate, vol: vol * (near ? .4 : .62), music: !near })); } catch (x) { /* เสียงพลาดต้องไม่ทำให้เกมหยุด */ }
   },
-  stop() { if (ac) for (const k of live) { k.bus.gain.cancelScheduledValues(0); k.bus.gain.value = 0; } live = []; last = -9; },
+  // ฮีโร่ตีโดน: shape = รอยอาวุธ ('' = ดาเมจอย่างอื่น)
+  hit(shape, kind, { crit, boss, vol = 1 } = {}) {
+    const c = ctx(); if (!c || c.state !== 'running') return; const now = c.currentTime, loud = busy(now);
+    if (!shape && loud || !room(now, shape || 'soft', shape ? .075 : .16)) return;
+    const near = now - hitLast < .12; hitLast = now;
+    try { hits.push(tap(c, shape || 'soft', kind, { crit, boss, vol: vol * .62 * (loud ? .5 : 1) * (near ? .7 : 1) })); } catch (x) { /* เสียงพลาดต้องไม่ทำให้เกมหยุด */ }
+  },
+  kill(boss) {
+    const c = ctx(); if (!c || c.state !== 'running' || !room(c.currentTime, 'kill', .1)) return;
+    try { const k = new Kit(c, { vol: boss ? .5 : .45, wet: boss ? .4 : .1 }); fall(k, boss); hits.push(k); } catch (x) { /* เหมือนข้างบน */ }
+  },
+  stop() { if (ac) for (const k of live.concat(hits)) { k.bus.gain.cancelScheduledValues(0); k.bus.gain.value = 0; } live = []; hits = []; last = -9; },
 };
 if (typeof window !== 'undefined') window.Sound = Sound;
 if (typeof module !== 'undefined') module.exports = Sound;
