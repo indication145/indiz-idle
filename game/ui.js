@@ -473,7 +473,9 @@ function fit() {
   view.resize(top); $('cv').style.width = cw + 'px'; $('cv').style.height = cw / 480 * (270 + top) + 'px'; f.style.setProperty('--px', cw / 480 + 'px');
   // ปุ่มออโต้กับความเร็ว: สูงพอ = ซ้อนกันใต้ป้ายขวา, ไม่พอ = วางข้างกันเหนือฉาก, จอเล็กที่จะทับป้าย (tight) = ซ่อนร้านค้า (กดที่เพชรด้านบนได้) แล้ววางแทนที่
   const B = $('battle'), sky = h - cw / 480 * 262; B.classList.remove('tight'); const ribH = rib ? document.querySelector('.rib.r').offsetHeight : 100, tight = rib && sky < ribH + 70; B.classList.toggle('tight', tight); B.classList.toggle('stack', !tight && sky >= ribH + 130);
-  B.style.setProperty('--lift', (tight ? h - document.querySelector('.rib.r').offsetHeight - 118 : Math.min(cw / 480 * 262, h - 165)) + 'px');
+  const lift = tight ? h - document.querySelector('.rib.r').offsetHeight - 118 : Math.min(cw / 480 * 262, h - 165); B.style.setProperty('--lift', lift + 'px');
+  // หุบเมนูขวาแล้ว: ปุ่มออโต้กับความเร็วเลื่อนขึ้นไปต่อท้ายป้ายเมนู (ผู้ใช้กำหนด 2026-12-30)
+  const up = rib && ribIsShut('r') && B.classList.contains('stack'), gap = up ? B.querySelector('.actions button').getBoundingClientRect().top - document.querySelector('.rib.r').getBoundingClientRect().bottom - 4 : 0; if (gap > 0) B.style.setProperty('--lift', lift + gap + 'px');
 }
 new ResizeObserver(fit).observe($('field')); land.addEventListener('change', () => { if (tab !== 'battle') redraw(); });
 
