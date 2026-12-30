@@ -5,7 +5,7 @@
   --gold:#f3d27c;--gold2:#b98a3c;--ember:#d8452a;--ember2:#8f1f1c;--ink:#f6f1ff;--dim:#bcb0dc;--dark:#1a1230;
   --lac2:#4a0d1a;--purple:#b06cf5;--red:#ff4d4d}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;touch-action:pan-x pan-y}
 body{margin:0;background:var(--night);color:var(--ink);font:600 15px/1.45 Trirong,serif;overflow:hidden}
 button{font:inherit;color:inherit;border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation}
 button:disabled{cursor:default}
@@ -271,9 +271,9 @@ nav [aria-selected=true] .ico{filter:drop-shadow(0 0 5px #ffd77acc);transform:tr
 .sheetd>.btn{width:100%;margin-top:10px;min-height:54px}
 .sk{display:block;width:50px;height:50px;margin:0 auto 3px;image-rendering:pixelated;border:2px solid var(--violet2);border-radius:5px}
 .skt{margin:6px 0 0;font-size:14px;font-weight:500;line-height:1.5}.skt b{color:var(--gold)}.skt .awake{display:block;color:var(--dim)}.skt .awake.on{color:#ffb3a4}
-.forms{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:6px;font-size:13px;line-height:1.35}.forms>button{text-align:left;border-radius:6px;display:flex;align-items:center;gap:6px;white-space:nowrap}
-.forms canvas{display:block;flex:none;width:clamp(44px,min(8dvh,14vw),64px);image-rendering:pixelated;background:radial-gradient(circle at 50% 60%,var(--violet2),var(--frame) 70%);border:2px solid var(--gold2);border-radius:4px}
-.forms .purple canvas{border-color:var(--purple)}.forms .red canvas{border-color:var(--red)}.forms small{display:block;color:var(--dim);font-size:12px}.forms .off canvas{filter:brightness(.7)}.forms [aria-pressed=true] canvas{outline:2px solid #fff;outline-offset:1px;filter:none}
+.forms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px;padding:0 4px 2px;font-size:14px;line-height:19px}.forms>button{display:grid;justify-items:center;gap:3px;text-align:center;border-radius:6px}
+.forms canvas{display:block;width:min(100%,max(84px,17dvh));aspect-ratio:1;image-rendering:pixelated;background:radial-gradient(circle at 50% 60%,var(--violet2),var(--frame) 70%);border:2px solid var(--gold2);border-radius:4px}
+.forms .purple canvas{border-color:var(--purple)}.forms .red canvas{border-color:var(--red)}.forms small{display:block;color:var(--dim);font-size:12px;line-height:16px}.forms .off canvas{filter:brightness(.7)}.forms [aria-pressed=true] canvas{outline:2px solid #fff;outline-offset:1px;filter:none}
 .stand .peek{position:absolute;left:50%;top:10px;translate:-50% 0;z-index:2;padding:3px 16px;border-radius:14px;font-size:14px;white-space:nowrap;color:#fff;background:#120a22e0;border:2px solid var(--gold2)}.stand .peek.purple{border-color:var(--purple)}.stand .peek.red{border-color:var(--red)}
 
 /* ---------- แผนที่ ---------- */
@@ -654,7 +654,7 @@ dialog.full #dlgBody{flex:1}
 .mnum{display:flex;align-items:center;justify-content:center;min-height:32px;border-radius:4px}.mnum em{font:700 clamp(11.5px,3.3vw,14px)/1 Trirong,serif;font-variant-numeric:tabular-nums;color:var(--pdim)}.mnum button{display:none;flex:none;width:clamp(20px,6vw,30px);height:32px;padding:0;font-size:20px;line-height:1;color:inherit}.mc.on{border-color:var(--gold2);background:#ffeebd;box-shadow:0 0 0 2px var(--ember)}.mc.on .mnum{justify-content:space-between;padding-right:4px;background:var(--violet)}.mc.on .mnum em,.mc.on .mnum button{color:#fff}.mc.on .mnum button{display:block}.mc.over{background:#ffdcd4;border-color:#c4605a;box-shadow:0 0 0 2px #c4605a}.mc.over .mnum{background:#a02a14}
 .mwarn{margin:0;padding-top:8px;text-align:center;font-size:13px;line-height:1.4;color:#a02a14}#dlgBody .paper .mwarn+.two .btn{margin-top:8px}.mlist~.go .btn{padding-inline:14px}
 .warnt{color:#a02a14}
-.hbar .mini i{font-style:normal}@media (max-width:420px){.hbar .mini .ico{display:none}}@media (max-width:379px){.hbar .mini i{display:none}}
+.hbar .mini i{font-style:normal}@media (max-width:379px){.hbar .mini i{display:none}}
 /* รีเซ็ตดาวและการ์ดธาตุ */
 
 .kcv.rs{grid-template-columns:96px auto 96px;justify-content:center;gap:14px}.kcv.rs .hc.hc{box-shadow:0 0 0 2px var(--dark)}.kcv.rs .stars.stars{font-size:13px}
@@ -778,7 +778,10 @@ dialog.full #dlgBody{flex:1}
 
 .swapd{display:flex;gap:12px;align-items:center}.swapd .hc{position:relative;flex:none;width:112px;aspect-ratio:3/4;border:0}.swapd p{margin:0 0 8px;font-size:14px}
 /* สมุดฮีโร่ */
-.hteams button{flex-wrap:wrap;gap:0 5px}.hteams .now{padding:0 7px;border-radius:8px;background:#d8321f;color:#fff;font-weight:700;line-height:1.5}.ghead:has(.mini){align-items:center}.hnone{padding:14px 0;text-align:center}
+.hteams button{flex-wrap:wrap;gap:0 5px}.hteams .now{padding:0 7px;border-radius:8px;background:#d8321f;color:#fff;font-weight:700;line-height:1.5}.ghead:has(.mini){align-items:center}
+/* กรอบทีมในหน้าฮีโร่: แท็บทีมเป็นหัวกรอบ การ์ดของทีมที่เลือกอยู่ข้างใน ทอง = ทีมที่ลงด่านอยู่ */
+.tbox{margin:0 -4px 12px;padding:0 5px 8px;background:linear-gradient(#cfc5ea,#e4def5 60%);border:2px solid var(--violet2);border-radius:8px}.tbox.on{border-color:var(--gold2);background:linear-gradient(#efdfb4,#f4ecd6 60%)}.tbox .hteams{margin:-2px -7px 6px}.tbox .ghead{margin-top:0;gap:6px;white-space:nowrap}.tbox .ghead .minis{display:flex;gap:4px;margin-left:auto}
+.hnone{padding:14px 0;text-align:center}
 /* เลขทีมบนการ์ดฮีโร่: แดง = ทีมที่ลงด่านอยู่ ม่วง = ทีมสำรอง */
 .tmk{position:absolute;right:7px;top:26px;z-index:1;display:grid;gap:3px}.tmk i{width:18px;border-radius:4px;background:#3f2d6e;color:#fff;box-shadow:0 0 0 1.5px #fff4d8,0 0 0 2.5px var(--dark);font:700 12px/17px sans-serif;text-align:center}.tmk .on{background:#d8321f}.elf .tmk{top:46px}
 .qst{display:block;font-size:14px;line-height:1.3}
@@ -844,12 +847,12 @@ dialog.full #dlgBody{flex:1}
   & #firstPack{top:4px}& #fest#fest{top:4px}& #fest#fest:has(+#firstPack:not([hidden])){top:72px}}
 @media (max-width:379px){#battle:not(.norib):has(#firstPack:not(.up)):has(:is(#fest,#firstPack):not([hidden])) #push#push{gap:3px;font-size:14px}}
 @media (max-width:379px){#battle:not(.norib):has(.rib.l:not(.shut)):has(#firstPack:not(.up)):has(:is(#fest,#firstPack):not([hidden])) .stagebar.stagebar{grid-template-columns:22px minmax(0,1fr) 22px;& .arrow.arrow{width:22px}& .plaque.plaque{padding-inline:4px;& span{font-size:9.5px}}}}
-/* แท็บรูน: ตารางผลรวม รูนแนะนำ และไม่มีปุ่มอัปเลเวล (ผู้ใช้กำหนด 2026-12-30) */
-.sub:has(.rslots)+.btn{display:none}.sub:has(:where(.rslots)){max-height:58dvh}
+/* แท็บรูน: ตารางผลรวม รูนแนะนำ  ปุ่มอัปเลเวลมีเฉพาะแท็บข้อมูล แท็บรูนกับอัพดาวไม่มี (ผู้ใช้กำหนด 2026-12-30) */
+.sub:not(:has(>.hst))+.btn{display:none}.sub:has(:where(.rslots)){max-height:58dvh}
 .rtab{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.rtab>div{min-width:0;padding:4px 9px 5px;background:#0d0819;border-left:3px solid var(--violet2)}.rtab h3,.radv h3{margin:0 0 2px;font-size:14px;color:var(--gold)}
 .rtab p{display:flex;justify-content:space-between;gap:6px;margin:0;font-size:13px;line-height:1.65;white-space:nowrap}.rtab p+p{border-top:1px solid #ffffff14}.rtab b{color:#8fe08a;font-variant-numeric:tabular-nums}.rtab .z{color:var(--dim)}.rtab .z b{color:var(--dim);font-weight:500}.rtab i,.rec{margin-left:3px;font-style:normal;font-size:11px;color:var(--gold)}.rec{margin:0 2px 0 0;color:#c07a12}
 .radv{margin-top:8px;padding:7px 9px 9px;background:#0d0819;border:1px solid var(--gold2);border-radius:4px}.radv>div{display:grid;grid-template-columns:60px 1fr;align-items:baseline;gap:6px;padding:3px 0;font-size:13px}.radv p{display:flex;flex-wrap:wrap;gap:4px;margin:0}.radv p b{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;font-weight:600;color:var(--ink);background:#2a1d4b;border-radius:9px}.radv p .ok{color:#0f2c12;background:#8fe08a}.radv .ico{width:15px;height:15px}
-.radv .red{color:#ff9a90}.radv .blue{color:#93c4ff}.radv .green{color:#8fe08a}.radv small{display:block;margin:2px 0 6px;font-size:12px;color:var(--dim)}.radv .plain{width:100%;min-height:44px;margin:0;color:var(--pink)}
+.radv .red{color:#ff9a90}.radv .blue{color:#93c4ff}.radv .green{color:#8fe08a}.radv small{display:block;margin:2px 0 6px;font-size:12px;color:var(--dim)}.radv{position:relative}.radv h3{padding-right:46px}.radv h3+.help+div{padding-right:46px}.radv .help{position:absolute;right:4px;top:4px;z-index:1}.radv .help .ico{width:26px;height:26px}.radv .btn{width:100%;margin:0}
 /* แถบลากความดังในตั้งค่า  --v = ความดังเป็น % (ตั้งจาก volSet ใน ui.js) */
 .volr{gap:8px}.volr output{width:46px;flex:none;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 .volb{width:44px;height:44px;flex:none;display:grid;place-items:center;color:var(--pink)}.volb .ico{width:26px;height:26px}.volb[aria-pressed=false]{color:var(--pdim)}

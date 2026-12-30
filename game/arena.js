@@ -44,7 +44,7 @@ class Side extends Game {
     dmg *= (.92 + this.rnd() * .16) * this.arena.rage() * F.guard() * (1 - F.bondSum().guard) / (1 + r.def) * (ps.lowAt && u.hp / u.max < ps.lowAt ? 1 - ps.lowGuard : 1);
     if (o.by) this.meterAdd(o.by, 'out', dmg); F.meterAdd(u.id, 'in', dmg); // สถิติบนจอ (meterSum) ไม่มีผลกับการสู้
     const block = Math.min(u.shield || 0, dmg); if (block) { u.shield -= block; F.meterAdd(u.id, 'block', block); } u.hp -= dmg - block; u.hurt = .16;
-    if (block >= dmg) F.emit('block', { x: u.x, y: u.y, v: block }); else this.emit('dmg', { x: m.x, y: m.y, v: dmg - block, crit: !!o.crit, boss: true, man: true, kind: o.kind, adv: o.adv || 0, by: o.mark ? o.by : '' });
+    if (block >= dmg) F.emit('block', { x: u.x, y: u.y, v: block }); else this.emit('dmg', { x: m.x, y: m.y, v: dmg - block, crit: !!o.crit, boss: true, man: true, kind: o.kind, adv: o.adv || 0, by: o.mark ? o.by : '', again: !!(o.mark && this.again) });
     if (u.hp <= 0) { Object.assign(u, { hp: 0, dead: true, act: null, moving: false }); F.emit('down', { x: u.x, y: u.y, id: u.id }); return; }
     // สวนกลับเฉพาะตอนโดนโจมตีปกติ และการสวนกลับไม่ทำให้สวนกันไปมา
     if (!basic || !by) return; const back = F.mons.find(q => q.u === by);

@@ -123,8 +123,12 @@ const awake = (k, T, care) => {
 
 // ---------- โจมตีปกติโดนศัตรู (hit_sfx.js ผู้ใช้เลือก 2026-12-30): รอยอาวุธใน hit.js > กลุ่มเสียง
 const TAP = { slash: 'blade', reap: 'blade', cross: 'blade', chop: 'blade', claw: 'blade', smash: 'heavy', bash: 'heavy', pierce: 'pierce', fork: 'pierce', arrow: 'pierce', magic: 'magic', light: 'magic', petal: 'magic', blast: 'magic', sound: 'magic', splash: 'magic' };
-const HITVOL = .6, HITGAP = .13, hitBuf = {}; // ดังเทียบกับเสียงปุ่ม (vol ใน admin/sounds.js), วินาทีที่กลุ่มเดียวกันต้องห่างกัน
+const HITVOL = .6, HITGAP = .13, AGAIN = [1.12, .75, .09], hitBuf = {}; // ดังเทียบกับเสียงปุ่ม (vol ใน admin/sounds.js), วินาทีที่กลุ่มเดียวกันต้องห่างกัน, ตีซ้ำ [สูงขึ้น, เบาลง, ห่างจากครั้งแรกอย่างน้อยกี่วินาที] (ผู้ใช้เลือกแบบ 1)
 
+// ---------- อัลติ: LEAD = วินาทีที่ระเบิดเริ่มในไฟล์ (prep_ult.py), ULTGAP = ท่าที่กระแทกหลายครั้ง ห่างกันกี่วินาที (ตรงกับ hitAt ใน awake.js)
+const LEAD = .6, ULTGAP = { meteor: .22, rain: .09, aegis: .3, crescent: .25, claw: .12, underworld: .3 }, ultBuf = {};
+
+// เสียงอัลติแบบสร้างด้วยโค้ด (HIT MUSIC ข้างบน) เกมไม่เล่นแล้ว เหลือไว้จนทำเสียงใหม่ครบทุกฮีโร่
 // วางเสียงทั้งชุดลงใน context (ทดสอบใช้กับ OfflineAudioContext ได้) music = false เมื่ออัลติออกซ้อนกัน
 function score(c, e, kind, T, opt = {}) {
   const k = new Kit(c, opt), big = !!e.awake, care = CARE.includes(e.look), q = Object.assign({}, e, { n: e.n || 1 }), up = Math.min(T, .5);
@@ -156,27 +160,33 @@ function gaPlay(name, rate) {
 }
 const pcm = (c, [rate, b64]) => { const s = atob(b64), n = s.length >> 1, b = c.createBuffer(1, n, rate), d = b.getChannelData(0); for (let i = 0; i < n; i++) { const v = s.charCodeAt(i * 2) | s.charCodeAt(i * 2 + 1) << 8; d[i] = (v > 32767 ? v - 65536 : v) / 32768; } return b; };
 
-let ac = null, last = -9, live = [], hits = [], hitAt = {}, hitLast = -9;
+let ac = null, last = -9, live = [], hits = [], hitAt = {}, hitLast = -9, twiceAt = {}, hitDone = {};
 const busy = now => live.some(k => k.end - .5 > now); // อัลติกำลังดัง เสียงตีต้องหลบให้
 // ตีรัวหรือโดนหลายตัวพร้อมกันนับเป็นครั้งเดียว ชนิดเดียวกันห่างกันอย่างน้อย gap วินาที และดังพร้อมกันไม่เกิน 4
 const room = (now, key, gap) => { hits = hits.filter(k => k.end > now); if (hits.length > 3 || now - (hitAt[key] || -9) < gap) return false; hitAt[key] = now; return true; };
 const ctx = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') Promise.resolve(ac.resume()).catch(() => {}); } catch (e) { /* ไม่มีเสียงก็เล่นต่อได้ */ } return ac; };
 const Sound = {
-  HIT, MUSIC, TAP, score, ctx, out: outOf,
+  HIT, MUSIC, TAP, AGAIN, ULTGAP, score, ctx, out: outOf,
   // ความดังรวม 0-1 มีผลกับเสียงที่กำลังดังอยู่ด้วย  1 = ดังเท่าที่ผู้ใช้ approve ไว้
   volume(v) { level = Math.max(0, Math.min(1, +v || 0)); if (ac) outOf(ac).gain.value = loud(level); return level; },
-  // e = เหตุการณ์ skill, kind = ธาตุ, T = วินาทีที่กระแทก, rate = ความเร็วภาพ
-  ult(e, kind, T, { rate = 1, vol = 1 } = {}) {
-    const c = ctx(); if (!c || c.state !== 'running') return; // ยังไม่ปลดล็อกเสียง: ข้ามไป ไม่งั้นค้างไว้แล้วดังพร้อมกันหมด
-    const now = c.currentTime; live = live.filter(k => k.end + 1 > now); if (live.filter(k => k.end > now).length > 3) return;
-    const near = now - last < .45; last = now;
-    try { live.push(score(c, e, kind, T, { rate, vol: vol * (near ? .4 : .62), music: !near })); } catch (x) { /* เสียงพลาดต้องไม่ทำให้เกมหยุด */ }
+  // อัลติ (ult_sfx.js แยกรายฮีโร่) e = เหตุการณ์ skill, T = วินาทีที่กระแทกครั้งสุดท้าย, rate = ความเร็วภาพ  ฮีโร่ที่ยังไม่มีไฟล์ = เงียบ
+  // ความสูงของเสียงไม่เปลี่ยนตามความเร็ว: ตัดหัวช่วงรวมพลังออกแทน ให้ระเบิดตรงกับดาเมจเสมอ  ครั้งก่อนสุดท้ายดังสั้นและเบาแบบที่ผู้ใช้ฟัง
+  ult(e, T, { rate = 1, vol = 1 } = {}) {
+    const S = typeof ULTSFX === 'undefined' ? null : ULTSFX; if (!S || !S[e.id]) return; const c = ctx(); if (!c || c.state !== 'running') return; // ยังไม่ปลดล็อกเสียง: ข้ามไป ไม่งั้นค้างไว้แล้วดังพร้อมกันหมด
+    const now = c.currentTime; live = live.filter(k => k.end > now); if (live.length > 3) return; const near = now - last < .45; last = now;
+    try {
+      const b = ultBuf[e.id] ||= pcm(c, S[e.id]), bus = c.createGain(), gap = ULTGAP[e.look] || 0, n = gap ? e.n || 1 : 1, t0 = now + (T - (n - 1) * gap) / rate, cut = Math.max(0, LEAD - (t0 - now)); bus.gain.value = vol * (near ? .5 : 1); bus.connect(outOf(c));
+      const play = (t, from, len, v) => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.setValueAtTime(from && from < LEAD ? 0 : v, t); if (from && from < LEAD) g.gain.linearRampToValueAtTime(v, t + .02); if (len) { g.gain.setValueAtTime(v, t + len - .02); g.gain.linearRampToValueAtTime(0, t + len); } s.connect(g).connect(bus); s.start(t, from); if (len) s.stop(t + len); };
+      play(t0 - LEAD + cut, cut, LEAD - cut, 1); for (let i = 0; i < n; i++) play(t0 + i * gap / rate, LEAD, i < n - 1 ? Math.max(.2, gap) / rate : 0, i < n - 1 ? .6 : 1);
+      live.push({ bus, end: now + T / rate + b.duration - LEAD });
+    } catch (x) { /* เสียงพลาดต้องไม่ทำให้เกมหยุด */ }
   },
-  // ฮีโร่ตีโดน: shape = รอยอาวุธ ('' = ดาเมจอย่างอื่น ไม่มีเสียง)
-  hit(shape) {
-    const S = typeof HITSFX === 'undefined' ? null : HITSFX, g = TAP[shape]; if (!g || !S || !S[g]) return; const c = ctx(); if (!c || c.state !== 'running') return; const now = c.currentTime; if (!room(now, g, HITGAP)) return;
-    const near = now - hitLast < .08, rate = .94 + Math.random() * .13; hitLast = now; // สูงต่ำต่างกันเล็กน้อย ตีรัวแล้วไม่ซ้ำเป็นเครื่องจักร
-    try { const s = c.createBufferSource(), bus = c.createGain(); s.buffer = hitBuf[g] ||= pcm(c, S[g]); s.playbackRate.value = rate; bus.gain.value = HITVOL * (busy(now) ? .5 : 1) * (near ? .7 : 1); s.connect(bus).connect(outOf(c)); s.start(now); hits.push({ bus, end: now + S[g][1].length * 3 / 8 / S[g][0] / rate }); } catch (x) { /* เสียงพลาดต้องไม่ทำให้เกมหยุด */ }
+  // ฮีโร่ตีโดน: shape = รอยอาวุธ ('' = ดาเมจอย่างอื่น ไม่มีเสียง)  id = ฮีโร่ มีเสียงของตัวเองใช้เสียงนั้นก่อนเสียงกลุ่ม  again = ครั้งที่สองของตีซ้ำ: เลื่อนให้ห่างจากครั้งแรกพอได้ยินแยกกันทุกความเร็วเกม
+  hit(shape, again = false, id = '') {
+    const S = typeof HITSFX === 'undefined' ? null : HITSFX, g = S && id && S[id] ? id : TAP[shape]; if (!g || !S || !S[g]) return; const c = ctx(); if (!c || c.state !== 'running') return; const now = c.currentTime;
+    if (again) { if (now - (twiceAt[g] || -9) < HITGAP || !room(now, g, -1)) return; twiceAt[g] = now; } else if (!room(now, g, HITGAP)) return;
+    const at = again ? Math.max(now, (hitDone[g] || -9) + AGAIN[2]) : now, near = !again && now - hitLast < .08, rate = (.94 + Math.random() * .13) * (again ? AGAIN[0] : 1); hitLast = now; hitDone[g] = at; // สูงต่ำต่างกันเล็กน้อย ตีรัวแล้วไม่ซ้ำเป็นเครื่องจักร
+    try { const s = c.createBufferSource(), bus = c.createGain(); s.buffer = hitBuf[g] ||= pcm(c, S[g]); s.playbackRate.value = rate; bus.gain.value = HITVOL * (busy(now) ? .5 : 1) * (near ? .7 : 1) * (again ? AGAIN[1] : 1); s.connect(bus).connect(outOf(c)); s.start(at); hits.push({ bus, end: at + S[g][1].length * 3 / 8 / S[g][0] / rate }); } catch (x) { /* เสียงพลาดต้องไม่ทำให้เกมหยุด */ }
   },
   // เสียงปุ่มและเมนู (ui_sfx.js): การกดครั้งเดียวอาจเรียกหลายเสียง เล่นเฉพาะเสียงที่สำคัญสุด  กดรัวแล้วเสียงเดิมจางออกก่อน ไม่ซ้อนกัน
   ui(name) { if (!UIRANK[name] || own && UIRANK[name] < 3) return; if (!pend) setTimeout(() => { const k = pend; pend = ''; if (k) uiPlay(k); }, 0); if (!pend || UIRANK[name] > UIRANK[pend]) pend = name; },

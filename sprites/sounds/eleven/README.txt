@@ -66,3 +66,77 @@ hero_hades_upA .8 วิ: Massive underworld stone gate grinding open, dark risi
 hero_hades_upB .8 วิ: Ghostly whispers and souls rushing closer, rising in pitch, ends at the peak
 hero_hades_hitA 1.5 วิ: Giant hellhound bite, snapping jaws with a vicious bark and dark blast, starts immediately
 hero_hades_hitB 1.5 วิ: Ghost hands slam down, dark heavy impact with chains and hollow ghostly tail, starts immediately
+hit_critA .6 วิ: Game critical hit accent, one very heavy punchy body impact, deep tight thud with a hard crack on top, dry, starts immediately, no tail
+hit_critB .6 วิ: Game critical hit accent, one bright metallic clang, sharp sword strike ring, short and crisp, starts immediately, no long tail
+hit_critC .6 วิ: Game critical hit accent, one short explosive spark burst, crackling pop with fiery sizzle, punchy, starts immediately, no tail
+hit_critD .6 วิ: Game critical hit accent, one vicious fast blade slash tearing through, sharp aggressive slice, dry, starts immediately, no tail
+hit_critE .6 วิ: Game critical hit accent, one brutal punch impact with a loud snappy crack, mid range smack audible on phone speakers, little bass, starts immediately, no tail (ใช้แทน critA ที่เบสต่ำจนมือถือไม่ได้ยิน) เตรียมด้วย prep_crit.py
+battle_boss_5 = battle_boss_4 เปิดเบาลงในแท็บเสียง (ผู้ใช้บอกว่าเสียงบอสมาดังไป)
+battle_boss_6 7 1.6 วิ: Mobile fantasy RPG boss appears, soft distant horn swell, two gentle low-mid notes with slow fade in, faint dark crystal shimmer, calm but ominous, quiet, no hard attack, no drum, no sub bass, no voice
+battle_boss_8 9 1.6 วิ: Mobile fantasy RPG boss warning, soft muted dark bell toll with airy breathy whoosh, mysterious, gentle, low intensity, warm mid range, short tail, no drum, no sub bass, no voice
+เสียงตีรายฮีโร่ .6 วิ (2026-12-30) a-d = แนว เตรียมด้วย prep_hero.py เป็นแบบ 1-4 (แนวที่ใช้อยู่ที่ USE ในสคริปต์):
+hit_thetis_a: Game hit sound: single soft plucked harp string with a tiny watery ripple, pearl harp attack, warm mid tone around 900 Hz, starts immediately, dry, no reverb, no voice
+hit_thetis_b: Game hit sound: one quick harp pluck landing as a small water splash, ocean music spell, bright mid tone, starts immediately, dry, no bass, no voice
+hit_elf_water_a: Game hit sound: single small bubble popping, cute water spirit, round mid tone around 1000 Hz, starts immediately, dry, no reverb, no voice
+hit_elf_water_b: Game hit sound: tiny water squirt splat on a target, light wet splash, mid tone, starts immediately, dry, no bass, no voice
+hit_chloris_a: Game hit sound: soft leaves and flower petals whipping past with a light snappy tap, nature spell, mid tone around 1000 Hz, no bass, starts immediately, dry, no voice
+hit_chloris_b: Game hit sound: single warm wooden kalimba note with a tiny leaf rustle, flower spell hit, starts immediately, dry, no reverb, no voice
+hit_dionysus_a: Game hit sound: grape juice splashing on a target, juicy wet splat, mid tone, starts immediately, dry, no bass, no voice
+hit_dionysus_b: Game hit sound: plump grapes squished with a woody vine snap, juicy pop, mid tone around 900 Hz, starts immediately, dry, no bass, no voice
+hit_chandra_a: Game hit sound: dark moon magic orb bursting, short airy whoomp with a hollow glassy pop, mysterious, mid tone around 700 Hz, no deep bass, starts immediately, dry, no voice
+hit_chandra_b: Game hit sound: short mystical spell zap, soft phasey arcane pulse hitting a target, mid tone around 900 Hz, no hiss, starts immediately, dry, no voice
+hit_selene_a: Game hit sound: single soft warm hand bell tap, gentle moonlight hit, mid tone around 900 Hz, very short, starts immediately, dry, no hiss, no voice
+hit_selene_b: Game hit sound: gentle beam of light touching a target, soft airy hum pulse with one small glass bell note, short, starts immediately, dry, no bass, no voice
+hit_asteria_a: Game hit sound: small shooting star landing, quick falling pitch zip into a tiny bright twinkle pop, starts immediately, dry, no hiss, no bass, no voice
+hit_asteria_b: Game hit sound: two very quick celesta notes like a tiny star sparkling, mid high tone, short, starts immediately, dry, no reverb, no hiss, no voice
+hit_elf_moon_a: Game hit sound: tiny cute glass ping, little moon spirit light bolt, clear tone around 1200 Hz, very short, starts immediately, dry, no hiss, no voice
+hit_elf_moon_b: Game hit sound: small soft light pew ending in a round pop, cute fairy magic shot, mid tone, very short, starts immediately, dry, no bass, no voice
+hit_chandra_c: Game hit sound: hollow glass orb popping with a soft dark echo tail, like a low singing bowl tapped, mid tone around 700 Hz, no bass, no boom, no hiss, starts immediately, dry, no voice
+hit_chandra_d: Game hit sound: short synth arcane pluck bending down in pitch, mysterious moon spell hit, mid tone around 600 Hz, no bass, no hiss, starts immediately, dry, no voice
+hit_selene_c: Game hit sound: single vibraphone note with soft mallet, gentle warm mid tone around 800 Hz, very short, starts immediately, dry, no high frequencies, no hiss, no voice
+hit_asteria_c: Game hit sound: two very quick rising toy celesta notes with soft mallets, round mid tone around 1300 Hz, very short, starts immediately, dry, no hiss, no voice
+เสียงอัลติ SR 11 ตัว (2026-12-30) ใช้กติกาเดียวกับ SSR ข้างบน เตรียมด้วย prep_ult.py <id>:
+hero_chandra_upA .8 วิ: Falling star streaking down from the night sky, airy whistle rushing closer, ends at the peak
+hero_chandra_upB .8 วิ: Dark moon spell gathering, hollow mystical shimmer rising in pitch, ends at the peak
+hero_chandra_hitA 1.5 วิ: Meteor strikes the ground, punchy rocky blast with sparkling star debris, starts immediately
+hero_chandra_hitB 1.5 วิ: Arcane star explosion, glassy crystal burst with an airy magical whoomp, starts immediately
+hero_phana_upA .8 วิ: Many bow strings released together, arrows whooshing upward, rising in pitch, ends at the peak
+hero_phana_upB .8 วิ: Forest wind rushing through leaves with a longbow drawn tight, rising, ends at the peak
+hero_phana_hitA 1.5 วิ: Rain of arrows striking wood and ground, rapid sharp thuds in quick succession, starts immediately
+hero_phana_hitB 1.5 วิ: Storm of arrows whistling down and landing, fast whooshes with crisp impacts and leaves flying, starts immediately
+hero_pan_upA .8 วิ: Thick vines and roots growing fast, creaking wood rising in pitch, ends at the peak
+hero_pan_upB .8 วิ: Forest leaves swirling together with a rustic pan flute breath rising, ends at the peak
+hero_pan_hitA 1.5 วิ: Giant tree roots burst from the ground and lock together into a wooden wall, solid woody thump and creak, starts immediately
+hero_pan_hitB 1.5 วิ: Living forest shield closes, dense leaves rustle with a warm hollow wood knock and soft magical glow, starts immediately
+hero_thetis_upA .8 วิ: Pearl harp glissando rising like a gentle wave, soothing
+hero_thetis_upB .8 วิ: Bubbles rising through clear water with a soft swelling shimmer, soothing
+hero_thetis_hitA 1.5 วิ: Harp chord blooming with a gentle ocean wave, protective water bubble forms, warm and soothing, no impact, starts immediately
+hero_thetis_hitB 1.5 วิ: Magic water shield wraps around, smooth watery whoosh with soft ringing pearl bells, no impact, starts immediately
+hero_nyx_upA .8 วิ: Large scythe swung in a wide circle, dark airy whoosh rising, ends at the peak
+hero_nyx_upB .8 วิ: Shadows sucked inward, reversed hollow wind rising in pitch, ends at the peak
+hero_nyx_hitA 1.5 วิ: Huge scythe slash, long sharp metal slice through darkness with a hollow night wind tail, starts immediately
+hero_nyx_hitB 1.5 วิ: Eclipse slash, crisp blade cut followed by a dark shadow burst and eerie shimmer, starts immediately
+hero_eos_upA .8 วิ: Sunrise light growing, warm shimmering bells rising, soothing
+hero_eos_upB .8 วิ: Gentle morning breeze with a soft rising harp and tiny bird chirps, soothing
+hero_eos_hitA 1.5 วิ: Golden dawn light blooms, warm radiant bell chord with a soft airy glow, uplifting, no impact, starts immediately
+hero_eos_hitB 1.5 วิ: Sun rays spread out, bright gentle chime cascade with a warm breath of flame, no impact, starts immediately
+hero_proteus_upA .8 วิ: Water serpent swimming fast toward the listener, rushing water rising in pitch, ends at the peak
+hero_proteus_upB .8 วิ: Sea serpent hiss building with swirling water, ends at the peak
+hero_proteus_hitA 1.5 วิ: Giant water serpent sweeps across, powerful rushing water torrent with a big splash, starts immediately
+hero_proteus_hitB 1.5 วิ: Sea dragon bites and crashes in a wave, wet snarl and heavy splash, starts immediately
+hero_prometheus_upA .8 วิ: Heavy iron chains shooting up from the ground, fast metal rattling rising, ends at the peak
+hero_prometheus_upB .8 วิ: Torch flame flaring up with hot chain links clinking faster, ends at the peak
+hero_prometheus_hitA 1.5 วิ: Burning chains snap tight around an enemy, heavy metal chain clank with a fire burst, starts immediately
+hero_prometheus_hitB 1.5 วิ: Fire eagle screech tears the chains apart, metal links breaking and flames bursting, starts immediately
+hero_medea_upA .8 วิ: Old spellbook pages fluttering faster and faster in the wind, rising, ends at the peak
+hero_medea_upB .8 วิ: Whispery dark fire magic swirling around paper pages, rising in pitch, ends at the peak
+hero_medea_hitA 1.5 วิ: Burning book pages ignite all at once, crackling paper fire burst with a sharp whoosh, starts immediately
+hero_medea_hitB 1.5 วิ: Fire dragon coils and erupts, fierce flame roar with crackling embers, starts immediately
+hero_dionysus_upA .8 วิ: Grape juice pouring and swirling in a golden goblet, bubbly and rising in pitch, cheerful
+hero_dionysus_upB .8 วิ: Vines curling with a light tambourine shake rising, festive
+hero_dionysus_hitA 1.5 วิ: Joyful splash of juice from a golden cup, bright goblet ring with a juicy stream splash and warm healing sparkle, starts immediately
+hero_dionysus_hitB 1.5 วิ: Festive nature blessing, tambourine hit with leafy vines and a warm wooden flute flourish, starts immediately
+hero_atlas_upA .8 วิ: Giant stone globe lifted slowly with grinding stone and a starry hum rising, ends at the peak
+hero_atlas_upB .8 วิ: Cosmic energy gathering, deep airy choir hum rising with twinkling stars, ends at the peak
+hero_atlas_hitA 1.5 วิ: Dome of stars locks into place overhead, solid resonant stone and crystal thud with a wide shimmering tail, starts immediately
+hero_atlas_hitB 1.5 วิ: Celestial shield opens, big glassy resonance with a warm cosmic whoosh, starts immediately
