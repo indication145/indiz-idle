@@ -285,7 +285,7 @@ const PANEL = {
   arena: () => arenaUI.panel(),
   raid: () => raidUI.panel(),
   dgall: dgAll,
-  dungeon: () => dgPanel('rune', '', 'ชนะบอสได้รูนและหินเสริมรูน', `<button class="plain mini" data-tab="runes">${ico('rune')}คลังรูน</button>`),
+  dungeon: () => dgPanel('rune', '', 'ชนะบอสได้รูนและหินเสริมรูน', `<button class="plain mini" data-tab="runes">${ico('runebag')}คลังรูน</button>`),
   mats: () => dgPanel('mat', `<div class="matbar">${Object.keys(DATA.mats).map(k => `<span>${matIco(k)}<b>${fmt(game.mat(k))}</b><small>${DATA.mats[k]}</small></span>`).join('')}</div>`, `ดันธาตุได้ตัวละคร N R SR ของธาตุนั้น ใส่ช่องอัพดาว หรือย่อยเป็นหินธาตุสำหรับดาวม่วง ${DG.m_soul.name}ได้หินอเวคสำหรับดาวแดง<br>`, `<button class="plain mini" data-act="melt">${ico('melt')}ย่อยเป็นหินธาตุ</button>`),
   golds: () => dgPanel('gold', '', 'ชนะบอสได้ทองก้อนใหญ่ ยิ่งผ่านด่านไกลและลงระดับยากยิ่งได้มาก', `<button class="plain mini" data-tab="heroes">${ico('hero')}ไปอัปเลเวล</button>`),
   runes: () => { const all = game.s.runes.list, wear = runeHeroes(), c = bagC === 'hero' && !wear.length ? '' : bagC, l = c === 'hero' ? wear : sortRunes(all.filter(r => !c || r.c === c)), n = k => k ? all.filter(r => r.c === k).length : all.length;
@@ -817,7 +817,7 @@ let bagBack = ''; // ดันเจี้ยนที่จะกลับไ�
 const bagStop = (d, id) => !d.ok && game.dgType(id) === 'rune' && game.bagFull();
 // คลังรูนเต็ม ถามก่อนลงดันรูน ไม่ให้รูนถูกแยกโดยไม่รู้ตัว (ผู้ใช้แจ้ง 2026-12-29)
 function bagAsk(id, f, go) {
-  show('คลังรูนเต็ม', `<p class="rmsg">${ico('rune')} <b>${game.bagN()}/${RU.bag}</b> เม็ด</p><p>รูนที่ได้รอบนี้จะไม่เข้าคลัง แต่ถูกแยกเป็นหินเสริมรูนทั้งหมด แยกหรือแปลงรูนที่ไม่ใช้ก่อน แล้วค่อยลงดันเจี้ยน</p><div class="go two"><button class="btn quiet" data-${go}="${id}:${f}" data-ok="1">ลงต่อ<small>รูนกลายเป็นหิน</small></button><button class="btn gold" data-bulk="${id}:${f}">แยกรูนก่อน</button></div>`);
+  show('คลังรูนเต็ม', `<p class="rmsg">${ico('runebag')} <b>${game.bagN()}/${RU.bag}</b> เม็ด</p><p>รูนที่ได้รอบนี้จะไม่เข้าคลัง แต่ถูกแยกเป็นหินเสริมรูนทั้งหมด แยกหรือแปลงรูนที่ไม่ใช้ก่อน แล้วค่อยลงดันเจี้ยน</p><div class="go two"><button class="btn quiet" data-${go}="${id}:${f}" data-ok="1">ลงต่อ<small>รูนกลายเป็นหิน</small></button><button class="btn gold" data-bulk="${id}:${f}">แยกรูนก่อน</button></div>`);
 }
 function runeBulk(msg = '') {
   at = null;
