@@ -431,6 +431,8 @@ const DATA = {
       life:    { name: 'ชีวา',      n: 2, stat: 'hp', v: .10, fit: 'แนวหน้าและตัวฮีล' },
       revenge: { name: 'ล้างแค้น',   n: 2, stat: 'counter', v: .10, fit: 'แนวหน้าที่โดนตีบ่อย' },
     },
+    // คะแนนรูนของแต่ละสาย (runeFit): [ดาเมจ, ความอึด, การช่วยทีม]  foes = ศัตรูเฉลี่ยที่โดนท่าหมู่, hits = โดนตีวินาทีละกี่ครั้ง [สายป้องกัน, ตีใกล้, ตีไกล]  top = แนะนำออปชันรองสีละกี่แบบ
+    fit: { attack: [1, .5, 0], hybrid: [1, .5, .1], defense: [.5, 1, .4], support: [.4, .7, .8], foes: 2, hits: [1, .3, .1] }, top: 3,
     main: .02, mainLv: .2, subEvery: 3, maxStar: 6, bag: 400,
     // โอกาสตีบวกสำเร็จ +1 ถึง +15 พลาดแล้วเสียหินกับทอง แต่เลเวลไม่ลด
     rate: [1, 1, 1, .9, .85, .8, .7, .65, .6, .45, .4, .35, .15, .1, .05],
@@ -1538,13 +1540,40 @@ class Game {
     const t = this.runeSum(l), p = this.sk(hid, 'passive'), u = this.sk(hid, 'ult'), heals = ['heal', 'regen', 'revive', 'shield', 'shieldSelf'].some(k => (u.do || []).includes(k)) || p.healLow || p.waveShield || p.allyUlt, crit = Math.min(1, (p.crit || (DATA.heroes[hid].melee ? .08 : 0)) + (this.sk(hid, 'normal').crit || 0) + t.crit);
     return (1 + t.atk) * (1 + t.aspd) * (1 + t.multi) * (1 + crit * ((p.critMul || 2) - 1 + t.cdmg)) * (1 + t.boss * .5) * (1 + t.counter * .3) * (u.do ? 1 + t.cdr * .6 : 1) * (heals ? 1 + t.care * .4 : 1) * Math.sqrt((1 + t.hp) * (1 + t.def) * (1 + t.regen * 10));
   }
+  // คะแนนของรูนแนะนำ (ผู้ใช้ให้เพิ่ม 2026-12-30): คิดจากสกิลจริงและสายของตัวนั้น คืนฟังก์ชัน ผลรวมรูน -> คะแนน
+  // แยกจาก runeScore ที่เน้นดาเมจให้ลุยด่านไว เพราะใช้แทนกันแล้วด่านวันที่ 30 ช้าลงราว 5%
+  // ตีซ้ำ ความเร็วโจมตี มีผลเฉพาะโจมตีปกติ  ลดคูลดาวน์มีผลเฉพาะอัลติ  น้ำหนัก ดาเมจ ความอึด การช่วยทีม ตามสายอยู่ที่ DATA.runes.fit
+  runeFit(hid) {
+    const d = DATA.heroes[hid], p = this.sk(hid, 'passive') || {}, n = this.sk(hid, 'normal'), u = this.sk(hid, 'ult') || {}, has = l => l.some(k => (u.do || []).includes(k)), F = DATA.runes.fit, [dmg, live, aid] = F[d.cls] || F.attack;
+    const base = (n.mul || 1) * (1 + (n.splash || 0) * (F.foes - 1)) * (p.every ? 1 + (p.mul - 1) / p.every : 1), pc = (p.crit || (d.melee ? .08 : 0)) + (n.crit || 0), hits = F.hits[d.cls === 'defense' ? 0 : d.melee ? 1 : 2];
+    const burst = has(['hitAll', 'hitFront', 'hitRandom']) ? u.mul * (u.n || 1) * (has(['hitAll']) ? F.foes : 1) : 0, cares = has(['heal', 'regen', 'revive', 'shield', 'shieldSelf']) || p.healLow || p.waveShield || p.allyUlt || n.healLow;
+    const crit = (c, m, t) => 1 + Math.min(1, c + t.crit) * ((m || 2) - 1 + t.cdmg);
+    return t => {
+      const rate = (1 + t.aspd) / d.every, cast = u.do ? (1 + (p.haste || 0) * rate) / (d.cd * (1 - t.cdr)) : 0;
+      const out = (1 + t.atk) * (1 + t.boss * .5) * (base * rate * (1 + (n.multi || 0) + t.multi) * crit(pc, p.critMul, t) + burst * cast * crit(u.chance || 0, u.critMul, t) + t.counter * hits * crit(0, 2, t));
+      return out ** dmg * ((1 + t.hp) * (1 + t.def) * (1 + t.regen * 10 * rate)) ** live * ((cast || 1) * (cares ? 1 + t.care : 1)) ** aid;
+    };
+  }
+  // ชุดและออปชันรองที่เหมาะกับฮีโร่ ไม่ขึ้นกับรูนที่มีอยู่ คำแนะนำจึงไม่เปลี่ยนไปมา  คืน { sets: [[ชุด, ครบกี่รอบ]], subs: { สี: [ออปชันรองเรียงจากดีสุด] } }
+  runeAdvice(hid) {
+    const R = DATA.runes, fit = this.runeFit(hid), base = this.runeSum([]), S = Object.keys(R.sets), subs = {}; for (const c of R.slots) base[R.colors[c].stat] += this.runeMain({ star: R.maxStar, lv: 9 });
+    for (const k of Object.keys(R.stats)) base[k] += R.stats[k].per * 5; // ฐานเปรียบเทียบ = ใส่รูน 6 ดาว +9 ครบ และมีออปชันรองติดมาบ้าง
+    const v = Object.fromEntries(Object.keys(R.stats).map(k => [k, fit({ ...base, [k]: base[k] + R.stats[k].per * 3 })]));
+    for (const c of Object.keys(R.colors)) subs[c] = R.colors[c].subs.slice().sort((a, b) => v[b] - v[a]).slice(0, R.top);
+    let top = 0, best = []; const walk = (i, left, l) => {
+      if (!left) { const t = { ...base }; for (const s of l) t[R.sets[s].stat] += R.sets[s].v; const n = fit(t); if (n > top) { top = n; best = l; } return; }
+      for (let j = i; j < S.length; j++) if (R.sets[S[j]].n <= left) walk(j, left - R.sets[S[j]].n, [...l, S[j]]);
+    }; walk(0, R.slots.length, []);
+    return { sets: [...new Set(best)].map(s => [s, best.filter(q => q === s).length]), subs };
+  }
   // เลือกรูนที่ดีที่สุดจากที่ใส่อยู่และเม็ดว่างในคลัง (ไม่ดึงจากฮีโร่ตัวอื่น) คืนจำนวนช่องที่เปลี่ยน
-  autoEquip(hid) {
+  // role = เลือกตามรูนแนะนำ (runeFit) แทนแบบเน้นลุยด่าน
+  autoEquip(hid, role) {
     if (!this.s.heroes[hid]) return 0;
-    const slots = DATA.runes.slots, pool = this.s.runes.list.filter(r => !r.by || r.by === hid), now = this.worn(hid);
+    const slots = DATA.runes.slots, pool = this.s.runes.list.filter(r => !r.by || r.by === hid), now = this.worn(hid), fit = role && this.runeFit(hid), score = l => fit ? fit(this.runeSum(l)) : this.runeScore(hid, l);
     // ไล่สลับทีละช่องจนไม่ดีขึ้น  เริ่มหลายแบบ (ชุดเดิม และเน้นแต่ละเซ็ต) กันพลาดโบนัสที่ต้องใส่ครบ 4 เม็ด
-    const climb = l => { let v = this.runeScore(hid, l), go = true;
-      while (go) { go = false; slots.forEach((c, i) => { for (const r of pool) { if (r.c !== c || l.includes(r)) continue; const o = l[i]; l[i] = r; const n = this.runeScore(hid, l); if (n > v + 1e-9) { v = n; go = true; } else if (o) l[i] = o; else delete l[i]; } }); }
+    const climb = l => { let v = score(l), go = true;
+      while (go) { go = false; slots.forEach((c, i) => { for (const r of pool) { if (r.c !== c || l.includes(r)) continue; const o = l[i]; l[i] = r; const n = score(l); if (n > v + 1e-9) { v = n; go = true; } else if (o) l[i] = o; else delete l[i]; } }); }
       return { l, v }; };
     let best = climb(now.slice());
     for (const set of Object.keys(DATA.runes.sets)) {

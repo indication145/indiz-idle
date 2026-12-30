@@ -127,3 +127,14 @@ test('รูนที่ล็อกไว้แยกไม่ได้ แป�
   g.salvage(g.s.runes.list.map(x => x.id)); assert.deepEqual(g.s.runes.list.map(x => x.id), [r.id]);
   const s = cleanSave(JSON.parse(JSON.stringify(g.s))); assert.equal(s.runes.list[0].lock, true);
 });
+test('รูนแนะนำ: ครบทุกฮีโร่ ใช้ได้จริง ไม่ขึ้นกับรูนที่ใส่ และตรงสาย', () => {
+  const R = DATA.runes, ids = [...Object.keys(DATA.heroes), ...Object.keys(DATA.ur)], heroes = Object.fromEntries(ids.map(id => [id, { lv: 50, star: 4, dup: 0 }])), g = new Game({ heroes }, rnd(9)), all = {};
+  for (const id of ids) {
+    const a = all[id] = g.runeAdvice(id); assert.equal(a.sets.reduce((n, [s, k]) => n + R.sets[s].n * k, 0), R.slots.length, id);
+    for (const c in R.colors) { assert.equal(a.subs[c].length, R.top); assert.equal(new Set(a.subs[c]).size, R.top); assert.ok(a.subs[c].every(k => R.colors[c].subs.includes(k))); }
+    const stats = a.sets.map(([s]) => R.sets[s].stat), cls = DATA.heroes[id].cls; if (cls === 'attack' || cls === 'hybrid') assert.ok(stats.includes('crit') || stats.includes('atk'), id); else assert.ok(stats.includes('def') || stats.includes('hp'), id);
+  }
+  const keep = new Game({ heroes }, rnd(4)); for (let i = 0; i < 40; i++) keep.s.runes.list.push(keep.newRune(6, Object.keys(R.sets)[i % 8]));
+  const n = keep.s.runes.list.length, sum = () => keep.runeFit('atlas')(keep.runeStat('atlas')); keep.autoEquip('atlas'); const was = sum(); keep.autoEquip('atlas', true); assert.ok(sum() >= was); assert.equal(keep.s.runes.list.length, n); assert.equal(keep.worn('atlas').filter(Boolean).length, R.slots.length);
+  assert.deepEqual(keep.runeAdvice('atlas'), all.atlas);
+});

@@ -150,14 +150,20 @@ const runeRow = (id, of = '') => { const w = game.worn(id); return `<div class="
 const kept = new Set(), hasRune = id => game.worn(id).some(Boolean);
 const runeHeroes = () => { const o = heroSort(''), T = game.s.teams[game.s.teamNo], l = [...new Set([...o.team, ...o.own, ...o.elf])]; return [...l.filter(id => T.includes(id)), ...l.filter(id => !T.includes(id) && (hasRune(id) || kept.has(id)))]; };
 const wearRow = id => { const h = game.s.heroes[id], on = game.runeSets(id).filter(q => q.on); return `<div class="wear" data-hero="${id}"><div class="wl"><button class="tile" data-info="${id}" data-at="rune" aria-label="ไปหน้ารูนของ${H[id].name}">${portrait(id)}${rim(id, 1)}${elem(id)}${rar(id)}</button><button class="plain" data-rall="${id}" aria-label="ย้ายรูนทั้งชุดของ${H[id].name}ไปให้ตัวอื่น" ${hasRune(id) ? '' : 'disabled'}>ย้ายชุด</button></div><div><p><b>${H[id].name}</b> <small>เลเวล ${fmt(h.lv)}</small>${on.map(q => `<span>${ico('s-' + q.id)}${RU.sets[q.id].name}${q.on > 1 ? ' x' + q.on : ''}</span>`).join('')}</p>${runeRow(id, ` data-of="${id}"`)}</div></div>`; };
+// ผลรวมรูนเป็นตาราง 2 ช่อง ตำแหน่งคงที่ทุกตัว (ผู้ใช้แจ้งว่าแบบบรรทัดยาวอ่านยาก 2026-12-30) ดาว = ออปชันที่แนะนำของตัวนี้
+const RSUM = [['โจมตี', ['atk', 'crit', 'cdmg', 'multi', 'aspd', 'boss']], ['อึดและช่วยทีม', ['hp', 'def', 'regen', 'counter', 'care', 'cdr']]], RSHORT = { regen: 'ตีแล้วฟื้นเลือด', counter: 'สวนกลับ', care: 'รักษา/โล่', aspd: 'ความเร็วตี' }, rs = k => RSHORT[k] || RU.stats[k].name.replace('พลัง', '');
+const runeTotal = (t, rec) => `<div class="rtab">${RSUM.map(([n, l]) => `<div><h3>${n}</h3>${l.map(k => `<p class="${t[k] > 0 ? '' : 'z'}"><span>${rs(k)}${rec.has(k) ? '<i>★</i>' : ''}</span><b>${t[k] > 0 ? '+' + p2(t[k]) : '-'}</b></p>`).join('')}</div>`).join('')}</div>`;
+// รูนแนะนำของฮีโร่ (ผู้ใช้ให้เพิ่ม 2026-12-30) อ่านจาก game.runeAdvice ที่เดียว สีเขียว = มีในรูนที่ใส่อยู่แล้ว
+const adviceBox = (id, a) => { const w = game.worn(id).filter(Boolean), on = game.runeSets(id); return `<div class="radv"><h3>รูนแนะนำของ${H[id].name}</h3><div><span>ชุด</span><p>${a.sets.map(([k, n]) => `<b class="${(on.find(q => q.id === k)?.on || 0) >= n ? 'ok' : ''}">${ico('s-' + k)}${RU.sets[k].name} ${RU.sets[k].n * n} เม็ด</b>`).join('')}</p></div>${Object.keys(RU.colors).map(c => `<div><span class="${c}">${RU.colors[c].name.replace('รูน', '')}</span><p>${a.subs[c].map(k => `<b class="${w.some(r => r.c === c && subV(r, k)) ? 'ok' : ''}">${rs(k)}</b>`).join('')}</p></div>`).join('')}<small>สีเขียว = มีในรูนที่ใส่อยู่แล้ว</small><button class="plain" data-autorune="${id}" data-role="1">ใส่ตามแนะนำ (จากรูนที่ว่าง)</button></div>`; };
 const SUB = {
   stat(id) { const d = H[id], h = game.s.heroes[id];
     return `<div class="hst" id="d-st">${statRows(id)}</div>${skRows(id)}<p class="skt"><b>สาย${DATA.classes[d.cls].name}</b> ${DATA.classes[d.cls].text}${d.elf ? '</p>' + elfNote(id) : `<br><b>${starName(h.star)}</b> พลัง x${(1 + (h.star - 1) * DATA.starMul).toFixed(1)}<br>${h.star < DATA.maxStar ? `อัพเป็น${starName(h.star + 1)}ได้ที่แท็บอัพดาว` : 'ดาวเต็มแล้ว'}</p>`}`; },
-  rune(id) { const t = game.runeStat(id), on = Object.keys(t).filter(k => t[k] > 0);
+  rune(id) { const a = game.runeAdvice(id);
     return `${runeRow(id)}
       <div class="sets">${game.runeSets(id).sort((a, b) => b.on - a.on || b.n - a.n).map(setChip).join('') || '<p class="skt">ใส่รูนชุดเดียวกันครบ 2 หรือ 4 เม็ด รับโบนัสชุดเพิ่ม</p>'}</div>
       <div class="two"><button class="btn gold" data-autorune="${id}">ใส่อัตโนมัติ</button><button class="btn red" data-offall="${id}" ${game.worn(id).some(Boolean) ? '' : 'disabled'}>ถอดทั้งหมด</button><button class="btn blue" data-act="setInfo">โบนัสชุด</button><button class="btn quiet" data-tab="runes">คลังรูน</button></div>
-      <p class="skt">${on.length ? '<b>รวมทั้งหมด</b> ' : ''}${on.length ? on.map(k => statUp(k, t[k])).join(' · ') : 'แตะช่องเพื่อใส่รูน แดง=โจมตี น้ำเงิน=ป้องกัน เขียว=ชีวิต'}</p>`; },
+      ${hasRune(id) ? runeTotal(game.runeStat(id), new Set(Object.values(a.subs).flat())) : '<p class="skt">แตะช่องเพื่อใส่รูน แดง=โจมตี น้ำเงิน=ป้องกัน เขียว=ชีวิต</p>'}
+      ${adviceBox(id, a)}`; },
   form(id) { if (H[id].elf) return elfNote(id); return `${starBox(id)}<div id="lvg" class="lvg"></div><div class="forms">${DATA.starTiers.map((t, i) => { const on = Core.starInfo(game.s.heroes[id].star).tier >= i; return `<button class="${t.id} ${on ? '' : 'off'}" data-peek="${i ? t.id : ''}" aria-pressed="${(peek ?? game.form(id)) === (i ? t.id : '')}" aria-label="ดูร่าง${t.name}"><canvas data-face="${id}" data-form="${i ? t.id : ''}"></canvas><span>${t.name}<small>${on ? 'ได้แล้ว' : 'ยังไม่ถึง'}</small></span></button>`; }).join('')}</div>`; },
 };
 // แตะร่างในหน้าอัพดาว = ดูภาพใหญ่ของร่างนั้นก่อน (peek: null = ร่างจริงตอนนี้) ออกจากหน้าแล้วกลับเป็นร่างจริง
@@ -716,13 +722,13 @@ const subV = (r, k) => r.sub.reduce((a, q) => a + (q[0] === k ? q[1] : 0), 0);
 const slotRunes = () => sortRunes(game.s.runes.list.filter(r => r.c === RU.slots[at] && !(r.by === hid && r.at === at))).sort((a, b) => !!a.by - !!b.by);
 // ปุ่มกรองกับรายการ ใช้ทั้งหน้าเลือกรูนให้ช่องและคลังรูน (attr = ชื่อ data ของปุ่ม, up = เรียงค่าน้อยก่อน)
 const optHas = (r, l) => l.every(k => subV(r, k));
-const optChips = (attr, all, subs, on) => `<div class="ofil" role="group" aria-label="กรองตามออปชัน"><button data-${attr}="" aria-pressed="${!on.length}">ทั้งหมด <small>${all.length}</small></button>${subs.map(k => { const y = on.includes(k), n = all.filter(r => optHas(r, y ? on : [...on, k])).length; return `<button data-${attr}="${k}" aria-pressed="${y}" ${y || n ? '' : 'disabled'}>${RU.stats[k].name} <small>${n}</small></button>`; }).join('')}</div>`;
+const optChips = (attr, all, subs, on, rec = []) => `<div class="ofil" role="group" aria-label="กรองตามออปชัน"><button data-${attr}="" aria-pressed="${!on.length}">ทั้งหมด <small>${all.length}</small></button>${subs.map(k => { const y = on.includes(k), n = all.filter(r => optHas(r, y ? on : [...on, k])).length; return `<button data-${attr}="${k}" aria-pressed="${y}" ${y || n ? '' : 'disabled'}>${rec.includes(k) ? '<i class="rec">★</i>' : ''}${RU.stats[k].name} <small>${n}</small></button>`; }).join('')}</div>`;
 const optList = (all, on, up) => { const sum = r => on.reduce((a, k) => a + subV(r, k) / RU.stats[k].per, 0); return on.length ? all.filter(r => optHas(r, on)).sort((a, b) => up ? sum(a) - sum(b) : sum(b) - sum(a)) : all; };
 const optTile = (r, on, attr) => on.length ? `<div>${tile(r, attr)}${on.map(k => `<small>+${p2(subV(r, k))}</small>`).join('')}</div>` : tile(r, attr);
 const optNone = '<p class="note">ไม่มีรูนที่มีออปชันนี้ แตะ "ทั้งหมด" เพื่อล้างตัวกรอง</p>', optFlip = (l, k) => !k ? [] : l.includes(k) ? l.filter(q => q !== k) : [...l, k];
 function drawPick() {
-  const all = slotRunes(), subs = RU.colors[RU.slots[at]].subs, on = subs.filter(k => subF.includes(k)), l = optList(all, on);
-  $('rpw').innerHTML = optChips('ofil', all, subs, on) + (l.length ? `<div class="bag rpick">${l.map(r => optTile(r, on, `data-cmp="${r.id}" aria-pressed="${r.id === picked}"`)).join('')}</div>` : optNone);
+  const all = slotRunes(), subs = RU.colors[RU.slots[at]].subs, on = subs.filter(k => subF.includes(k)), l = optList(all, on), rec = game.runeAdvice(hid).subs[RU.slots[at]];
+  $('rpw').innerHTML = optChips('ofil', all, subs, on, rec) + '<p class="mnote">★ = ออปชันแนะนำของ' + H[hid].name + '</p>' + (l.length ? `<div class="bag rpick">${l.map(r => optTile(r, on, `data-cmp="${r.id}" aria-pressed="${r.id === picked}"`)).join('')}</div>` : optNone);
 }
 // คลังรูน: กรองตามออปชัน และโหมดติ๊กเลือกเพื่อแยกทิ้ง (ผู้ใช้ให้เพิ่ม 2026-12-30)
 // โหมดติ๊กโชว์เฉพาะเม็ดที่แยกได้ เม็ดอ่อนสุดอยู่บน เปลี่ยนตัวกรองแล้วเม็ดที่ไม่เห็นหลุดจากที่ติ๊ก จะได้ไม่แยกเม็ดที่มองไม่เห็น
@@ -1715,7 +1721,7 @@ document.addEventListener('click', e => {
   else if (d.rall) giveShow(d.rall);
   else if (d.give) { const [a, t] = d.give.split(':'); dlg.close(); runeGive(a, t); }
   else if (d.slot) { if (d.of) hid = d.of; pickSlot(+d.slot); }
-  else if (d.autorune) { const was = game.runeSets(d.autorune), n = game.autoEquip(d.autorune); if (n) { SND.first(); after(); } toast(n ? newSets(d.autorune, was) || `ใส่รูนใหม่ ${n} เม็ด` : game.s.runes.list.some(r => !r.by || r.by === hid) ? 'ชุดนี้ดีที่สุดแล้ว' : 'ยังไม่มีรูนว่าง หาได้จากดันเจี้ยนรูน'); }
+  else if (d.autorune) { const was = game.runeSets(d.autorune), n = game.autoEquip(d.autorune, !!d.role); if (n) { SND.first(); after(); } toast(n ? newSets(d.autorune, was) || `ใส่รูนใหม่ ${n} เม็ด` : game.s.runes.list.some(r => !r.by || r.by === hid) ? 'ชุดนี้ดีที่สุดแล้ว' : 'ยังไม่มีรูนว่าง หาได้จากดันเจี้ยนรูน'); }
   else if (d.rune) { if (!b.closest('dialog') || b.closest('.won')) at = null; runeInfo(+d.rune); }
   else if (d.swap) slotList(+d.swap, RU.slots[+d.swap], +d.sel || null);
   else if (d.cmp) { picked = +d.cmp; drawCmp(); }
