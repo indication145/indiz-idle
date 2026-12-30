@@ -129,9 +129,9 @@ test('รีเซ็ตเลเวล: ทองคืนเท่าที่
   g.levelUp('suriyan', 59); assert.equal(g.claimStar('suriyan'), 0, 'รับเพชรดาวซ้ำไม่ได้'); assert.equal(g.s.gems, gems); assert.equal(g.resetLv('nobody'), 0);
 });
 test('รีเซ็ตฮีโร่ที่อัพไว้ก่อนเริ่มจด: คืนตามราคาเดิม ไม่ใช่ราคาใหม่ และดาวที่แอดมินตั้งไม่พัง', () => {
-  const O = DATA.reset.old, sum = l => l.reduce((a, x) => a + x, 0), g = make(15), o = g.resetGain('suriyan'), own = 2 + sum(U.purple.own.SSR);
+  const O = DATA.reset.old, sum = l => l.reduce((a, x) => a + x, 0), g = make(15), o = g.resetGain('suriyan'), own = 2 + sum(U.purple.own.SSR) + sum(U.red.own.SSR); // ตัวซ้ำพออัพกลับตามราคาใหม่ ยอดรวมตามราคาเดิม
   assert.deepEqual([o.star, o.dup, o.n, o.mats.fire, o.mats.soul], [1, own, 2 + sum(U.purple.slot) + sum(O.slot) - own, sum(U.purple.n), sum(O.n)]);
-  g.s.heroes.suriyan.star = 9; g.s.heroes.suriyan.dup = 9; g.s.mats = { ...ALL }; assert.ok(g.starUp('suriyan')); assert.deepEqual([g.resetGain('suriyan').dup, g.resetGain('suriyan').mats.soul], [own + 9, U.red.n[0]]); // ใช้ของเดิม แล้วใส่เพิ่มเอง 9 ตัว
+  g.s.heroes.suriyan.star = 9; g.s.heroes.suriyan.dup = 9; g.s.mats = { ...ALL }; assert.ok(g.starUp('suriyan')); assert.deepEqual([g.resetGain('suriyan').dup, g.resetGain('suriyan').mats.soul], [own - sum(U.red.own.SSR) + 9, U.red.n[0]]); // ใช้ของเดิม แล้วใส่เพิ่มเอง 9 ตัว
   g.s.heroes.suriyan.star = 4; assert.deepEqual([g.resetGain('suriyan').dup, g.resetGain('suriyan').n], [2, U.purple.slot[0]]);
   assert.equal(cleanSave({ ...g.s, heroes: { suriyan: { lv: 1, star: 4, dup: 0, used: { at: 4, own: 1e9, el: -5, seal: 'x' } } } }).heroes.suriyan.used.own, 1e3);
 });
@@ -167,4 +167,8 @@ test('ดาวแดง: SSR แรงกว่าระดับอื่น�
   assert.ok(M.SSR > M.SR && M.SR > 1 && !M.R && !M.N);
   for (const id of Object.keys(DATA.heroes)) { const k = M[DATA.heroes[id].rare] || 1; for (const s of [1, 9, 10, 15]) for (const q of ['atk', 'hp']) near(at(id, s)[q] / at(id, s, 0)[q], s > 9 ? k : 1); for (const s of [8, 9, 10]) near(at(id, s + 1).atk / at(id, s).atk, at(id, s).up); }
   const { Arena } = require('../game/arena.js'); { const n = { name: 'x', pts: 0, team: ['suriyan'], heroes: { suriyan: { star: 12 } }, runes: [] }, v = () => new Arena(n, n, 1).me.stat('suriyan').atk, a = v(); DATA.redMul = {}; near(a, v()); DATA.redMul = M; }
+});
+test('SSR ที่ไม่มีบันทึกหรือบันทึกไม่ครบ รีเซ็ตแล้วได้ตัวซ้ำพออัพกลับดาวเดิม จำนวนตัวรวมไม่เพิ่ม', () => {
+  for (const used of [null, { at: 15, own: 10, el: 43, seal: 1430, soul: 2700 }]) { const g = make(15); g.s.gems = 9e9; g.s.heroes.suriyan.dup = 0; if (used) g.s.heroes.suriyan.used = used; else delete g.s.heroes.suriyan.used;
+    const o = g.resetStar('suriyan'); assert.equal(o.dup, 14); assert.equal(o.dup + o.n, used ? 53 : 49); assert.equal(g.s.heroes.suriyan.dup, 14); }
 });
