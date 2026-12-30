@@ -797,6 +797,12 @@ function runeGot(r, back, name) {
     <table class="rsubs"><tbody>${r.sub.map(q => `<tr><td>${RU.stats[q[0]].name}</td><td>+${p2(q[1])}<small>${subGood(r, q)}</small></td></tr>`).join('') || '<tr><td>ยังไม่มีออปชันรอง ตีบวกแล้วจะได้เพิ่ม</td></tr>'}</tbody></table>
     <p class="note">เก็บเข้าคลังรูนแล้ว (${game.bagN()}/${RU.bag})</p><div class="go two"><button class="btn blue" data-rune="${r.id}">ตีบวก</button><button class="btn gold" data-act="${back}">${name}</button></div>`);
 }
+// ของที่ได้มีรูน (เช็คชื่อ): เม็ดเดียวล้วนใช้หน้าบน  หลายเม็ด มีของอื่นด้วย หรือคลังเต็ม โชว์ทุกเม็ดพร้อมออปชันในหน้าเดียว (ผู้ใช้กำหนด 2026-12-30)
+function runesGot(o, back, name) {
+  const l = o.runes, { rune, runes, runeN, stone, ...rest } = o, melt = l.some(r => r.melted), more = prizes(rest).length; if (l.length === 1 && !melt && !more) return runeGot(l[0], back, name);
+  at = null; show(more ? 'ของที่ได้รับ' : `ได้รูนใหม่ ${l.length} เม็ด!`, `${more ? prizeBox(rest) + `<h3 class="shead">รูน ${l.length} เม็ด</h3>` : ''}<div class="rgl">${l.map(r => `<div class="rgi">${tile(r, r.melted ? 'disabled' : undefined)}<div><b>${runeName(r)}</b><p class="m"><span>${RU.stats[RU.colors[r.c].stat].name}</span><span>+${p2(game.runeMain(r))}</span></p>${r.sub.map(q => `<p><span>${RU.stats[q[0]].name}</span><span>+${p2(q[1])}</span></p>`).join('') || '<small>ยังไม่มีออปชันรอง</small>'}${r.melted ? `<small class="ml">คลังเต็ม แยกเป็นหิน ${game.runeStones(r)}</small>` : ''}</div></div>`).join('')}</div>
+    <p class="note">${melt ? 'คลังรูนเต็ม จึงแยกรูนเป็นหินเสริมรูนให้แทน' : `เก็บเข้าคลังรูนแล้ว (${game.bagN()}/${RU.bag}) แตะรูปรูนเพื่อดูหรือตีบวก`}</p><div class="go"><button class="btn gold" data-act="${back}">${name}</button></div>`);
+}
 function runeInfo(id, msg = '') {
   const r = game.rune(id); if (!r) return dlg.close();
   const main = RU.colors[r.c].stat, max = r.lv >= RU.rate.length, c = game.runeCost(r);
@@ -915,7 +921,7 @@ function checkShow(got, at) {
   const cur = at ?? (can ? n : Math.max(0, done - 1)), top = prizes(got || game.prize(C[cur])), word = got ? 'วันนี้ได้รับ' : can && cur === n ? 'รางวัลวันนี้' : `รางวัลวันที่ ${cur + 1}`;
   const cell = (p, i) => { const old = i < done, now = can && i === n, l = prizes(game.prize(p)); return `<button data-ck="${i}" class="${old ? 'old' : now ? 'now' : ''} ${i % 7 === 6 ? 'big' : ''}" aria-pressed="${i === cur}" aria-label="วันที่ ${i + 1} ${l.map(([, v, t]) => `${t} ${v}`).join(' ')} ${old ? 'รับแล้ว' : now ? 'รับได้วันนี้' : ''}"><small>${i + 1}</small><span class="pz">${l[0][0]}</span><b>${l.length > 1 ? 'ชุดใหญ่' : p.runeN ? p.runeN + ' เม็ด' : l[0][1]}</b>${old ? `<i class="ckd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg></i>` : ''}</button>`; };
   show(`รางวัลเช็คชื่อ ${C.length} วัน`, `<div class="cktop"><small>${word}</small><div class="ckp">${top.map(([ic]) => `<span class="pz">${ic}</span>`).join('')}</div><b>${top.map(([, v, t]) => `${t} ${v}`).join(' · ')}</b></div><div class="chk">${C.map(cell).join('')}</div>
-    ${got && got.runes && got.runes.some(r => r.melted) ? '<p class="note">คลังรูนเต็ม แยกรูนเป็นหินให้แล้ว</p>' : ''}<p class="note">ขาดวันไหนไม่ต้องเริ่มใหม่ ครบ ${C.length} วันแล้ววนรอบใหม่</p>
+    <p class="note">ขาดวันไหนไม่ต้องเริ่มใหม่ ครบ ${C.length} วันแล้ววนรอบใหม่</p>
     <div class="go">${can ? '<button class="btn gold" data-act="check">รับของวันนี้</button>' : OK(got ? 'ตกลง' : `มารับใหม่หลัง ${DATA.resetHour}:00 น.`)}</div>`);
 }
 // หน้าเตรียมสู้: ทีม ของที่ได้ และปุ่มเข้าสู้
@@ -1691,7 +1697,7 @@ const ACT = {
   teamUse() { if (teamSave(dno)) { dlg.close(); toast(`ใช้ทีม ${dno + 1} ลงด่านแล้ว`); } },
   teamSave() { if (!teamSave(game.s.teamNo)) return; if (teamFrom) { const [id, f] = teamFrom.split(':'); dgPick[id] = dno; floorInfo(id, +f); } else { teamDraw(); toast(`บันทึกทีม ${dno + 1} แล้ว`); } },
   server: () => srvShow(), mail: () => mailShow(), mailAll, news: () => newsShow(), signup: () => signup(), async google(b) { b.disabled = true; b.textContent = 'กำลังไป Google...'; store(); try { await Member.goGoogle(); } catch (e) { signup('เปิดหน้า Google ไม่ได้ ลองใหม่อีกครั้ง'); } }, async leave() { await Member.save(game.s); await Member.leave(); game.box = []; refresh(); settings('ออกจากบัญชีแล้ว เซฟยังอยู่ในเครื่องนี้'); },
-  checkin: () => checkShow(), check() { const o = game.claimCheck(today()); if (!o) return checkShow(); SND.gift(); after(); checkShow(o); },
+  checkin: () => checkShow(), check() { const o = game.claimCheck(today()); if (!o) return checkShow(); SND.gift(); after(); if (o.runes) runesGot(o, 'checkin', 'ตกลง'); else checkShow(o); },
   rates, quest: () => questShow(), deeds() { const l = game.claimDeeds(today()); if (l.length) { got(l); questShow(); } }, clearGet() { const n = game.claimClear(); if (n) { got([{ ticket: n }]); questShow(); } }, firstGet() { const n = game.claimFirst(); if (n) { got([{ gems: n }]); if (dlg.querySelector('.quests')) questShow(); else arenaUI.act.arenaPrize(); } }, book: bookShow, runeBulk: () => { bagBack = ''; runeBulk(); }, starAll, setInfo: () => setInfo(),
   bagLock() { bagL = !bagL; bagM = false; bagT.clear(); redraw(); },
   bagMode() { bagM = !bagM; bagL = false; bagT.clear(); redraw(); const e = document.querySelector('#panel .scroll'); if (e) e.scrollTop = 0; },
