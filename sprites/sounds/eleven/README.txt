@@ -18,3 +18,9 @@ battle_boss_3 2 วิ: Mobile fantasy RPG boss appears warning, deep warm war h
 battle_win_1 2 3 2.5 วิ: Mobile fantasy RPG battle victory fanfare, short triumphant rising warm crystal bells with soft brass and a light golden sparkle tail, bright, clean, uplifting, no voice
 battle_win_4 2.5 วิ: Mobile fantasy RPG battle victory fanfare, short triumphant rising warm crystal bells with soft brass around 700 Hz, round and warm, light sparkle tail, no hiss, no voice
 battle_lose 2 วิ: Mobile fantasy RPG battle defeat sound, three soft low warm crystal bell notes falling slowly, muted sorrowful magic shimmer fading out, gentle, not harsh, no voice
+hit_* 0.5 วิ (สั้น เบา อย่าให้เสียงต่ำกว่า 250 Hz เป็นหลัก ใน prompt เวทเลี่ยงคำว่า magic sparkle crystal จะได้เสียงซ่าแหลม)
+hit_blade: Mobile fantasy RPG sword hit on a monster, single quick crisp slash cut with a small soft impact, very short, soft and light, warm mid tone, dry, no reverb, clean, no voice
+hit_heavy: Mobile fantasy RPG hammer hit on a monster, single short knock of a wooden mallet on thick leather and stone, punchy mid tone around 500 Hz, audible on small phone speakers, no bass, dry, no reverb, clean, no voice
+hit_pierce: Mobile fantasy RPG arrow hit on a monster, single quick thin whip and a soft tight thud as the arrow sticks in, very short, soft and light, warm mid tone, dry, no reverb, clean, no voice
+hit_magic_1: Mobile fantasy RPG magic bolt hit on a monster, single tiny warm crystal pop with a soft puff of sparkle, very short, soft and light, warm mid tone, dry, no reverb, clean, no voice
+hit_magic_2 3 4: Game hit sound: single short round glass marimba pop, like a bubble bursting on soft skin, warm mid tone around 800 Hz, dry, one hit only, no shimmer, no hiss, no voice
