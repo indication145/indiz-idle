@@ -513,7 +513,7 @@ dialog.full #dlgBody{flex:1}
 .upfx .rays{display:block}.upfx:not(.lure) .stand>img{animation:burst .7s cubic-bezier(.1,.9,.3,1) both}.upfx:not(.lure)::after{content:"";position:absolute;inset:0;z-index:3;background:#fff8dc;opacity:0;pointer-events:none;animation:flash .6s ease-out both}
 .reveal .bigstar{display:block;text-align:center}.reveal .plate .bigstar .stars{font-size:40px}.fresh{animation:starin .6s .35s cubic-bezier(.2,1.6,.4,1) both}.upfx .plate p,.upfx .plate .gain{text-align:center;font-size:17px}.upfx .stamp{font-size:60px}
 @keyframes starin{from{transform:scale(5) rotate(-60deg);opacity:0}}
-.k-mat .ico{filter:hue-rotate(150deg) saturate(1.3)}.k-rune,.k-mat{display:inline-flex}.seg .dot{position:relative}.seg .dot::after{top:3px;right:4px}
+.seg .dot{position:relative}.seg .dot::after{top:3px;right:4px}
 .matwon{display:grid;justify-items:center;gap:2px;margin:4px 0 12px;font-size:18px}.matwon img{width:96px;height:96px;image-rendering:pixelated}.matwon .coin.big{width:84px;height:84px;margin:6px 0}.matwon em{font-style:normal;font-weight:700;color:#b4530a;font-size:16px}.matwon small{color:var(--pdim)}
 .starup .two{grid-template-columns:1fr 1.7fr}.starup .two .btn{padding-inline:12px}.starup .two .btn small{font-size:12px;gap:3px}.starup .two .mat{width:18px;height:18px}
 .needs{display:flex;justify-content:center;align-items:center;gap:8px;margin:4px 0 6px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}.needs span{display:flex;align-items:center;gap:4px;color:#9dff8a}.needs .low{color:#ff9d8c}.needs .ico{width:20px;height:20px}
