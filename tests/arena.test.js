@@ -78,3 +78,7 @@ test('คู่ให้เลือก 6 คน ตัวเลขตรงก�
   await versus({ Core, Arena: { Arena, bot, snapOf, cleanSnap }, Raid }, { save, now: Date.parse('2026-12-28T05:00:00Z'), style: 'arena', rnd: () => 0, log: e => err.push(e), call: async (fn, b) => { if (fn === 'arena') return { pts: 900, n: 0, wait: 0, win: 0, lose: 0, foes: [foe('x'), foe('y')] }; if (fn === 'arena_fight') { hit.push(b.foe); return { match: 'm', seed: 1 }; } if (fn === 'arena_end') return { pts: 900, delta: 0 }; throw new Error('บอสโลก'); } });
   A.deepEqual(hit, ['x', 'y', null], 'หมดคนจริงแล้วจึงเป็นคู่ซ้อม'); A.equal(err.filter(e => e.message !== 'บอสโลก').length, 0);
 });
+test('เลขบนจออารีน่าคูณเฉพาะตอนแสดง ไม่แตะผลการสู้', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../game/arena_ui.js'), 'utf8'), sim = require('fs').readFileSync(require('path').join(__dirname, '../game/arena.js'), 'utf8');
+  A.ok(D.shown >= 1000); A.ok(!/\bshown\b/.test(sim)); A.match(src, /NUMS\[e\.type\] \? \{ \.\.\.e, v: big\(e\.v\) \}/); A.match(src, /fmt\(big\(o\.dps\)\)/); A.match(src, /fmt\(big\(v\)\)/);
+});

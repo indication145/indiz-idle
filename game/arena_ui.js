@@ -5,6 +5,7 @@
 const { DATA, fmt } = Core, A = DATA.arena, H = DATA.heroes, { Arena, bot, snapOf, cleanSnap, power } = ArenaCore, W = 480, GY = 228, STAGE = 24; // STAGE = ด่านที่ยืมฉากมาใช้
 
 // วาดสองฝั่งในจอเดียว: ฝั่งเราวาดปกติ ฝั่งคู่ต่อสู้วาดใน View อีกตัวที่กลับซ้ายขวา (ตัวเลขไม่กลับ)
+const big = v => v * A.shown, NUMS = { dmg: 1, ouch: 1, heal: 1 }; // เลขที่โชว์ทุกตัวต้องผ่าน big()
 class ArenaView {
   constructor(cv, fight) {
     const a = this.a = new View(cv, fight.me), b = this.b = Object.create(View.prototype); this.fight = fight;
@@ -12,7 +13,7 @@ class ArenaView {
   }
   resize(top, w) { const { a, b } = this; a.resize(top, w); for (const k of ['top', 'w', 'ox']) b[k] = a[k]; }
   events() {
-    for (const [v, s] of [[this.a, this.fight.me], [this.b, this.fight.foe]]) { for (const e of s.ev) { v.event(e); if (e.type === 'skill') v.popup(e.x, GY + e.y - 150, e.name, '#ffe07a', 13); } s.ev.length = 0; }
+    for (const [v, s] of [[this.a, this.fight.me], [this.b, this.fight.foe]]) { for (const e of s.ev) { v.event(NUMS[e.type] ? { ...e, v: big(e.v) } : e); if (e.type === 'skill') v.popup(e.x, GY + e.y - 150, e.name, '#ffe07a', 13); } s.ev.length = 0; }
   }
   draw(dt) {
     const { a, b } = this, k = a.c; a.t += dt; b.t += dt; a.shake = Math.max(0, Math.max(a.shake, b.shake) - dt * 14); b.shake = 0;
@@ -126,8 +127,8 @@ window.ArenaUI = function (ui) {
   const meterEls = () => [...dlg.querySelectorAll('.adps')].map(e => ({ all: e.querySelector('p b'), rows: [...e.querySelectorAll('.adr')].map(r => ({ el: r, bars: [...r.querySelectorAll('.o,.i,.h')].map(x => ({ el: x, bar: x.querySelector('i>i'), num: x.querySelector('b') })) })) }));
   function meterDraw({ fight, meters }) {
     [fight.me, fight.foe].forEach((s, i) => {
-      const o = s.meterSum(), q = meters[i], max = k => Math.max(1e-9, ...o.rows.map(r => r[k])), top = { out: max('out'), in: max('in'), heal: max('heal') }; q.all.textContent = fmt(o.dps) + '/วิ';
-      s.units.forEach((u, j) => { const r = o.rows.find(w => w.id === u.id); q.rows[j].el.classList.toggle('down', u.dead); [['out', r.dps], ['in', r.in], ['heal', r.heal]].forEach(([k, v], n) => { const e = q.rows[j].bars[n]; e.bar.style.transform = `scaleX(${r[k] / top[k]})`; const best = r[k] >= 1 && r[k] === top[k]; e.el.classList.toggle('best', best); if (!n) q.rows[j].el.classList.toggle('mvp', best); e.num.textContent = fmt(v); }); });
+      const o = s.meterSum(), q = meters[i], max = k => Math.max(1e-9, ...o.rows.map(r => r[k])), top = { out: max('out'), in: max('in'), heal: max('heal') }; q.all.textContent = fmt(big(o.dps)) + '/วิ';
+      s.units.forEach((u, j) => { const r = o.rows.find(w => w.id === u.id); q.rows[j].el.classList.toggle('down', u.dead); [['out', r.dps], ['in', r.in], ['heal', r.heal]].forEach(([k, v], n) => { const e = q.rows[j].bars[n]; e.bar.style.transform = `scaleX(${r[k] / top[k]})`; const best = r[k] >= 1 && r[k] === top[k]; e.el.classList.toggle('best', best); if (!n) q.rows[j].el.classList.toggle('mvp', best); e.num.textContent = fmt(big(v)); }); });
     });
   }
   function stage(mine, f, seed, out) {
