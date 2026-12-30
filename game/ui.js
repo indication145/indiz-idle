@@ -790,6 +790,13 @@ function runeTick() {
   const c = up ? game.runeCost(r) : game.rerollCost(r, rollLock), no = up ? !!runeLack(c) : !game.canReroll(r, rollLock); if (b.disabled !== no) b.disabled = no;
   html('runePay', runePay(c)); set('runeLack', runeLack(c));
 }
+// ได้รูนจากการแลก: บอกให้ชัดว่าได้เม็ดไหน ออปชันอะไร (ผู้ใช้กำหนด 2026-12-30)  back = data-act ของหน้าที่จะกลับไป
+function runeGot(r, back, name) {
+  at = null; const main = RU.colors[r.c].stat;
+  show('ได้รูนใหม่!', `<div class="rhead rgot">${tile(r)}<div><b>${runeName(r)}</b><span>${statUp(main, game.runeMain(r))}</span><small>ชุด${RU.sets[r.set].name} ${setText(r.set)}</small></div></div>
+    <table class="rsubs"><tbody>${r.sub.map(q => `<tr><td>${RU.stats[q[0]].name}</td><td>+${p2(q[1])}<small>${subGood(r, q)}</small></td></tr>`).join('') || '<tr><td>ยังไม่มีออปชันรอง ตีบวกแล้วจะได้เพิ่ม</td></tr>'}</tbody></table>
+    <p class="note">เก็บเข้าคลังรูนแล้ว (${game.bagN()}/${RU.bag})</p><div class="go two"><button class="btn blue" data-rune="${r.id}">ตีบวก</button><button class="btn gold" data-act="${back}">${name}</button></div>`);
+}
 function runeInfo(id, msg = '') {
   const r = game.rune(id); if (!r) return dlg.close();
   const main = RU.colors[r.c].stat, max = r.lv >= RU.rate.length, c = game.runeCost(r);
@@ -1670,7 +1677,7 @@ addEventListener('pageshow', e => { if (e.persisted) { paying = false; if (dlg.o
 Pay.ready.then(() => { if (tab === 'shop') redraw(); });
 const swap = s => { game = new Game(s); due = null; owed = 0; view.g = game; store(); drawSkills(); openTab(tab); };
 // อารีน่า: หน้าจอทั้งหมดอยู่ใน arena_ui.js
-const arenaUI = ArenaUI({ $, ico, show, open, sheet, toast, portrait, facePic, rim, elem, stars, esc, SND, dlg, OK, formOf, runeName, cleanPeer, peerList, peerAt, mapSeg, prizeRow, store, redraw, sync, land, wide, game: () => game, tab: () => tab, get NONAME() { return NONAME; } });
+const arenaUI = ArenaUI({ $, ico, show, open, sheet, toast, portrait, facePic, rim, elem, stars, esc, SND, dlg, OK, formOf, runeGot, cleanPeer, peerList, peerAt, mapSeg, prizeRow, store, redraw, sync, land, wide, game: () => game, tab: () => tab, get NONAME() { return NONAME; } });
 // บอสโลก: หน้าจอทั้งหมดอยู่ใน raid_ui.js
 const raidUI = RaidUI({ $, ico, show, open, sheet, toast, portrait, facePic, rim, elem, stars, esc, SND, dlg, OK, formOf, cleanPeer, peerList, peerAt, mapSeg, store, redraw, refresh, after, land, wide, prizes, prizeBox, elk, game: () => game, tab: () => tab });
 let armed = 0, speedTip = false; // speedTip = บอกเรื่อง x3 ไปแล้ว (ครั้งเดียวต่อการเปิดเกม)

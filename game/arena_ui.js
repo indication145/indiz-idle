@@ -159,11 +159,11 @@ window.ArenaUI = function (ui) {
   }
   function shop(msg = '') {
     const g = me(), a = g.arenaBox(), pic = { rune: `<img src="assets/rune_rage_red.png" alt="">`, soul: '<img src="assets/mat_soul.png" alt="">', keys: ico('key'), stone: ico('stone'), gold: '<i class="coin"></i>' };
-    show('ร้านอารีน่า', `<div class="row"><span>ซื้อได้จำกัดต่อสัปดาห์<small class="ahow">เหรียญได้จากการสู้และรางวัลจบสัปดาห์</small></span><span class="keys">${coin}<b>${fmt(a.coin)}</b></span></div>${Object.entries(A.shop).map(([k, q]) => `<div class="qrow ashop"><span class="aimg">${pic[k]}</span><div>${q.name}<small>เหลือ ${q.max - (a.buy[k] || 0)}/${q.max} ครั้ง</small></div><button class="btn gold" data-abuy="${k}" ${g.arenaCan(k) ? '' : 'disabled'}>${(a.buy[k] || 0) < q.max ? `${coin} ${q.cost}` : 'หมดแล้ว'}</button></div>`).join('')}<p class="rmsg" role="status">${msg}</p>`);
+    show('ร้านอารีน่า', `${msg ? `<p class="rmsg got" role="status">${msg}</p>` : ''}<div class="row"><span>ซื้อได้จำกัดต่อสัปดาห์<small class="ahow">เหรียญได้จากการสู้และรางวัลจบสัปดาห์</small></span><span class="keys">${coin}<b>${fmt(a.coin)}</b></span></div>${Object.entries(A.shop).map(([k, q]) => `<div class="qrow ashop"><span class="aimg">${pic[k]}</span><div>${q.name}<small>เหลือ ${q.max - (a.buy[k] || 0)}/${q.max} ครั้ง</small></div><button class="btn gold" data-abuy="${k}" ${g.arenaCan(k) ? '' : 'disabled'}>${(a.buy[k] || 0) < q.max ? `${coin} ${q.cost}` : 'หมดแล้ว'}</button></div>`).join('')}`);
   }
   function buy(k) {
-    const o = me().arenaBuy(k); if (!o) return; if (o.full) return shop('คลังรูนเต็ม แยกรูนก่อน');
-    ui.store(); SND.gift(); shop(o.rune ? `ได้${ui.runeName(o.rune)} 6 ดาว อยู่ในคลังรูน` : o.gold ? `ได้ทอง ${fmt(o.gold)}` : `ได้${A.shop[k].name}`); ui.redraw();
+    const o = me().arenaBuy(k); if (!o) return; if (o.full) return shop('<span class="bad">คลังรูนเต็ม แยกรูนก่อน ยังไม่เสียเหรียญ</span>');
+    ui.store(); SND.gift(); ui.redraw(); if (o.rune) return ui.runeGot(o.rune, 'arenaShop', 'กลับร้าน'); shop(`<span class="ok">แลกแล้ว ได้${o.gold ? `ทอง ${fmt(o.gold)}` : A.shop[k].name}</span>`);
   }
   function defend() {
     const g = me(), cur = g.arenaTeam().join(); const same = g.s.teams.findIndex(t => t.join() === cur);
