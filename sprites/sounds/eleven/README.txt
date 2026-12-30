@@ -7,3 +7,7 @@ ui_level 1 วิ: Mobile fantasy RPG level up sound, quick rising magic shimmer
 ui_reward 1.5 วิ: Mobile fantasy RPG reward claimed jingle, warm crystal bells, three rising notes, soft gold sparkle tail, clean and gentle, no voice
 ui_win 1 วิ: Mobile fantasy RPG success sound, two quick bright warm crystal bell notes going up, small sparkle, clean and gentle, no voice
 ui_fail 1 วิ: Mobile fantasy RPG failure sound, two soft low muted crystal bell notes going down, short, gentle, not harsh, no voice
+gacha_charge 3.5 วิ: Mobile fantasy RPG summoning charge up, magic energy gathering into a crystal, soft shimmering rise that keeps building, warm crystal tones, ends at the peak without impact, no voice
+gacha_card 0.8 วิ: Mobile fantasy RPG magic card reveal, quick soft card flip whoosh into one small warm crystal chime, dry, clear, gentle, no voice
+gacha_sr 2 วิ: Mobile fantasy RPG rare hero summon reveal, crystal bursts open with a soft magic impact, then bright warm crystal bells, purple sparkle tail, clean, no voice
+gacha_ssr 3.5 วิ: Mobile fantasy RPG legendary hero summon reveal, big crystal shatter with deep warm magic boom, then triumphant rising golden crystal bells and a short majestic orchestral swell, long sparkle tail, epic but clean, no voice

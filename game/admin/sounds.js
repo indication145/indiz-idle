@@ -1,5 +1,6 @@
 // รายการเสียงในแท็บ "เสียง" ของหน้าแอดมิน  เพิ่มเสียงใหม่: ใส่แถวที่นี่ วางไฟล์ .wav แล้วรัน node sprites/sounds/make_admin.js (อ่านรายการจากไฟล์นี้)
 // id = ชื่อในฐานข้อมูล, name = ประเภทเสียง, when = ดังตอนไหน, opts = แบบให้เลือก [ชื่อไฟล์, ป้าย], now = แบบที่อยู่ในเกมตอนนี้ ('' = ยังไม่มีในเกม)
+// seq = จังหวะที่ดังในเกม [วินาที, ความเร็ว] ปุ่มฟังเล่นตามนี้
 (function (root) {
 'use strict';
 const four = f => [1, 2, 3, 4].map(n => [`${f}_${n}`, `แบบ ${n}`]);
@@ -11,6 +12,12 @@ const PARTS = [
     { id: 'ui_reward', name: 'รับรางวัล', when: 'รับของจากเช็คชื่อ ภารกิจ จดหมาย สมุดฮีโร่ และดันเจี้ยน', opts: four('ui_reward'), now: 'ui_reward_4' },
     { id: 'ui_win', name: 'สำเร็จ', when: 'ตีบวกรูนติด อัพดาว ใส่รูน ชนะอารีน่า จบรอบบอสโลก', opts: four('ui_win'), now: 'ui_win_2' },
     { id: 'ui_fail', name: 'ไม่สำเร็จ', when: 'ตีบวกรูนไม่ติด แพ้อารีน่า', opts: four('ui_fail'), now: 'ui_fail_3' },
+  ] },
+  { id: 'gacha', name: 'อัญเชิญ', rows: [
+    { id: 'gacha_charge', name: 'คริสตัลรวมแสง', when: 'คริสตัลชาร์จพลัง ดังซ้ำและสูงขึ้นทุกครั้งที่คริสตัลเปลี่ยนสี (ปุ่มฟังเล่นแบบได้ SSR ให้ครบทุกสี)', opts: four('gacha_charge'), now: '', seq: [[0, 1], [.9, 1.12], [1.52, 1.26], [2.14, 1.42]] },
+    { id: 'gacha_card', name: 'เปิดการ์ด', when: 'คริสตัลแตกแล้วได้ N หรือ R และตอนการ์ดแต่ละใบโผล่ขึ้นมา', opts: four('gacha_card'), now: '' },
+    { id: 'gacha_sr', name: 'ได้ SR', when: 'คริสตัลสีม่วงแตก ระดับสูงสุดที่ได้คือ SR', opts: four('gacha_sr'), now: '' },
+    { id: 'gacha_ssr', name: 'ได้ SSR', when: 'คริสตัลสีทองแตก และตอนเงาดำเผยตัว SSR', opts: four('gacha_ssr'), now: '' },
   ] },
 ];
 const files = p => [...new Set(p.rows.flatMap(r => r.opts.map(o => o[0])))];

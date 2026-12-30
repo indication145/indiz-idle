@@ -53,11 +53,11 @@ const TAB = {
   async sound() {
     const r = await slipApi('sounds', {}), all = SoundList.PARTS.flatMap(p => p.rows); sndPick = r.picks || {}; if (!r.key) throw new Error('ยังไม่ได้ใส่กุญแจเสียงในฐานข้อมูล');
     await Promise.all(SoundList.PARTS.map(async p => { if (SoundList.files(p).every(f => sndBuf[f])) return; const f = await fetch(`snd_${p.id}.bin`, { cache: 'no-cache' }); if (!f.ok) throw new Error('โหลดเสียงไม่ได้'); try { Object.assign(sndBuf, await SoundList.unpack(await f.arrayBuffer(), r.key)); } catch (e) { throw new Error('เปิดชุดเสียงไม่ได้ กุญแจไม่ตรงกับไฟล์'); } }));
-    const wait = all.filter(x => sndSel(x) !== x.now).length;
+    const none = all.filter(x => sndSel(x) === null).length, wait = all.filter(x => sndSel(x) && sndSel(x) !== x.now).length;
     return `<h1>เลือกเสียง</h1><p class="dim lead">กด ▶ เพื่อฟัง แล้วกดชื่อแบบเพื่อเลือก ระบบบันทึกให้ทันที เสียงในเกมจะเปลี่ยนหลังอัปเดตเว็บรอบถัดไป ใช้ร่วมกันทุกเซิร์ฟเวอร์</p>
-      <div class="stats"><div><b>${all.length}</b>เสียงทั้งหมด</div><div><b>${wait}</b>รอใส่ในเกม</div></div>
-      ${SoundList.PARTS.map(p => `<div class="card"><h2>${esc(p.name)}</h2><div>${p.rows.map(x => { const s = sndSel(x), k = sndPick[x.id] || {}; return `<div class="snd"><div><h3>${esc(x.name)} ${s === x.now ? '' : `<span class="tag warn">${s ? 'รอใส่ในเกม' : 'รอสร้างใหม่'}</span>`}</h3><p class="dim">${esc(x.when)}</p>${!s && k.note ? `<p class="dim">อยากได้: ${esc(k.note)}</p>` : ''}</div>
-        <div class="opts">${x.opts.map(([f, t]) => `<div class="opt${f === s ? ' sel' : ''}"><button class="play" data-play="${f}" aria-label="ฟัง ${esc(x.name)} ${esc(t)}">▶</button><button class="pick" data-snd="${x.id}" data-f="${f}" aria-pressed="${f === s}">${esc(t)}${f === x.now ? '<small>อยู่ในเกมตอนนี้</small>' : ''}</button></div>`).join('')}<div class="opt${s ? '' : ' sel'}"><span></span><button class="pick" data-sndno="${x.id}" aria-pressed="${!s}">ไม่ชอบเลย สร้างใหม่</button></div></div></div>`; }).join('')}</div></div>`).join('')}`;
+      <div class="stats"><div><b>${all.length}</b>เสียงทั้งหมด</div><div><b>${none}</b>ยังไม่ได้เลือก</div><div><b>${wait}</b>รอใส่ในเกม</div></div>
+      ${SoundList.PARTS.map(p => `<div class="card"><h2>${esc(p.name)}</h2><div>${p.rows.map(x => { const s = sndSel(x), k = sndPick[x.id] || {}; return `<div class="snd"><div><h3>${esc(x.name)} ${s === x.now ? '' : `<span class="tag warn">${s ? 'รอใส่ในเกม' : s === null ? 'ยังไม่ได้เลือก' : 'รอสร้างใหม่'}</span>`}</h3><p class="dim">${esc(x.when)}</p>${s === '' && k.note ? `<p class="dim">อยากได้: ${esc(k.note)}</p>` : ''}</div>
+        <div class="opts">${x.opts.map(([f, t]) => `<div class="opt${f === s ? ' sel' : ''}"><button class="play" data-play="${f}" data-row="${x.id}" aria-label="ฟัง ${esc(x.name)} ${esc(t)}">▶</button><button class="pick" data-snd="${x.id}" data-f="${f}" aria-pressed="${f === s}">${esc(t)}${f === x.now ? '<small>อยู่ในเกมตอนนี้</small>' : ''}</button></div>`).join('')}<div class="opt${s === '' ? ' sel' : ''}"><span></span><button class="pick" data-sndno="${x.id}" aria-pressed="${s === ''}">ไม่ชอบเลย สร้างใหม่</button></div></div></div>`; }).join('')}</div></div>`).join('')}`;
   },
   async meta() { metaRows = (await api('meta', { ai: metaAi })).list; return metaHtml(); },
   async players() {
@@ -87,12 +87,13 @@ const TAB = {
 };
 // ตรวจสลิป (supabase/slip.sql): ฟังก์ชันชุดเดียวใช้ทุกเซิร์ฟเวอร์ ส่งเลขเซิร์ฟเวอร์ไปด้วย
 let slipSt = 'pending', slipPage = 0, slipRows = [], qrNew = '';
-// เสียงตัวอย่าง: sndSel = แบบที่เลือกไว้ ('' = ให้สร้างใหม่) แบบที่ถูกเอาออกจากรายการแล้วถือว่ายังไม่ได้เลือก
-let sndPick = {}, sndCtx = null, sndNow = null; const sndBuf = {}, sndRow = id => SoundList.PARTS.flatMap(p => p.rows).find(r => r.id === id);
-const sndSel = r => { const k = sndPick[r.id]; return !k ? r.now : !k.pick || r.opts.some(o => o[0] === k.pick) ? k.pick : r.now; };
-function sndPlay(f, b) {
-  const s = sndBuf[f]; if (!s) return; sndCtx = sndCtx || new (window.AudioContext || window.webkitAudioContext)(); sndCtx.resume(); if (sndNow) { sndNow.onended = null; sndNow.stop(); } for (const x of document.querySelectorAll('.play.on')) x.classList.remove('on');
-  const a = sndCtx.createBuffer(1, s.data.length, s.rate), n = sndNow = sndCtx.createBufferSource(); a.copyToChannel(s.data, 0); n.buffer = a; n.connect(sndCtx.destination); b.classList.add('on'); n.onended = () => b.classList.remove('on'); n.start();
+// เสียงตัวอย่าง: sndSel = แบบที่เลือกไว้ ('' = ให้สร้างใหม่, null = ยังไม่ได้เลือก) แบบที่ถูกเอาออกจากรายการแล้วถือว่ายังไม่ได้เลือก
+let sndPick = {}, sndCtx = null, sndNow = []; const sndBuf = {}, sndRow = id => SoundList.PARTS.flatMap(p => p.rows).find(r => r.id === id);
+const sndSel = r => { const k = sndPick[r.id]; const now = r.now || null; return !k ? now : !k.pick || r.opts.some(o => o[0] === k.pick) ? k.pick : now; };
+function sndPlay(f, b, seq = [[0, 1]]) {
+  const s = sndBuf[f]; if (!s) return; sndCtx = sndCtx || new (window.AudioContext || window.webkitAudioContext)(); sndCtx.resume(); for (const n of sndNow) { n.onended = null; n.stop(); } for (const x of document.querySelectorAll('.play.on')) x.classList.remove('on');
+  const a = sndCtx.createBuffer(1, s.data.length, s.rate), t = sndCtx.currentTime; a.copyToChannel(s.data, 0); b.classList.add('on');
+  sndNow = seq.map(([at, rate]) => { const n = sndCtx.createBufferSource(); n.buffer = a; n.playbackRate.value = rate; n.connect(sndCtx.destination); n.start(t + at); return n; }); sndNow[seq.length - 1].onended = () => b.classList.remove('on');
 }
 const sndSave = async (slot, pick, note = '') => { await slipApi('sound_pick', { slot, pick, note }); const y = scrollY; await tab('sound'); scrollTo(0, y); };
 const slipApi = (fn, body) => api(fn, body, 'indiz'), jpg = s => /^[\w+/=]+$/.test(s || '') ? 'data:image/jpeg;base64,' + s : '';
@@ -277,7 +278,7 @@ document.addEventListener('click', e => {
   else if ('google' in d) { st = { ...st, google: d.google === '' ? null : d.google === '1', page: 0 }; tab('players'); }
   else if (d.page) { st.page = +d.page; tab('players'); }
   else if (d.log) { logPage = +d.log; tab('log'); }
-  else if (d.play) sndPlay(d.play, b);
+  else if (d.play) sndPlay(d.play, b, (sndRow(d.row) || {}).seq);
   else if (d.snd) { if (b.getAttribute('aria-pressed') === 'true') return; b.disabled = true; sndSave(d.snd, d.f).then(() => { toast('บันทึกแล้ว'); const x = document.querySelector(`[data-snd="${d.snd}"][data-f="${d.f}"]`); if (x) x.focus({ preventScroll: true }); }, x => { b.disabled = false; toast(x.message); }); }
   else if (d.sndno) ask(`สร้าง "${esc(sndRow(d.sndno).name)}" ใหม่?`, '<label>อยากได้เสียงแบบไหน (ไม่ใส่ก็ได้)<input id="sndNote" maxlength="300" placeholder="เช่น ทุ้มกว่านี้ สั้นกว่านี้"></label>', 'บันทึก', false, async () => { await sndSave(d.sndno, '', $('sndNote').value); $('ask').close(); toast('บันทึกแล้ว'); });
   else if (d.slipst) { slipSt = d.slipst; slipPage = 0; tab('slip'); }
