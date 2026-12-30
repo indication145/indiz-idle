@@ -1001,18 +1001,29 @@ function bookShow() {
     <div class="go"><button class="btn ${rd.length ? 'red' : 'gold'}" ${rd.length ? 'data-book="all"' : 'data-close'}>${rd.length ? `รับทั้งหมด <i class="gem"></i> ${gemSum(rd)}` : 'ปิด'}</button></div>`);
   dlg.querySelector('.paper').scrollTop = y;
 }
-// หน้าต่างย่อยตัวซ้ำ: N R SR เป็นหินธาตุ SSR เป็นหินอเวค
-let melt = {};
+// หน้าต่างย่อยตัวซ้ำ: N R SR เป็นหินธาตุ SSR UR เป็นหินอเวค  (ผู้ใช้ให้ออกแบบใหม่ 2026-12-30)
+// แถบบน = หินที่มีและที่จะได้ แตะเพื่อกรอง, การ์ดแยกตามระดับ แตะ = +1 กดค้าง = เพิ่มรัว, แตะแล้วแก้เฉพาะตัวเลข (meltDraw) ไม่วาดใหม่ทั้งหน้า กดค้างจึงไม่หลุด
+let melt = {}, mMat = '';
+const mSeen = () => game.meltList().filter(x => !mMat || x.mat === mMat), mSpare = l => l.filter(x => x.spare), mFull = l => mSpare(l).length > 0 && mSpare(l).every(x => (melt[x.id] || 0) >= x.spare);
 function meltShow(msg = '') {
-  const l = game.meltList(), n = Object.values(melt).reduce((a, x) => a + x, 0), gain = n ? game.meltGain(melt) : null, y = dlg.querySelector('.melts') ? dlg.querySelector('.paper').scrollTop : 0;
-  const low = l.some(x => (melt[x.id] || 0) > x.spare);
-  show('ย่อยฮีโร่', `<p class="note" style="margin:0 0 6px">ใช้เฉพาะตัวซ้ำ ฮีโร่ที่เล่นอยู่ไม่หาย<br>N R SR ได้หินธาตุของตัวนั้น SSR ได้หินอเวค</p>${msg ? `<p class="rmsg" role="status">${msg}</p>` : ''}
-    <div class="melts">${l.map(x => { const k = melt[x.id] || 0; return `<div><span class="tile">${portrait(x.id, '')}${rim(x.id, 1)}${rar(x.id)}</span><span class="mname"><b>${H[x.id].name}</b><small>ตัวละ ${matIco(x.mat)}${x.val}</small></span><span class="mstep"><button class="plain" data-melth="${x.id}:-1" aria-label="ลด${H[x.id].name}" ${k ? '' : 'disabled'}>−</button><b>${k}/${x.have}</b><button class="plain" data-melth="${x.id}:1" aria-label="เพิ่ม${H[x.id].name}" ${k < x.have ? '' : 'disabled'}>+</button></span></div>`; }).join('') || '<p class="kce">ยังไม่มีตัวซ้ำให้ย่อย<br>ได้ตัวซ้ำจากการอัญเชิญและดันเจี้ยนธาตุ</p>'}</div>
-    ${low ? '<p class="note warnt">บางตัวที่เลือกยังใช้อัพดาวของตัวเองได้ ย่อยแล้วเอาคืนไม่ได้</p>' : ''}
-    <div class="go"><p class="mgain">${gain ? `ได้ ${Object.entries(gain).map(([k, v]) => `<span>${matIco(k)}+${fmt(v)}</span>`).join('')}` : 'ตัวซ้ำใช้อัพดาวตัวธาตุเดียวกันได้ด้วย'}</p><div class="two"><button class="btn blue" data-act="meltAll" ${l.some(x => x.spare) || n ? '' : 'disabled'}>${n ? 'ล้างที่เลือก' : 'เลือกให้'}</button><button class="btn gold" data-act="meltGo" ${gain ? '' : 'disabled'}>ย่อย${n ? ` ${n} ตัว` : ''}</button></div></div>`);
-  dlg.querySelector('.paper').scrollTop = y;
+  const all = game.meltList(); if (mMat && !all.some(x => x.mat === mMat)) mMat = ''; const l = mSeen();
+  const cell = x => `<div class="mc" data-mc="${x.id}"><button class="mhit" data-melth="${x.id}:1"><span class="tile">${portrait(x.id, '')}${rim(x.id, 1)}${matIco(x.mat)}</span><b>${H[x.id].name}</b></button><span class="mnum"><button data-melth="${x.id}:-1" aria-label="ลด${H[x.id].name}">−</button><em></em></span></div>`;
+  show('ย่อยฮีโร่', `<div class="mstrip" role="group" aria-label="กรองตามหินที่ได้"><button data-mmat="" aria-pressed="${!mMat}"><b>ทุก<br>แบบ</b></button>${Object.keys(DATA.mats).map(k => `<button data-mmat="${k}" aria-pressed="${k === mMat}" aria-label="${DATA.mats[k]}" ${all.some(x => x.mat === k) ? '' : 'disabled'}>${matIco(k)}<small>${fmt(game.mat(k))}</small><em data-mg="${k}"></em></button>`).join('')}</div>
+    <p class="mtip ${msg ? 'ok' : ''}" role="status">${msg || 'แตะเพื่อเลือก กดค้างเพื่อเพิ่มรัว ฮีโร่ที่เล่นอยู่ไม่หาย'}</p>
+    <div class="mlist">${[...RARE].reverse().map(r => { const g = l.filter(x => H[x.id].rare === r); return g.length ? `<h3 class="ghead"><span class="rar ${r}">${r}</span><small>ตัวละ ${DATA.melt[r]} ก้อน</small><button class="plain mini" data-mrare="${r}"></button></h3><div class="mgrid">${g.map(cell).join('')}</div>` : ''; }).join('') || '<p class="kce">ยังไม่มีตัวซ้ำให้ย่อย<br>ได้ตัวซ้ำจากการอัญเชิญและดันเจี้ยนธาตุ</p>'}</div>
+    <div class="go"><p class="mwarn" hidden>สีแดง = ตัวซ้ำที่ยังต้องใช้อัพดาวของตัวเอง ย่อยแล้วเอาคืนไม่ได้</p><div class="two"><button class="btn blue" data-act="meltAll"></button><button class="btn gold" data-act="meltGo"></button></div></div>`);
+  meltDraw();
 }
-function meltAdd(id, n) { const x = game.meltList().find(x => x.id === id); if (!x) return; const k = Math.max(0, Math.min(x.have, (melt[id] || 0) + n)); if (k) melt[id] = k; else delete melt[id]; meltShow(); const b = dlg.querySelector(`[data-melth="${id}:${n}"]`); if (b && !b.disabled) b.focus({ preventScroll: true, focusVisible: false }); }
+function meltDraw() {
+  const all = game.meltList(), l = mSeen(), n = Object.values(melt).reduce((a, x) => a + x, 0), gain = n && game.meltGain(melt) || {}, q = t => dlg.querySelector(t); let low = false; if (!q('.mlist')) return;
+  for (const k in DATA.mats) { const e = q(`[data-mg="${k}"]`); e.textContent = gain[k] ? '+' + fmt(gain[k]) : ''; }
+  for (const x of all) { const k = melt[x.id] || 0, over = k > x.spare, c = q(`[data-mc="${x.id}"]`); low = low || over; if (!c) continue; c.classList.toggle('on', !!k); c.classList.toggle('over', over); c.querySelector('em').textContent = k ? `${k}/${x.have}` : 'x' + x.have; c.querySelector('.mhit').setAttribute('aria-label', `${H[x.id].name} เลือก ${k} จาก ${x.have}`); c.querySelector('.mnum button').disabled = !k; }
+  dlg.querySelectorAll('[data-mrare]').forEach(b => { const g = l.filter(x => H[x.id].rare === b.dataset.mrare), s = mSpare(g).reduce((a, x) => a + x.spare, 0); b.disabled = !s; b.textContent = !s ? 'เก็บไว้อัพดาว' : mFull(g) ? 'ยกเลิก' : `เลือก ${s} ตัว`; });
+  q('.mwarn').hidden = !low; const a = q('[data-act=meltAll]'), go = q('[data-act=meltGo]'); a.textContent = n ? 'ล้างที่เลือก' : 'เลือกให้ทั้งหมด'; a.disabled = !n && !mSpare(l).length; go.textContent = n ? `ย่อย ${n} ตัว` : 'ย่อย'; go.disabled = !n;
+}
+function meltAdd(id, n) { const x = game.meltList().find(x => x.id === id); if (!x) return false; const was = melt[id] || 0, k = Math.max(0, Math.min(x.have, was + n)); if (k === was) return false; if (k) melt[id] = k; else delete melt[id]; beep(n > 0 ? 520 : 390, .05, 'square', .02); meltDraw(); return true; }
+// เลือกหรือยกเลิกส่วนที่เหลือใช้ของทั้งระดับ (ไม่แตะตัวที่ต้องเก็บไว้อัพดาว)
+function meltRare(r) { const g = mSeen().filter(x => H[x.id].rare === r), off = mFull(g); for (const x of g) if (off) delete melt[x.id]; else if (x.spare) melt[x.id] = Math.max(melt[x.id] || 0, x.spare); meltDraw(); }
 // วาดใหม่แล้วคงตำแหน่งเลื่อนและโฟกัสไว้
 function feedDraw(sel) { const y = dlg.querySelector('.paper')?.scrollTop || 0; feedShow(); dlg.querySelector('.paper').scrollTop = y; const b = dlg.querySelector(sel); if (b && !b.disabled) b.focus({ preventScroll: true, focusVisible: false }); }
 // ฉากดาวขึ้น ถ้าเปลี่ยนสีดาวจะขึ้นเงาดำก่อนแล้วเปิดร่างใหม่
@@ -1638,8 +1649,8 @@ const ACT = {
   bagMode() { bagM = !bagM; bagL = false; bagT.clear(); redraw(); const e = document.querySelector('#panel .scroll'); if (e) e.scrollTop = 0; },
   bagAll() { if (bagT.size) bagT.clear(); else bagView(bagC).l.forEach(r => r.lv || bagT.add(r.id)); bagDraw(); },
   bagMelt(b) { const n = bagT.size; if (!n || !twice(b, `กดอีกครั้งเพื่อแยก ${n} เม็ด`)) return; const st = game.salvage([...bagT]); bagT.clear(); after(); toast(`แยกรูน ${n} เม็ด ได้หินเสริมรูน ${fmt(st)}`); },
-  melt: () => { melt = {}; meltShow(); }, meltAll: () => { melt = Object.keys(melt).length ? {} : Object.fromEntries(game.meltList().filter(x => x.spare).map(x => [x.id, x.spare])); meltShow(); },
-  meltGo(b) { if (!game.meltGain(melt) || !twice(b, 'กดอีกครั้ง')) return; const o = game.meltHeroes(melt); melt = {}; after(); drawSkills(); meltShow(`ได้ ${Object.entries(o).map(([k, v]) => `${DATA.mats[k]} ${fmt(v)}`).join(' · ')}`); },
+  melt: () => { melt = {}; mMat = ''; meltShow(); }, meltAll: () => { melt = Object.keys(melt).length ? {} : Object.fromEntries(mSpare(mSeen()).map(x => [x.id, x.spare])); meltDraw(); },
+  meltGo(b) { if (!game.meltGain(melt) || !twice(b, 'กดอีกครั้ง')) return; const o = game.meltHeroes(melt); melt = {}; SND.first(); after(); drawSkills(); meltShow(`ได้ ${Object.entries(o).map(([k, v]) => `${DATA.mats[k]} ${fmt(v)}`).join(' · ')}`); },
   capGo(b) { const id = b.dataset.id, c = game.capUp(id); if (!c) return; SND.first(); after(); dlg.close(); refresh(); toast(`${H[id].name} อัปเลเวลได้ถึง ${c.to.toLocaleString('en')} แล้ว`); },
   reset1: () => resetShow(), reset_star: () => resetShow(), reset_lv: () => resetLvShow(),
   resetLvGo(b) { if (!twice(b, 'กดอีกครั้ง')) return; const n = game.resetLv(hid); if (!n) return; after(); drawSkills(); dlg.close(); openTab('hero'); toast(`รีเซ็ตเลเวลแล้ว ได้ทองคืน ${fmt(n)}`); },
@@ -1663,13 +1674,13 @@ const ACT = {
   ...arenaUI.act, ...raidUI.act, rank: () => rankShow(), dps: () => dpsShow(), dpsNow: () => dpsShow(), dpsPrev: () => dpsShow(true), rename: () => naming(), guide: guideGo,
 };
 
-// ---------- กดปุ่มอัปเลเวลค้าง = อัปรัวจนปล่อยนิ้ว เร็วขึ้นเรื่อยๆ (แตะสั้น = 1 ครั้งตามเดิม) ทองไม่พอปุ่มจะปิดและหยุดเอง
+// ---------- กดปุ่มอัปเลเวล (หรือการ์ดในหน้าย่อยฮีโร่) ค้าง = รัวจนปล่อยนิ้ว เร็วขึ้นเรื่อยๆ (แตะสั้น = 1 ครั้งตามเดิม) ทองไม่พอปุ่มจะปิดและหยุดเอง
 const levelBtn = id => { if (!game.lvRoom(id)) { if (holdT) return false; if (game.capCost(id)) capShow(id); else if (!H[id].elf) { if (tab === 'hero') { sub = 'form'; showSub(); } else info(id, 'form'); } return false; } const ok = game.levelUp(id, need(id)); if (ok) { beep(520, .09, 'square', .03, 780); refresh(); } return ok; };
 let holdT = 0, held = false; // held = เพิ่งอัปรัวมา คลิกที่ตามมาตอนปล่อยนิ้วไม่นับ
 const holdEnd = () => { clearTimeout(holdT); holdT = 0; };
 document.addEventListener('pointerdown', e => {
-  holdEnd(); held = false; const b = e.target.closest('[data-up]'); if (!b || b.disabled || e.button || !e.isPrimary) return;
-  let gap = 130; const run = () => { if (!b.isConnected || b.disabled) return holdEnd(); held = true; if (!levelBtn(b.dataset.up)) return holdEnd(); gap = Math.max(50, gap * .93); holdT = setTimeout(run, gap); };
+  holdEnd(); held = false; const b = e.target.closest('[data-up],[data-melth]'); if (!b || b.disabled || e.button || !e.isPrimary) return;
+  let gap = 130; const run = () => { if (!b.isConnected || b.disabled) return holdEnd(); held = true; const m = b.dataset.melth?.split(':'); if (!(m ? meltAdd(m[0], +m[1]) : levelBtn(b.dataset.up))) return holdEnd(); gap = Math.max(50, gap * .93); holdT = setTimeout(run, gap); };
   holdT = setTimeout(run, 350);
 });
 for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, holdEnd);
@@ -1720,7 +1731,9 @@ document.addEventListener('click', e => {
   else if (d.melt) { const r = game.rune(+d.melt); if (r && (r.star < 4 && !r.lv || twice(b, 'กดอีกครั้งเพื่อแยก'))) { const n = game.salvage([r.id]); after(); dlg.close(); toast('ได้หินเสริมรูน ' + n); } }
   else if (d.meltall) { if (twice(b, 'กดอีกครั้ง')) { const n = game.salvage(game.spare(+d.meltall).map(r => r.id)); after(); runeBulk('ได้หินเสริมรูน ' + n); } }
   else if (d.fuse) { const r = game.fuse(+d.fuse); if (r) { SND.first(); after(); runeBulk(`ได้${runeName(r)} ${r.star} ดาว`); } }
-  else if (d.melth) { const [id, n] = d.melth.split(':'); meltAdd(id, +n); }
+  else if (d.melth) { if (held && e.detail) held = false; else { const [id, n] = d.melth.split(':'); meltAdd(id, +n); } }
+  else if (d.mrare) meltRare(d.mrare);
+  else if (d.mmat != null) { mMat = d.mmat; meltShow(); dlg.querySelector(`[data-mmat="${mMat}"]`)?.focus({ focusVisible: false }); }
   else if (d.star) feedShow(true);
   else if (d.fput) { feed.push(d.fput); feedDraw(`[data-fput=${d.fput}]`); }
   else if (d.fout) { feed.splice(+d.fout, 1); feedDraw('[data-act=feedAuto]'); }
