@@ -130,6 +130,7 @@ window.RaidUI = function (ui) {
     } finally { busy = false; }
   }
   function stage(mine, el, seed, out) {
+    SND.foe();
     open(`<div class="arena raid"><div class="rhud"><span class="aicons">${mine.team.map(id => `<span class="ppic">${portrait(id, ui.formOf(mine.heroes[id].star))}<i></i></span>`).join('')}</span><span class="atime" id="rTime"></span><span class="rdmg"><small>ดาเมจ</small><b id="rDmg">0</b></span></div><div class="afield"><canvas width="480" height="330" role="img" aria-label="ทีมของคุณสู้กับบอสโลกเนเมซิส"></canvas></div><div class="abar"><button class="btn quiet" data-act="raidFast">เร็ว x${me().pace()}</button><button class="btn gold" data-act="raidSkip">ข้ามไปดูผล</button></div></div>`, true);
     const fight = new Raid(mine, el, seed), cv = dlg.querySelector('canvas'); live = { fight, cv, view: new RaidView(cv, fight), out, end: 0, faces: [...dlg.querySelectorAll('.aicons .ppic')] }; fit();
   }

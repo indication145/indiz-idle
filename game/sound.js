@@ -167,11 +167,11 @@ function uiPlay(name) { // UISAME = ใช้ไฟล์เดียวกั�
   };
   if (c.state === 'running') go(); else Promise.resolve(c.resume()).then(go, () => {}); // แตะครั้งแรก: รอเบราว์เซอร์ปลดล็อกเสียง
 }
-// เสียงอัญเชิญ (gacha_sfx.js): รวมแสงดังซ้อนกันได้ทุกครั้งที่คริสตัลเปลี่ยนสี แล้วจางออกเมื่อคริสตัลแตก  เสียงอื่นตัดเฉพาะเสียงเดียวกันที่ยังค้าง หางเสียงจึงไม่ขาด
+// เสียงอัญเชิญ (gacha_sfx.js) และผลการต่อสู้ (battle_sfx.js ชื่อห้ามซ้ำกัน): รวมแสงดังซ้อนกันได้ทุกครั้งที่คริสตัลเปลี่ยนสี แล้วจางออกเมื่อคริสตัลแตก  เสียงอื่นตัดเฉพาะเสียงเดียวกันที่ยังค้าง หางเสียงจึงไม่ขาด
 const gaBuf = {}; let gaLive = [], own = false;
 const gaCut = (f, t) => { gaLive = gaLive.filter(([k, s, g]) => { if (!f(k)) return true; try { const n = ac.currentTime; g.gain.setValueAtTime(1, n); g.gain.linearRampToValueAtTime(0, n + t); s.stop(n + t + .01); } catch (e) { /* จบไปแล้ว */ } return false; }); };
 function gaPlay(name, rate) {
-  const c = ctx(), S = typeof GACHASFX === 'undefined' ? null : GACHASFX; if (!c || !S || !S[name]) return; const t = Date.now();
+  const c = ctx(), S = Object.assign({}, typeof GACHASFX === 'undefined' ? null : GACHASFX, typeof BATTLESFX === 'undefined' ? null : BATTLESFX); if (!c || !S[name]) return; const t = Date.now();
   const go = () => {
     if (c.state !== 'running' || Date.now() - t > 400) return; gaCut(k => name === 'charge' ? k !== 'charge' : k === 'charge' || k === name, .12);
     try { const s = c.createBufferSource(), g = c.createGain(), v = [name, s, g]; s.buffer = gaBuf[name] ||= pcm(c, S[name]); s.playbackRate.value = rate; g.gain.value = 1; s.connect(g).connect(outOf(c)); s.onended = () => { gaLive = gaLive.filter(x => x !== v); }; s.start(c.currentTime); gaLive.push(v); } catch (e) { /* เสียงพลาดต้องไม่ทำให้เกมหยุด */ }
@@ -205,8 +205,8 @@ const Sound = {
   },
   // เสียงปุ่มและเมนู (ui_sfx.js): การกดครั้งเดียวอาจเรียกหลายเสียง เล่นเฉพาะเสียงที่สำคัญสุด  กดรัวแล้วเสียงเดิมจางออกก่อน ไม่ซ้อนกัน
   ui(name) { if (!UIRANK[name] || own && UIRANK[name] < 3) return; if (!pend) setTimeout(() => { const k = pend; pend = ''; if (k) uiPlay(k); }, 0); if (!pend || UIRANK[name] > UIRANK[pend]) pend = name; },
-  // เสียงอัญเชิญ: charge card sr ssr  การกดที่มีเสียงนี้แล้วไม่ดังเสียงแตะปุ่มหรือเปิดหน้าต่างซ้ำ
-  gacha(name, rate = 1) { own = true; setTimeout(() => { own = false; }, 0); if (UIRANK[pend] < 3) pend = ''; gaPlay(name, rate); },
+  // เสียงอัญเชิญ charge card sr ssr และผลการต่อสู้ boss win lose  การกดที่มีเสียงนี้แล้วไม่ดังเสียงแตะปุ่มหรือเปิดหน้าต่างซ้ำ
+  clip(name, rate = 1) { own = true; setTimeout(() => { own = false; }, 0); if (UIRANK[pend] < 3) pend = ''; gaPlay(name, rate); },
   hush() { gaCut(k => k === 'charge', .12); }, // ข้ามฉากกลางคัน
   stop() { uiCut(0); gaCut(() => true, 0); if (ac) for (const k of live.concat(hits)) { k.bus.gain.cancelScheduledValues(0); k.bus.gain.value = 0; } live = []; hits = []; last = -9; },
 };

@@ -6,12 +6,12 @@
 const four = f => [1, 2, 3, 4].map(n => [`${f}_${n}`, `แบบ ${n}`]);
 const PARTS = [
   { id: 'ui', name: 'ปุ่มและเมนู', rows: [
-    { id: 'ui_tap', name: 'แตะปุ่ม', when: 'กดปุ่ม แท็บ หรือลิงก์ทุกอันที่ไม่มีเสียงของตัวเอง', opts: [...four('ui_tap'), ...[5, 6, 7, 8].map(n => [`ui_tap_${n}`, `แบบ ${n} (ใหม่)`])], now: 'ui_tap_4' },
+    { id: 'ui_tap', name: 'แตะปุ่ม', when: 'กดปุ่ม แท็บ หรือลิงก์ทุกอันที่ไม่มีเสียงของตัวเอง', opts: [...four('ui_tap'), ...[5, 6, 7, 8].map(n => [`ui_tap_${n}`, `แบบ ${n}`])], now: 'ui_tap_8' },
     { id: 'ui_open', name: 'เปิดหน้าต่าง', when: 'หน้าต่างเด้งขึ้นมา และตอนเข้าเกม', opts: four('ui_open'), now: 'ui_open_3' },
     { id: 'ui_level', name: 'อัปเลเวล', when: 'อัปเลเวลฮีโร่หรือสมบัติ รวมตอนกดค้างอัปรัว', opts: [...four('ui_level'), ['ui_reward_4', 'รับรางวัล 4']], now: 'ui_reward_4' },
-    { id: 'ui_reward', name: 'รับรางวัล', when: 'รับของจากเช็คชื่อ ภารกิจ จดหมาย สมุดฮีโร่ และดันเจี้ยน', opts: four('ui_reward'), now: 'ui_reward_4' },
-    { id: 'ui_win', name: 'สำเร็จ', when: 'ตีบวกรูนติด อัพดาว ใส่รูน ชนะอารีน่า จบรอบบอสโลก', opts: four('ui_win'), now: 'ui_win_2' },
-    { id: 'ui_fail', name: 'ไม่สำเร็จ', when: 'ตีบวกรูนไม่ติด แพ้อารีน่า', opts: four('ui_fail'), now: 'ui_fail_3' },
+    { id: 'ui_reward', name: 'รับรางวัล', when: 'รับของจากเช็คชื่อ ภารกิจ จดหมาย และสมุดฮีโร่', opts: four('ui_reward'), now: 'ui_reward_4' },
+    { id: 'ui_win', name: 'สำเร็จ', when: 'ตีบวกรูนติด อัพดาว ใส่รูน จบรอบบอสโลก', opts: four('ui_win'), now: 'ui_win_2' },
+    { id: 'ui_fail', name: 'ไม่สำเร็จ', when: 'ตีบวกรูนไม่ติด', opts: four('ui_fail'), now: 'ui_fail_3' },
   ] },
   { id: 'gacha', name: 'อัญเชิญ', rows: [
     { id: 'gacha_charge', name: 'คริสตัลรวมแสง', when: 'คริสตัลชาร์จพลัง ดังซ้ำและสูงขึ้นทุกครั้งที่คริสตัลเปลี่ยนสี (ปุ่มฟังเล่นแบบได้ SSR ให้ครบทุกสี)', opts: four('gacha_charge'), now: 'gacha_charge_3', seq: [[0, 1], [.9, 1.12], [1.52, 1.26], [2.14, 1.42]] },
@@ -20,9 +20,9 @@ const PARTS = [
     { id: 'gacha_ssr', name: 'ได้ SSR', when: 'คริสตัลสีทองแตก และตอนเงาดำเผยตัว SSR', opts: four('gacha_ssr'), now: 'gacha_ssr_3' },
   ] },
   { id: 'battle', name: 'ผลการต่อสู้', rows: [
-    { id: 'battle_boss', name: 'บอสมา', when: 'บอสโผล่ในคลื่นสุดท้ายของด่าน x-5 และ x-10 ดันเจี้ยน และหอคอย รวมตอนเริ่มตีบอสโลก', opts: four('battle_boss'), now: '' },
-    { id: 'battle_win', name: 'ชนะ', when: 'ผ่านด่าน x-5 หรือ x-10 ครั้งแรก ชนะดันเจี้ยน หอคอย และอารีน่า (ด่านธรรมดาไม่ดัง เพราะผ่านถี่มาก)', opts: four('battle_win'), now: '' },
-    { id: 'battle_lose', name: 'แพ้', when: 'ทีมล้มหมดหรือหมดเวลา ในด่าน ดันเจี้ยน หอคอย และแพ้อารีน่า (แทนเสียงไม่สำเร็จ)', opts: four('battle_lose'), now: '' },
+    { id: 'battle_boss', name: 'บอสมา', when: 'บอสโผล่ในคลื่นสุดท้ายของด่าน x-5 และ x-10 ดันเจี้ยน และหอคอย รวมตอนเริ่มตีบอสโลก', opts: four('battle_boss'), now: 'battle_boss_4' },
+    { id: 'battle_win', name: 'ชนะ', when: 'ผ่านด่าน x-5 หรือ x-10 ครั้งแรก ชนะดันเจี้ยน หอคอย และอารีน่า (ด่านธรรมดาไม่ดัง เพราะผ่านถี่มาก)', opts: four('battle_win'), now: 'battle_win_1' },
+    { id: 'battle_lose', name: 'แพ้', when: 'ทีมล้มหมดหรือหมดเวลา ในด่าน ดันเจี้ยน หอคอย และแพ้อารีน่า (แทนเสียงไม่สำเร็จ)', opts: four('battle_lose'), now: 'battle_lose_3' },
   ] },
 ];
 const files = p => [...new Set(p.rows.flatMap(r => r.opts.map(o => o[0])))];
