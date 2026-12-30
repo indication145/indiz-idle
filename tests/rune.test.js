@@ -145,3 +145,9 @@ test('ชุด 4 เม็ดทุกชุดสูสีกัน: ไม่
     const v = Object.keys(R.sets).filter(s => R.sets[s].n === 4).map(s => [s, fit({ ...base, [R.sets[s].stat]: base[R.sets[s].stat] + R.sets[s].v })]), top = Math.max(...v.map(q => q[1])); for (const [s, n] of v) sum[s] = Math.max(sum[s] || 0, n / top); }
   for (const s in sum) assert.ok(sum[s] > .93, s + ' ' + sum[s]);
 });
+test('ฟื้นชีวิตเมื่อโจมตี: อัลติที่ทำดาเมจฟื้น 1 ครั้ง ไม่นับทุกฮิต อัลติช่วยทีมไม่ฟื้น', () => {
+  const heal = (id, regen) => { const g = new Game({ stage: 3, best: 3, auto: false, heroes: { [id]: { lv: 10, star: 1, dup: 0 } }, team: [id] }, rnd(7)); for (let i = 0; g.phase !== 'fight'; i++) { assert.ok(i < 2000); g.tick(.02); }
+    for (const m of g.mons) { m.hp = m.max = 1e9; m.cd = 1e9; } const u = g.units[0], base = g.runeStat(id); g.runeStat = () => ({ ...base, regen }); u.sk = 0; u.cd = 1e9; u.hp = u.max * .3; const was = u.hp; assert.ok(g.cast(id)); for (let i = 0; i < 150; i++) { u.cd = 1e9; g.tick(.02); } return (u.hp - was) / u.max; };
+  for (const id of ['suriyan', 'lycaon', 'triton', 'chandra']) { assert.equal(heal(id, 0), 0, id); assert.ok(Math.abs(heal(id, .02) - .02) < 1e-9, id); }
+  assert.equal(heal('pan', .02), 0);
+});

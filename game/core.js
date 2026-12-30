@@ -555,6 +555,7 @@ const versus = (a, b) => DATA.elements[a].beats === b ? 1 : DATA.elements[b].bea
 const elemMul = (a, b) => [DATA.elemMul.weak, 1, DATA.elemMul.adv][versus(a, b) + 1];
 
 // ผลของอัลติ: ใส่ชื่อใน do ของสกิล ทุกผลเริ่มที่วินาที at (ปกติ .5) ถ้าตีหลายครั้งเว้นทีละ gap (ปกติ .12)
+const ultHits = q => q.do.concat(q.plus ? q.plus.do : []).some(k => k.startsWith('hit')); // อัลตินี้ทำดาเมจไหม
 const EFFECT = {
   // ตี: mul แรงกี่เท่า, n กี่ครั้ง, chance โอกาสคริ, critMul แรงคริ
   hitAll:    (g, u, q, a) => g.times(q, () => g.alive().forEach(m => g.strike(u.id, m, a * q.mul, g.hitOpt(u, q)))),
@@ -1275,6 +1276,8 @@ class Game {
     this.count('ult'); u.sk = this.stat(id).cd * (1 - (q.refund || 0)); u.act = 'attack'; u.t = 0; u.rush = 1; u.pending = false; u.cd = Math.max(u.cd, .9);
     this.emit('skill', { id, x: u.x, y: u.y, name: q.name, awake: this.awake(id), n: q.n, look: q.look });
     for (const k of q.do) EFFECT[k](this, u, q, a); if (q.plus) for (const k of q.plus.do) EFFECT[k](this, u, q.plus, a);
+    // รูนฟื้นชีวิตเมื่อโจมตี: อัลติที่ทำดาเมจฟื้น 1 ครั้งต่อการใช้ ไม่นับทุกฮิต (ผู้ใช้กำหนด 2026-12-30)
+    if (ultHits(q)) this.once(q, () => { const r = this.runeStat(id).regen; if (r && !u.dead) this.mend(u, u.max * r, id, true); });
     for (const w of this.up()) { const h = w !== u && this.sk(w.id, 'passive').allyUlt; if (h && this.healLow(h, w.id)) this.passive(w); }
     return true;
   }
@@ -1389,6 +1392,7 @@ class Game {
     const guard = (l, v) => l.forEach(w => { w.shield = Math.max(w.shield || 0, w.max * v); w.shieldT = 6; });
     this.later(.5, () => { if (m.hp <= 0) return; const up = this.up();
       if (m.lord) { const Q = skillAt(m.hero, 'ult', m.star); for (const w of [Q, Q.plus]) if (w && (w.weak || w.vuln)) up.forEach(u => this.weaken(u, w)); } // ดีบัฟของอัลติ มีเฉพาะบอสดันเจี้ยนพิเศษ
+      if (m.gear && ultHits(q)) m.hp = Math.min(m.max, m.hp + m.max * m.gear.regen); // กติกาเดียวกับฝั่งเรา
       for (const f of fx) {
         if (f.all) up.forEach(u => this.wound(u, m, m.atk * f.all, true)); else if (f.front) this.wound(up.find(u => u.tauntT > 0) || up[0], m, m.atk * f.front, true);
         else if (f.rand) for (let i = 0; i < f.n; i++) this.later(i * .12, () => { const l = this.up(); if (l.length) this.wound(l[Math.floor(this.rnd() * l.length)], m, m.atk * f.rand, true); });
@@ -1575,7 +1579,7 @@ class Game {
     return t => {
       const rate = (1 + t.aspd * F.haste) / d.every, cast = u.do ? (1 + (p.haste || 0) * rate) / (d.cd * (1 - t.cdr)) : 0;
       const out = (1 + t.atk) * (1 + t.boss * .5) * (base * rate * (1 + (n.multi || 0) + t.multi) * crit(pc, p.critMul, t) + burst * cast * crit(u.chance || 0, u.critMul, t) + t.counter * hits * crit(0, 2, t));
-      return out ** dmg * ((1 + t.hp) * (1 + t.def) * (1 + t.regen * 10 * rate)) ** live * ((cast || 1) * (cares ? 1 + t.care : 1)) ** aid;
+      return out ** dmg * ((1 + t.hp) * (1 + t.def) * (1 + t.regen * 10 * (rate + (burst ? cast : 0)))) ** live * ((cast || 1) * (cares ? 1 + t.care : 1)) ** aid;
     };
   }
   // ชุดและออปชันรองที่เหมาะกับฮีโร่ ไม่ขึ้นกับรูนที่มีอยู่ คำแนะนำจึงไม่เปลี่ยนไปมา  คืน { sets: [[ชุด, ครบกี่รอบ]], or: ชุด 4 เม็ดอื่นที่ใช้แทนได้ (อาจว่าง), subs: { สี: [ออปชันรองเรียงจากดีสุด] } }
