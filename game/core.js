@@ -909,7 +909,9 @@ class Game {
   // รีเซ็ตดาวจะได้อะไรคืน: { star: ดาวหลังรีเซ็ต, dup: ตัวซ้ำของตัวเอง, card, n: จำนวนการ์ด, mats }  null = ไม่มีดาวให้รีเซ็ต
   resetGain(id) {
     const h = this.s.heroes[id]; if (!h || h.star <= 1) return null;
-    const full = h.star <= GOLD || DATA.reset.full.includes(DATA.heroes[id].rare), u = usedOf(id, h), o = { star: full ? 1 : GOLD, dup: full ? u.own : 0, card: DATA.heroes[id].kind, n: u.el + (full ? 0 : u.own - GOLD + 1), mats: {}, gems: this.awake(id) ? this.resetFee() : 0 }; // gems = ค่ารีเซ็ต
+    const full = h.star <= GOLD || DATA.reset.full.includes(DATA.heroes[id].rare), u = usedOf(id, h); // ตัวที่อัพก่อนมีบันทึก: คืนตัวซ้ำให้พออัพกลับดาวเดิม โดยหักจากภูตธาตุ จำนวนรวมเท่าเดิม
+    if (full) { let need = 0; for (let i = 1; i < h.star; i++) need += ownNeed(DATA.heroes[id].rare, i); const d = Math.min(u.el, Math.max(0, need - u.own)); u.own += d; u.el -= d; }
+    const o = { star: full ? 1 : GOLD, dup: full ? u.own : 0, card: DATA.heroes[id].kind, n: u.el + (full ? 0 : u.own - GOLD + 1), mats: {}, gems: this.awake(id) ? this.resetFee() : 0 }; // gems = ค่ารีเซ็ต
     for (const [k, v] of [[o.card, u.seal], ['soul', u.soul]]) { const n = Math.floor(v * DATA.reset.mat); if (n) o.mats[k] = n; }
     return o;
   }
