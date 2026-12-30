@@ -1261,6 +1261,14 @@ const festNews = () => `<h3 class="shead">อีเวนต์ ${FE.name}</h3>
     <div class="fnews"><span class="fpic">${vfr(FE.shop.frame.get.frame)}</span><p>${game.festAt().open ? 'เปิดแล้ว' : `เริ่ม <b>${festDay(-1)} ${DATA.resetHour}:00 น.</b>`} ถึง <b>${festDay(FE.days - 1)} ${DATA.resetHour}:00 น.</b><br>เล่นตามปกติก็ได้วันละไม่เกิน ${festMax} ${FE.coin} เอาไปแลกของในอีเวนต์</p></div>
     <ul><li>ของขวัญปีใหม่ เพชร ${FE.gift.gems.toLocaleString('en')} ตั๋วสุ่ม ${FE.gift.ticket} ใบ กดรับในหน้าอีเวนต์ได้ 1 ครั้ง</li><li>แลกได้: ${Object.values(FE.shop).map(q => `${festName(q.get)} (${q.cost} ${FE.coin})`).join(', ')}</li><li>เข้าจากไอคอนพลุในสนามรบ หรือปุ่มภารกิจ</li><li>ร้านแลกของปิด ${festDay(FE.days + FE.after - 1)} ${DATA.resetHour}:00 น. ${FE.coin}ที่เหลือจะหายไป</li></ul>
     <h3 class="shead">กุญแจดันเจี้ยนเก็บเกินเต็มได้</h3><ul><li>กุญแจดันรูนและวัตถุดิบจากจดหมาย ร้านค้า และอีเวนต์ รับเกินจำนวนเต็มได้ เช่น 12/12 รับ 5 ดอก เป็น 17/12</li><li>ส่วนที่เกินไม่หาย แต่กุญแจประจำวันจะเติมให้เมื่อเหลือน้อยกว่าเต็ม</li></ul>`;
+// ประกาศหอคอยชั้น hall ขึ้นไป: คู่ต่อสู้ รูน และรางวัลรวมอ่านจากชั้นจริง
+const towerNews = () => {
+  const T = DATA.tower, fl = Array.from({ length: T.max - T.hall + 1 }, (_, i) => Core.towerFloor(T.hall + i)), sum = k => fl.reduce((a, F) => a + (F.prize[k] || 0), 0).toLocaleString('en'), soul = fl.reduce((a, F) => a + ((F.prize.mat || {}).soul || 0), 0), G = T.gear.lv, last = G[G.length - 1], big = Core.towerFloor(T.hall + 9), A = RU.sets.agility;
+  return `<h3 class="shead">หอคอยเพิ่มเป็น ${T.max} ชั้น</h3><div class="squad enemy"><b>คู่ต่อสู้ชั้น ${big.f}</b><div class="picks p4">${big.heroes.map(id => `<span><span class="tile">${portrait(id, formOf(big.star))}${rim(id, 1)}${elem(id)}</span>${stars(big.star)}<b>${H[id].name}</b></span>`).join('')}</div></div>
+    <ul><li>ชั้น ${T.hall} ถึง ${T.max} เจอแต่<b>ทีมฮีโร่ดาวแดง</b> ไม่มีบอสและมอนสเตอร์</li><li>ทุกคนใส่<b>รูนแนะนำ</b>ของตัวเอง เริ่มที่ ${G[0][1]} ดาว +${G[0][2]} ชั้นสูงสุด ${last[1]} ดาว +${last[2]}</li><li>ชั้นที่ลงท้ายด้วย 0 เจอ SSR ล้วน</li><li>ชั้นที่กำหนดธาตุ ให้พาธาตุนั้นไป ศัตรูจะแพ้ทาง ยกเว้นธาตุจันทร์ที่เป็นกลาง</li><li>ชั้น 1 ถึง ${T.hall - 1} เหมือนเดิม ใครผ่านครบแล้วขึ้นต่อได้เลย</li></ul>
+    <p><b>รางวัลรวมของชั้นใหม่:</b> <i class="gem"></i> ${sum('gems')} ตั๋วสุ่ม ${sum('ticket')} ใบ ${DATA.mats.soul} ${soul.toLocaleString('en')} ก้อน รูน 6 ดาว ${sum('runeN')} เม็ด</p>
+    <h3 class="shead">ชุดรูน${A.name}แรงขึ้น</h3><ul><li>ใส่ครบ ${A.n} เม็ด ได้${RU.stats[A.stat].name} +${pct(A.v)} (เดิม 5%) คนที่ใส่อยู่ได้ผลทันที</li><li>แท็บรูนของฮีโร่มี<b>รูนแนะนำ</b> บอกชุดและออปชันที่เหมาะ พร้อมชุดที่ใช้แทนได้</li></ul>`;
+};
 function newsShow() {
   const B = DATA.banners, ids = game.pullIds(), P = DATA.pull, own = DATA.starUp.purple.own.SSR, slot = DATA.starUp.purple.slot;
   const ban = Object.keys(B).map(k => { const o = game.odds(ids, k), up = B[k].up, other = ssrIn(k).find(id => id !== up); return `<li><b>${B[k].name}</b> ${up ? `เรทอัพ ${H[up].name} ${p4(o[up])} องค์อื่นองค์ละ ${p4(o[other])}` : `ตู้รวม SSR ${SSRS.length} องค์ องค์ละ ${p4(o[other])}`}</li>`; }).join('');
@@ -1281,7 +1289,9 @@ function newsShow() {
   const foeNew = DATA.biomes.map((b, i) => { const el = DATA.monEl[b.mid], win = Object.keys(EL).find(k => EL[k].beats === el); return `<div class="nz"><img src="assets/map_boss_${b.mid}.png" alt=""><div><b>${b.midName}</b><span>ด่าน ${stg(i * CH + DATA.bossEvery)} ${b.name}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div><span class="nms">${newM[i].map(m => `<i style="background-image:url(assets/m_${m}.png)" role="img" aria-label="${DATA.monsters[m]}"></i>`).join('')}</span></div>`; }).join('');
   const ST = DATA.stun, stunner = Object.keys(H).filter(i => H[i].skills.ult.stun).map(i => { const u = H[i].skills.ult; return `<div class="nz"><img src="${skImg(i, 'ult')}" alt=""><div><small>${H[i].name}</small><b>${u.name}</b><span>มึน${u.do.includes('stunFront') ? 'ตัวหน้าสุด' : 'ทุกตัว'} ${u.stun} วินาที อเวค ${u.awake.stun} วินาที</span></div></div>`; }).join('');
   show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 30 ธ.ค. 2026</p>
-    ${festNews()}
+    ${towerNews()}
+    <details ${game.s.news < 38 ? 'open' : ''}><summary>ประกาศก่อนหน้า: อีเวนต์ ${FE.name}</summary>
+    ${festNews()}</details>
     <details ${game.s.news < 37 ? 'open' : ''}><summary>ประกาศก่อนหน้า: รูนอัปเกรด ออปชันใหม่ 5 แบบ</summary>
     <h3 class="shead">รูนอัปเกรด ออปชันใหม่ 5 แบบ</h3><p>${['atk', 'def', 'aspd', 'care', 'cdr'].map(k => `<b class="nb">${RU.stats[k].name}</b>`).join(' ')}</p>
     <table><tbody>${Object.values(RU.colors).map(c => `<tr><td><b class="nb">${c.name}</b></td><td>${c.subs.map(k => `<span class="nb">${RU.stats[k].name}</span>`).join(', ')}</td></tr>`).join('')}</tbody></table>

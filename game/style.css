@@ -863,3 +863,4 @@ dialog.full #dlgBody{flex:1}
 /* รูนของทีมศัตรูในหอคอยชั้น 101 ขึ้นไป */
 .fru{display:flex;justify-content:center;gap:3px;margin-top:2px}.fru svg{width:18px;height:18px}
 .frut{margin:6px 0 0;font-size:12px;line-height:1.7;text-align:center;color:#ffe9b0}.frut span{display:inline-flex;align-items:center;gap:3px;margin:0 5px;color:#fff;white-space:nowrap}.frut svg{width:14px;height:14px}
+.news .squad.enemy{padding-inline:8px}.news .squad .picks{justify-content:center}.news .squad .picks b{white-space:nowrap;letter-spacing:-.3px;font-size:12px}
