@@ -4,7 +4,7 @@
 (function () {
 const S = 96, N = 7, MAX = 10; // S = ขนาดผืนของรอย, N = จำนวนเฟรม, MAX = รอยพร้อมกันบนจอ
 const WEAPON = {
-  suriyan: 'slash', proteus: 'slash', nyx: 'reap', triton: 'cross', artemis: 'cross', atalanta: 'chop', lycaon: 'claw', tharawadi: 'pierce', achilles: 'pierce',
+  suriyan: 'slash', proteus: 'slash', nyx: 'reap', triton: 'cross', artemis: 'cross', atalanta: 'chop', lycaon: 'claw', tharawadi: 'pierce', achilles: 'pierce', hades: 'fork',
   hephaestus: 'smash', glaucus: 'smash', prometheus: 'smash', atlas: 'smash', pan: 'bash', hypnos: 'bash', phana: 'arrow', orion: 'arrow',
   chandra: 'magic', circe: 'magic', medea: 'magic', selene: 'light', eos: 'light', asteria: 'light', chloris: 'petal', hestia: 'blast', thetis: 'sound', dionysus: 'splash',
   elf_fire: 'blast', elf_water: 'splash', elf_leaf: 'bash', elf_moon: 'light',
@@ -28,6 +28,7 @@ const SHAPE = {
   chop: (x, y, f) => Math.max(slash(x + 12, y + 3, f, .3, 32, 9), slash(x - 12, y - 3, cl(f * 1.18 - .18), .3, 32, 9)),
   claw: (x, y, f) => { const [a, b] = turn(x, y, 1.05), c = b - a * a / 150; return Math.max(swipe(a, c + 13, f, 24, 3.8), swipe(a, c, f, 33, 4.8), swipe(a, c - 13, f, 24, 3.8)); },
   pierce: (x, y, f) => { const t = cl((f - .25) / .75); return Math.max(line(x, y, -44 + t * 74, -44 + cl(f * 3) * 88, 7 * (1 - t * .5)), f > .15 ? ring(x - 6, y, 8 + f * 14, 3 * (1 - f) + .6, 1.7) * .8 : 0); },
+  fork: (x, y, f) => { const t = cl((f - .25) / .75), p = y => line(x, y, -42 + t * 72, -42 + cl(f * 3) * 86, 5.5 * (1 - t * .5)); return Math.max(p(y - 9), p(y + 9), f > .15 ? ring(x - 6, y, 8 + f * 16, 3 * (1 - f) + .6, 1.7) * .7 : 0); }, // ทวนสองง่าม
   smash: (x, y, f) => Math.max(f < .55 ? star(x, y, 40 * cl(.55 + f * 1.6), 9, .2, .4) * (1 - f) * 1.5 : 0, ring(x, y - 22, 16 + f * 30, 4.5 * (1 - f) + .8, .3)),
   bash: (x, y, f) => { const e = 1 - Math.abs(y) / 40; let m = e > 0 ? cl(1 - Math.abs(x + 12 - f * 26 + y * y / 70) / (8 * e * (1 - f * .6))) : 0; for (const a of [-.5, 0, .5]) { const [p, q] = turn(x + 6, y, a); m = Math.max(m, line(p, q, 14 + f * 18, 22 + f * 24, 2.8 * (1 - f) + .5)); } return m; },
   arrow: (x, y, f) => { let m = f < .5 ? star(x, y, 24 * cl(.5 + f * 2), 4, 0, .22) * 1.3 : 0; for (const a of [-.55, -.2, .2, .55]) { const [p, q] = turn(x, y, a); m = Math.max(m, line(p, q, 6 + cl(f * 1.5) * 26, 14 + cl(f * 1.5) * 32, 3.2 * (1 - f) + .5)); } return m; },
