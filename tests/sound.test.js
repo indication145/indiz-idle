@@ -24,8 +24,25 @@ test('โจมตีปกติ: ทุกรอยอาวุธมีเส
     try {
       const ring = f => { const n = c.log.length; f(); return c.log.length - n; }; c.currentTime = 1; A.ok(ring(() => Sound.hit('slash', 'fire')) > 0); A.equal(ring(() => Sound.hit('slash', 'fire')), 0, 'โดนหลายตัวพร้อมกันดังครั้งเดียว'); A.ok(ring(() => Sound.hit('arrow', 'leaf')) > 0, 'คนละอาวุธดังได้');
       c.currentTime = 1.1; A.ok(ring(() => Sound.hit('slash', 'fire')) > 0); let n = 0; for (const s of shapes) if (ring(() => Sound.hit(s, 'fire'))) n++; A.ok(n <= 6, `พร้อมกัน ${n}`);
-      c.currentTime = 5; Sound.ult({ look: 'slash', n: 1 }, 'fire', .5); A.equal(ring(() => Sound.hit('', 'fire')), 0, 'อัลติกำลังดัง ดาเมจอื่นเงียบ'); A.ok(ring(() => Sound.kill(false)) > 0);
+      c.currentTime = 5; Sound.ult({ look: 'slash', n: 1 }, 'fire', .5); A.equal(ring(() => Sound.hit('', 'fire')), 0, 'อัลติกำลังดัง ดาเมจอื่นเงียบ'); A.equal(Sound.kill, undefined, 'ศัตรูล้มไม่มีเสียง (ผู้ใช้กำหนด)');
     } finally { globalThis.window = had; if (!had) delete globalThis.window; delete globalThis.AudioContext; }
   } finally { delete globalThis.SFX; }
+});
+test('เปิดเฉพาะเสียงปุ่มและเมนู ส่วนอื่นปิดจนกว่าผู้ใช้จะ approve และทุกที่ที่เรียกต้องผ่านสวิตช์ของส่วนนั้น', () => {
+  const s = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), n = x => s.split(x).length - 1; A.match(s, /const SNDON = \{ ui: true, fx: false, hit: false, ult: false \}/);
+  A.equal(n('Sound.hit('), n('if (SNDON.hit && ')); A.equal(n('Sound.ult('), n('if (SNDON.ult && ')); A.equal(n('createOscillator'), 1); A.match(s, /const beep = [^\n]*\n\s*if \(!SNDON\.fx \|\| /); A.equal(n('Sound.ctx('), 2); A.equal(n('Sound.ui('), 1); A.ok(s.includes('if (SNDON.ui && game.s.sound'));
+  for (const f of ['arena_ui.js', 'raid_ui.js', 'summon.js']) A.ok(!/AudioContext|Sound\.|new Audio/.test(fs.readFileSync(path.join(__dirname, '../game', f), 'utf8')), f);
+  if (/hit: false, ult: false/.test(s)) A.ok(!fs.readFileSync(path.join(__dirname, '../game/index.html'), 'utf8').includes('"sfx.js'), 'ปิดอยู่ไม่ต้องให้ผู้เล่นโหลดไฟล์เสียง');
+});
+test('เสียงปุ่ม: มีไฟล์ครบ อัปเลเวลใช้เสียงรับรางวัล กดครั้งเดียวดังเสียงเดียวที่สำคัญสุด และเปิดปิดได้', async () => {
+  const { UISFX } = require('../game/ui_sfx.js'), ui = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'); A.deepEqual(Object.keys(UISFX), ['tap', 'open', 'reward', 'win', 'fail']);
+  A.ok(fs.statSync(path.join(__dirname, '../game/ui_sfx.js')).size < 4e5); for (const m of ui.matchAll(/uiSnd\('([a-z]+)'\)/g)) A.ok(UISFX[m[1]] || m[1] === 'level', m[1]); A.ok(fs.readFileSync(path.join(__dirname, '../game/index.html'), 'utf8').includes('src="ui_sfx.js"'));
+  const got = [], f = path.join(__dirname, '../game/sound.js'), node = () => ({ gain: { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {} }, connect: n => n, start() { got.push(this.buffer.n); }, stop() {} });
+  const c = { state: 'running', currentTime: 1, createGain: node, createBufferSource: node, createBuffer: (a, n) => ({ n, getChannelData: () => new Float32Array(n) }) }, len = k => Buffer.from(UISFX[k][1], 'base64').length / 2, had = globalThis.window;
+  globalThis.AudioContext = function () { return c; }; globalThis.window = globalThis; globalThis.UISFX = UISFX; delete require.cache[f]; const S = require(f), wait = () => new Promise(r => setTimeout(r, 15));
+  try {
+    S.ui('level'); S.ui('tap'); await wait(); A.deepEqual(got, [len('reward')]); S.ui('ไม่มี'); await wait(); A.equal(got.length, 1);
+    S.ui('level'); await wait(); A.equal(got.length, 1, 'กดค้างอัปรัวไม่ดังถี่เกิน'); c.currentTime = 1.4; S.ui('tap'); S.ui('open'); S.ui('reward'); await wait(); A.deepEqual(got.slice(1), [len('reward')]); S.stop();
+  } finally { delete require.cache[f]; delete globalThis.AudioContext; delete globalThis.UISFX; delete globalThis.Sound; if (had) globalThis.window = had; else delete globalThis.window; }
 });
 test('โหลด sound.js ก่อน ui.js', () => { const s = fs.readFileSync(path.join(__dirname, '../game/index.html'), 'utf8'); A.ok(s.indexOf('src="sound.js"') > 0 && s.indexOf('src="sound.js"') < s.indexOf('src="ui.js"')); });

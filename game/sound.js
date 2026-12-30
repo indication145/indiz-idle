@@ -141,7 +141,6 @@ const TAP = {
 };
 const GAIN = { claw: 1.8, magic: 2.2, light: 2.4, petal: 2.2, sound: 1.9, pierce: 1.7, slash: 1.5, reap: 1.3, arrow: 1.4, soft: 1.8, cross: .9, chop: .9 }; // ปรับให้ทุกอาวุธดังใกล้กัน (วัดจริงแล้ว) ไม่ใส่ = 1
 const crit = (k, p, v) => { k.clip(X, 'clink', .7 * v, 1.3 * p); k.tone(0, 150 * p, .22, .7 * v, { to: 48 }); k.hiss(0, .09, .45 * v, 7000, 2600, { q: .7 }); };
-const fall = (k, boss) => { if (boss) { k.boom(0, .9); for (let i = 0; i < 5; i++) k.clip(.18 + i * .09, 'coin', .3, 1 + i * .05); return; } k.clip(X, 'pop', .4, .8); k.hiss(0, .14, .2, 1800, 500, { q: .7 }); k.clip(.09, 'coin', .26, .95 + Math.random() * .15); }; // ศัตรูล้ม: ฟุบแล้วเหรียญกระเด็น
 function tap(c, shape, kind, { crit: big, boss, vol = 1, at } = {}) {
   const g = GAIN[shape] || 1, k = new Kit(c, { vol: vol * g, at, wet: .1 }), p = (.93 + Math.random() * .14) * (boss ? .9 : 1); (TAP[shape] || TAP.slash)(k, p, kind); if (big) crit(k, p, 1 / g); return k;
 }
@@ -153,6 +152,18 @@ function score(c, e, kind, T, opt = {}) {
   if (opt.music !== false) (MUSIC[kind] || MUSIC.fire)(k, T, big, care);
   return k;
 }
+
+const UIVOL = 1 / 1.7, UIRANK = { tap: 1, open: 2, level: 3, win: 4, fail: 4, reward: 5 }, UISAME = { level: 'reward' }, UIGAP = { level: .3 }, uiBuf = {}, uiAt = {}; let pend = '', uiLive = [];
+const uiCut = t => { for (const [s, g] of uiLive) try { const n = ac.currentTime; g.gain.setValueAtTime(UIVOL, n); g.gain.linearRampToValueAtTime(0, n + t); s.stop(n + t + .01); } catch (e) { /* จบไปแล้ว */ } uiLive = []; };
+function uiPlay(name) { // UISAME = ใช้ไฟล์เดียวกับเสียงอื่น (อัปเลเวล = รับรางวัล ผู้ใช้กำหนด 2026-12-30) UIGAP = กดค้างอัปรัวต้องห่างพอให้ได้ยินตัวโน้ต
+  const c = ctx(), S = typeof UISFX === 'undefined' ? null : UISFX, file = UISAME[name] || name; if (!c || !S || !S[file]) return; const t = Date.now();
+  const go = () => {
+    if (c.state !== 'running' || Date.now() - t > 400) return; const n = c.currentTime; if (n - (uiAt[name] ?? -9) < (UIGAP[name] || .05)) return; uiAt[name] = n; // ช้าเกินไปแล้วไม่ต้องดัง
+    try { const b = uiBuf[file] ||= pcm(c, S[file]), s = c.createBufferSource(), g = c.createGain(); uiCut(.08); s.buffer = b; g.gain.value = UIVOL; s.connect(g).connect(c.destination); s.start(n); uiLive.push([s, g]); } catch (e) { /* เสียงพลาดต้องไม่ทำให้เกมหยุด */ }
+  };
+  if (c.state === 'running') go(); else Promise.resolve(c.resume()).then(go, () => {}); // แตะครั้งแรก: รอเบราว์เซอร์ปลดล็อกเสียง
+}
+const pcm = (c, [rate, b64]) => { const s = atob(b64), n = s.length >> 1, b = c.createBuffer(1, n, rate), d = b.getChannelData(0); for (let i = 0; i < n; i++) { const v = s.charCodeAt(i * 2) | s.charCodeAt(i * 2 + 1) << 8; d[i] = (v > 32767 ? v - 65536 : v) / 32768; } return b; };
 
 let ac = null, last = -9, live = [], hits = [], hitAt = {}, hitLast = -9;
 const busy = now => live.some(k => k.end - .5 > now); // อัลติกำลังดัง เสียงตีต้องหลบให้
@@ -175,11 +186,9 @@ const Sound = {
     const near = now - hitLast < .12; hitLast = now;
     try { hits.push(tap(c, shape || 'soft', kind, { crit, boss, vol: vol * .62 * (loud ? .5 : 1) * (near ? .7 : 1) })); } catch (x) { /* เสียงพลาดต้องไม่ทำให้เกมหยุด */ }
   },
-  kill(boss) {
-    const c = ctx(); if (!c || c.state !== 'running' || !room(c.currentTime, 'kill', .1)) return;
-    try { const k = new Kit(c, { vol: boss ? .5 : .45, wet: boss ? .4 : .1 }); fall(k, boss); hits.push(k); } catch (x) { /* เหมือนข้างบน */ }
-  },
-  stop() { if (ac) for (const k of live.concat(hits)) { k.bus.gain.cancelScheduledValues(0); k.bus.gain.value = 0; } live = []; hits = []; last = -9; },
+  // เสียงปุ่มและเมนู (ui_sfx.js): การกดครั้งเดียวอาจเรียกหลายเสียง เล่นเฉพาะเสียงที่สำคัญสุด  กดรัวแล้วเสียงเดิมจางออกก่อน ไม่ซ้อนกัน
+  ui(name) { if (!UIRANK[name]) return; if (!pend) setTimeout(() => { const k = pend; pend = ''; uiPlay(k); }, 0); if (!pend || UIRANK[name] > UIRANK[pend]) pend = name; },
+  stop() { uiCut(0); if (ac) for (const k of live.concat(hits)) { k.bus.gain.cancelScheduledValues(0); k.bus.gain.value = 0; } live = []; hits = []; last = -9; },
 };
 if (typeof window !== 'undefined') window.Sound = Sound;
 if (typeof module !== 'undefined') module.exports = Sound;

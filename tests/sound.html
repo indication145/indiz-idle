@@ -1,6 +1,9 @@
 <!DOCTYPE html><html lang="th"><meta charset="utf-8"><title>ฟังเสียงในเกม</title>
-<style>body{font:16px sans-serif;background:#1a1030;color:#eee;max-width:640px;margin:20px auto;padding:0 12px}button{font:inherit;padding:8px 14px;margin:3px}p{display:flex;align-items:center;gap:6px;margin:4px 0}b{flex:1}</style>
-<h1>เสียงตีมอนสเตอร์</h1><div id="t"></div><h1>เสียงอัลติ</h1><label>ความเร็ว <select id="r"><option value="1">x1</option><option value="1.5">x2</option></select></label><div id="l"></div>
+<style>body{font:16px sans-serif;background:#1a1030;color:#eee;max-width:640px;margin:20px auto;padding:0 12px}summary{cursor:pointer;margin-top:28px;opacity:.7}button{font:inherit;padding:8px 14px;margin:3px}p{display:flex;align-items:center;gap:6px;margin:4px 0}b{flex:1}.on{background:#ffd76a}</style>
+<h1>ส่วนที่ 1 ปุ่มและเมนู (★ = อยู่ในเกมแล้ว)</h1><div id="u"></div>
+<details><summary>เสียงเก่าและตัวอย่างก่อนหน้า (ไม่อยู่ในเกม)</summary>
+<h1>ตัวอย่างอัลติจาก Ludo.ai</h1><div id="n"></div>
+<h1>เสียงตีมอนสเตอร์</h1><div id="t"></div><h1>เสียงอัลติ</h1><label>ความเร็ว <select id="r"><option value="1">x1</option><option value="1.5">x2</option></select></label><div id="l"></div></details>
 <script src="../game/core.js"></script><script src="../game/sound.js"></script><script src="../game/sfx.js"></script>
 <script>
 const at = e => ({ meteor: .46 + (e.n - 1) * .22, dance: .45 + (e.n - 1) * .12, claw: .45 + (e.n - 1) * .12, axes: .45 + (e.n - 1) * .14, rain: .3 + e.n * .09 })[e.look] || .5; // เหมือน hitAt ใน awake.js
@@ -10,5 +13,31 @@ for (const [id, h] of Object.entries(Core.DATA.heroes)) { const p = document.cre
 const TH = { slash: 'ดาบ', reap: 'เคียว', cross: 'ดาบคู่', chop: 'ขวานคู่', claw: 'กรงเล็บ', pierce: 'หอก', fork: 'ทวนสองง่าม', smash: 'ค้อน สมอ คบเพลิง ลูกโลก', bash: 'โล่', arrow: 'ธนู', magic: 'เวท', light: 'แสงดาว', petal: 'ดอกไม้', blast: 'ระเบิดขวด', sound: 'พิณ', splash: 'น้ำ', soft: 'ดาเมจอื่น (พาสซีฟ ไฟไหม้)' };
 const row = (name, l) => { const p = document.createElement('p'); p.innerHTML = `<b>${name}</b>`; for (const [n, f] of l) { const b = document.createElement('button'); b.textContent = n; b.onclick = async () => { await Sound.ctx().resume(); f(); }; p.append(b); } t.append(p); };
 for (const s in Sound.TAP) { const hit = o => Sound.hit(s === 'soft' ? '' : s, 'fire', o); row(TH[s] || s, [['ปกติ', () => hit()], ['คริ', () => hit({ crit: true })], ['รัว', () => { for (let i = 0; i < 8; i++) setTimeout(() => hit({ crit: i % 4 === 3 }), i * 260); }]]); }
-row('ศัตรูล้ม', [['มอนสเตอร์', () => Sound.kill(false)], ['บอส', () => Sound.kill(true)]]);
+// ตัวอย่างจาก Ludo.ai ยังไม่อยู่ในเกม  "เดิม" = เสียงอัลติชุดเก่าของตัวเดียวกัน ไว้เทียบ
+const pcm = {}, play = f => { for (const a of Object.values(pcm)) a.pause(); Sound.stop(); const a = pcm[f] ||= new Audio(`../sprites/sounds/ludo/${f}.mp3`); a.currentTime = 0; a.play(); };
+for (const [f, id] of [['fire', 'suriyan'], ['water', 'tharawadi'], ['leaf', 'orion'], ['moon', 'lycaon']]) { const h = Core.DATA.heroes[id], e = ev(id, false); row(`${Core.DATA.elements[h.kind]?.name || ''} ${h.name}`, [['ใหม่', () => play(f)], ['เดิม', () => { for (const a of Object.values(pcm)) a.pause(); Sound.stop(); Sound.ult(e, h.kind, at(e), { rate: 1 }); }]]); n.append(t.lastChild); }
+// เสียงที่รอผู้ใช้ฟังและ approve ก่อนใส่ในเกม (แผนใน ROADMAP.md หัวข้อ 19)  "ซ้ำ 5 ครั้ง" = ลองว่าฟังบ่อยแล้วรำคาญไหม
+// ปรับความดังให้ใกล้กันก่อนเทียบ: เฉลี่ยช่วง .05 วิที่ดังสุด = .1 แต่ยอดไม่เกิน .9
+let ac; const bufs = {}, live = new Set();
+const even = async f => {
+  ac ||= new AudioContext(); ac.resume();
+  const { b, g } = await (bufs[f] ||= (async () => {
+    const b = await ac.decodeAudioData(await (await fetch(`../sprites/sounds/eleven/${f}.wav`)).arrayBuffer()), d = b.getChannelData(0), w = Math.round(b.sampleRate * .05);
+    let pk = 0, m = 0;
+    for (let i = 0; i < d.length; i += w) { let q = 0, n = 0; for (let j = i; j < Math.min(i + w, d.length); j++) { q += d[j] * d[j]; pk = Math.max(pk, Math.abs(d[j])); n++; } m = Math.max(m, Math.sqrt(q / n)); }
+    return { b, g: Math.min(.1 / m, .9 / pk) };
+  })());
+  for (const a of Object.values(pcm)) a.pause(); Sound.stop(); for (const o of live) o.stop(); live.clear();
+  const o = ac.createBufferSource(), v = ac.createGain(); o.buffer = b; v.gain.value = g; o.connect(v).connect(ac.destination); o.start(); live.add(o); o.onended = () => live.delete(o);
+};
+// ElevenLabs แผน Starter (ใช้ในเกมที่ขายของได้) เสียงละ 4 แบบ  ปุ่ม "ซ้ำ 5" เล่นแบบที่กดฟังล่าสุดของแถวนั้น
+// ★ = ชุดที่ผู้ใช้เลือก 2026-12-30 และอยู่ในเกมแล้ว ต้องตรงกับ PICK ใน sprites/sounds/make_ui.py
+// เลข 0 = อัปเลเวลใช้เสียงรับรางวัล 4 (ผู้ใช้กำหนด)
+const FILE = (f, n) => n ? f + '_' + n : 'ui_reward_4';
+const BEST = { ui_tap: 4, ui_open: 3, ui_level: 0, ui_reward: 4, ui_win: 2, ui_fail: 3 };
+row('ฟังชุดที่เลือก ★ เรียงทั้ง 6 เสียง', [['▶ ฟังทั้งชุด', () => Object.entries(BEST).forEach(([f, n], i) => setTimeout(() => even(FILE(f, n)), i * 1400))]]); u.append(t.lastChild);
+for (const [f, name, gap] of [['ui_tap', '1. แตะปุ่ม', 250], ['ui_open', '2. เปิดหน้าต่าง', 600], ['ui_level', '3. อัปเลเวล', 350], ['ui_reward', '4. รับรางวัล', 0], ['ui_win', '5. สำเร็จ', 0], ['ui_fail', '6. ไม่สำเร็จ', 0]]) {
+  let last = FILE(f, BEST[f]); const go = n => () => { last = FILE(f, n); even(last); for (const b of p.querySelectorAll('button')) b.classList.toggle('on', (parseInt(b.textContent.replace('★', '')) || 0) === n && !b.textContent.startsWith('ซ้ำ')); };
+  row(name, [...(BEST[f] ? [1, 2, 3, 4] : [1, 2, 3, 4, 0]).map(n => [(BEST[f] === n ? '★' : '') + (n || 'รางวัล 4'), go(n)]), ...(gap ? [['ซ้ำ 5', () => { for (let i = 0; i < 5; i++) setTimeout(() => even(last), i * gap); }]] : [])]); const p = t.lastChild; u.append(p);
+}
 </script></html>

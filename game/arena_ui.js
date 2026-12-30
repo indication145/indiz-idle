@@ -150,7 +150,7 @@ window.ArenaUI = function (ui) {
   function result() {
     if (!live) return; const { out, f, cv, fight } = live, other = dlg.open && !cv.isConnected; live = null; const a = me().s.arena; if (!out.pal) { load(true); ui.redraw(); } if (other) return toast(`${out.pal ? 'ประลอง' : 'อารีน่า'}: ${out.win ? 'ชนะ' : 'แพ้'} ${f.name}`); // มีหน้าต่างอื่นขึ้นแทน ห้ามทับ
     fight.run(); // กดข้าม = คิดส่วนที่เหลือให้จบก่อน สรุป DPS จะได้ครบทั้งไฟต์
-    if (out.win) SND.first(); show(out.win ? 'ชนะ!' : 'แพ้', `<div class="ares ${out.win ? 'w' : ''}">${ico('arena')}${out.pal ? `<b>ประลองกับ ${esc(f.name || ui.NONAME)}</b>` : `<b>${out.delta >= 0 ? '+' : ''}${out.delta} คะแนน</b><p>${badge(a.pts)} ${fmt(a.pts)} คะแนน</p><p><i class="gem"></i> เพชร +${out.gems}</p><p>${coin} เหรียญอารีน่า +${out.coin} (มี ${fmt(a.coin)})</p>`}${out.first ? `<p>ชนะครั้งแรกของวัน <span class="qp">${ui.prizeRow(out.first)}</span></p>` : ''}${out.win ? '' : '<p class="note">ลองสลับธาตุให้ได้เปรียบ เปลี่ยนคนยืนหน้า หรือใส่รูนให้ครบชุด</p>'}</div><div class="asum"><p>สรุปการต่อสู้ ${Math.round(fight.t)} วินาที<small>MVP = Dmg มากสุดในทีม แถบสว่าง = มากสุดในทีมด้านนั้น</small></p>${[fight.me.snap, fight.foe.snap].map((s, i) => `<div class="${i ? 'r' : ''}"><b>${esc(s.name || ui.NONAME)}</b>${meterHtml(s)}</div>`).join('')}</div>${out.pal ? '<div class="go two"><button class="btn quiet" data-act="friends">กลับ</button><button class="btn red" data-act="arenaPal">ประลองอีก</button></div>' : `<div class="go">${ui.OK('ตกลง')}</div>`}`); meterDraw({ fight, meters: meterEls() });
+    if (out.win) SND.ok(); else SND.no(); show(out.win ? 'ชนะ!' : 'แพ้', `<div class="ares ${out.win ? 'w' : ''}">${ico('arena')}${out.pal ? `<b>ประลองกับ ${esc(f.name || ui.NONAME)}</b>` : `<b>${out.delta >= 0 ? '+' : ''}${out.delta} คะแนน</b><p>${badge(a.pts)} ${fmt(a.pts)} คะแนน</p><p><i class="gem"></i> เพชร +${out.gems}</p><p>${coin} เหรียญอารีน่า +${out.coin} (มี ${fmt(a.coin)})</p>`}${out.first ? `<p>ชนะครั้งแรกของวัน <span class="qp">${ui.prizeRow(out.first)}</span></p>` : ''}${out.win ? '' : '<p class="note">ลองสลับธาตุให้ได้เปรียบ เปลี่ยนคนยืนหน้า หรือใส่รูนให้ครบชุด</p>'}</div><div class="asum"><p>สรุปการต่อสู้ ${Math.round(fight.t)} วินาที<small>MVP = Dmg มากสุดในทีม แถบสว่าง = มากสุดในทีมด้านนั้น</small></p>${[fight.me.snap, fight.foe.snap].map((s, i) => `<div class="${i ? 'r' : ''}"><b>${esc(s.name || ui.NONAME)}</b>${meterHtml(s)}</div>`).join('')}</div>${out.pal ? '<div class="go two"><button class="btn quiet" data-act="friends">กลับ</button><button class="btn red" data-act="arenaPal">ประลองอีก</button></div>' : `<div class="go">${ui.OK('ตกลง')}</div>`}`); meterDraw({ fight, meters: meterEls() });
   }
   function rankShow() {
     ui.peerList(rankShow);
@@ -163,7 +163,7 @@ window.ArenaUI = function (ui) {
   }
   function buy(k) {
     const o = me().arenaBuy(k); if (!o) return; if (o.full) return shop('คลังรูนเต็ม แยกรูนก่อน');
-    ui.store(); SND.first(); shop(o.rune ? `ได้${ui.runeName(o.rune)} 6 ดาว อยู่ในคลังรูน` : o.gold ? `ได้ทอง ${fmt(o.gold)}` : `ได้${A.shop[k].name}`); ui.redraw();
+    ui.store(); SND.gift(); shop(o.rune ? `ได้${ui.runeName(o.rune)} 6 ดาว อยู่ในคลังรูน` : o.gold ? `ได้ทอง ${fmt(o.gold)}` : `ได้${A.shop[k].name}`); ui.redraw();
   }
   function defend() {
     const g = me(), cur = g.arenaTeam().join(); const same = g.s.teams.findIndex(t => t.join() === cur);
@@ -173,10 +173,10 @@ window.ArenaUI = function (ui) {
   return {
     panel, load, frame, get on() { return !!live; },
     // รางวัลจบสัปดาห์: เรียกจาก refresh()
-    weekly() { const g = me(); if (!g.arenaOpen()) return; g.arenaBox(); const w = g.arenaWon; if (!w || dlg.open) return; g.arenaWon = null; ui.store(); SND.first(); at = 0; show('จบสัปดาห์อารีน่า', `<div class="ares w">${ico('arena')}<b>ขั้น${w.tier}</b><p><i class="gem"></i> เพชร +${fmt(w.gems)}</p><p>${coin} เหรียญอารีน่า +${fmt(w.coin)}</p></div>${ui.OK('รับรางวัล')}`); },
+    weekly() { const g = me(); if (!g.arenaOpen()) return; g.arenaBox(); const w = g.arenaWon; if (!w || dlg.open) return; g.arenaWon = null; ui.store(); SND.gift(); at = 0; show('จบสัปดาห์อารีน่า', `<div class="ares w">${ico('arena')}<b>ขั้น${w.tier}</b><p><i class="gem"></i> เพชร +${fmt(w.gems)}</p><p>${coin} เหรียญอารีน่า +${fmt(w.coin)}</p></div>${ui.OK('รับรางวัล')}`); },
     peerOf, palDuel, act: { arenaGo: go, arenaPal: () => prep(), arenaRank: rankShow, arenaPrize: () => prizeShow(), arenaShop: () => shop(), arenaDef: defend, arenaHelp: help, arenaNew: () => { foes = []; load(true); ui.redraw(); }, arenaSkip: () => result(), arenaFast(b) { b.textContent = 'เร็ว x' + me().nextSpeed(); } },
     tick,
-    click(d) { if (d.foe) { pal = null; prep(+d.foe); } else if (d.aprize) prizeShow(d.aprize); else if (d.ateam) { team = +d.ateam; prep(pick); } else if (d.abuy) buy(d.abuy); else if (d.adef) { if (me().setArenaTeam(me().s.teams[+d.adef])) { ui.store(); ui.sync(); SND.first(); defend(); } } else return false; return true; },
+    click(d) { if (d.foe) { pal = null; prep(+d.foe); } else if (d.aprize) prizeShow(d.aprize); else if (d.ateam) { team = +d.ateam; prep(pick); } else if (d.abuy) buy(d.abuy); else if (d.adef) { if (me().setArenaTeam(me().s.teams[+d.adef])) { ui.store(); ui.sync(); SND.ok(); defend(); } } else return false; return true; },
   };
 };
 })();

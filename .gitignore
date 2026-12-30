@@ -14,3 +14,7 @@ __pycache__/
 # เวอร์ชันเก่าและไฟล์ zip ที่โหลดมา
 _archive/
 *.zip
+
+# เสียงต้นฉบับ ElevenLabs ข้อตกลงห้ามแจกเป็นไฟล์เดี่ยว และ repo นี้เป็นสาธารณะ
+sprites/sounds/eleven/**/*.mp3
+sprites/sounds/eleven/**/*.wav

@@ -145,7 +145,7 @@ window.RaidUI = function (ui) {
   }
   function result() {
     if (!live) return; const { out, cv } = live, other = dlg.open && !cv.isConnected; live = null; ui.redraw(); ui.refresh(); if (other) return toast(`บอสโลก: ดาเมจ ${big(out.dmg)}`);
-    const g = me(), a = g.raidBox(), n = g.raidReady(), nx = R.mine[g.raidGot(a)[0]]; SND.first();
+    const g = me(), a = g.raidBox(), n = g.raidReady(), nx = R.mine[g.raidGot(a)[0]]; SND.ok();
     show('จบการต่อสู้', `<div class="ares w">${ico('raid')}<p>ดาเมจครั้งนี้</p><b>${big(out.dmg)}</b>${out.best ? '<p class="rnew">สถิติใหม่ของสัปดาห์!</p>' : ''}<p>รวมสัปดาห์นี้ ${big(a.dmg)}${nx ? ` · อีก ${big(nx.at - a.dmg)} ถึงรางวัลถัดไป` : ''}</p><p>เลือดบอสเหลือ ${pc(a.part)}</p></div>${n ? `<div class="go"><button class="btn gold" data-act="raidPrize">ดูรางวัล ${n} ขั้น</button></div>` : ui.OK('ตกลง')}`);
   }
   function prize(got) {
@@ -162,14 +162,14 @@ window.RaidUI = function (ui) {
   return {
     panel, load, frame, get on() { return !!live; },
     // รางวัลค้างจากสัปดาห์ก่อน: เรียกจาก refresh()
-    weekly() { const g = me(); if (!g.raidOpen()) return; g.raidBox(); if (g.s.raid.old && Member.email && !loading && Date.now() - at > 6e5) load(true); const w = g.raidWon; if (!w || dlg.open) return; g.raidWon = null; ui.store(); SND.first(); show('จบสัปดาห์บอสโลก', `<div class="ares w">${ico('raid')}<p>รางวัลที่ยังไม่ได้รับ</p></div>${ui.prizeBox(w)}${ui.OK('รับรางวัล')}`); },
+    weekly() { const g = me(); if (!g.raidOpen()) return; g.raidBox(); if (g.s.raid.old && Member.email && !loading && Date.now() - at > 6e5) load(true); const w = g.raidWon; if (!w || dlg.open) return; g.raidWon = null; ui.store(); SND.gift(); show('จบสัปดาห์บอสโลก', `<div class="ares w">${ico('raid')}<p>รางวัลที่ยังไม่ได้รับ</p></div>${ui.prizeBox(w)}${ui.OK('รับรางวัล')}`); },
     // ข้อความในประกาศ (newsShow ใน ui.js)
     news: () => `<h3 class="shead">ใหม่ บอสโลก ${R.name}</h3><div class="rboss" role="img" aria-label="${R.name} ${R.title}"><span class="rart"></span><div class="rwho"><small>${R.title}</small><b>${R.name}</b></div></div>
       <ul><li>ผู้เล่นทุกคนช่วยกันลดเลือดบอสตัวเดียวกัน ตีได้<b>วันละ ${R.daily} ครั้ง</b> ครั้งละ ${R.time} วินาที</li><li>เปิดเมื่อผ่านด่าน ${Core.stageName(R.need)} เข้าได้ที่ปุ่มบอสโลกในหน้าผจญภัยหรือหน้าแผนที่</li><li>ทุกคนเลเวลเท่ากัน ไม่นับสมบัติ วัดที่ดาว รูน และการจัดทีม</li><li>แต่ละสัปดาห์มี 1 ธาตุที่ตีบอสแรงขึ้น ${pc(R.favor)}</li><li>เริ่มใหม่ทุกคืนวันอาทิตย์ ${DATA.resetHour}:00 น.</li></ul>
       <h3 class="shead">ระวังสกิลของบอส</h3>${foes()}
       <h3 class="shead">รางวัลทุกสัปดาห์</h3><ul><li><b>ส่วนตัว ${R.mine.length} ขั้น</b> ตามดาเมจรวมของคุณ</li><li><b>รางวัลรวม ${R.team.length} ขั้น</b> เมื่อเลือดบอสลดถึง ${R.team.map(q => pc(q.at)).join(' ')} ทุกคนที่ร่วมตีได้เหมือนกัน</li><li>ได้ทอง หินเสริมรูน หินธาตุ หินอเวค และตั๋วสุ่ม อันดับไว้โชว์ฝีมือ ไม่มีรางวัลเพิ่ม</li></ul>
       <p class="note">ปุ่มคลังรูนในหน้าผจญภัยถูกซ่อนบนบางขนาดจอ เข้าได้จากหน้าดันเจี้ยนรูน</p>`,
-    act: { raidPrep: prep, raidGo: go, raidRank: rankShow, raidHelp: help, raidPrize: () => prize(), raidClaim() { const o = me().raidClaim(); if (!o) return; ui.after(); SND.first(); prize(o); ui.redraw(); }, raidSkip: () => result(), raidFast(b) { b.textContent = 'เร็ว x' + me().nextSpeed(); } },
+    act: { raidPrep: prep, raidGo: go, raidRank: rankShow, raidHelp: help, raidPrize: () => prize(), raidClaim() { const o = me().raidClaim(); if (!o) return; ui.after(); SND.gift(); prize(o); ui.redraw(); }, raidSkip: () => result(), raidFast(b) { b.textContent = 'เร็ว x' + me().nextSpeed(); } },
     click(d) { if (!d.rteam) return false; team = +d.rteam; prep(); return true; },
   };
 };

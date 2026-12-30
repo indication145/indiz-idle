@@ -13,7 +13,7 @@ PICK = {
     # โจมตีปกติ (TAP ใน sound.js): สั้นมาก ตัดหัวให้ดังทันทีที่โดน
     'flesh1': ('slime3', 22050, .06, .16, 0), 'flesh2': ('slime4', 22050, .04, .16, 0), 'bite': ('bite-small', 22050, .02, .09, 0), 'knock': ('wood-small', 22050, .01, .15, 0),
     'mail': ('chainmail1', 22050, .02, .26, 0), 'pound': ('cloth-heavy', 22050, .035, .1, 0), 'glass': ('bottle', 22050, .02, .24, 0), 'clink': ('metal-small2', 22050, 0, .12, 0),
-    'pop': ('bubble', 22050, .03, .14, 0), 'coin': ('coin3', 32000, 0, .22, 0),
+    'pop': ('bubble', 22050, .03, .14, 0),
 }
 def read(p):
     w = wave.open(p); n, c, sw, sr = w.getnframes(), w.getnchannels(), w.getsampwidth(), w.getframerate(); b = np.frombuffer(w.readframes(n), np.uint8)
