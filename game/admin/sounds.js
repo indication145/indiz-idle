@@ -14,10 +14,10 @@ const PARTS = [
     { id: 'ui_fail', name: 'ไม่สำเร็จ', when: 'ตีบวกรูนไม่ติด แพ้อารีน่า', opts: four('ui_fail'), now: 'ui_fail_3' },
   ] },
   { id: 'gacha', name: 'อัญเชิญ', rows: [
-    { id: 'gacha_charge', name: 'คริสตัลรวมแสง', when: 'คริสตัลชาร์จพลัง ดังซ้ำและสูงขึ้นทุกครั้งที่คริสตัลเปลี่ยนสี (ปุ่มฟังเล่นแบบได้ SSR ให้ครบทุกสี)', opts: four('gacha_charge'), now: '', seq: [[0, 1], [.9, 1.12], [1.52, 1.26], [2.14, 1.42]] },
-    { id: 'gacha_card', name: 'เปิดการ์ด', when: 'คริสตัลแตกแล้วได้ N หรือ R และตอนการ์ดแต่ละใบโผล่ขึ้นมา', opts: four('gacha_card'), now: '' },
-    { id: 'gacha_sr', name: 'ได้ SR', when: 'คริสตัลสีม่วงแตก ระดับสูงสุดที่ได้คือ SR', opts: four('gacha_sr'), now: '' },
-    { id: 'gacha_ssr', name: 'ได้ SSR', when: 'คริสตัลสีทองแตก และตอนเงาดำเผยตัว SSR', opts: four('gacha_ssr'), now: '' },
+    { id: 'gacha_charge', name: 'คริสตัลรวมแสง', when: 'คริสตัลชาร์จพลัง ดังซ้ำและสูงขึ้นทุกครั้งที่คริสตัลเปลี่ยนสี (ปุ่มฟังเล่นแบบได้ SSR ให้ครบทุกสี)', opts: four('gacha_charge'), now: 'gacha_charge_3', seq: [[0, 1], [.9, 1.12], [1.52, 1.26], [2.14, 1.42]] },
+    { id: 'gacha_card', name: 'เปิดการ์ด', when: 'คริสตัลแตกแล้วได้ N หรือ R และตอนการ์ดแต่ละใบโผล่ขึ้นมา', opts: four('gacha_card'), now: 'gacha_card_3' },
+    { id: 'gacha_sr', name: 'ได้ SR', when: 'คริสตัลสีม่วงแตก ระดับสูงสุดที่ได้คือ SR', opts: four('gacha_sr'), now: 'gacha_sr_3' },
+    { id: 'gacha_ssr', name: 'ได้ SSR', when: 'คริสตัลสีทองแตก และตอนเงาดำเผยตัว SSR', opts: four('gacha_ssr'), now: 'gacha_ssr_3' },
   ] },
 ];
 const files = p => [...new Set(p.rows.flatMap(r => r.opts.map(o => o[0])))];

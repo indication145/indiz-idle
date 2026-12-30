@@ -23,7 +23,7 @@ const ELEM = Object.fromEntries([...Object.keys(H), ...URS, ...ELVES].map(id => 
 
 // ---------- เสียงสั้นๆ
 const lastPlay = {}; // เสียงอัลติอยู่ใน sound.js ใช้เครื่องเสียงร่วมกัน
-const SNDON = { ui: true, gacha: false, fx: false, hit: false, ult: false }, anySnd = Object.values(SNDON).includes(true); // เสียงแยกเป็นส่วน เปิดทีละส่วนหลังผู้ใช้ approve ตามแผนใน ROADMAP.md หัวข้อ 19  ui = ปุ่มและเมนู (เปิดแล้ว 2026-12-30) gacha = อัญเชิญ  fx = เสียงบี๊บเดิมของฉากอัพดาวและผลการต่อสู้
+const SNDON = { ui: true, gacha: true, fx: false, hit: false, ult: false }, anySnd = Object.values(SNDON).includes(true); // เสียงแยกเป็นส่วน เปิดทีละส่วนหลังผู้ใช้ approve ตามแผนใน ROADMAP.md หัวข้อ 19  ui = ปุ่มและเมนู (เปิดแล้ว 2026-12-30) gacha = อัญเชิญ  fx = เสียงบี๊บเดิมของฉากอัพดาวและผลการต่อสู้
 addEventListener('pointerup', () => { if (anySnd && game.s.sound) Sound.ctx(); }); // มือถือปลดล็อกเสียงได้เฉพาะตอนแตะจอ
 const beep = (f, d, type = 'square', v = .035, to) => {
   if (!SNDON.fx || !game.s.sound) return; const n = performance.now(); if (n - (lastPlay[f] || 0) < 70) return; lastPlay[f] = n;
