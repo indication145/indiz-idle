@@ -5,11 +5,12 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 PICK = {
     'gacha': {'charge': 3, 'card': 3, 'sr': 3, 'ssr': 3},  # ผู้ใช้เลือก 2026-12-30
-    'battle': {'boss': 4, 'win': 1, 'lose': 3},  # ผู้ใช้เลือก 2026-12-30
+    'battle': {'boss': 9, 'win': 1, 'lose': 3},  # ผู้ใช้เลือก 2026-12-30
     'hit': {'blade': 1, 'heavy': 4, 'pierce': 2, 'magic': 8},  # ผู้ใช้เลือก 2026-12-30
     'ult': {'suriyan': 2, 'circe': 1, 'tharawadi': 4, 'achilles': 4, 'orion': 3, 'artemis': 4, 'lycaon': 2, 'selene': 1, 'hades': 1},  # ผู้ใช้เลือก 2026-12-30 (id ฮีโร่)
 }
 RATE = {'ult': 24000}  # อัลติมีหลายไฟล์และยาว ลดให้โหลดเบา
+LOUD = {'battle_boss': .55}  # เบากว่าปกติ ต้องตรงกับเลขความดังใน opts ของ game/admin/sounds.js
 for part, picks in PICK.items():
     if sys.argv[1:] and part not in sys.argv[1:]: continue
     out = {}
@@ -17,7 +18,7 @@ for part, picks in PICK.items():
         w = wave.open(os.path.join(HERE, 'eleven', f'{part}_{k}_{n}.wav')); sr = w.getframerate(); assert w.getsampwidth() == 2
         x = np.frombuffer(w.readframes(w.getnframes()), '<i2').reshape(-1, w.getnchannels()).mean(1) / 32768
         # ดังเท่ากับที่ฟังในหน้าแอดมิน: ช่วง .05 วิที่ดังสุด = .1 แต่ยอดไม่เกิน .9
-        m = max(np.sqrt((x[i:i + sr // 20] ** 2).mean()) for i in range(0, len(x), sr // 20)); x = x * min(.1 / m, .9 / np.abs(x).max())
+        m = max(np.sqrt((x[i:i + sr // 20] ** 2).mean()) for i in range(0, len(x), sr // 20)); x = x * min(.1 / m, .9 / np.abs(x).max()) * LOUD.get(f'{part}_{k}', 1)
         r = min(RATE.get(part, 32000), sr); X = np.fft.rfft(x); X[np.fft.rfftfreq(len(x), 1 / sr) > r * .47] = 0; x = np.fft.irfft(X, len(x)); x = np.interp(np.arange(0, len(x) - 1, sr / r), np.arange(len(x)), x)
         on = np.flatnonzero(np.abs(x) > .002); x = x[0 if part == 'ult' else max(0, on[0] - 40):on[-1] + 1]  # อัลติห้ามตัดหัว: ระเบิดต้องเริ่มที่วินาที LEAD
         f = min(len(x) // 4, int(r * .06)); x[-f:] *= np.linspace(1, 0, f); x[:24] *= np.linspace(0, 1, 24)
