@@ -43,3 +43,8 @@ test('เซฟแปลกปลอมถูกล้าง และตัว�
   for (const k of ['b_nemesis', 'raid_nemesis', 'fx_nemesis_aura', 'fx_nscythe', 'fx_chain', 'fx_orb', 'fx_scales', 'fx_judge']) A.ok(fs.existsSync(path.join(__dirname, `../game/assets/${k}.webp`)), k);
   const src = fs.readFileSync(path.join(__dirname, '../game/raid.js'), 'utf8'); A.ok(!/Math\.random/.test(src));
 });
+test('เลขบนจอบอสโลกคูณเฉพาะตอนแสดง ค่าจริงไม่คูณ', () => {
+  const read = f => fs.readFileSync(path.join(__dirname, '../game', f), 'utf8'), ui = read('raid_ui.js');
+  A.ok(R.shown >= 1000); A.ok(!/\bshown\b/.test(read('raid.js'))); A.match(ui, /NUMS\[e\.type\] \? \{ \.\.\.e, v: e\.v \* R\.shown \}/);
+  A.deepEqual([...ui.matchAll(/\bfmt\(([a-z.]+)/g)].map(m => m[1]).sort(), ['info.people', 'power', 'v'], 'ดาเมจและเลือดบอสต้องผ่าน big()');
+});
