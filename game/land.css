@@ -65,7 +65,7 @@ main{grid-area:2/2}
 .side>.seg.wide{flex:none;flex-direction:column;margin:0;padding:3px;gap:1px}.side>.seg.wide button{flex:none;min-height:clamp(34px,9.6vh,40px);position:relative;font-size:14px}.side .seg .dot::after{right:8px;top:6px}
 .side>.mtab{grid-template-columns:repeat(6,1fr);gap:4px;margin:0 0 2px}.side .mtab button{min-height:clamp(40px,13vh,56px);padding:1px 2px}.side .mtab button::before{border-width:12px;border-image-width:12px}.side .mtab .ico{width:clamp(18px,5.6vh,24px);height:clamp(18px,5.6vh,24px)}.side .mtab b{font-size:13px}.side .mtab i{display:none!important}.side .mtab button{grid-column:span 2}.side .mtab button:nth-child(n+4){grid-column:span 3}
 .side>.seg.lines{display:grid;grid-template-columns:4fr 5fr}.side .lines button:first-child{grid-column:1/-1}
-.side .seg.lines button{flex-direction:row;gap:4px;font-size:13px}.side .lines .ico{width:18px;height:18px}
+.side .seg.lines button{flex-direction:row;gap:4px;font-size:13px}.side .lines .ico{width:20px;height:20px}
 .side .row{flex-wrap:wrap;justify-content:center;gap:6px;padding:0}.side .row>*{flex:1 1 auto;justify-content:center}.side .qseg span{flex:2}.side .qseg button{flex:1}.side .minis{flex-wrap:wrap}.side .hbar .minis .ico{display:none}@media (max-height:360px){.side .hbar .mini i{display:none}}.side .minis>*,.side .row>.plain{flex:1 1 auto;min-height:40px;padding:0 6px;font-size:13px}.side .seg:not(.wide) button{flex:1;min-width:0;padding:0 4px}.side .seg.lines:not(.wide) button{padding:0 1px;gap:2px}
 .scroll{margin:0 -6px 0 0;padding:4px 8px 6px 2px}
 .sheet:has(.x) .scroll{scroll-padding-top:0}

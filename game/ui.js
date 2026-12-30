@@ -33,7 +33,7 @@ const SND = { dmg: () => beep(170, .07, 'square', .018, 90), kill: () => beep(62
 
 // ---------- ภาพฮีโร่และไอคอน
 const ico = n => `<svg class="ico" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const CLS = { attack: 'atk', defense: 'def', hybrid: 'skill', support: 'hp' }; // ไอคอนสาย
+const CLS = { attack: 'cls_attack', defense: 'cls_defense', hybrid: 'cls_hybrid', support: 'cls_support' }; // ไอคอนสาย
 const cls = id => `<span class="cls">${ico(CLS[H[id].cls])}สาย${DATA.classes[H[id].cls].name}</span>`;
 const elem = id => `<span class="el ${ELEM[id]}">${ico(ELEM[id])}</span>`;
 const elk = k => `<span class="el ${k === 'leaf' ? 'wood' : k}">${ico(k === 'leaf' ? 'wood' : k)}</span>`, EL = DATA.elements; // ไอคอนจากรหัสธาตุ
