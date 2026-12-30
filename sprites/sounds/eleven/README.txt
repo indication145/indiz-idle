@@ -29,3 +29,20 @@ hit_magic_5: water droplet plop with a soft punch, magical orb hitting target, m
 hit_magic_6: two quick soft plucked notes with a tiny pop, kalimba spell hit, mobile game, dry, no reverb, no voice
 hit_magic_7: Game hit sound: short airy swoosh with a light snappy tap, soft wind spell, mid tone around 1000 Hz, no bass, starts immediately, dry, no voice
 hit_magic_8: Game hit sound: single quick small flame burst, crisp airy fire puff with a snappy pop, bright mid tone around 1200 Hz, no bass, no rumble, starts immediately, dry, no voice
+ult_<ธาตุ>_<up|hit>_1 ถึง 4 = ต้นฉบับ A_1 A_2 B_1 B_2 ผ่าน ../prep_ult.py  ทุก prompt ต่อท้ายด้วย "Mobile fantasy RPG, clear on small phone speakers, no sub bass, no music, no voice"
+ult_fire_upA .8 วิ: Fire power charging up fast, flames roaring inward and rising in pitch, ends at the peak without impact
+ult_fire_upB .8 วิ: Quick rising fiery whoosh with crackling embers, building tension, ends abruptly at the peak
+ult_water_upA .8 วิ: Water surge gathering fast, swirling rushing water rising in pitch, ends at the peak without splash
+ult_water_upB .8 วิ: Bubbling water swell quickly rising into a tight whirl, building tension, ends abruptly at the peak
+ult_leaf_upA .8 วิ: Leaves and wind spiralling inward fast, rustling whoosh rising in pitch, ends at the peak without impact
+ult_leaf_upB .8 วิ: Wooden bow creak and vines tightening quickly with a rising airy whoosh, ends abruptly at the peak
+ult_moon_upA .8 วิ: Dark moonlight energy drawn inward, smooth reversed airy swell rising, mysterious, ends at the peak without impact
+ult_moon_upB .8 วิ: Quick reversed glass bell swell rising, ethereal night spell charge, warm mid tone, ends abruptly at the peak
+ult_fire_hitA 1.5 วิ: Powerful fire explosion hit, punchy mid-range blast with roaring flames and a short crackling tail, starts immediately
+ult_fire_hitB 1.5 วิ: Huge flaming sword strike impact, sharp hot burst then flames whooshing away, starts immediately
+ult_water_hitA 1.5 วิ: Powerful wave crash hit, big splash burst with water spray falling, punchy, starts immediately
+ult_water_hitB 1.5 วิ: Water spell explosion, heavy round plunge impact then splashing droplets, starts immediately
+ult_leaf_hitA 1.5 วิ: Nature spell impact, wooden crack and thump with a burst of leaves swirling away in the wind, starts immediately
+ult_leaf_hitB 1.5 วิ: Strong gust and earthy impact, roots breaking through ground, then soft rustling leaves tail, starts immediately
+ult_moon_hitA 1.5 วิ: Moonlight spell impact, deep resonant bell strike with a dark airy shockwave, warm, elegant tail, starts immediately
+ult_moon_hitB 1.5 วิ: Dark night magic slash burst, punchy hit then ghostly whoosh fading away with a low glassy ring, starts immediately
