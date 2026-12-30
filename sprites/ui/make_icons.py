@@ -144,7 +144,7 @@ for y in range(k.height):
 k = k.crop(k.getbbox()); t.alpha_composite(k, ((80 - k.width) // 2, 40 - k.height // 2)); d = ImageDraw.Draw(t)
 d.ellipse((52, 40, 79, 67), fill='#0a0a30'); d.ellipse((55, 43, 76, 64), fill='#e8284f'); d.rectangle((63, 46, 68, 61), fill='#ffffff'); d.rectangle((58, 51, 73, 56), fill='#ffffff')
 o = Image.new('RGBA', (80, 80)); o.paste(t, (0, 6)); o.save(GAME / 'assets/ic_plus.png', optimize=True)
-names = [*PICK, 'def', 'arena', 'raid', 'mail', 'tower', 'check', 'team', 'friend', 'ticket', 'bag', 'plus', *sorted(p.stem[3:] for p in (GAME / 'assets').glob('ic_s-*.png'))]
+names = [*PICK, 'def', 'arena', 'raid', 'mail', 'tower', 'check', 'team', 'friend', 'ticket', 'bag', 'melt', 'plus', *sorted(p.stem[3:] for p in (GAME / 'assets').glob('ic_s-*.png'))]
 out = ('<!-- ไอคอนทั้งเกม (ภาพ assets/ic_<ชื่อ>.png) เรียกใช้ด้วย <use href="#i-ชื่อ">  สร้างจาก sprites/ui/make_icons.py -->\n<svg width="0" height="0" style="position:absolute" aria-hidden="true">\n'
        + ''.join(f'  <symbol id="i-{n}" viewBox="0 0 64 64"><image href="assets/ic_{n}.png" width="64" height="64"/></symbol>\n' for n in names) + '</svg>\n')
 p = GAME / 'index.html'; b = p.read_bytes().decode(); crlf = '\r\n' in b; b = b.replace('\r\n', '\n')
