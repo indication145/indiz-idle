@@ -31,7 +31,7 @@ const beep = (f, d, type = 'square', v = .035, to) => {
 };
 const anim = () => [1, 1.5, 2][game.pace() - 1]; // ความเร็วภาพและเสียงที่ความเร็ว x1 x2 x3
 // ความดัง 5-100 จำในเครื่อง ไม่อยู่ในเซฟ  ส่วนเปิดหรือปิดคือ s.sound เหมือนเดิม ลากไปซ้ายสุด = ปิด
-const VOLKEY = 'indiz-idle-vol'; let vol = 100; try { const v = +localStorage.getItem(VOLKEY); if (v >= 5 && v <= 100) vol = v; } catch (e) { /* ดังเต็ม */ } Sound.volume(vol / 100);
+const VOLKEY = 'indiz-idle-vol'; let vol = 50; try { const v = +localStorage.getItem(VOLKEY); if (v >= 5 && v <= 100) vol = v; } catch (e) { /* ค่าเริ่มต้น 50% */ } Sound.volume(vol / 100);
 const volNow = () => game.s.sound ? vol : 0, volText = v => v ? v + '%' : 'ปิด';
 const volRow = () => `<div class="row fxl volr"><span id="volL">เสียง</span><button class="volb" data-act="sound" aria-label="เปิดปิดเสียง" aria-pressed="${game.s.sound}">${ico('vol')}</button><input type="range" id="vol" min="0" max="100" step="5" value="${volNow()}" style="--v:${volNow()}%" aria-labelledby="volL" aria-valuetext="${volText(volNow())}"><output for="vol" id="volN">${volText(volNow())}</output></div>`;
 function volSet(v) { // ระหว่างลาก: เปลี่ยนความดังทันที ยังไม่บันทึก

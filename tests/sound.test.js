@@ -83,3 +83,7 @@ test('เสียงผลการต่อสู้: มีไฟล์คร
   A.ok(ui.includes("first: e => { if (tab === 'battle' && game.isBossStage(e.st)) SND.win(); }")); A.ok(ui.includes("if (e.type === 'loot') { if (!quiet) SND.win();")); A.ok(read('arena_ui.js').includes('if (out.win) SND.win(); else SND.lose();')); A.ok(!/\bkill: /.test(ui.match(/const SND = .*/)[0]));
 });
 test('โหลด sound.js ก่อน ui.js', () => { const s = fs.readFileSync(path.join(__dirname, '../game/index.html'), 'utf8'); A.ok(s.indexOf('src="sound.js"') > 0 && s.indexOf('src="sound.js"') < s.indexOf('src="ui.js"')); });
+test('เกมใหม่เริ่มแบบเปิดเสียง 50% คนที่ปิดไว้ยังปิดอยู่', () => {
+  const C = require('../game/core.js'); A.equal(C.newSave().sound, true); for (const v of [false, true]) A.equal(C.cleanSave({ ...C.newSave(), sound: v }).sound, v);
+  A.match(fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), /let vol = 50; try/);
+});
