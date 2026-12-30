@@ -7,3 +7,8 @@ test('manifest และไอคอนพร้อมติดตั้ง', ()
   const h = read('index.html'); A.match(h, /rel="manifest" href="manifest\.json"/); A.match(h, /rel="apple-touch-icon"/); A.ok(h.includes(`name="theme-color" content="${m.theme_color}"`));
 });
 test('ไฟล์เกมทุกไฟล์อ่านได้ ไม่มีชื่อซ้ำหรือวงเล็บขาด', () => { const vm = require('vm'); for (const f of fs.readdirSync(G).filter(f => f.endsWith('.js'))) A.doesNotThrow(() => new vm.Script(read(f), { filename: f })); });
+test('หน้าเกมซูมด้วยสองนิ้วไม่ได้ หน้าอ่านข้อความยังซูมได้', () => {
+  A.match(read('index.html'), /name="viewport" content="[^"]*maximum-scale=1, user-scalable=no/); A.match(read('style.css'), /html,body\{[^}]*touch-action:pan-x pan-y/);
+  const u = read('ui.js'); A.ok(u.includes("e.touches.length > 1 && e.cancelable") && u.includes("'gesturestart'"));
+  for (const f of ['terms.html', 'privacy.html']) A.doesNotMatch(read(f), /user-scalable|maximum-scale/);
+});

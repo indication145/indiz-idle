@@ -1729,6 +1729,10 @@ document.addEventListener('visibilitychange', holdEnd);
 const canCopy = e => e.target.closest && e.target.closest('input,textarea,a[href],.slip');
 for (const k of ['contextmenu', 'dragstart']) document.addEventListener(k, e => { if (!canCopy(e)) e.preventDefault(); });
 
+// ห้ามซูมหน้าเกมด้วยสองนิ้ว  iPhone ไม่ฟังค่าใน viewport จึงต้องกันที่นี่ด้วย เลื่อนด้วยนิ้วเดียวได้ตามเดิม
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+for (const k of ['gesturestart', 'gesturechange']) document.addEventListener(k, e => e.preventDefault(), { passive: false });
+
 // ---------- รับการกด
 // เสียงแตะปุ่ม: ฟังที่ window หลังปุ่มทำงานแล้ว ถ้าปุ่มนั้นมีเสียงอื่น Sound.ui เลือกเสียงที่สำคัญกว่าให้เสียงเดียว  mute = ปล่อยนิ้วหลังกดค้างหรือลาก
 let mute = false; document.addEventListener('click', () => { mute = held; }, true);
