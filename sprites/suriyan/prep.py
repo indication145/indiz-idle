@@ -14,8 +14,8 @@ def body(a, z, cx, cy):  # ร่างม่วงตัวยาวหัว�
     o = Image.fromarray(b).transform((832, 832), Image.AFFINE, (n, 0, cx * (1 - n), 0, n, cy * (1 - n)), Image.NEAREST); o.alpha_composite(Image.fromarray(h)); return np.array(o)
 FACE = [(150, 0), (150, 262), (196, 262), (200, 276), (212, 281), (230, 281), (242, 293), (262, 297), (284, 302), (286, 314), (300, 318), (350, 316), (368, 307), (382, 294), (390, 275), (440, 262), (440, 0)]  # หัวถึงขอบคาง
 if __name__ == '__main__':
-    OUT = {'base_idle': cut(white(load('base_idle'), (Y < 262) | ((X < 135) & (Y < 490))), (640, 560, 832, 832), 50, 47), 'base_run': white(load('base_run'), (Y < 388) | (X < 330)), 'base_run2': white(load('base_run2'), (Y < 378) | (X < 320)),
+    OUT = {'base_idle': cut(white(load('base_idle'), (Y < 262) | ((X < 135) & (Y < 490))), (640, 560, 832, 832), 52, 38), 'base_run': white(load('base_run'), (Y < 388) | (X < 330)), 'base_run2': white(load('base_run2'), (Y < 378) | (X < 320)),
            'base_wind': cut(white(load('base_wind'), ((Y < 480) & (X > 430)) | ((X < 478) & (Y > 450) & (Y < 590))), (0, 0, 400, 450), -165, -104), 'base_attack': cut(white(load('base_attack'), (Y < 398) | (X < 280)), (600, 440, 832, 600), 78, -5),
-           'purple_run': load('purple_run'), 'purple_run2': load('purple_run2'), 'purple_wind': cut(load('purple_wind'), (0, 0, 370, 430), -120, -77), 'purple_attack': cut(load('purple_attack'), (600, 440, 832, 600), 60, 0)}
+           'purple_run': load('purple_run'), 'purple_run2': load('purple_run2'), 'purple_wind': cut(load('purple_wind'), (0, 0, 370, 430), -120, -79), 'purple_attack': cut(load('purple_attack'), (600, 440, 832, 600), 60, 0)}
     a = load('purple_idle'); a[a[..., 3] < 141] = 0; OUT['purple_idle'] = body(a, .8, 322, 316)
     for k, a in OUT.items(): Image.fromarray(a).save(D / f'{k}.png')
