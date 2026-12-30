@@ -240,6 +240,8 @@ const DATA = {
   // gems = เพชรที่ต้องจ่ายถ้ารีเซ็ตตอนเป็นดาวแดง (ดาวม่วงฟรี)  gold = สัดส่วนทองที่คืนตอนรีเซ็ตเลเวล
   reset: { gems: 1000, gold: 1, mat: 1, full: ['SSR'], old: { slot: [9, 4, 4, 5, 5, 6], n: [1400, 700, 750, 800, 850, 900] } },
   // ภูตธาตุ (เดิมชื่อการ์ดธาตุ): s.cards = จำนวนที่ใส่ช่องอัพดาวธาตุเดียวกันได้ ย่อยไม่ได้  ตัวที่ลงสนามคือ elf_<ธาตุ> ใน DATA.elves
+  // กล่องในกระเป๋า เซฟ s.boxes = จำนวนที่มี  เปิดผ่าน game.openBox  ฮีโร่ประจำดันเจี้ยนพิเศษไม่อยู่ในกล่อง
+  boxes: { ssr: 'กล่องสุ่ม SSR', pick: 'กล่องเลือก SSR' },
   cards: { fire: 'ภูตไฟ', water: 'ภูตน้ำ', leaf: 'ภูตไม้', moon: 'ภูตจันทร์' },
   // ตัวละครภูต: ระดับ N ดาวเหลือง 4 ตลอด มีแค่โจมตีปกติ อัปเลเวลและใส่รูนได้ ไม่ออกในกาชา
   elves: {
@@ -655,7 +657,7 @@ const newSave = () => ({
   arena: { day: '', n: 0, at: 0, week: '', pts: DATA.arena.pts, win: 0, lose: 0, coin: 0, def: [], buy: {}, log: [], top: 0, first: 0, won: '' }, // n = สิทธิ์ที่ใช้ไปและยังไม่คืน, at = เวลาที่เริ่มนับคืนครั้งถัดไป, top = คะแนนสูงสุดที่เคยถึง, first = รับรางวัลขั้นแรกถึงไปแล้วกี่ขั้น, won = วันที่รับรางวัลชนะครั้งแรกล่าสุด
   raid: { day: '', n: 0, week: '', dmg: 0, best: 0, part: 1, mine: 0, team: 0, old: null }, used: { tower: [], raid: [] }, // used = ทีมล่าสุดที่ผ่านหอคอย และทีมที่ทำดาเมจบอสโลกสูงสุดของสัปดาห์ (ใช้สรุปเมต้าในหน้าแอดมิน)  บอสโลก: old = { week, team } สัปดาห์ก่อนที่รอเลือดสุดท้ายจากเซิร์ฟเวอร์, n = ตีไปแล้ววันนี้, dmg/best = ดาเมจรวม/สูงสุดของสัปดาห์, part = เลือดบอสที่เห็นล่าสุด, mine/team = รับรางวัลไปแล้วกี่ขั้น
   swap: 0, swap2: 0, // ของชดเชย DATA.swaps: 1 = รอรับ, 0 = รับแล้วหรือไม่มีสิทธิ์ (เซฟเก่าที่ยังไม่มีช่องนี้คิดใน oldSwap)
-  fest: { id: '', day: '', coin: 0, got: {}, buy: {}, gift: false }, frames: [], // fest = อีเวนต์: got = วันนี้ทำไปกี่ครั้ง buy = แลกไปกี่ครั้ง, frames = กรอบรูปที่ได้มา (DATA.frames)
+  fest: { id: '', day: '', coin: 0, got: {}, buy: {}, gift: false }, frames: [], boxes: {}, // fest = อีเวนต์: got = วันนี้ทำไปกี่ครั้ง buy = แลกไปกี่ครั้ง, frames = กรอบรูปที่ได้มา (DATA.frames)
   book: [], // สมุดฮีโร่: id ฮีโร่ที่รับเพชรครั้งแรกไปแล้ว
   mail: [], // เลขของแจกจากแอดมินที่รับแล้ว (200 รายการล่าสุด)
   news: DATA.news, // เลขประกาศล่าสุดที่อ่านแล้ว (ผู้เล่นใหม่ไม่ต้องเห็นประกาศเก่า)
@@ -702,7 +704,7 @@ function cleanSave(j) {
   const s = newSave(), hero = k => has(DATA.heroes, k), R = DATA.runes;
   const heroes = pick(j.heroes, DATA.heroes, (h, h0) => { const o = { lv: int(obj(h).lv, 1, 1, 1e5), star: int(obj(h).star, 1, 1, DATA.maxStar), dup: int(obj(h).dup, 0, 0, 1e5) }, u = obj(obj(h).used), lim = int(obj(h).lim, 0, 0, 1e5); if (lim && !DATA.heroes[h0].elf) o.lim = lim;
     if (DATA.heroes[h0].elf) { o.star = 1; o.dup = 0; } if (o.star > 1 && u.at === o.star) o.used = { at: o.star, own: int(u.own, 0, 0, 1e3), el: int(u.el, 0, 0, 1e3), seal: int(u.seal, 0, 0, 1e5), soul: int(u.soul, 0, 0, 1e5) }; return o; }); if (!Object.keys(heroes).length && (!j.heroes || Object.keys(j.heroes).length || int(j.pulls) || int(j.best) > 1)) return null; // ไม่มีฮีโร่ได้เฉพาะเซฟที่ยังไม่เคยอัญเชิญ
-  s.heroes = heroes; s.team = arr(j.team).filter(k => has(heroes, k)); s.teams = s.teams.map((_, i) => arr(arr(j.teams)[i]).filter(k => has(heroes, k))); s.teamNo = int(j.teamNo, 0, 0, s.teams.length - 1); s.relics = pick(j.relics, DATA.relics, v => int(v, 0, 0, 1e5)); s.mats = pick(j.mats, DATA.mats, v => int(v, 0, 0, 1e9)); s.cards = pick(j.cards, DATA.cards, v => int(v, 0, 0, 1e6));
+  s.heroes = heroes; s.team = arr(j.team).filter(k => has(heroes, k)); s.teams = s.teams.map((_, i) => arr(arr(j.teams)[i]).filter(k => has(heroes, k))); s.teamNo = int(j.teamNo, 0, 0, s.teams.length - 1); s.relics = pick(j.relics, DATA.relics, v => int(v, 0, 0, 1e5)); s.mats = pick(j.mats, DATA.mats, v => int(v, 0, 0, 1e9)); s.cards = pick(j.cards, DATA.cards, v => int(v, 0, 0, 1e6)); s.boxes = pick(j.boxes, DATA.boxes, v => int(v, 0, 0, 1e4));
   for (const k of ['gold', 'rate', 'last']) s[k] = num(j[k], s[k]);
   for (const k of ['gems', 'ticket', 'pity', 'pulls', 'ssr', 'kills']) s[k] = int(j[k], s[k], 0, 1e12);
   for (const k of ['stage', 'best', 'lvGem']) s[k] = int(j[k], 1, 1, 1e6); s.stage = Math.min(s.stage, s.best);
@@ -740,6 +742,7 @@ const mailFix = ops => !!ops && (Object.keys(ops.set || {}).length > 0 || Object
 const OPS = { gold: ['ทอง', s => [s, 'gold']], gems: ['เพชร', s => [s, 'gems']], ticket: ['ตั๋วสุ่ม', s => [s, 'ticket']], best: ['ด่านสูงสุด (2-1 = 11)', s => [s, 'best']], kills: ['EXP ผู้เล่น', s => [s, 'kills']],
   stone: ['หินเสริมรูน', s => [s.runes, 'stone']], 'key.rune': ['กุญแจดันรูน', s => [s.runes, 'keys']], 'key.mat': ['กุญแจวัตถุดิบ', s => [s.matKeys, 'keys']], 'key.gold': ['กุญแจดันทอง', s => [s.goldRun, 'x']], premium: ['วันพรีเมียม', null], plus: ['วันพรีเมียม+', null], 'arena.coin': ['เหรียญอารีน่า', s => [s.arena, 'coin']] };
 for (const k in DATA.cards) OPS['card.' + k] = [DATA.cards[k], s => [s.cards, k]];
+for (const k in DATA.boxes) OPS['box.' + k] = [DATA.boxes[k], s => [s.boxes, k]];
 for (const k in DATA.mats) OPS['mat.' + k] = [DATA.mats[k], s => [s.mats, k]];
 for (const k in DATA.relics) OPS['relic.' + k] = ['สมบัติ ' + DATA.relics[k].name + ' (เลเวล)', s => [s.relics, k]];
 for (const k in DATA.heroes) for (const [f, t] of [['lv', 'เลเวล'], ['star', 'ดาว 1-15 (1 = เหลือง 4, 4 = ม่วง 1, 10 = แดง 1)'], ['dup', 'ตัวซ้ำ']]) OPS[`hero.${k}.${f}`] = [`${DATA.heroes[k].name} ${t}`, s => [s.heroes[k] = s.heroes[k] || { lv: 1, star: 1, dup: 0 }, f]];
@@ -1048,7 +1051,7 @@ class Game {
   // ให้รางวัล  { gems, ticket: ตั๋วสุ่ม, gold: เท่ามอนสเตอร์กี่ตัวของด่านสูงสุด, stone, mat: { ชื่อ: จำนวน }, card: ภูตธาตุกี่ตัว (สุ่มธาตุ), hero: ระดับ (สุ่มฮีโร่ 1 ตัว), rune: ดาว (สุ่มชุด), runeN: กี่เม็ด (ไม่ใส่ = 1) }  คืนของที่ได้จริง
   prize(p) { return p.gold ? Object.assign({}, p, { gold: Math.ceil(this.killGold(this.s.best) * p.gold) }) : p; }
   gain(p) {
-    const s = this.s, o = Object.assign({}, this.prize(p)); s.gems += o.gems || 0; s.ticket += o.ticket || 0; s.gold += o.gold || 0; for (const k in o.mat) s.mats[k] = this.mat(k) + o.mat[k];
+    const s = this.s, o = Object.assign({}, this.prize(p)); s.gems += o.gems || 0; s.ticket += o.ticket || 0; s.gold += o.gold || 0; for (const k in o.mat) s.mats[k] = this.mat(k) + o.mat[k]; for (const k in o.box) s.boxes[k] = (s.boxes[k] || 0) + o.box[k];
     if (o.card) { const l = Object.keys(DATA.cards), n = o.card; o.card = {}; for (let i = 0; i < n; i++) { const k = l[Math.floor(this.rnd() * l.length)]; o.card[k] = (o.card[k] || 0) + 1; s.cards[k] = (s.cards[k] || 0) + 1; } this.joinElves(); }
     if (o.hero) o.hero = this.giveHero(o.hero);
     if (o.rune) { const l = Object.keys(DATA.runes.sets), star = o.rune, full = this.bagFull(); o.runes = Array.from({ length: o.runeN || 1 }, () => { const r = this.newRune(star, l[Math.floor(this.rnd() * l.length)]); if (!full) s.runes.list.push(r); else { r.melted = true; o.stone = (o.stone || 0) + this.runeStones(r); } return r; }); o.rune = o.runes[0]; }
@@ -1647,6 +1650,12 @@ class Game {
   // ฮีโร่แจกฟรีตามระดับ (เช็คอิน) ทุกตัวในระดับนั้นโอกาสเท่ากัน ไม่นับเป็นการสุ่มและไม่กระทบการันตี
   giveHero(rare) {
     const l = this.pullIds().filter(i => DATA.heroes[i].rare === rare), id = l[Math.floor(this.rnd() * l.length)]; return this.takeHero(id);
+  }
+  // กล่อง SSR: boxIds = ตัวที่ออกหรือเลือกได้  กล่องสุ่มโอกาสเท่ากันทุกองค์  กล่องเลือกต้องระบุ id  คืน null ถ้าเปิดไม่ได้
+  boxIds() { return this.pullIds().filter(i => DATA.heroes[i].rare === 'SSR'); }
+  openBox(k, id) {
+    const n = Object.hasOwn(DATA.boxes, k) && this.s.boxes[k] || 0; if (!n || this.noHero() || k === 'pick' && !this.boxIds().includes(id)) return null; // เกมใหม่ต้องอัญเชิญครั้งแรกก่อน
+    this.s.boxes[k] = n - 1; return k === 'pick' ? this.takeHero(id) : this.giveHero('SSR');
   }
   // ได้ฮีโร่ตัวที่ระบุ มีแล้ว = ตัวซ้ำ  ไม่แตะตัวนับการันตีของกาชา
   takeHero(id) {

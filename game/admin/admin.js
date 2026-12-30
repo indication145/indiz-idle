@@ -154,7 +154,7 @@ const pack = () => { const o = {}; for (const [k, h, v] of ops) (o[h] = o[h] || 
 const opGroup = k => { const [a, id] = k.split('.'); return a === 'hero' ? 'ฮีโร่ ' + DATA.heroes[id].name : a === 'relic' ? 'สมบัติ' : a === 'rune' ? 'รูน 6 ดาว +15 ' + DATA.runes.sets[id].name : a === 'mat' || a === 'card' ? 'หินและภูตธาตุ' : 'ทั่วไป'; };
 const opList = () => { const g = {}; for (const k in OPS) (g[opGroup(k)] = g[opGroup(k)] || []).push(k); return Object.entries(g).map(([t, l]) => `<optgroup label="${esc(t)}">${l.map(k => `<option value="${k}">${esc(OPS[k][0])}</option>`).join('')}</optgroup>`).join(''); };
 // ปุ่มลัด [ข้อความ, ช่อง, จำนวน] กดแล้วเข้ารายการทันที ไม่ต้องเลือกช่องเอง
-const QUICK = [['พรีเมียม+ 30 วัน', 'plus', 30], ['พรีเมียม+ 7 วัน', 'plus', 7], ['พรีเมียม 30 วัน', 'premium', 30], ['ตั๋วสุ่ม 10 ใบ', 'ticket', 10]];
+const QUICK = [['พรีเมียม+ 30 วัน', 'plus', 30], ['พรีเมียม+ 7 วัน', 'plus', 7], ['พรีเมียม 30 วัน', 'premium', 30], ['ตั๋วสุ่ม 10 ใบ', 'ticket', 10], ['กล่องสุ่ม SSR 1 กล่อง', 'box.ssr', 1], ['กล่องเลือก SSR 1 กล่อง', 'box.pick', 1]];
 const putOp = (k, h, v) => { ops = ops.filter(o => o[0] !== k).concat([[k, h, v]]); };
 // อ่านช่องที่กรอกค้างไว้ คืนข้อความเตือนถ้ายังกรอกไม่ครบ ('' = เข้ารายการแล้วหรือไม่มีอะไรค้าง)
 function takeForm() {

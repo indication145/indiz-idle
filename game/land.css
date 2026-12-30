@@ -224,3 +224,6 @@ dialog:has(.aprep){width:min(800px,calc(100vw - 16px - var(--sl) - var(--sr)))}
 /* แถบขวา 6 แถว (มีปุ่มเพื่อน): ย่อให้จบเหนือการ์ดทีม จอเตี้ยมากซ่อนร้านค้า (กดที่เพชรด้านบนได้) */
 #battle:not(.norib) .rib.r:has(#ribPal:not([hidden])) button:not(.ribt){min-height:clamp(35px,calc((100vh - 162px) / 6),46px)}
 @media (max-height:360px){.rib.r:has(#ribPal:not([hidden])) [data-tab=shop]{display:none}}
+/* กระเป๋า: ของอยู่ซ้าย คำอธิบายอยู่ขวา */
+dialog:has(.sack){width:min(780px,calc(100vw - 16px - var(--sl) - var(--sr)))}#dlgBody>.paper:has(>.sack){display:block}.sack{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;align-items:start}.sinfo{top:0;bottom:auto;margin:0;box-shadow:none}
+.rib.l:has(#ribRank:not([hidden])):not(.shut) button:not(.ribt){min-height:clamp(28px,calc((100vh - 126px) / 5),46px)}

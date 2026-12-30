@@ -77,7 +77,7 @@ export function play(Core, { save, mail = [], name, min, now, rnd, style }) {
     const ts = s().teams.slice(); ts[1] = t; g.setTeams(ts, s().teamNo); return g.enterDungeon('tower', f, 1);
   };
   pulls(); if (g.noHero()) throw new Error('ไม่มีฮีโร่'); team();
-  g.putMail(mail); g.claimAll(now); g.claimCheck(day); g.quest(day);
+  g.putMail(mail); g.claimAll(now); if (g.openBox) { while (g.openBox('ssr')); const l = g.boxIds(); while (g.openBox('pick', l.find(i => !s().heroes[i]) || l.find(i => S.fav.includes(i)) || l[0])); } g.claimCheck(day); g.quest(day);
   pulls(); team(); stars(); runes(); if (g.owned().includes(S.fav[0])) s().icon = S.fav[0];
   // อีเวนต์: กติกาเดียวกับผู้เล่น แลกของที่ช่วยทีมก่อน กรอบรูปทีหลัง (เกมรุ่นเก่าไม่มีระบบนี้)
   const fest = () => { if (!g.festBox?.()) return; g.festGift(); g.festLogin(); for (const k of ['soul', 'ticket', 'keys', 'card', 'hero', 'frame']) while (g.festCan(k)) { const o = g.festBuy(k); if (!o || o.full) break; } };
