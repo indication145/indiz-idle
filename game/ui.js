@@ -1180,7 +1180,7 @@ function settings(msg = '') {
 // จบ CBT ล้างเซฟ: บอกทั้งในประกาศ หน้าสมัคร และตอนรับของขวัญ เพราะผู้เล่นใหม่ไม่เห็นประกาศเก่า
 const wipeNote = () => DATA.cbt && DATA.cbt.wipe ? `<p class="warnt"><b>ช่วง CBT เป็นช่วงทดสอบ</b> จบ CBT แล้วเซฟทุกคนจะถูกล้าง รวมถึงเพชรของขวัญ แจ้งวันล่วงหน้าอย่างน้อย ${DATA.cbt.wipe} วัน</p>` : '';
 const festNews = () => `<h3 class="shead">อีเวนต์ ${FE.name}</h3>
-    <div class="fnews"><span class="fpic">${portrait(iconId())}${vfr(FE.shop.frame.get.frame)}</span><p>เริ่ม <b>${festDay(-1)} ${DATA.resetHour}:00 น.</b> ถึง <b>${festDay(FE.days - 1)} ${DATA.resetHour}:00 น.</b><br>เล่นตามปกติก็ได้${FE.coin} วันละไม่เกิน ${festMax} ดอก เอาไปแลกของในอีเวนต์</p></div>
+    <div class="fnews"><span class="fpic">${portrait(iconId())}${vfr(FE.shop.frame.get.frame)}</span><p>${game.festAt().open ? 'เปิดแล้ว' : `เริ่ม <b>${festDay(-1)} ${DATA.resetHour}:00 น.</b>`} ถึง <b>${festDay(FE.days - 1)} ${DATA.resetHour}:00 น.</b><br>เล่นตามปกติก็ได้${FE.coin} วันละไม่เกิน ${festMax} ดอก เอาไปแลกของในอีเวนต์</p></div>
     <ul><li>ของขวัญปีใหม่ เพชร ${FE.gift.gems.toLocaleString('en')} ตั๋วสุ่ม ${FE.gift.ticket} ใบ กดรับในหน้าอีเวนต์ได้ 1 ครั้ง</li><li>แลกได้: ${Object.values(FE.shop).map(q => `${festName(q.get)} (${q.cost} ดอก)`).join(', ')}</li><li>เข้าจากไอคอนพลุในสนามรบ หรือปุ่มภารกิจ</li><li>ร้านแลกของปิด ${festDay(FE.days + FE.after - 1)} ${DATA.resetHour}:00 น. ${FE.coin}ที่เหลือจะหายไป</li></ul>
     <h3 class="shead">กุญแจดันเจี้ยนเก็บเกินเต็มได้</h3><ul><li>กุญแจดันรูนและวัตถุดิบจากจดหมาย ร้านค้า และอีเวนต์ รับเกินจำนวนเต็มได้ เช่น 12/12 รับ 5 ดอก เป็น 17/12</li><li>ส่วนที่เกินไม่หาย แต่กุญแจประจำวันจะเติมให้เมื่อเหลือน้อยกว่าเต็ม</li></ul>`;
 function newsShow() {
