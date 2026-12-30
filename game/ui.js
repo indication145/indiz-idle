@@ -873,17 +873,19 @@ function towerPage() {
     return `<button class="twr ${el} ${F.heroes ? 'duel' : ''} ${here ? 'here' : f <= done ? 'done' : ''}" data-floor="tower:${f}"><span class="tn">${f}</span>${foeFace(F)}<span class="tx"><b>${F.bossName}</b><small>${F.heroes ? '<i class="vs">ทีมฮีโร่</i>' : elk(el)}ด่าน ${stg(F.lv)}</small>${F.rule ? `<em>${ruleIco(F.rule)}${ruleText(F.rule)}</em>` : ''}</span><span class="tp">${f <= done ? '<i class="ok">ผ่านแล้ว</i>' : prizeRow(game.prize(F.prize))}</span></button>`; }).join('');
   return `<div class="dgb tban"><span class="ban"><span class="art" style="background-image:url(assets/dg_tower.webp)"></span><span class="ttl"><b>${T.name}</b><small>${next ? `กำลังขึ้นชั้น ${next}` : 'ถึงยอดหอคอยแล้ว'}</small></span></span><span class="dgbar"><b>ผ่าน ${done}/${T.max} ชั้น</b><span><i style="transform:scaleX(${done / T.max})"></i><em>${next ? `รางวัลใหญ่ชั้น ${ten + 10}` : 'ผ่านครบทุกชั้นแล้ว'}</em></span></span></div>
     ${next ? `<button class="btn red tgo" data-floor="tower:${next}" ${now ? 'disabled' : ''}>${now ? 'กำลังสู้อยู่' : `ขึ้นชั้น ${next}`}</button>` : ''}
-    <div class="tws">${rows}</div>${ten ? `<p class="note">ชั้น 1 ถึง ${ten} ผ่านครบแล้ว</p>` : ''}<p class="note">ไม่ใช้กุญแจ แพ้แล้วลองใหม่ได้เรื่อยๆ รางวัลได้ชั้นละครั้ง บางชั้นกำหนดว่าต้องพาใครไป</p>`;
+    <div class="tws">${rows}</div>${ten ? `<p class="note">ชั้น 1 ถึง ${ten} ผ่านครบแล้ว</p>` : ''}<p class="note">ไม่ใช้กุญแจ แพ้แล้วลองใหม่ได้เรื่อยๆ รางวัลได้ชั้นละครั้ง บางชั้นกำหนดว่าต้องพาใครไป ชั้น ${T.hall} ขึ้นไปเจอแต่ทีมฮีโร่ดาวแดงใส่รูน</p>`;
 }
 // หน้าเตรียมสู้ของหอคอย ชั้นที่ยังไม่ถึงดูข้อมูลได้แต่ยังสู้ไม่ได้
 function towerPick(f) { if (dgPick.tower === undefined && !game.towerOk(f, game.s.teams[dgTeam('tower')])) { const i = game.s.teams.findIndex(t => game.towerOk(f, t)); if (i >= 0) dgPick.tower = i; } } // เลือกทีมที่เข้ากติกาให้ก่อน
 const ruleRow = (F, ok) => F.rule ? `<p class="trule ${ok ? 'ok' : ''}" role="status">${ruleIco(F.rule)}<span><b>กติกา: ${ruleText(F.rule)}</b>${ok ? 'ทีมนี้ผ่านกติกา' : 'ทีมนี้ยังไม่ผ่าน กดจัดทีมเพื่อเปลี่ยนคน'}</span></p>` : '';
+// รูนของทีมศัตรูชั้น 101 ขึ้นไป: ระดับรูนและชื่อชุดที่ใส่
+const foeRunes = F => { const l = Object.values(F.runes), n = l.flatMap(r => [...new Set(r.sets)]), S = [...new Set(n)]; return `<p class="frut">ใส่รูน ${l[0].star} ดาว +${l[0].lv} ครบทุกคน<br>${S.map(k => `<span>${ico('s-' + k)}${RU.sets[k].name}</span>`).join('')}</p>`; };
 function towerInfo(f) {
   const F = Core.towerFloor(f), el = F.heroes ? null : F.el, next = game.towerNext(), here = f === next, done = f <= game.s.tower;
   towerPick(f);
   const ok = game.towerOk(f, game.s.teams[dgTeam('tower')]);
   open(`<div class="dgb head"><span class="ban"><span class="art" style="background-image:url(assets/dg_tower.webp)"></span><span class="tag">${F.bossName}</span><span class="ttl"><b>ชั้น ${f}</b><small>${el ? elk(el) : ''}${DATA.tower.name}</small></span></span></div><button class="orb x" data-close aria-label="ปิด">${ico('close')}</button><div class="paper prep"><div class="row"><h2>ชั้น ${f}</h2>${el ? `<img class="bface" src="assets/map_boss_${F.boss}.png" alt="">` : ''}</div>
-    ${F.heroes ? `<div class="squad enemy"><b>คู่ต่อสู้: ${F.bossName}</b><div class="picks p4">${F.heroes.map(id => `<span><span class="tile">${portrait(id, formOf(F.star))}${rim(id, 1)}${elem(id)}</span>${stars(F.star)}<b>${H[id].name}</b><small>${DATA.classes[H[id].cls].name}</small></span>`).join('')}</div></div>` : ''}
+    ${F.heroes ? `<div class="squad enemy"><b>คู่ต่อสู้: ${F.bossName}</b><div class="picks p4">${F.heroes.map(id => `<span><span class="tile">${portrait(id, formOf(F.star))}${rim(id, 1)}${elem(id)}</span>${stars(F.star)}<b>${H[id].name}</b><small>${DATA.classes[H[id].cls].name}</small>${F.runes ? `<i class="fru">${[...new Set(F.runes[id].sets)].map(k => ico('s-' + k)).join('')}</i>` : ''}</span>`).join('')}</div>${F.runes ? foeRunes(F) : ''}</div>` : ''}
     ${squad('tower', f, el)}
     ${ruleRow(F, ok)}
     <table><tbody><tr><td>ความยาก</td><td>เท่ากับด่าน ${stg(F.lv)}</td></tr>${el ? `<tr><td>ธาตุบอส</td><td>${EL[el].name}${loses(el) ? ` (แพ้ธาตุ${EL[loses(el)].name})` : ''}</td></tr>` : ''}${prizes(game.prize(F.prize)).map(([i, n, t]) => `<tr><td>${i} ${t}</td><td>${n}</td></tr>`).join('')}</tbody></table>

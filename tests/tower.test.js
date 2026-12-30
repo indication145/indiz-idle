@@ -11,8 +11,8 @@ test('เช็คอิน: วันละครั้ง ขาดวัน�
 });
 test('หอคอย: ทุกชั้นมีบอส ฉาก ของรางวัล และทำตามกติกาได้', () => {
   const has = f => fs.existsSync(`${__dirname}/../game/assets/${f}`), g = make(); let was = 0;
-  for (let f = 1; f <= T.max; f++) { const F = towerFloor(f); assert.ok(F.heroes || has(`b_${F.boss}.png`) && has(`map_boss_${F.boss}.png`), F.boss); assert.ok(DATA.elements[F.el]); assert.ok(F.bossName && F.scene && F.mons.length && Object.keys(F.prize).length, f);
-    if (F.rule && F.rule.el && DATA.elements[F.rule.el].beats) assert.equal(DATA.monEl[F.boss], DATA.elements[F.rule.el].beats);
+  for (let f = 1; f <= T.max; f++) { const F = towerFloor(f); assert.ok(F.heroes || has(`b_${F.boss}.png`) && has(`map_boss_${F.boss}.png`), F.boss); if (f >= T.hall) assert.ok(F.heroes && !F.boss, f); assert.ok(DATA.elements[F.el]); assert.ok(F.bossName && F.scene && F.mons.length && Object.keys(F.prize).length, f);
+    if (F.rule && F.rule.el && DATA.elements[F.rule.el].beats) { if (F.heroes) assert.ok(F.heroes.every(id => DATA.heroes[id].kind === DATA.elements[F.rule.el].beats), f); else assert.equal(DATA.monEl[F.boss], DATA.elements[F.rule.el].beats); }
     if (!F.rule) { assert.ok(F.lv > was); was = F.lv; } else { const fit = Object.keys(DATA.heroes).filter(id => F.rule.el ? DATA.heroes[id].kind === F.rule.el : F.rule.cls ? DATA.heroes[id].cls === F.rule.cls : DATA.heroes[id].rare !== 'SSR'), no = Object.keys(DATA.heroes).filter(id => !fit.includes(id)); assert.ok(fit.length >= 2); assert.ok(g.towerOk(f, fit.slice(0, 2))); assert.ok(!g.towerOk(f, no.slice(0, 4)), f); } }
   assert.ok(!g.towerOk(1, []));
 });
@@ -32,7 +32,7 @@ test('หอคอย: ทองจากมอนสเตอร์ไม่เ
 test('รูนตอนคลังเต็มแยกเป็นหินให้', () => { const g = make(); for (let i = 0; i < DATA.runes.bag; i++) g.s.runes.list.push(g.newRune(1, 'life')); const o = g.gain({ rune: 6 }); assert.ok(o.rune.melted && o.stone > 0); assert.equal(g.s.runes.stone, o.stone); assert.equal(g.s.runes.list.length, DATA.runes.bag); });
 test('หอคอย: ชั้น 5 และ 8 เป็นทีมฮีโร่ 4 คนครบสาย ระดับสูงขึ้นตามชั้น', () => {
   const seen = new Set();
-  for (let f = 1; f <= T.max; f++) { const F = towerFloor(f); assert.equal(!!F.heroes, T.duel.on.includes(f % 10)); if (!F.heroes) continue; assert.ok(!F.rule); assert.equal(new Set(F.heroes.map(id => DATA.heroes[id].cls)).size, 4); F.heroes.forEach(id => seen.add(DATA.heroes[id].rare)); if (f < 20) assert.ok(F.heroes.every(id => 'N R'.split(' ').includes(DATA.heroes[id].rare))); if (f > 80) assert.ok(F.heroes.every(id => DATA.heroes[id].rare === 'SSR')); }
+  for (let f = 1; f < T.hall; f++) { const F = towerFloor(f); assert.equal(!!F.heroes, T.duel.on.includes(f % 10)); if (!F.heroes) continue; assert.ok(!F.rule); assert.equal(new Set(F.heroes.map(id => DATA.heroes[id].cls)).size, 4); F.heroes.forEach(id => seen.add(DATA.heroes[id].rare)); if (f < 20) assert.ok(F.heroes.every(id => 'N R'.split(' ').includes(DATA.heroes[id].rare))); if (f > 80) assert.ok(F.heroes.every(id => DATA.heroes[id].rare === 'SSR')); }
   assert.equal(seen.size, 4);
 });
 test('หอคอย: ทีมฮีโร่ใช้อัลติได้ แพ้ชนะได้ และหมดเวลาถือว่าแพ้', () => {
@@ -44,4 +44,20 @@ test('หอคอย: ทีมฮีโร่ใช้อัลติได้
 test('หอคอย: เข้าฉากบอสทันที อัลติเกือบพร้อม ส่วนดันเจี้ยนและด่านยังมี 3 คลื่น', () => {
   for (const f of [1, 5]) { const g = make({ tower: f - 1, heroes: all(60, 3) }); assert.ok(g.enterDungeon('tower', f)); while (!g.mons.length) g.tick(1 / 30); assert.ok(f === 5 ? g.duel : g.boss); assert.ok(g.units.every(u => u.sk <= DATA.tower.ready + 3)); }
   const d = make(); assert.ok(d.enterDungeon('g_gold', 1)); assert.equal(d.wave, 0); d.leaveDungeon(); assert.equal(d.wave, 0);
+});
+test('หอคอยชั้น 101 ขึ้นไป: ทีมฮีโร่ดาวแดง 4 คนไม่ซ้ำทุกชั้น ยากขึ้นต่อเนื่อง ทีมไม่วนซ้ำใกล้กัน และคนที่ผ่านชั้น 100 ขึ้นต่อได้', () => {
+  const H = DATA.heroes, seen = {}, used = new Set(); assert.ok(T.lv(T.hall) > T.lv(T.hall - 1));
+  for (let f = T.hall; f <= T.max; f++) { const F = towerFloor(f), k = F.heroes.slice().sort().join(); assert.equal(new Set(F.heroes).size, 4); assert.ok(F.heroes.every(id => H[id]) && F.heroes.includes(F.lead)); assert.equal(F.star, DATA.maxStar); assert.ok(!seen[k] || f - seen[k] > 20, `${f} ซ้ำกับ ${seen[k]}`); seen[k] = f; F.heroes.forEach(id => used.add(id));
+    if (f % 10 === 0) assert.ok(F.heroes.every(id => H[id].rare === 'SSR')); else if (!(F.rule && F.rule.el)) { assert.equal(new Set(F.heroes.map(id => H[id].cls)).size, 4); assert.ok(F.heroes.every(id => ['SR', 'SSR'].includes(H[id].rare))); } }
+  assert.ok(used.size > 20); const g = make({ tower: 100, heroes: all(3000, 15), relics: { fang: 30, sword: 20 } }); assert.equal(g.towerNext(), 101); assert.ok(g.enterDungeon('tower', 101)); assert.equal(win(g).type, 'loot'); assert.equal(g.s.tower, 101);
+  assert.match(fs.readFileSync(__dirname + '/../supabase/arena.sql', 'utf8'), new RegExp(`save->'tower'\\), ${T.max}\\)`)); // อันดับหอคอยบนเซิร์ฟเวอร์ตัดเลขที่ชั้นสูงสุดเดียวกัน
+});
+test('หอคอยชั้น 101 ขึ้นไป: ศัตรูใส่รูนครบ 6 เม็ดตามสาย แรงขึ้นตามชั้น และรูนมีผลจริงตอนสู้', () => {
+  const R = DATA.runes; let was = 0; assert.ok(!towerFloor(95).runes);
+  for (let f = T.hall; f <= T.max; f++) { const F = towerFloor(f); for (const id of F.heroes) { const r = F.runes[id]; assert.equal(r.sets.reduce((a, k) => a + R.sets[k].n, 0), R.slots.length); assert.ok(r.star <= R.maxStar && r.lv <= R.rate.length); const a = make({ heroes: all(1, 15) }).runeAdvice(id); assert.deepEqual([...new Set(r.sets)], a.sets.map(q => q[0])); assert.deepEqual(r.subs, a.subs); } const v = F.runes[F.lead]; assert.ok(v.star * 100 + v.lv >= was); was = v.star * 100 + v.lv; }
+  const at = f => { const g = make({ tower: f - 1, heroes: all(3000, 15) }); g.setTeam(['pan', 'orion', 'suriyan', 'selene']); assert.ok(g.enterDungeon('tower', f), f); while (!g.mons.length) g.tick(1 / 30); return g; };
+  const g = at(101); assert.ok(Math.abs(g.mons.reduce((a, m) => a + m.max, 0) / g.bossGate().hp - 1) < 1e-9); // หน้าสถิติบอกเลือดตรงกับที่สู้จริง
+  for (const m of g.mons) { assert.ok(m.gear && m.crit > 0 && m.every <= (DATA.heroes[m.hero].every || 1.8)); }
+  assert.ok(g.mons.some(m => m.every < (DATA.heroes[m.hero].every || 1.8))); const u = g.units[0], m = g.mons[0]; g.guard = () => 1; let n = 0; g.wound = () => n++; m.gear.multi = 1; m.hp = m.max * .5; g.gearHit(u, m); assert.equal(n, 1); assert.ok(m.hp > m.max * .5); // ตีซ้ำ ฟื้นชีวิต
+  m.gear.counter = 1; g.strike(u.id, m, 1, { mark: true }); assert.equal(n, 2); g.strike(u.id, m, 1, {}); assert.equal(n, 2); // สวนกลับเฉพาะโจมตีปกติ
 });

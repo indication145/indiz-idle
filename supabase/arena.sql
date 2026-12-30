@@ -140,7 +140,7 @@ begin
   if $2 is distinct from 'tower' then perform indiz.bad(400, 'ไม่มีอันดับนี้'); end if;
   select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(q.s->>'name', ''), 16), 'icon', q.icon, 'frame', indiz.face_frame(q.s), 'star', indiz.num(q.s->'heroes'->q.icon->'star'), 'kills', indiz.num(q.s->'kills'), 'best', q.best, 'f', q.f, 'me', q.email = u.email,
     'team', indiz.stage_team(jsonb_build_object('heroes', q.s->'heroes', 'team', q.s->'used'->'tower'))) order by q.f desc, q.best desc, q.seen desc), '[]'::jsonb) into r from (
-    select m.email, m.best, m.seen, m.save as s, least(indiz.num(m.save->'tower'), 100) as f, left(coalesce(nullif(m.save->>'icon', ''), m.save->'team'->>0, ''), 20) as icon from indiz.members m
+    select m.email, m.best, m.seen, m.save as s, least(indiz.num(m.save->'tower'), 200) as f, left(coalesce(nullif(m.save->>'icon', ''), m.save->'team'->>0, ''), 20) as icon from indiz.members m
       where m.save is not null and m.banned is null and not m.hidden and indiz.num(m.save->'tower') > 0 order by f desc, m.best desc, m.seen desc limit 50) q;
   return jsonb_build_object('list', r);
 end $$;
