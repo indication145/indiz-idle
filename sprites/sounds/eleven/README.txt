@@ -74,3 +74,24 @@ hit_critE .6 วิ: Game critical hit accent, one brutal punch impact with a lo
 battle_boss_5 = battle_boss_4 เปิดเบาลงในแท็บเสียง (ผู้ใช้บอกว่าเสียงบอสมาดังไป)
 battle_boss_6 7 1.6 วิ: Mobile fantasy RPG boss appears, soft distant horn swell, two gentle low-mid notes with slow fade in, faint dark crystal shimmer, calm but ominous, quiet, no hard attack, no drum, no sub bass, no voice
 battle_boss_8 9 1.6 วิ: Mobile fantasy RPG boss warning, soft muted dark bell toll with airy breathy whoosh, mysterious, gentle, low intensity, warm mid range, short tail, no drum, no sub bass, no voice
+เสียงตีรายฮีโร่ .6 วิ (2026-12-30) a-d = แนว เตรียมด้วย prep_hero.py เป็นแบบ 1-4 (แนวที่ใช้อยู่ที่ USE ในสคริปต์):
+hit_thetis_a: Game hit sound: single soft plucked harp string with a tiny watery ripple, pearl harp attack, warm mid tone around 900 Hz, starts immediately, dry, no reverb, no voice
+hit_thetis_b: Game hit sound: one quick harp pluck landing as a small water splash, ocean music spell, bright mid tone, starts immediately, dry, no bass, no voice
+hit_elf_water_a: Game hit sound: single small bubble popping, cute water spirit, round mid tone around 1000 Hz, starts immediately, dry, no reverb, no voice
+hit_elf_water_b: Game hit sound: tiny water squirt splat on a target, light wet splash, mid tone, starts immediately, dry, no bass, no voice
+hit_chloris_a: Game hit sound: soft leaves and flower petals whipping past with a light snappy tap, nature spell, mid tone around 1000 Hz, no bass, starts immediately, dry, no voice
+hit_chloris_b: Game hit sound: single warm wooden kalimba note with a tiny leaf rustle, flower spell hit, starts immediately, dry, no reverb, no voice
+hit_dionysus_a: Game hit sound: grape juice splashing on a target, juicy wet splat, mid tone, starts immediately, dry, no bass, no voice
+hit_dionysus_b: Game hit sound: plump grapes squished with a woody vine snap, juicy pop, mid tone around 900 Hz, starts immediately, dry, no bass, no voice
+hit_chandra_a: Game hit sound: dark moon magic orb bursting, short airy whoomp with a hollow glassy pop, mysterious, mid tone around 700 Hz, no deep bass, starts immediately, dry, no voice
+hit_chandra_b: Game hit sound: short mystical spell zap, soft phasey arcane pulse hitting a target, mid tone around 900 Hz, no hiss, starts immediately, dry, no voice
+hit_selene_a: Game hit sound: single soft warm hand bell tap, gentle moonlight hit, mid tone around 900 Hz, very short, starts immediately, dry, no hiss, no voice
+hit_selene_b: Game hit sound: gentle beam of light touching a target, soft airy hum pulse with one small glass bell note, short, starts immediately, dry, no bass, no voice
+hit_asteria_a: Game hit sound: small shooting star landing, quick falling pitch zip into a tiny bright twinkle pop, starts immediately, dry, no hiss, no bass, no voice
+hit_asteria_b: Game hit sound: two very quick celesta notes like a tiny star sparkling, mid high tone, short, starts immediately, dry, no reverb, no hiss, no voice
+hit_elf_moon_a: Game hit sound: tiny cute glass ping, little moon spirit light bolt, clear tone around 1200 Hz, very short, starts immediately, dry, no hiss, no voice
+hit_elf_moon_b: Game hit sound: small soft light pew ending in a round pop, cute fairy magic shot, mid tone, very short, starts immediately, dry, no bass, no voice
+hit_chandra_c: Game hit sound: hollow glass orb popping with a soft dark echo tail, like a low singing bowl tapped, mid tone around 700 Hz, no bass, no boom, no hiss, starts immediately, dry, no voice
+hit_chandra_d: Game hit sound: short synth arcane pluck bending down in pitch, mysterious moon spell hit, mid tone around 600 Hz, no bass, no hiss, starts immediately, dry, no voice
+hit_selene_c: Game hit sound: single vibraphone note with soft mallet, gentle warm mid tone around 800 Hz, very short, starts immediately, dry, no high frequencies, no hiss, no voice
+hit_asteria_c: Game hit sound: two very quick rising toy celesta notes with soft mallets, round mid tone around 1300 Hz, very short, starts immediately, dry, no hiss, no voice
