@@ -4,16 +4,13 @@
 (() => {
   'use strict';
   const MOVE = { sway: .018, breath: .015, tilt: .038, cloth: .034 }; // ความแรง คิดเป็นส่วนของความกว้างภาพ (tilt = เรเดียน)
-  // ข้อต่อรายภาพ (ชื่อไฟล์ภาพ) หน่วยเป็นพิกเซลของภาพกว้าง 560 ภาพที่ไม่มีในนี้ขยับแบบทั่วไป
-  // eyes: [กลางตา x, ขอบล่างของขนตาบน y, ครึ่งความกว้าง, ระยะถึงขอบตาล่าง]  arms: [หัวไหล่หรือศอก x,y, เส้นแขนจาก x,y ถึง x,y, รัศมีที่ขยับเต็ม, รัศมีที่หยุดขยับ, องศา, จังหวะ]
-  const RIG = {
-    art_tharawadi_red: { eyes: [[267, 151.5, 9, 5.5], [294, 149.5, 10, 5.5]], arms: [[222, 288, 0, 0, 185, 338, 36, 62, 1.6, 0], [345, 235, 350, 240, 425, 252, 15, 42, 5, 1.4]] },
-  };
+  const RIG = window.RIG || {}; // จุดตาและแขนของแต่ละภาพ (rig.js) ภาพที่ไม่มีขยับแบบทั่วไป
   // กะพริบตาทุกราว 4 วินาที บางครั้งสองทีติด: 0 = ลืม 1 = หลับ
   const lid = x => x < 0 || x > .26 ? 0 : x < .08 ? x / .08 : x < .13 ? 1 : 1 - (x - .13) / .13, blink = t => { const n = Math.floor(t / 4.1), x = t - n * 4.1 - (n * 7 % 5) * .3; return Math.max(lid(x - 1), n % 3 === 1 ? lid(x - 1.36) : 0); };
+  // หลับตา: เปลือกตาสีผิว (S) เลื่อนลงมาปิดถึงขอบตาล่าง มีเส้นขนตา (K) ที่ขอบ สองสีนี้อ่านจากภาพเองใน tint() ไม่ต้องมีภาพหลับตา
   // ในตัวเชดเดอร์: near = อยู่ในแนวแขนแค่ไหน ช่วงนั้นขยับทั้งแท่งตามมือ อาวุธตรงจึงไม่งอตามคลื่นผ้า
   const VS = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
-  const FS = `precision highp float;varying vec2 v;uniform sampler2D s;uniform vec3 f;uniform float t,k,a,b;uniform vec4 E[2],P[2],Q[2],R[2];
+  const FS = `precision highp float;varying vec2 v;uniform sampler2D s;uniform vec3 f;uniform float t,k,a,b,m;uniform vec3 S[2],T[2],K[2];uniform vec4 E[2],P[2],Q[2],R[2];
 vec2 move(vec2 p){
   vec2 v=vec2(p.x,p.y/a),c=vec2(f.x,f.y*a);float r=f.z,up=1.-v.y;vec2 d=vec2(0.);
   d.x+=${MOVE.sway}*sin(t*1.25)*up*sqrt(up);
@@ -28,18 +25,21 @@ vec2 move(vec2 p){
 float near(vec2 p,vec2 m,vec4 q){vec2 l=q.xy-m;return 1.-smoothstep(q.z,q.w,length(p-m-l*clamp(dot(p-m,l)/dot(l,l),0.,1.)));}
 void main(){
   vec2 p=vec2(v.x,v.y*a),d=move(p);
-  for(int i=0;i<2;i++)if(Q[i].z>0.)d=mix(d,move(Q[i].xy),near(p,P[i].zw,Q[i]));
+  for(int i=0;i<2;i++)if(Q[i].z>0.)d=mix(d,move(P[i].xy),near(p,P[i].zw,Q[i]));
   p-=d;
   for(int i=0;i<2;i++)if(Q[i].z>0.){
     float j=R[i].x*sin(t*1.45+R[i].y)*k*near(p,P[i].zw,Q[i])*smoothstep(0.,.11,length(p-P[i].xy));
     vec2 h=p-P[i].xy;p=P[i].xy+vec2(h.x*cos(j)+h.y*sin(j),h.y*cos(j)-h.x*sin(j));
   }
-  for(int i=0;i<2;i++)if(E[i].z>0.){
-    float D=E[i].w,x=(p.x-E[i].x)/E[i].z,z=b*D*max(0.,1.-x*x*x*x),y=p.y-E[i].y,T=-1.2*D,L=-.55*D;
-    if(abs(x)<1.&&y>T&&y<z)p.y=E[i].y+(y>L+z?y-z:T+(y-T)*(L-T)/(L+z-T));
-  }
   vec2 c2=vec2(p.x,p.y/a);
-  gl_FragColor=c2.x<0.||c2.y<0.||c2.x>1.||c2.y>1.?vec4(0.):texture2D(s,c2,-.5);
+  vec4 g=texture2D(s,c2,-.5);
+  if(b>0.)for(int i=0;i<2;i++)if(E[i].z>0.){
+    float D=E[i].w,x=(p.x-E[i].x)/E[i].z/1.16,q=x*x,y=p.y-E[i].y-m*(p.x-E[i].x),w=.0016,o=D-.42*D*q,h=-.3*D-.0036+.55*D*q,l=mix(h,o,b),e=1.-smoothstep(.86,1.,abs(x));
+    float n=(.0012+.042*D)*(1.-.55*q)*min(1.,b*3.);
+    g.rgb=mix(g.rgb,mix(T[i],S[i],clamp((y-h)/(o-h),0.,1.))*g.a,e*smoothstep(h-w,h+w,y)*(1.-smoothstep(l+.08*D,l+.08*D+w,y))*min(1.,b*4.));
+    g.rgb=mix(g.rgb,K[i]*g.a,e*(1.-smoothstep(n,n+w,abs(y-l))));
+  }
+  gl_FragColor=g;
 }`;
   let cv = null, gl = null, u = null, src = '', img = null, face = null, raf = 0, last = 0, born = 0, bad = false;
   const calm = matchMedia('(prefers-reduced-motion:reduce)'), still = () => calm.matches || window.View && View.level < 1; // เอฟเฟกต์ระดับต่ำ = ภาพนิ่ง
@@ -50,14 +50,25 @@ void main(){
     const pr = gl.createProgram(); for (const [k, c] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const h = gl.createShader(k); gl.shaderSource(h, c); gl.compileShader(h); gl.attachShader(pr, h); }
     gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('shader'); gl.useProgram(pr);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const at = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-    u = {}; for (const k of ['f', 't', 'k', 'a', 'b', 'E', 'P', 'Q', 'R']) u[k] = gl.getUniformLocation(pr, k);
+    u = {}; for (const k of ['f', 't', 'k', 'a', 'b', 'm', 'E', 'S', 'T', 'K', 'P', 'Q', 'R']) u[k] = gl.getUniformLocation(pr, k);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  }
+  // สีผิวใต้ตา (ค่ากลาง) และสีขนตา (จุดเข้มสุด) ของตาแต่ละข้าง
+  function tint(eyes) {
+    const c = document.createElement('canvas'), H = Math.round(560 * img.naturalHeight / img.naturalWidth); c.width = 560; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, 560, H);
+    const read = (x, y, w, h) => { const d = g.getImageData(Math.round(x), Math.round(y), Math.max(2, Math.round(w)), Math.max(2, Math.round(h))).data, o = []; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 250) o.push([d[i], d[i + 1], d[i + 2]]); return o.sort((a, b) => a[0] * .3 + a[1] * .6 + a[2] * .1 - b[0] * .3 - b[1] * .6 - b[2] * .1); };
+    const at = (l, k) => (l[Math.floor(l.length * k)] || [90, 60, 60]).map(v => v / 255), far = (a, b) => Math.hypot(...a.map((v, i) => v / 255 - b[i])), skin = eyes.map(([x, y, w, d]) => read(x - w * .7, y + d * 1.2 + 1, w * 1.4, d * .35 + 2)), all = at(skin.flat().sort((a, b) => a[1] - b[1]), .5);
+    const [e, f] = eyes, mid = f ? read((e[0] + e[2] + f[0] - f[2]) / 2 - 5, (e[1] + f[1]) / 2, 10, (e[3] + f[3]) / 2) : []; // ดั้งจมูก: ไม่ติดสีแก้มแดง
+    const low = skin.map(l => { const o = at(l, .5); const n = Math.hypot(...o.map((v, i) => v - all[i])) > .22 ? all : o, k = mid.filter(c => far(c, n) < .24 && Math.abs((c[0] - c[2]) / 255 - n[0] + n[2]) < .17 && (c[0] - c[2] > 10 || n[0] < n[2])); return k.length > mid.length * .4 ? at(k, .5) : n; }), top = eyes.map(([x, y, w, d], i) => { const o = at(read(x - w * .5, y - d * .3 - 5, w, 3), .6); return Math.hypot(...o.map((v, j) => v - low[i][j])) < (d > 50 ? .25 : .13) ? o : low[i]; });
+    return [low, top, eyes.map(([x, y, w, d]) => at(read(x - w, y - d * .25 - 1, w * 2, d * .75 + 2), .05))]; // ข้างที่ผมบังใช้สีผิวรวมของสองข้าง
   }
   // ส่งข้อต่อของภาพนี้ให้การ์ดจอ (ไม่มี = ศูนย์ทั้งหมด)
   function rig() {
     const o = RIG[img.src.split('/').pop().split('.')[0]] || {}, n = 560, E = [], P = [], Q = [], R = [];
     for (let i = 0; i < 2; i++) { const e = (o.eyes || [])[i] || [0, 0, 0, 0], m = (o.arms || [])[i] || [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; E.push(...e.map(v => v / n)); P.push(...m.slice(0, 4).map(v => v / n)); Q.push(...m.slice(4, 8).map(v => v / n)); R.push(m[8] * Math.PI / 180, m[9], 0, 0); }
+    const [e, g] = o.eyes || []; gl.uniform1f(u.m, e && g ? (g[1] - e[1]) / (g[0] - e[0]) : 0); // ความเอียงของหน้า
+    if (e) { const [S, T, K] = tint(o.eyes), v = l => [...l.flat(), 0, 0, 0].slice(0, 6); gl.uniform3fv(u.S, v(S)); gl.uniform3fv(u.T, v(T)); gl.uniform3fv(u.K, v(K)); }
     gl.uniform4fv(u.E, E); gl.uniform4fv(u.P, P); gl.uniform4fv(u.Q, Q); gl.uniform4fv(u.R, R);
   }
   // กลับไปโชว์ภาพนิ่งตัวจริง
@@ -86,5 +97,5 @@ void main(){
     if (still() || Live.only && !Live.only.test(el.src)) return off(); if (bad) return breathe();
     el.onload = () => { if (el === img && !still()) bad ? breathe() : show(); }; if (el.complete && el.naturalWidth) show(); // onload ดักภาพสำรองด้วย
   }
-  window.Live = { on, MOVE, RIG, blink, only: /_tharawadi(_|\.)/ }; // only = ภาพที่ให้ขยับตอนนี้ (ลองแอมฟิไทรต์ก่อน ผู้ใช้กำหนด 2026-12-30) ตั้งเป็น null = ทุกตัว
+  window.Live = { on, MOVE, RIG, blink, only: null }; // only = จำกัดให้ขยับเฉพาะภาพที่ชื่อตรง (RegExp) null = ทุกภาพ
 })();
