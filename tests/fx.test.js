@@ -17,7 +17,7 @@ test('ระดับเอฟเฟกต์ สูง กลาง ต่ำ: 
   const w = { Core, Image: class { addEventListener() {} }, matchMedia: () => ({ matches: false }), document: { createElement: () => ({ getContext: () => ctx }) }, Scene: class { static names = []; resize() {} }, Promise, Math, console, setTimeout }; w.window = w; vm.createContext(w);
   for (const f of ['view.js', 'ult.js', 'awake.js']) vm.runInContext(read(f), w);
   assert.equal(w.View.level, 2); const pic = w.View.pic;
-  for (const [id, h] of Object.entries(DATA.heroes)) { const q = h.skills.ult, n = [0, 1, 2].map(level => {
+  for (const [id, h] of Object.entries({ ...DATA.heroes, ...DATA.ur })) { const q = h.skills.ult, n = [0, 1, 2].map(level => {
     w.View.level = level; const v = new w.View({ getContext: () => ctx }, { units: [{ id, x: 100, y: 0 }], mons: [{ x: 350, y: 0, hp: 1, max: 1 }], awake: () => true, nearest: () => ({ x: 350, y: 0 }) });
     v.spirit = noop; v.event({ type: 'skill', id, x: 100, y: 0, awake: true, n: q.awake.n || q.n, look: q.look, name: 'x' }); const c = v.fx.length; if (level === 1) { assert.ok(v.ult && !v.ult.big, id); w.View.pic = () => assert.fail(id + ' ระดับกลางต้องไม่มีภาพท่า'); } if (!level) assert.ok(!v.ult && !v.cam && !v.quakes, id); for (let i = 0; i < 40; i++) { v.ultBack(ctx, .05); v.effects(.05); } w.View.pic = pic; return c; });
     assert.ok(n[0] > 0 && n[0] <= 6 && n[0] < n[1] && n[1] < n[2], id + ' ' + n); }

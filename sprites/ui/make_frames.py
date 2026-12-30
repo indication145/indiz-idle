@@ -1,9 +1,10 @@
-"""วาดกรอบการ์ดฮีโร่ตามระดับ N R SR SSR
+"""วาดกรอบการ์ดฮีโร่ตามระดับ N R SR SSR UR (UR = กรอบ SSR ไล่สีรุ้ง)
 รัน: py sprites/ui/make_frames.py   ได้ game/assets/frame_<ระดับ> (การ์ด 3:4) และ frame_<ระดับ>_sq (ช่องจัตุรัส)
 N R เป็น SVG วาดด้วยโค้ด, SR SSR เป็นภาพ NovelAI พื้นใส art/novelai/frame_<ระดับ>.png (896x1152) บันทึกเป็น .webp
 SR และ SSR ลายล้นออกนอกการ์ด: ภาพใหญ่กว่าการ์ดด้านละ M หน่วย (การ์ดกว้าง 120) ต้องตรงกับ inset ของ .fr.SR .fr.SSR ใน style.css
 """
 from pathlib import Path
+import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageOps
 ROOT = Path(__file__).resolve().parents[2]
 OUT, ART = ROOT / 'game' / 'assets', ROOT / 'art' / 'novelai'
@@ -101,9 +102,18 @@ def painted(rare, w, h, k):
     return out
 
 
+def rainbow(im):
+    """UR: กรอบ SSR ไล่สีรุ้งวนรอบกรอบ เก็บความสว่างของลายโลหะไว้"""
+    a = np.array(im).astype(float); H, W = a.shape[:2]; y, x = np.mgrid[0:H, 0:W]; g = (np.arctan2((y - H / 2) / H, (x - W / 2) / W) / (2 * np.pi) + .62) % 1
+    P = np.array([(255, 120, 170), (255, 200, 90), (130, 235, 170), (90, 190, 255), (170, 120, 255), (255, 120, 170)], float); i = np.minimum((g * 5).astype(int), 4); t = (g * 5 - i)[..., None]; c = P[i] * (1 - t) + P[i + 1] * t
+    v = a[..., :3].max(-1, keepdims=True) / 255; s = (1 - a[..., :3].min(-1, keepdims=True) / np.maximum(a[..., :3].max(-1, keepdims=True), 1)); w = np.clip(1 - s * 1.1, 0, 1) ** 1.5
+    a[..., :3] = np.clip((c * (1 - w) + 255 * w) * v ** .55, 0, 255); return Image.fromarray(a.astype(np.uint8))
+
+
 for f, h in (('', 160), ('_sq', 120)):
     for r in 'NR':
         (OUT / f'frame_{r}{f}.svg').write_text(flat(r, 120, h), encoding='utf8')
     for r in SRC:
         painted(r, 120, h, SIZE[f]).save(OUT / f'frame_{r}{f}.webp', quality=88, method=6)
-print('8 frames')
+    rainbow(painted('SSR', 120, h, SIZE[f])).save(OUT / f'frame_UR{f}.webp', quality=88, method=6)
+print('10 frames')
