@@ -1,0 +1,12 @@
+// แท็บเสียงในหน้าแอดมิน: รายการครบ ตรงกับเสียงในเกม และไฟล์เสียงบนเว็บเข้ารหัสไว้  node --test tests/admin-sound.test.js
+const { test } = require('node:test'), A = require('node:assert'), fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process'), S = require('../game/admin/sounds.js'), at = f => path.join(__dirname, '..', f), read = f => fs.readFileSync(at(f), 'utf8');
+test('ทุกแถวมีประเภทเสียง ดังตอนไหน และแบบให้เลือก ชื่อไม่ซ้ำ', () => { const all = S.PARTS.flatMap(p => p.rows); A.equal(new Set(all.map(r => r.id)).size, all.length); for (const r of all) { A.ok(r.name && r.when && r.opts.length > 1, r.id); A.ok(r.now === '' || r.opts.some(o => o[0] === r.now), r.id); for (const [f] of r.opts) A.match(f, /^[a-z0-9_]{1,40}$/); } });
+test('"อยู่ในเกมตอนนี้" ตรงกับเสียงที่ฝังในเกมจริง', () => {
+  const pick = Object.fromEntries([...read('sprites/sounds/make_ui.py').match(/PICK = \{(.*?)\}/)[1].matchAll(/'(\w+)': (\d)/g)].map(m => [m[1], +m[2]])), same = Object.fromEntries([...read('game/sound.js').match(/UISAME = \{(.*?)\}/)[1].matchAll(/(\w+): '(\w+)'/g)].map(m => [m[1], m[2]]));
+  for (const r of S.PARTS.find(p => p.id === 'ui').rows) { const k = r.id.slice(3), f = same[k] || k; A.equal(r.now, `ui_${f}_${pick[f]}`); }
+});
+test('ชุดเสียงมีครบทุกส่วน เข้ารหัส กุญแจกับต้นฉบับไม่อยู่ในโปรเจกต์', async () => {
+  for (const p of S.PARTS) { const b = fs.readFileSync(at(`game/admin/snd_${p.id}.bin`)); A.ok(b.length > 1e4); for (const f of S.files(p)) A.ok(!b.includes(f), 'ต้องอ่านไม่ออก'); if (fs.existsSync(at('sprites/sounds/.sound_key'))) { const o = await S.unpack(new Uint8Array(b).buffer, read('sprites/sounds/.sound_key').trim()); A.deepEqual(Object.keys(o).sort(), S.files(p).sort()); for (const v of Object.values(o)) A.ok(v.data.length > 1000 && v.data.some(x => Math.abs(x) > .05)); await A.rejects(S.unpack(new Uint8Array(b).buffer, crypto.randomBytes(32).toString('hex'))); } }
+  const g = execFileSync('git', ['ls-files', 'sprites/sounds'], { cwd: at('.'), encoding: 'utf8' }); A.ok(!/sound_key|eleven\/.*\.(wav|mp3)/.test(g)); A.ok(!/[0-9a-f]{64}/.test(read('supabase/sound.sql') + read('game/admin/sounds.js') + read('game/admin/admin.js')));
+  const h = read('game/admin/index.html'); A.ok(h.indexOf('src="sounds.js"') > 0 && h.indexOf('src="sounds.js"') < h.indexOf('src="admin.js"')); A.match(h, /data-tab="sound"/);
+});

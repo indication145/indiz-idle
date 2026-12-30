@@ -18,3 +18,5 @@ _archive/
 # เสียงต้นฉบับ ElevenLabs ข้อตกลงห้ามแจกเป็นไฟล์เดี่ยว และ repo นี้เป็นสาธารณะ
 sprites/sounds/eleven/**/*.mp3
 sprites/sounds/eleven/**/*.wav
+# กุญแจเปิดชุดเสียงตัวอย่างในหน้าแอดมิน
+sprites/sounds/.sound_key
