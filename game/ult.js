@@ -190,6 +190,17 @@ const DRAW = {
     View.pic(k, p.n, x, p.y, p.w, a, 0, 1, .5); k.restore();
     if (u > 0 && u < 2) for (let i = 0; i < 3; i++) v.add({ k: 'dot', x: x - rnd(0, p.w * .5), y: p.y + rnd(-12, 12), vx: rnd(-30, 110), vy: rnd(-130, 10), g: 320, life: .5, c: c[i], r: 2 + i % 2 });
   },
+  // ประตูยมโลกผุดจากพื้น (ส่วนที่ยังอยู่ใต้พื้นมองไม่เห็น) สั่นตอนเปิด แล้วจมกลับ
+  hellgate(v, p, f, k, c) {
+    const g = 1 - (1 - Math.min(1, p.t / .3)) ** 3, out = Math.max(0, 1 - (p.life - p.t) / .3), H = p.w * 1.5, y = p.y + (1 - g + out * out) * H, a = Math.min(1, (p.life - p.t) * 6), j = p.t < .3 && !calm.matches ? sin(p.t * 90) * 2 : 0;
+    glow(k, c[0], p.x, p.y - H * .5, p.w * .9 * g, a * .5, H * .7); k.save(); k.beginPath(); k.rect(p.x - p.w, p.y - H * 1.4, p.w * 2, H * 1.4); k.clip(); View.pic(k, 'hellgate', p.x + j, y + 2, p.w, a, 0, .5, 1); k.restore();
+    if (Math.random() < .7) v.add({ k: 'dot', x: p.x + rnd(-p.w * .5, p.w * .5), y: p.y - rnd(0, 8), vx: rnd(-20, 20), vy: rnd(-70, -20), life: .5, c: c[Math.random() * 3 | 0], r: 2 });
+  },
+  // มือวิญญาณพุ่งขึ้นจากพื้น คว้าตอน p.hit แล้วฉุดกลับลงไป
+  grasp(v, p, f, k, c) {
+    const up = Math.min(1, p.t / p.hit), dn = Math.max(0, (p.t - p.hit) / (p.life - p.hit)), h = (1 - (1 - up) ** 2) * (1 - dn * dn), W = 54 * p.s, H = 81 * p.s; if (h < .03) return;
+    glow(k, c[0], p.x, p.y - H * h * .6, W * .9, .55 * h, H * .6); k.save(); k.beginPath(); k.rect(p.x - W * 1.5, p.y - H * 1.5, W * 3, H * 1.5); k.clip(); k.translate(p.x, p.y + H * (1 - h)); k.scale(p.m, 1); View.pic(k, 'soulhand', 0, 0, W, .95, sin(p.t * 12 + p.x) * .09, .5, 1); k.restore();
+  },
   orbit(v, p, f, k, c) {
     const at = u => { const g = p.a + u * p.n * PI * 2, o = Math.min(1, u / .22), e = 1 - (1 - o) ** 2; return [p.x0 + (p.x + cos(g) * p.r - p.x0) * e, p.y0 + (p.y + sin(g) * p.r * .3 - p.y0) * e, .84 + sin(g) * .16 * e]; }, a = Math.min(1, f * 10, (1 - f) * 6), spin = calm.matches ? f * 6 : p.t * 22;
     for (let i = 5; i >= 0; i--) { const u = f - i * .028; if (u < 0) continue; const [x, y, s] = at(u); if (!i) glow(k, c[0], x, y, p.w * .95, a * .55); View.pic(k, 'moonblade', x, y, p.w * s, a * (i ? .3 - i * .045 : s), spin - i * .5, .5, .5); }
@@ -223,6 +234,8 @@ const tipsy = (v, x, t, n) => { v.add({ k: 'shock', x, y: GY + 6, r: 90, kind: '
 const potion = (v, t, kind, n) => { for (const u of team(v)) { v.add({ k: 'shock', x: u.x, y: GY + u.y + 2, r: 32, kind, delay: t, life: .6 }); for (let i = 0; i < n; i++) v.add({ k: 'dot', x: u.x + rnd(-20, 20), y: GY + u.y - rnd(0, 20), vx: rnd(-8, 8), vy: rnd(-80, -40), delay: t + rnd(0, .3), life: rnd(.6, 1), c: i % 2 ? '#ffe9a0' : KIND[kind][0], r: 2 + i % 2 }); } };
 // โซ่ไขว้มัดศัตรูรอบ x: พุ่งขึ้นจากพื้นทีละคู่ แตกพร้อมกันที่ t
 const chains = (v, x, t, kind, s, h) => { [[-112, 62, 1], [112, -62, 1], [-78, 96, .55], [78, -96, .55]].forEach(([a, b, q], i) => { const d = .06 + i * .05; v.add({ k: 'bind', x: x + a, y: GY + 12 - i % 2 * 6, tx: x + b, ty: GY - h * q, s, hit: t - d, delay: d, life: t - d + .5, kind }); v.add({ k: 'shock', x: x + a, y: GY + 10, r: 34, kind, delay: d, life: .35 }); }); };
+// มือวิญญาณรอบ x: ระลอกที่ i คว้าตอน .5 + i * .3 แล้วฉุดลงพื้น
+const hands = (v, x, n, m, s, kind) => { for (let i = 0; i < n; i++) { const d = .5 + i * .3; for (let j = 0; j < m; j++) { const o = j - (m - 1) / 2; v.add({ k: 'grasp', x: x + o * 44 + (i % 2 ? 20 : 0), y: GY + 8 + j % 2 * 6, s: s * (1.15 - Math.abs(o) * .12), m: j % 2 ? -1 : 1, hit: .3, delay: d - .3, life: .62, kind }); } v.add({ k: 'shock', x, y: GY + 8, r: 130, kind, delay: d, life: .45 }); for (let j = 0; j < 9; j++) v.add({ k: 'dot', x: x + rnd(-90, 90), y: GY - rnd(0, 40), vx: rnd(-30, 30), vy: rnd(-120, -40), delay: d, life: rnd(.5, .9), c: KIND[kind][j % 3], r: 2 + j % 2 }); } };
 const ULT = {
   slash(v, e, kind, big) {
     const clean = big && View.clean(e.id), n = clean ? 0 : big ? 5 : 3; for (let i = 0; i < n; i++) v.add({ k: 'arc', x: e.x + 24 + i * 14, y: GY - 50 - (i % 2) * 8, go: 250, r: 52 + i * 7, a: (i % 2 ? .28 : -.22), delay: .38 + i * .08, life: .5, kind, n: 'slash' }); if (!big) mini(v, 'sword_s', hitX(v), .5, kind);
@@ -266,6 +279,11 @@ const ULT = {
     if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
     const x = hitX(v), y = GY - 34, n = e.n, end = .5 + (n - 1) * .25; for (const a of [PI, 0]) v.add({ k: 'orbit', x, y, x0: e.x + 20, y0: GY - 44, r: 84, a, n: 2, w: 62, delay: .2, life: end + .12, kind });
     for (let i = 0; i < n; i++) { const d = .5 + i * .25; v.add({ k: 'cut', x, y: y + (i % 2 ? 8 : -6), r: 120, h: 8, a: i % 2 ? .12 : -.12, delay: d, life: .32, kind }); v.add({ k: 'shock', x, y: GY + 4, r: 110, kind, delay: d, life: .45 }); for (let j = 0; j < 8; j++) v.add({ k: 'dot', x: x + rnd(-60, 60), y: GY - rnd(6, 60), vx: rnd(-110, 110), vy: rnd(-130, -20), g: 260, delay: d, life: .5, c: KIND[kind][j % 3], r: 2 + j % 2 }); }
+  },
+  // ฮาเดส: ประตูยมโลกผุดจากพื้น วงวิญญาณเปิดใต้ศัตรู มือวิญญาณผุดขึ้นคว้าแล้วฉุดลงทีละระลอก
+  underworld(v, e, kind, big) {
+    if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
+    const x = hitX(v), T = .5 + (e.n - 1) * .3; v.add({ k: 'hellgate', x: Math.min(e.x + 72, x - 40), y: GY + 8, w: 74, delay: .02, life: T + .4, kind }); v.add({ k: 'sigil', x, y: GY + 8, r: 118, delay: .1, life: T + .2, kind }); hands(v, x, e.n, 5, .8, kind);
   },
   // แอตลาส: ยกลูกโลกดวงดาวจากบ่าขึ้นไปเหนือทีม แล้วกางท้องฟ้าเป็นโดมคลุมทุกคน
   firmament(v, e, kind, big) {
@@ -346,7 +364,7 @@ const MINI = { eos: ['sun_s', 138], asteria: ['astrolabe_s', 138], selene: ['moo
 const CARE = ['bloom', 'song', 'moonbeam', 'vines', 'dawn', 'revel', 'firmament']; // ท่าช่วยทีม
 const ORB = { slash: 'sun', meteor: 'moon', eclipse: 'dark', moonbeam: 'moon', claw: 'moon', inferno: 'sun', dawn: 'sun' };
 
-View.fx = { DRAW, chains, potion, cheer, tipsy, WINE, span, GY, glow, crescent, env, rnd, team, hitX, first, boomAt };
+View.fx = { DRAW, hands, chains, potion, cheer, tipsy, WINE, span, GY, glow, crescent, env, rnd, team, hitX, first, boomAt };
 
 // วงแสงที่ตัวและจุดที่โดน แทนภาพท่า ใช้ตอนตั้งต่ำ (มีแค่นี้) และกลาง (บวกแสงระเบิดกับประกาย)
 const plain = (v, e, kind) => {
