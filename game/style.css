@@ -271,9 +271,9 @@ nav [aria-selected=true] .ico{filter:drop-shadow(0 0 5px #ffd77acc);transform:tr
 .sheetd>.btn{width:100%;margin-top:10px;min-height:54px}
 .sk{display:block;width:50px;height:50px;margin:0 auto 3px;image-rendering:pixelated;border:2px solid var(--violet2);border-radius:5px}
 .skt{margin:6px 0 0;font-size:14px;font-weight:500;line-height:1.5}.skt b{color:var(--gold)}.skt .awake{display:block;color:var(--dim)}.skt .awake.on{color:#ffb3a4}
-.forms{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:6px;font-size:13px;line-height:1.35}.forms>button{text-align:left;border-radius:6px;display:flex;align-items:center;gap:6px;white-space:nowrap}
-.forms canvas{display:block;flex:none;width:clamp(44px,min(8dvh,14vw),64px);image-rendering:pixelated;background:radial-gradient(circle at 50% 60%,var(--violet2),var(--frame) 70%);border:2px solid var(--gold2);border-radius:4px}
-.forms .purple canvas{border-color:var(--purple)}.forms .red canvas{border-color:var(--red)}.forms small{display:block;color:var(--dim);font-size:12px}.forms .off canvas{filter:brightness(.7)}.forms [aria-pressed=true] canvas{outline:2px solid #fff;outline-offset:1px;filter:none}
+.forms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px;padding:0 4px 2px;font-size:14px;line-height:19px}.forms>button{display:grid;justify-items:center;gap:3px;text-align:center;border-radius:6px}
+.forms canvas{display:block;width:min(100%,max(84px,17dvh));aspect-ratio:1;image-rendering:pixelated;background:radial-gradient(circle at 50% 60%,var(--violet2),var(--frame) 70%);border:2px solid var(--gold2);border-radius:4px}
+.forms .purple canvas{border-color:var(--purple)}.forms .red canvas{border-color:var(--red)}.forms small{display:block;color:var(--dim);font-size:12px;line-height:16px}.forms .off canvas{filter:brightness(.7)}.forms [aria-pressed=true] canvas{outline:2px solid #fff;outline-offset:1px;filter:none}
 .stand .peek{position:absolute;left:50%;top:10px;translate:-50% 0;z-index:2;padding:3px 16px;border-radius:14px;font-size:14px;white-space:nowrap;color:#fff;background:#120a22e0;border:2px solid var(--gold2)}.stand .peek.purple{border-color:var(--purple)}.stand .peek.red{border-color:var(--red)}
 
 /* ---------- แผนที่ ---------- */
@@ -844,8 +844,8 @@ dialog.full #dlgBody{flex:1}
   & #firstPack{top:4px}& #fest#fest{top:4px}& #fest#fest:has(+#firstPack:not([hidden])){top:72px}}
 @media (max-width:379px){#battle:not(.norib):has(#firstPack:not(.up)):has(:is(#fest,#firstPack):not([hidden])) #push#push{gap:3px;font-size:14px}}
 @media (max-width:379px){#battle:not(.norib):has(.rib.l:not(.shut)):has(#firstPack:not(.up)):has(:is(#fest,#firstPack):not([hidden])) .stagebar.stagebar{grid-template-columns:22px minmax(0,1fr) 22px;& .arrow.arrow{width:22px}& .plaque.plaque{padding-inline:4px;& span{font-size:9.5px}}}}
-/* แท็บรูน: ตารางผลรวม รูนแนะนำ และไม่มีปุ่มอัปเลเวล (ผู้ใช้กำหนด 2026-12-30) */
-.sub:has(.rslots)+.btn{display:none}.sub:has(:where(.rslots)){max-height:58dvh}
+/* แท็บรูน: ตารางผลรวม รูนแนะนำ  ปุ่มอัปเลเวลมีเฉพาะแท็บข้อมูล แท็บรูนกับอัพดาวไม่มี (ผู้ใช้กำหนด 2026-12-30) */
+.sub:not(:has(>.hst))+.btn{display:none}.sub:has(:where(.rslots)){max-height:58dvh}
 .rtab{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.rtab>div{min-width:0;padding:4px 9px 5px;background:#0d0819;border-left:3px solid var(--violet2)}.rtab h3,.radv h3{margin:0 0 2px;font-size:14px;color:var(--gold)}
 .rtab p{display:flex;justify-content:space-between;gap:6px;margin:0;font-size:13px;line-height:1.65;white-space:nowrap}.rtab p+p{border-top:1px solid #ffffff14}.rtab b{color:#8fe08a;font-variant-numeric:tabular-nums}.rtab .z{color:var(--dim)}.rtab .z b{color:var(--dim);font-weight:500}.rtab i,.rec{margin-left:3px;font-style:normal;font-size:11px;color:var(--gold)}.rec{margin:0 2px 0 0;color:#c07a12}
 .radv{margin-top:8px;padding:7px 9px 9px;background:#0d0819;border:1px solid var(--gold2);border-radius:4px}.radv>div{display:grid;grid-template-columns:60px 1fr;align-items:baseline;gap:6px;padding:3px 0;font-size:13px}.radv p{display:flex;flex-wrap:wrap;gap:4px;margin:0}.radv p b{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;font-weight:600;color:var(--ink);background:#2a1d4b;border-radius:9px}.radv p .ok{color:#0f2c12;background:#8fe08a}.radv .ico{width:15px;height:15px}
