@@ -152,7 +152,11 @@ class View {
       case 'dmg': {
         const hy = y - (e.boss ? 92 : 30);
         this.popup(e.x, hy - 14, (e.adv > 0 ? '▲' : e.adv < 0 ? '▼' : '') + fmt(e.v), '#fff', 12, e.crit ? 'crit' : e.adv > 0 ? 'up' : e.adv < 0 ? 'down' : 'hit', e.v);
-        this.burst(e.x - 6, hy, e.kind, e.crit ? 9 : 5, 60); if (e.crit) this.shake = Math.max(this.shake, 2); break;
+        // โจมตีปกติ: รอยอาวุธ (hit.js) กลางตัวศัตรู และศัตรูสะดุ้งถอย  อย่างอื่นหรือระดับต่ำ: เม็ดสีกระจาย
+        const m = e.by && (this.g.mons || []).find(q => Math.abs(q.x - e.x) < 9 && q.y === e.y), sh = m && !m.boss && !m.hero && MON[m.kind];
+        if (e.by && this.hitMark(e, e.man ? y - 48 : sh ? y - (sh.fly || 0) - sh.h * .5 : hy)) { if (View.level > 1) this.burst(e.x - 6, hy, e.kind, e.crit ? 5 : 2, 60); if (m && !calm.matches) { m.kick = 1; m.kickBy = (m.boss ? 3 : 5) * (e.crit ? 1.6 : 1); } }
+        else this.burst(e.x - 6, hy, e.kind, e.crit ? 9 : 5, 60);
+        if (e.crit) this.shake = Math.max(this.shake, 2); break;
       }
       case 'kill':
         for (let i = 0; i < (e.boss ? 26 : 6); i++) this.add({ k: 'coin', x: e.x, y: y - 24, vx: Math.random() * 120 - 60, vy: -80 - Math.random() * 80, g: 300, life: .8, floor: y - 2 });
@@ -242,7 +246,7 @@ class View {
     const atk = m.hp > 0 && this.g.phase === 'fight' && at >= 0 && at < an * spd;
     const row = atk ? 1 : 0, fr = atk ? Math.min(an - 1, at / spd | 0) : (m.t / sh.idle[1] | 0) % sh.idle[0];
     const near = atk ? Math.max(0, 1 - Math.abs(at - wind) / .24) : 0, lunge = -near * (m.boss ? 14 : 20);
-    const sx = m.x + (m.boss ? sh.o ?? 16 : 0); // บอสตัวใหญ่ วาดเยื้องขวาไม่ให้บังฮีโร่ตัวหน้า
+    const sx = m.x + (m.boss ? sh.o ?? 16 : 0) + (m.kick > 0 ? m.kickBy * m.kick ** 2 : 0); // บอสตัวใหญ่ วาดเยื้องขวาไม่ให้บังฮีโร่ตัวหน้า
     this.shadow(sx, y - 1, m.boss ? sh.c ? 96 : 70 : 22);
     k.save(); k.translate(Math.round(sx + lunge), Math.round(y - fly));
     if (m.hp <= 0) { k.globalAlpha = m.die / .45; k.translate((.45 - m.die) * 60, -(.45 - m.die) * 40); }
@@ -253,7 +257,8 @@ class View {
   }
   effect(p) {
     const k = this.c; if (p.t < 0) return; const f = p.t / p.life, c = KIND[p.kind] || KIND.tap;
-    if (p.k === 'dot') { k.fillStyle = p.c; k.fillRect(p.x | 0, p.y | 0, p.r, p.r); }
+    if (p.k === 'hit') this.hitDraw(p, f);
+    else if (p.k === 'dot') { k.fillStyle = p.c; k.fillRect(p.x | 0, p.y | 0, p.r, p.r); }
     else if (p.k === 'note') { k.globalAlpha = Math.min(1, (1 - f) * 2.5); this.note(p.x + Math.sin(p.t * 6) * 4, p.y, p.c); k.globalAlpha = 1; }
     else if (p.k === 'bubble') { k.globalAlpha = Math.min(1, (1 - f) * 2.5); k.strokeStyle = KIND.water[2]; k.lineWidth = 1.5; k.beginPath(); k.arc(p.x, p.y, p.r, 0, 7); k.stroke(); k.fillStyle = '#fff'; k.fillRect((p.x - p.r / 2) | 0, (p.y - p.r / 2) | 0, 2, 2); k.globalAlpha = 1; }
     else if (p.k === 'coin') { const w = [5, 3, 1, 3][(p.t * 14 | 0) % 4]; k.fillStyle = '#8a4a12'; k.fillRect((p.x - w / 2 - 1) | 0, (p.y - 1) | 0, w + 2, 7); k.fillStyle = '#ffd24a'; k.fillRect((p.x - w / 2) | 0, p.y | 0, w, 5); }
@@ -316,6 +321,7 @@ class View {
     if (this.shake > 0 && !calm.matches) k.translate((Math.random() * this.shake - this.shake / 2) | 0, (Math.random() * this.shake - this.shake / 2) | 0);
     if (this.shake > 0 && !this.scene.fade) k.drawImage(this.scene.now.canvas, 0, -this.top);
     k.translate(this.ox, 0); this.ultBack(k, dt); flip(() => b.ultBack(k, dt));
+    for (const m of g.mons) if (m.kick > 0) m.kick -= dt * 5.5; // สะดุ้งตอนโดนตี ภาพล้วน
     const all = [...g.units.map(u => [u.y, () => this.hero(u)]), ...(b ? b.g.units.map(u => [u.y, () => flip(() => b.hero(u))]) : g.mons.map(m => [m.y, () => this.mon(m)]))].sort((a, b) => a[0] - b[0]);
     for (const a of all) a[1]();
     this.shots(); this.effects(dt); flip(() => { b.shots(); b.effects(dt); });
