@@ -1,4 +1,4 @@
-# เสียงอัญเชิญและผลการต่อสู้ที่ผู้ใช้เลือกในแท็บเสียงของหน้าแอดมิน -> game/<ส่วน>_sfx.js: py sprites/sounds/make_clips.py [ส่วน]
+# เสียงอัญเชิญ ผลการต่อสู้ และเสียงตีที่ผู้ใช้เลือกในแท็บเสียงของหน้าแอดมิน -> game/<ส่วน>_sfx.js: py sprites/sounds/make_clips.py [ส่วน]
 # เปลี่ยนแบบ: ให้ผู้ใช้เลือกในหน้าแอดมินก่อน แล้วแก้เลขที่ PICK และ now ใน game/admin/sounds.js  ไม่มี .wav ให้แกะด้วย node sprites/sounds/make_admin.js wav <ส่วน>
 import base64, json, os, sys, wave
 import numpy as np
@@ -6,6 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PICK = {
     'gacha': {'charge': 3, 'card': 3, 'sr': 3, 'ssr': 3},  # ผู้ใช้เลือก 2026-12-30
     'battle': {'boss': 4, 'win': 1, 'lose': 3},  # ผู้ใช้เลือก 2026-12-30
+    'hit': {'blade': 1, 'heavy': 4, 'pierce': 2},  # ผู้ใช้เลือก 2026-12-30 (magic ไม่ชอบทั้ง 4 แบบ ให้สร้างใหม่)
 }
 RATE = 32000
 for part, picks in PICK.items():

@@ -24,3 +24,8 @@ hit_heavy: Mobile fantasy RPG hammer hit on a monster, single short knock of a w
 hit_pierce: Mobile fantasy RPG arrow hit on a monster, single quick thin whip and a soft tight thud as the arrow sticks in, very short, soft and light, warm mid tone, dry, no reverb, clean, no voice
 hit_magic_1: Mobile fantasy RPG magic bolt hit on a monster, single tiny warm crystal pop with a soft puff of sparkle, very short, soft and light, warm mid tone, dry, no reverb, clean, no voice
 hit_magic_2 3 4: Game hit sound: single short round glass marimba pop, like a bubble bursting on soft skin, warm mid tone around 800 Hz, dry, one hit only, no shimmer, no hiss, no voice
+hit_magic_1 ถึง 4 ผู้ใช้ไม่ชอบ ให้สร้างใหม่ (2026-12-30) ชุดใหม่คนละแนว ตัดเงียบหน้าออกแล้ว แบบ 7 8 ตัดเสียงต่ำออกด้วย:
+hit_magic_5: water droplet plop with a soft punch, magical orb hitting target, mobile game, dry, no reverb, no voice
+hit_magic_6: two quick soft plucked notes with a tiny pop, kalimba spell hit, mobile game, dry, no reverb, no voice
+hit_magic_7: Game hit sound: short airy swoosh with a light snappy tap, soft wind spell, mid tone around 1000 Hz, no bass, starts immediately, dry, no voice
+hit_magic_8: Game hit sound: single quick small flame burst, crisp airy fire puff with a snappy pop, bright mid tone around 1200 Hz, no bass, no rumble, starts immediately, dry, no voice

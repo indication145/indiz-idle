@@ -15,24 +15,22 @@ test('มีเสียงจริงจาก sfx.js: ทุกชื่อ�
   A.ok(fs.statSync(path.join(__dirname, '../game/sfx.js')).size < 1.1e6); globalThis.SFX = SFX;
   try { for (const h of Object.values(DATA.heroes)) for (const awake of [false, true]) { const c = fake(), u = h.skills.ult; Sound.score(c, { look: u.look, awake, n: awake && u.awake.n || u.n }, h.kind, .5, { rate: 1.5, at: 0 }); A.ok(c.log.some(l => Math.abs(l[0] - .5 / 1.5) < 1e-6)); } } finally { delete globalThis.SFX; }
 });
-test('โจมตีปกติ: ทุกรอยอาวุธมีเสียงของตัวเอง สั้น และตีรัวแล้วไม่ดังถี่เกิน', () => {
-  const src = fs.readFileSync(path.join(__dirname, '../game/hit.js'), 'utf8'), shapes = new Set([...src.match(/const WEAPON = \{([\s\S]*?)\};/)[1].matchAll(/: '([a-z]+)'/g)].map(m => m[1])); A.ok(shapes.size > 12);
-  globalThis.SFX = require('../game/sfx.js').SFX;
+test('โจมตีปกติ: ทุกรอยอาวุธมีกลุ่มเสียง สั้น ตีรัวแล้วไม่ดังถี่เกิน และดาเมจที่ไม่ใช่โจมตีปกติเงียบ', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../game/hit.js'), 'utf8'), shapes = new Set([...src.match(/const WEAPON = \{([\s\S]*?)\};/)[1].matchAll(/: '([a-z]+)'/g)].map(m => m[1])), { HITSFX } = require('../game/hit_sfx.js'); A.ok(shapes.size > 12);
+  for (const s of shapes) A.ok(['blade', 'heavy', 'pierce', 'magic'].includes(Sound.TAP[s]), s); for (const [k, [r, b]] of Object.entries(HITSFX)) A.ok(b.length * 3 / 8 / r < .6, k); A.ok(fs.statSync(path.join(__dirname, '../game/hit_sfx.js')).size < 2e5);
+  A.ok(fs.readFileSync(path.join(__dirname, '../game/index.html'), 'utf8').includes('src="hit_sfx.js"')); A.match(fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), /if \(SNDON\.hit && game\.s\.sound && e\.by && !document\.hidden && /);
+  const log = [], node = () => ({ playbackRate: { value: 1 }, gain: { value: 0 }, connect: n => n, start() { log.push(this.playbackRate.value); } }), c = { state: 'running', currentTime: 1, createGain: node, createBufferSource: node, createBuffer: (a, n) => ({ getChannelData: () => new Float32Array(n) }) };
+  const f = path.join(__dirname, '../game/sound.js'), had = globalThis.window; globalThis.AudioContext = function () { return c; }; globalThis.window = globalThis; globalThis.HITSFX = HITSFX; delete require.cache[f]; const S = require(f), ring = (...s) => { log.length = 0; for (const x of s) S.hit(x); return log.length; };
   try {
-    for (const s of [...shapes, 'soft']) for (const kind of ['fire', 'water', 'leaf', 'moon']) for (const crit of [false, true]) { A.ok(Sound.TAP[s], s); const c = fake(), k = Sound.tap(c, s, kind, { crit, at: 0 }); A.ok(c.log.length >= 2 && c.log.length < 24, `${s} ${c.log.length}`); A.ok(k.end < .9, `${s} ${k.end}`); A.ok(c.log.some(l => l[0] < .01), s); }
-    const c = Object.assign(fake(), { state: 'running' }); globalThis.AudioContext = function () { return c; }; const had = globalThis.window; globalThis.window = globalThis;
-    try {
-      const ring = f => { const n = c.log.length; f(); return c.log.length - n; }; c.currentTime = 1; A.ok(ring(() => Sound.hit('slash', 'fire')) > 0); A.equal(ring(() => Sound.hit('slash', 'fire')), 0, 'โดนหลายตัวพร้อมกันดังครั้งเดียว'); A.ok(ring(() => Sound.hit('arrow', 'leaf')) > 0, 'คนละอาวุธดังได้');
-      c.currentTime = 1.1; A.ok(ring(() => Sound.hit('slash', 'fire')) > 0); let n = 0; for (const s of shapes) if (ring(() => Sound.hit(s, 'fire'))) n++; A.ok(n <= 6, `พร้อมกัน ${n}`);
-      c.currentTime = 5; Sound.ult({ look: 'slash', n: 1 }, 'fire', .5); A.equal(ring(() => Sound.hit('', 'fire')), 0, 'อัลติกำลังดัง ดาเมจอื่นเงียบ'); A.equal(Sound.kill, undefined, 'ศัตรูล้มไม่มีเสียง (ผู้ใช้กำหนด)');
-    } finally { globalThis.window = had; if (!had) delete globalThis.window; delete globalThis.AudioContext; }
-  } finally { delete globalThis.SFX; }
+    A.equal(ring('slash', 'claw', 'slash'), 1, 'โดนหลายตัวพร้อมกันดังครั้งเดียว'); A.equal(ring('arrow', 'smash'), 2, 'คนละกลุ่มดังได้'); c.currentTime = 1.1; A.equal(ring('slash'), 0); c.currentTime = 1.2; A.equal(ring('slash'), 1); A.ok(log[0] >= .94 && log[0] <= 1.07);
+    c.currentTime = 9; A.equal(ring('', undefined, 'ไม่มี'), 0); let n = 0; for (let i = 0; i < 100; i++) { c.currentTime = 20 + i / 100; n += ring(...shapes); } A.ok(n <= 24, `1 วินาที ${n}`); A.equal(ring('magic'), 0, 'เวทยังไม่มีเสียง รอผู้ใช้เลือก'); A.equal(S.kill, undefined, 'ศัตรูล้มไม่มีเสียง (ผู้ใช้กำหนด)');
+  } finally { delete require.cache[f]; delete globalThis.AudioContext; delete globalThis.HITSFX; delete globalThis.Sound; if (had) globalThis.window = had; else delete globalThis.window; }
 });
-test('เปิดเฉพาะเสียงปุ่มและเมนู ส่วนอื่นปิดจนกว่าผู้ใช้จะ approve และทุกที่ที่เรียกต้องผ่านสวิตช์ของส่วนนั้น', () => {
-  const s = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), n = x => s.split(x).length - 1; A.match(s, /const SNDON = \{ ui: true, gacha: true, battle: true, fx: false, hit: false, ult: false \}/);
+test('เปิดเฉพาะส่วนที่ผู้ใช้เลือกแล้ว ส่วนอื่นปิดจนกว่าผู้ใช้จะ approve และทุกที่ที่เรียกต้องผ่านสวิตช์ของส่วนนั้น', () => {
+  const s = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), n = x => s.split(x).length - 1; A.match(s, /const SNDON = \{ ui: true, gacha: true, battle: true, fx: false, hit: true, ult: false \}/);
   A.equal(n('Sound.hit('), n('if (SNDON.hit && ')); A.equal(n('Sound.ult('), n('if (SNDON.ult && ')); A.equal(n('createOscillator'), 1); A.match(s, /const beep = [^\n]*\n\s*if \(!SNDON\.fx \|\| /); A.equal(n('Sound.ctx('), 2); A.equal(n('Sound.ui('), 1); A.ok(s.includes('if (SNDON.ui && game.s.sound'));
   for (const f of ['arena_ui.js', 'raid_ui.js', 'summon.js']) A.ok(!/AudioContext|Sound\.|new Audio/.test(fs.readFileSync(path.join(__dirname, '../game', f), 'utf8')), f);
-  if (/hit: false, ult: false/.test(s)) A.ok(!fs.readFileSync(path.join(__dirname, '../game/index.html'), 'utf8').includes('"sfx.js'), 'ปิดอยู่ไม่ต้องให้ผู้เล่นโหลดไฟล์เสียง');
+  if (/ult: false/.test(s)) A.ok(!fs.readFileSync(path.join(__dirname, '../game/index.html'), 'utf8').includes('"sfx.js'), 'ปิดอยู่ไม่ต้องให้ผู้เล่นโหลดไฟล์เสียง');
 });
 test('เสียงปุ่ม: มีไฟล์ครบ อัปเลเวลใช้เสียงรับรางวัล กดครั้งเดียวดังเสียงเดียวที่สำคัญสุด และเปิดปิดได้', async () => {
   const { UISFX } = require('../game/ui_sfx.js'), ui = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'); A.deepEqual(Object.keys(UISFX), ['tap', 'open', 'reward', 'win', 'fail']);
