@@ -23,7 +23,7 @@ test('โจมตีปกติ: ทุกรอยอาวุธมีกล
   const f = path.join(__dirname, '../game/sound.js'), had = globalThis.window; globalThis.AudioContext = function () { return c; }; globalThis.window = globalThis; globalThis.HITSFX = HITSFX; delete require.cache[f]; const S = require(f), ring = (...s) => { log.length = 0; for (const x of s) S.hit(x); return log.length; };
   try {
     A.equal(ring('slash', 'claw', 'slash'), 1, 'โดนหลายตัวพร้อมกันดังครั้งเดียว'); A.equal(ring('arrow', 'smash'), 2, 'คนละกลุ่มดังได้'); c.currentTime = 1.1; A.equal(ring('slash'), 0); c.currentTime = 1.2; A.equal(ring('slash'), 1); A.ok(log[0] >= .94 && log[0] <= 1.07);
-    c.currentTime = 9; A.equal(ring('', undefined, 'ไม่มี'), 0); let n = 0; for (let i = 0; i < 100; i++) { c.currentTime = 20 + i / 100; n += ring(...shapes); } A.ok(n <= 24, `1 วินาที ${n}`); A.equal(ring('magic'), 0, 'เวทยังไม่มีเสียง รอผู้ใช้เลือก'); A.equal(S.kill, undefined, 'ศัตรูล้มไม่มีเสียง (ผู้ใช้กำหนด)');
+    c.currentTime = 9; A.equal(ring('', undefined, 'ไม่มี'), 0); let n = 0; for (let i = 0; i < 100; i++) { c.currentTime = 20 + i / 100; n += ring(...shapes); } A.ok(n <= 24, `1 วินาที ${n}`); c.currentTime = 40; A.deepEqual(['slash', 'smash', 'arrow', 'magic'].map(x => { c.currentTime++; return ring(x); }), [1, 1, 1, 1], 'มีเสียงครบทุกกลุ่ม'); A.equal(S.kill, undefined, 'ศัตรูล้มไม่มีเสียง (ผู้ใช้กำหนด)');
   } finally { delete require.cache[f]; delete globalThis.AudioContext; delete globalThis.HITSFX; delete globalThis.Sound; if (had) globalThis.window = had; else delete globalThis.window; }
 });
 test('เปิดเฉพาะส่วนที่ผู้ใช้เลือกแล้ว ส่วนอื่นปิดจนกว่าผู้ใช้จะ approve และทุกที่ที่เรียกต้องผ่านสวิตช์ของส่วนนั้น', () => {

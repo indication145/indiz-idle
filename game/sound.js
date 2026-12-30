@@ -121,7 +121,7 @@ const awake = (k, T, care) => {
   k.clip(T + .3, 'glow', .3); k.tone(T, 82, 1.5, .55, { to: 27 }); k.boom(T + .14, .45); k.hiss(T, 1.6, .12, 5000, 1200, { q: .4 });
 };
 
-// ---------- โจมตีปกติโดนศัตรู (hit_sfx.js ผู้ใช้เลือก 2026-12-30): รอยอาวุธใน hit.js > กลุ่มเสียง  กลุ่มที่ยังไม่มีไฟล์ = เงียบ (เวท รอผู้ใช้เลือก)
+// ---------- โจมตีปกติโดนศัตรู (hit_sfx.js ผู้ใช้เลือก 2026-12-30): รอยอาวุธใน hit.js > กลุ่มเสียง
 const TAP = { slash: 'blade', reap: 'blade', cross: 'blade', chop: 'blade', claw: 'blade', smash: 'heavy', bash: 'heavy', pierce: 'pierce', fork: 'pierce', arrow: 'pierce', magic: 'magic', light: 'magic', petal: 'magic', blast: 'magic', sound: 'magic', splash: 'magic' };
 const HITVOL = .6, HITGAP = .13, hitBuf = {}; // ดังเทียบกับเสียงปุ่ม (vol ใน admin/sounds.js), วินาทีที่กลุ่มเดียวกันต้องห่างกัน
 

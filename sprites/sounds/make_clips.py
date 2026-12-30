@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PICK = {
     'gacha': {'charge': 3, 'card': 3, 'sr': 3, 'ssr': 3},  # ผู้ใช้เลือก 2026-12-30
     'battle': {'boss': 4, 'win': 1, 'lose': 3},  # ผู้ใช้เลือก 2026-12-30
-    'hit': {'blade': 1, 'heavy': 4, 'pierce': 2},  # ผู้ใช้เลือก 2026-12-30 (magic ไม่ชอบทั้ง 4 แบบ ให้สร้างใหม่)
+    'hit': {'blade': 1, 'heavy': 4, 'pierce': 2, 'magic': 8},  # ผู้ใช้เลือก 2026-12-30
 }
 RATE = 32000
 for part, picks in PICK.items():
