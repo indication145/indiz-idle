@@ -45,4 +45,10 @@ test('เสียงปุ่ม: มีไฟล์ครบ อัปเล�
     S.ui('level'); await wait(); A.equal(got.length, 1, 'กดค้างอัปรัวไม่ดังถี่เกิน'); c.currentTime = 1.4; S.ui('tap'); S.ui('open'); S.ui('reward'); await wait(); A.deepEqual(got.slice(1), [len('reward')]); S.stop();
   } finally { delete require.cache[f]; delete globalThis.AudioContext; delete globalThis.UISFX; delete globalThis.Sound; if (had) globalThis.window = had; else delete globalThis.window; }
 });
+test('ความดังรวม: ทุกเสียงผ่านปุ่มเดียวกัน ลากแล้วเปลี่ยนทันที', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../game/sound.js'), 'utf8'), ui = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'); A.equal(src.split('connect(c.destination)').length, 2, 'ต่อเข้าลำโพงที่ outOf ที่เดียว'); A.ok(!ui.includes('.destination'));
+  const c = { state: 'running', createGain: () => ({ gain: { value: 1 }, connect: n => n }) }, f = path.join(__dirname, '../game/sound.js'), had = globalThis.window; globalThis.AudioContext = function () { return c; }; globalThis.window = globalThis; delete require.cache[f]; const S = require(f);
+  try { S.ctx(); A.equal(S.out(c).gain.value, 1); A.equal(S.volume(.5), .5); A.equal(S.out(c).gain.value, .25); S.volume(0); A.equal(S.out(c).gain.value, 0); A.equal(S.volume(9), 1); A.equal(S.volume('x'), 0); }
+  finally { delete require.cache[f]; delete globalThis.AudioContext; delete globalThis.Sound; if (had) globalThis.window = had; else delete globalThis.window; }
+});
 test('โหลด sound.js ก่อน ui.js', () => { const s = fs.readFileSync(path.join(__dirname, '../game/index.html'), 'utf8'); A.ok(s.indexOf('src="sound.js"') > 0 && s.indexOf('src="sound.js"') < s.indexOf('src="ui.js"')); });
