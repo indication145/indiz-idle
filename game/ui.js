@@ -856,8 +856,8 @@ function bagAsk(id, f, go) {
 }
 function runeBulk(msg = '') {
   at = null;
-  show('แยก/แปลงรูน', `<table class="bulk"><tbody>${[1, 2, 3, 4, 5, 6].map(n => { const l = game.spare(n); return `<tr><td>${n} ดาว<small>${l.length} เม็ด</small></td><td><button class="plain mini" data-fuse="${n}" ${n >= RU.fuseMax || l.length < RU.fuse ? 'disabled' : ''}>${n >= RU.fuseMax ? 'แปลงไม่ได้' : `แปลง ${RU.fuse} → 1`}</button> <button class="plain mini warn" data-meltall="${n}" ${l.length ? '' : 'disabled'}>แยก +${l.length * n * n}</button></td></tr>`; }).join('')}</tbody></table>
-    <p class="rmsg" role="status">${msg}</p><p class="note">แปลงแล้วได้ดาวสูงขึ้น 1 สีและชุดสุ่ม ได้สูงสุด ${RU.fuseMax} ดาว นับเฉพาะเม็ดที่ไม่ได้ใส่ ไม่ล็อก และยังไม่ตีบวก</p>${bagBack ? `<button class="btn red" data-floor="${bagBack}">กลับไปดันเจี้ยน<small>คลังรูน ${game.bagN()}/${RU.bag}</small></button>` : OK('ปิด')}`);
+  show('แยก/แปลงรูน', `<table class="bulk"><tbody>${[1, 2, 3, 4, 5, 6].map(n => { const l = game.spare(n); return `<tr><td>${n} ดาว<small>${l.length} เม็ด</small></td><td><button class="plain mini" data-fuse="${n}" ${l.length < (RU.fuse[n] || Infinity) ? 'disabled' : ''}>${RU.fuse[n] ? `แปลง ${RU.fuse[n]} → 1` : 'ดาวสูงสุด'}</button> <button class="plain mini warn" data-meltall="${n}" ${l.length ? '' : 'disabled'}>แยก +${l.length * n * n}</button></td></tr>`; }).join('')}</tbody></table>
+    <p class="rmsg" role="status">${msg}</p><p class="note">แปลงแล้วได้ดาวสูงขึ้น 1 สีและชุดสุ่ม รูน 5 ดาวใช้ ${RU.fuse[5]} เม็ดต่อรูน 6 ดาว 1 เม็ด นับเฉพาะเม็ดที่ไม่ได้ใส่ ไม่ล็อก และยังไม่ตีบวก</p>${bagBack ? `<button class="btn red" data-floor="${bagBack}">กลับไปดันเจี้ยน<small>คลังรูน ${game.bagN()}/${RU.bag}</small></button>` : OK('ปิด')}`);
 }
 // หน้าต่างเลือกระดับของดันเจี้ยน (ง่าย ปกติ ยาก ฝันร้าย)
 // ดันธาตุตกเป็นตัวละคร ไม่ใช่หิน บอกทางไปย่อย (ผู้ใช้ให้เพิ่ม 2026-12-29) จำนวนอ่านจาก DATA.melt

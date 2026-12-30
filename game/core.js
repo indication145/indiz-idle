@@ -446,8 +446,8 @@ const DATA = {
     // สุ่มออปชันรองใหม่ 1 ช่อง: ทอง = ค่าตีบวกครั้งแรกของดาวนั้น x gold, หิน = ดาว x stone  เท่ากันทุกคน (ระหว่างค่าตี +11 กับ +12)
     // lock = ล็อกชนิดเดิมไว้ สุ่มแค่ค่า แพงขึ้นกี่เท่า (ทั้งทองและหิน)
     reroll: { gold: 1500, stone: 5, lock: 2 },
-    // แปลงรูน: ดาวเท่ากัน fuse เม็ด -> ดาวสูงขึ้น 1 (ได้ไม่เกิน fuseMax ดาว 6 ต้องหาจากดันเจี้ยน)
-    fuse: 3, fuseMax: 5,
+    // แปลงรูน: ดาวเท่ากัน fuse[ดาว] เม็ด -> ดาวสูงขึ้น 1 (ดาว 6 สูงสุดแล้ว แปลงต่อไม่ได้)  5 ดาวใช้ 10 เม็ด ผู้ใช้กำหนด 2026-12-30
+    fuse: { 1: 3, 2: 3, 3: 3, 4: 3, 5: 10 },
   },
   // ดันเจี้ยน 3 แบบ: รูน (มี sets = ชุดที่ดรอป) วัตถุดิบอัพดาว (mat = ธาตุของตัวละครที่ดรอป หรือ soul = หินอเวค) กุญแจแยกกัน และทอง (gold) จำกัดครั้งต่อวัน
   // scene = เลขด่านที่ยืมฉากมาใช้
@@ -1665,7 +1665,7 @@ class Game {
   // เม็ดที่ใช้แยก/แปลงเป็นกลุ่มได้: ไม่ได้ใส่ ไม่ล็อก ยังไม่ตีบวก
   spare(star) { return this.s.runes.list.filter(r => r.star === star && !r.by && !r.lock && !r.lv); }
   fuse(star) {
-    const S = DATA.runes, l = this.spare(star).slice(0, S.fuse); if (star >= S.fuseMax || l.length < S.fuse) return null;
+    const S = DATA.runes, n = S.fuse[star], l = this.spare(star).slice(0, n); if (!n || l.length < n) return null;
     const all = Object.keys(S.sets), r = this.newRune(star + 1, all[Math.floor(this.rnd() * all.length)]);
     this.s.runes.list = this.s.runes.list.filter(x => !l.includes(x)); this.s.runes.list.push(r); return r;
   }

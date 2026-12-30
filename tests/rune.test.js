@@ -121,8 +121,16 @@ test('ความเร็วโจมตีจากรูน: ตีจริ
     const real = 120 / hits, want = g.sheet(id).every.v; assert.ok(Math.abs(real / want - 1) < .03, `${id} รูน ${n} เม็ด ควรตีทุก ${want.toFixed(2)} ตีจริง ${real.toFixed(2)}`);
   }
 });
+test('แปลงรูน: 1-4 ดาวใช้ 3 เม็ด 5 ดาวใช้ 10 เม็ดได้ 6 ดาว ส่วน 6 ดาวแปลงต่อไม่ได้', () => {
+  const g = make(), set = Object.keys(DATA.runes.sets)[0]; assert.deepEqual(DATA.runes.fuse, { 1: 3, 2: 3, 3: 3, 4: 3, 5: 10 });
+  for (const star of [4, 5]) {
+    const n = DATA.runes.fuse[star]; g.s.runes.list = Array.from({ length: n - 1 }, () => g.newRune(star, set)); assert.equal(g.fuse(star), null); assert.equal(g.s.runes.list.length, n - 1);
+    g.s.runes.list.push(g.newRune(star, set), g.newRune(star, set)); const r = g.fuse(star); assert.equal(r.star, star + 1); assert.equal(g.s.runes.list.length, 2); assert.equal(g.spare(star).length, 1);
+  }
+  g.s.runes.list = Array.from({ length: 12 }, () => g.newRune(6, set)); assert.equal(g.fuse(6), null); assert.equal(g.s.runes.list.length, 12);
+});
 test('รูนที่ล็อกไว้แยกไม่ได้ แปลงไม่ได้ และยังล็อกอยู่หลังโหลดเซฟ', () => {
-  const g = make(), n = DATA.runes.fuse, set = Object.keys(DATA.runes.sets)[0]; for (let i = 0; i < n; i++) g.s.runes.list.push(g.newRune(3, set));
+  const g = make(), n = DATA.runes.fuse[3], set = Object.keys(DATA.runes.sets)[0]; for (let i = 0; i < n; i++) g.s.runes.list.push(g.newRune(3, set));
   const r = g.s.runes.list[0]; r.lock = true; assert.equal(g.spare(3).length, n - 1); assert.equal(g.fuse(3), null);
   g.salvage(g.s.runes.list.map(x => x.id)); assert.deepEqual(g.s.runes.list.map(x => x.id), [r.id]);
   const s = cleanSave(JSON.parse(JSON.stringify(g.s))); assert.equal(s.runes.list[0].lock, true);
