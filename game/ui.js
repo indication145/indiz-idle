@@ -162,9 +162,10 @@ const SUB = {
 // แตะร่างในหน้าอัพดาว = ดูภาพใหญ่ของร่างนั้นก่อน (peek: null = ร่างจริงตอนนี้) ออกจากหน้าแล้วกลับเป็นร่างจริง
 let peek = null;
 const peekTag = id => { const t = DATA.starTiers.find((t, i) => (i ? t.id : '') === peek); return t && peek !== game.form(id) ? `<b class="peek ${t.id}">ตัวอย่างร่าง${t.name}</b>` : ''; };
+const living = () => Live.on(document.querySelector('.hpage .stand'), faceAt(hid, peek ?? game.form(hid))); // ภาพใหญ่ขยับเบาๆ (live.js) เรียกหลังวาดหน้าฮีโร่ทุกครั้ง
 function setPeek(f) {
   peek = f === game.form(hid) ? null : f; const st = document.querySelector('.hpage .stand'); if (!st) return;
-  st.querySelectorAll('.peek,.hbg').forEach(e => e.remove()); st.querySelector(':scope>img').outerHTML = standPic(hid, peek ?? game.form(hid)) + peekTag(hid);
+  st.querySelectorAll('.peek,.hbg').forEach(e => e.remove()); st.querySelector(':scope>img').outerHTML = standPic(hid, peek ?? game.form(hid)) + peekTag(hid); living();
   document.querySelectorAll('[data-peek]').forEach(b => b.setAttribute('aria-pressed', b.dataset.peek === (peek ?? game.form(hid))));
 }
 // กล่องอัพดาวในหน้าฮีโร่: พลังก่อนและหลัง กับของที่ต้องใช้ กดปุ่มแล้วไปหน้าต่าง feedShow
@@ -314,7 +315,7 @@ function openTab(t) {
 }
 const redraw = () => {
   const p = $('panel'), y = (p.querySelector('.scroll') || p).scrollTop;
-  if (PANEL[tab]) { p.innerHTML = game.withAlly(null, () => PANEL[tab]()); sprites(p); (p.querySelector('.scroll') || p).scrollTop = y; }
+  if (PANEL[tab]) { p.innerHTML = game.withAlly(null, () => PANEL[tab]()); sprites(p); (p.querySelector('.scroll') || p).scrollTop = y; if (tab === 'hero') living(); }
   document.querySelectorAll('#subnav [data-sub]').forEach(b => b.setAttribute('aria-selected', b.dataset.sub === sub)); refresh();
 };
 const showSub = () => { const e = document.querySelector('.sub'); e.innerHTML = game.withAlly(null, () => SUB[sub](hid)); sprites(e); document.querySelectorAll('#subnav [data-sub]').forEach(b => b.setAttribute('aria-selected', b.dataset.sub === sub)); refresh(); };
@@ -487,7 +488,8 @@ const set = (id, v) => { const e = $(id); if (e && e.textContent !== v) e.textCo
 const html = (id, v) => { const e = $(id); if (e && e._h !== v) { e._h = v; e.innerHTML = v; } };
 // ---------- รูปโปรไฟล์: เก็บใน s.icon ใช้ภาพร่างปัจจุบันของฮีโร่ตัวนั้น
 const FACE = { atlas: [.53, .125, 1.5], atlas_purple: [.5, .12, 1.5], atlas_red: [.475, .145, 1.5], dionysus: [.525, .115, 1.5], dionysus_purple: [.54, .125, 1.5], dionysus_red: [.565, .12, 1.5], medea: [.49, .105, 1.5], medea_purple: [.468, .13, 1.5], medea_red: [.563, .155, 1.5], prometheus: [.52, .105, 1.5], prometheus_purple: [.54, .105, 1.5], prometheus_red: [.478, .155, 1.5], achilles: [.64, .145, 1.5], achilles_purple: [.567, .1, 1.5], achilles_red: [.505, .165, 1.5], artemis: [.523, .185, 1.5], artemis_purple: [.505, .16, 1.5], artemis_red: [.527, .195, 1.5], glaucus: [.49, .15, 1.4], glaucus_purple: [.49, .1, 1.45], glaucus_red: [.5, .27, 1.8], asteria: [.51, .12, 1.45], asteria_purple: [.49, .125, 1.45], asteria_red: [.51, .26, 1.7], elf_fire: [.5, .52, .6], elf_water: [.5, .5, .62], elf_leaf: [.5, .52, .6], elf_moon: [.5, .5, .62], eos: [.51, .13, 1.45], eos_purple: [.51, .21, 1.45], eos_red: [.51, .29, 1.7], proteus: [.455, .1, 1.45], proteus_purple: [.49, .1, 1.45], proteus_red: [.5, .25, 1.8], atalanta: [.59, .2, 1.4], atalanta_purple: [.59, .22, 1.4], atalanta_red: [.52, .32, 1.7], orion: [.51, .2, 1.3], orion_purple: [.46, .23, 1.35], orion_red: [.51, .32, 1.45], circe: [.51, .2, 1.3], circe_purple: [.5, .22, 1.3], circe_red: [.51, .31, 1.45], suriyan: [.46, .35], tharawadi: [.5, .28], tharawadi_red: [.51, .2, 1.8], chandra: [.46, .28], phana: [.48, .27], suriyan_form: [.46, .27], chandra_form: [.53, .27], pan: [.49, .21], chloris: [.54, .26], pan_form: [.47, .2], chloris_form: [.5, .26], chloris_red: [.59, .26], thetis: [.53, .22], thetis_form: [.52, .23], nyx: [.52, .28], nyx_form: [.53, .29], hephaestus: [.52, .26], hephaestus_form: [.5, .26], selene: [.51, .22], selene_form: [.5, .27], triton: [.46, .21], hestia: [.52, .24], triton_form: [.46, .22], hestia_form: [.48, .22], lycaon: [.48, .23], lycaon_form: [.49, .21], hypnos: [.45, .19], hypnos_form: [.48, .19], hypnos_red: [.42, .19] };
-const portrait = (id, f = game.form(id)) => { const [x, y, z = 1] = f && (FACE[id + '_' + f] || FACE[id + '_form']) || FACE[id] || [.5, .28]; return `<span class="pf ${ELEM[id]}" style="--fx:${x};--fy:${y};--fz:${z}">${pic(id, f)}</span>`; };
+const faceAt = (id, f) => f && (FACE[id + '_' + f] || FACE[id + '_form']) || FACE[id] || [.5, .28];
+const portrait = (id, f = game.form(id)) => { const [x, y, z = 1] = faceAt(id, f); return `<span class="pf ${ELEM[id]}" style="--fx:${x};--fy:${y};--fz:${z}">${pic(id, f)}</span>`; };
 // แถบภาพตัวละครพุ่งเข้ามาตอนใช้อัลติ
 let cutT; const cutin = e => {
   if (View.level < 2) return view.popup(e.x, 78 + (e.y || 0), e.name, '#ffe07a', 13); // เอฟเฟกต์กลางและต่ำ: บอกแค่ชื่อท่าเหนือหัว
@@ -1179,7 +1181,7 @@ const FXKEY = 'indiz-idle-fx', FXL = [['ต่ำ', 'ปิดฉากสกิ
 try { const v = localStorage.getItem(FXKEY); if (/^[012]$/.test(v)) View.level = +v; } catch (e) { /* ใช้แบบสูง */ }
 const fxRow = () => `<div class="row fxl"><span>เอฟเฟกต์สกิล</span><div class="seg" role="group" aria-label="เอฟเฟกต์สกิล">${[2, 1, 0].map(n => `<button data-act="fx${n}" aria-pressed="${View.level === n}">${FXL[n][0]}</button>`).join('')}</div></div><p class="note fxn" id="fxNote">${FXL[View.level][1]}</p>`; // ใช้ทั้งในตั้งค่าและในประกาศ
 function fxSet(n) {
-  View.level = n; try { localStorage.setItem(FXKEY, n); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } if (n < 2) { clearTimeout(cutT); $('cutin').innerHTML = ''; }
+  View.level = n; try { localStorage.setItem(FXKEY, n); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } if (n < 2) { clearTimeout(cutT); $('cutin').innerHTML = ''; } if (tab === 'hero') living();
   dlg.querySelectorAll('[data-act^=fx]').forEach(b => b.setAttribute('aria-pressed', b.dataset.act === 'fx' + n)); set('fxNote', FXL[n][1]);
 }
 // กันหน้าจอดับ (stay.js) ปุ่มในตั้งค่า เบราว์เซอร์ที่ไม่รองรับไม่มีปุ่ม บอกวิธีตั้งที่เครื่องแทน

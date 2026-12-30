@@ -247,6 +247,9 @@ nav [aria-selected=true] .ico{filter:drop-shadow(0 0 5px #ffd77acc);transform:tr
 .hpage{position:absolute;inset:0;display:flex;flex-direction:column;background:radial-gradient(circle at 50% 30%,#fff1cd 0,var(--el) 34%,var(--el2) 82%)}
 .stand{position:relative;flex:1;min-height:0;overflow:hidden}
 .stand>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}
+/* ผืนผ้าใบภาพขยับ (live.js) ต้องวางทับ img พอดีทุกค่า */
+.stand>.live{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;pointer-events:none}.stand>.live.full{margin-inline:auto;width:auto;max-width:100%;aspect-ratio:560/818;-webkit-mask:linear-gradient(90deg,#0000,#000 6%,#000 94%,#0000);mask:linear-gradient(90deg,#0000,#000 6%,#000 94%,#0000)}
+.stand>img.breathe{transform-origin:50% 100%;animation:breathe 3.3s ease-in-out infinite}@keyframes breathe{50%{transform:scale(1.004,1.01)}}
 /* ทุกร่างตัวเท่ากัน ภาพพื้นใสวางบนฉากประจำตัวฮีโร่ (.hbg) */
 .stand>img.full{inset:0;margin-inline:auto;width:auto;height:100%;max-width:100%;aspect-ratio:560/818}
 .stand>img.full{-webkit-mask:linear-gradient(90deg,#0000,#000 6%,#000 94%,#0000);mask:linear-gradient(90deg,#0000,#000 6%,#000 94%,#0000)}
