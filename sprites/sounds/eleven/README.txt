@@ -140,3 +140,14 @@ hero_atlas_upA .8 วิ: Giant stone globe lifted slowly with grinding stone an
 hero_atlas_upB .8 วิ: Cosmic energy gathering, deep airy choir hum rising with twinkling stars, ends at the peak
 hero_atlas_hitA 1.5 วิ: Dome of stars locks into place overhead, solid resonant stone and crystal thud with a wide shimmering tail, starts immediately
 hero_atlas_hitB 1.5 วิ: Celestial shield opens, big glassy resonance with a warm cosmic whoosh, starts immediately
+
+== ดนตรีพื้นหลัง 2026-12-31 (ElevenLabs Music ผ่าน gen_music.sh ต้นฉบับ music/<ชื่อ>.mp3 ทำวนด้วย prep_music.py) ต่อท้ายทุก prompt: steady energy from the first second to the last, no intro, no fade out, no ending, no vocals, no big climax, pleasant to loop for hours, clear on small phone speakers
+field_1 60 วิ: Instrumental background music for a fantasy RPG battlefield, light adventurous orchestra with harp, pizzicato strings, flute and soft hand drums, ancient Greek flavor, 110 BPM (ท้าย prompt ต่างเล็กน้อย)
+field_2 52 วิ: Instrumental background music for a fantasy RPG battlefield, bright heroic anime RPG style, staccato strings, light brass, acoustic guitar, glockenspiel and driving light drum kit, 125 BPM, major key
+field_3 52 วิ: Instrumental background music for a fantasy RPG battlefield, retro 16-bit pixel game chiptune mixed with real harp and strings, catchy cheerful melody, 120 BPM
+menu_1 52 วิ: Instrumental background music for the main menu of a fantasy RPG, calm and elegant, solo harp, soft strings, warm flute, gentle bells, ancient Greek temple at night under the moon, 80 BPM
+menu_2 52 วิ: Instrumental background music for the main menu of an anime fantasy RPG, warm felt piano, soft strings, light celesta, cozy and hopeful, 85 BPM
+menu_3 52 วิ: Instrumental background music for the main menu of a pixel art fantasy RPG, soft chiptune with music box, lyre and airy pads, relaxed and dreamy, 90 BPM
+boss_1 52 วิ: Instrumental boss battle music for a fantasy RPG, epic orchestra, pounding taiko drums, fast staccato strings, heroic brass, dark minor key, ancient Greek myth, 140 BPM
+boss_2 52 วิ: Instrumental boss battle music for an anime fantasy RPG, symphonic rock with electric guitar riffs, violin melody, fast drums, minor key, thrilling, 150 BPM
+boss_3 52 วิ: Instrumental boss battle music for a pixel art RPG, retro 16-bit chiptune mixed with orchestral strings and timpani, tense and fast, minor key, 145 BPM

@@ -114,8 +114,16 @@ const sndParts = (r, f) => {
   if (!r.cut) return [...(r.under || []).map(([f, at]) => [at, 1, 0, 99, 1, f]), ...(r.seq || [[0, 1]]).map(([at, rate]) => [at, rate, 0, 99, 1])]; const [k, gap] = r.hits;
   return [[0, 1, 0, r.cut, 1], ...Array.from({ length: k }, (_, i) => [r.cut + i * gap, 1, r.cut, i < k - 1 ? Math.max(.2, gap) : 99, i < k - 1 ? .6 : 1])];
 };
+let sndSeq = 0; const sndStop = () => { sndSeq++; for (const n of sndNow) { n.onended = null; n.stop(); } sndNow = []; for (const x of document.querySelectorAll('.play.on')) { x.classList.remove('on'); x.textContent = '▶'; } };
+const sndOpen = () => { sndCtx = sndCtx || new (window.AudioContext || window.webkitAudioContext)(); sndCtx.resume(); };
+// ดนตรี: เล่นวนจนกดซ้ำ กดเสียงอื่น หรือออกจากแท็บ
+async function sndLoop(f, b, vol) {
+  const on = b.classList.contains('on'), o = sndBuf[f]; sndStop(); if (on || !o) return; sndOpen(); const my = sndSeq; b.classList.add('on'); b.textContent = '■';
+  try { o.buf = o.buf || await sndCtx.decodeAudioData(o.mp3.slice(0)); } catch (e) { if (my === sndSeq) sndStop(); throw new Error('เปิดเพลงนี้ไม่ได้'); } if (my !== sndSeq) return;
+  const n = sndCtx.createBufferSource(), g = sndCtx.createGain(); n.buffer = o.buf; n.loop = true; n.loopStart = o.loop[0]; n.loopEnd = o.loop[0] + o.loop[1]; g.gain.value = vol; n.connect(g).connect(sndCtx.destination); n.start(0, o.loop[0]); sndNow = [n];
+}
 function sndPlay(f, b, l, vol = 1) {
-  if (!l.every(x => sndBuf[x[5] || f])) return; sndCtx = sndCtx || new (window.AudioContext || window.webkitAudioContext)(); sndCtx.resume(); for (const n of sndNow) { n.onended = null; n.stop(); } for (const x of document.querySelectorAll('.play.on')) x.classList.remove('on');
+  if (!l.every(x => sndBuf[x[5] || f])) return; sndOpen(); sndStop();
   const made = {}, buf = k => { if (!made[k]) { const s = sndBuf[k]; made[k] = sndCtx.createBuffer(1, s.data.length, s.rate); made[k].copyToChannel(s.data, 0); } return made[k]; }, t = sndCtx.currentTime; b.classList.add('on');
   sndNow = l.map(([at, rate, off, dur, loud, other]) => { const n = sndCtx.createBufferSource(); n.buffer = buf(other || f); n.playbackRate.value = rate; const g = sndCtx.createGain(); g.gain.value = vol * loud; n.connect(g).connect(sndCtx.destination); n.start(t + at, off, dur); return n; }); sndNow[l.length - 1].onended = () => b.classList.remove('on');
 }
@@ -188,7 +196,7 @@ function soulCards() {
     const rows = [['บอส', `${h.name} ${t.name} ${t.n} ใช้สกิลได้ครบ`], ['รูนของบอส', `${G.star} ดาว +${G.lv} ครบ ${R.slots.length} เม็ด ชุด${[...new Set(sets)].map(k => R.sets[k].name).join(' ')}`], ['ความยากพื้นฐาน', `เท่ากับด่าน ${stageName(S.lv)}`], ['ธาตุบอส', `${E[h.kind].name}${lose ? ` (แพ้ธาตุ${E[lose].name})` : ''}`], ['ดาวกับรูนทำให้แรงขึ้น', `โจมตี ${x(g.atk)} ความอึด ${x(g.hp)} โอกาสคริ ${Math.round(g.crit * 100)}%`], ['เวลาสู้บอส', d.duel.time < Infinity ? `${d.duel.time} วินาที` : 'ไม่จำกัด'], ['วันเปิด', at ? `${at} เปิด ${S.days} วัน` : 'ยังไม่เปิด']];
     return `<div class="card"><h2>บอสดันเจี้ยนพิเศษ ${esc(d.name)} (${esc(S.name)})</h2><p class="dim">ผู้เล่นไม่เห็นข้อมูลนี้ในหน้าเตรียมสู้</p><div class="scroll"><table><tbody>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}</tbody></table></div></div>`; }).join('');
 }
-function tab(t) { cur = t; for (const b of document.querySelectorAll('[data-tab]')) b.dataset.tab === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); scrollTo(0, 0); return run(TAB[t]); }
+function tab(t) { if (sndNow[0]?.loop) sndStop(); cur = t; for (const b of document.querySelectorAll('[data-tab]')) b.dataset.tab === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); scrollTo(0, 0); return run(TAB[t]); }
 
 // ---------- รายการแก้ค่า: ใช้ทั้งแจกทุกคนและแก้รายคน  target = ผู้เล่นที่เปิดอยู่ (null = ทุกคน)
 let ops = [], target = null;
@@ -302,7 +310,7 @@ document.addEventListener('click', e => {
   else if ('google' in d) { st = { ...st, google: d.google === '' ? null : d.google === '1', page: 0 }; tab('players'); }
   else if (d.page) { st.page = +d.page; tab('players'); }
   else if (d.log) { logPage = +d.log; tab('log'); }
-  else if (d.play) { const r = sndRow(d.row) || {}; sndPlay(d.play, b, sndParts(r, d.play), (r.opts?.find(o => o[0] === d.play) || [])[2] || r.vol); }
+  else if (d.play) { const r = sndRow(d.row) || {}; if (r.loop) sndLoop(d.play, b, r.vol).catch(x => toast(x.message)); else sndPlay(d.play, b, sndParts(r, d.play), (r.opts?.find(o => o[0] === d.play) || [])[2] || r.vol); }
   else if (d.snd) { if (b.getAttribute('aria-pressed') === 'true') return; b.disabled = true; sndSave(d.snd, d.f).then(() => { toast('บันทึกแล้ว'); const x = document.querySelector(`[data-snd="${d.snd}"][data-f="${d.f}"]`); if (x) x.focus({ preventScroll: true }); }, x => { b.disabled = false; toast(x.message); }); }
   else if (d.sndno) ask(`สร้าง "${esc(sndRow(d.sndno).name)}" ใหม่?`, '<label>อยากได้เสียงแบบไหน (ไม่ใส่ก็ได้)<input id="sndNote" maxlength="300" placeholder="เช่น ทุ้มกว่านี้ สั้นกว่านี้"></label>', 'บันทึก', false, async () => { await sndSave(d.sndno, '', $('sndNote').value); $('ask').close(); toast('บันทึกแล้ว'); });
   else if (d.slipst) { slipSt = d.slipst; slipPage = 0; tab('slip'); }

@@ -20,3 +20,4 @@ sprites/sounds/eleven/**/*.mp3
 sprites/sounds/eleven/**/*.wav
 # กุญแจเปิดชุดเสียงตัวอย่างในหน้าแอดมิน
 sprites/sounds/.sound_key
+sprites/sounds/eleven/**/*.json
