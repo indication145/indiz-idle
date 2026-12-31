@@ -15,7 +15,7 @@ CARD = {('circe', ''): (.2, 0, .62), ('circe', 'purple'): (.16, .01, .67), ('cir
         ('atlas', ''): (.14, 0, .6), ('atlas', 'purple'): (.27, 0, .6), ('atlas', 'red'): (.1, 0, .6),
         ('dionysus', ''): (.22, .01, .6), ('dionysus', 'purple'): (.235, .01, .6), ('dionysus', 'red'): (.25, 0, .6),
         ('medea', ''): (.19, 0, .6), ('medea', 'purple'): (.168, 0, .6), ('medea', 'red'): (.263, 0, .6),
-        ('tharawadi', 'red'): (.25, .03, .52)}  # แอมฟิไทรต์มีเฉพาะร่างแดง (ใน BUST เขียน tharawadi_red)
+        ('phana', 'red'): (.2, 0, .6), ('tharawadi', 'red'): (.25, .03, .52)}  # แอมฟิไทรต์กับแอ็กทีออนมีเฉพาะร่างแดง (ใน BUST เขียน tharawadi_red phana_red)
 for (i, f), (x, y, w) in CARD.items():
     im = Image.open(A / (f'art_{i}_{f}.webp' if f else f'cover_{i}.webp')); W, H = im.size
     im.crop((round(x * W), round(y * H), round((x + w) * W), round((y + w) * H))).resize((480, 702), Image.LANCZOS).save(A / f'card_{i}{"_" + f if f else ""}.webp', quality=88, method=6)
