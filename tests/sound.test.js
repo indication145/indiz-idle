@@ -88,7 +88,7 @@ test('เสียงผลการต่อสู้: มีไฟล์คร
 test('โหลด sound.js ก่อน ui.js', () => { const s = fs.readFileSync(path.join(__dirname, '../game/index.html'), 'utf8'); A.ok(s.indexOf('src="sound.js"') > 0 && s.indexOf('src="sound.js"') < s.indexOf('src="ui.js"')); });
 test('เกมใหม่เริ่มแบบเปิดเสียง 50% คนที่ปิดไว้ยังปิดอยู่', () => {
   const C = require('../game/core.js'); A.equal(C.newSave().sound, true); for (const v of [false, true]) A.equal(C.cleanSave({ ...C.newSave(), sound: v }).sound, v);
-  A.match(fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), /let vol = 50; try/);
+  A.match(fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), /let vol = 50; try/); A.match(fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), /let mus = 50; try/);
 });
 test('เสียงอัลติดังเฉพาะเอฟเฟกต์ระดับสูง เสียงตีดังทุกระดับ', () => {
   const src = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8').match(/^const SND = .*$/m)[0], got = [], View = { level: 2, WEAPON: {}, hitAt: () => 1 };
