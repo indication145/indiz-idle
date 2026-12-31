@@ -17,12 +17,12 @@ test('ผลสุ่มจริงตรงกับอัตราที่�
 test('ตู้รวม: SSR ทุกองค์แบ่งกันเท่าๆ กันใน 6%', () => {
   const S = IDS.filter(i => rare(i) === 'SSR'), g = new Game({ heroes: full(), gems: 1e9 }, rng(77)), o = g.odds(); assert.equal(DATA.pull.rates.SSR, 6); assert.deepEqual(g.pullIds(), IDS);
   for (const id of S) assert.ok(Math.abs(o[id] - 6 / S.length) < 1e-9, id);
-  const n = {}; for (let i = 0; i < 30000; i++) { g.s.ssr = 19; const r = g.grantHero(); assert.equal(rare(r.id), 'SSR'); n[r.id] = (n[r.id] || 0) + 1; } // ครั้งที่การันตีก็แบ่งเท่ากัน
+  const n = {}; for (let i = 0; i < 30000; i++) { g.s.ssr = DATA.pull.ssr - 1; const r = g.grantHero(); assert.equal(rare(r.id), 'SSR'); n[r.id] = (n[r.id] || 0) + 1; } // ครั้งที่การันตีก็แบ่งเท่ากัน
   for (const id of S) assert.ok(Math.abs(n[id] / 30000 - 1 / S.length) < .012, id + n[id]);
 });
 test('เซฟเก่าที่เคยเลือกตู้ไว้เล่นต่อได้ ตัวนับการันตีไม่หาย', () => {
   const { cleanSave } = require('../game/core.js'), j = JSON.parse(JSON.stringify(new Game({ heroes: { suriyan: { lv: 5, star: 1, dup: 0 } }, banner: 'selene', pulls: 30, ssr: 12, pity: 3 }).s)), s = cleanSave(j);
-  assert.equal(s.banner, 'all'); j.banner = 'tharawadi'; assert.equal(cleanSave(j).banner, 'all'); const g = new Game(s); assert.equal(g.ssrLeft(), 8); assert.equal(g.pityLeft(), 2);
+  assert.equal(s.banner, 'all'); j.banner = 'tharawadi'; assert.equal(cleanSave(j).banner, 'all'); const g = new Game(s); assert.equal(g.ssrLeft(), DATA.pull.ssr - 12); assert.equal(g.pityLeft(), 2);
 });
 test('ตู้เรทอัพ: ออกเฉพาะ SSR ที่ตั้งไว้ ตัวเรทอัพได้ 2 เท่าขององค์อื่นในตู้ SSR รวมยัง 6% ระดับอื่นไม่เปลี่ยน และผลสุ่มจริงตรง', () => {
   const { cleanSave } = require('../game/core.js'), base = new Game().odds();

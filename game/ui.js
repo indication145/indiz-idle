@@ -1377,6 +1377,7 @@ const x4News = () => {
     <table class="nlv"><thead><tr><th>ชนิด</th><th>ผล</th><th>Lv.1-${R.lv.length}</th></tr></thead><tbody>${Object.keys(X4).map(k => `<tr><td><b class="nb">${X4[k].name}</b></td><td>${X4[k].text}</td><td><span class="nb">${p1(X4[k].v[0])} - ${p1(X4[k].v[R.lv.length - 1])}</span></td></tr>`).join('')}</tbody></table>
     <p class="note">โอกาสได้ ${R.lv.map((p, i) => `Lv.${i + 1} ${p}%`).join(' ')} รูนที่มีอยู่แล้วไม่เปลี่ยน ดูตารางนี้ได้อีกที่ปุ่มชุดในคลังรูน</p>`;
 };
+const pityNews = () => `<h3 class="shead">ปรับการันตี SSR</h3><ul><li>การันตี SSR เปลี่ยนจาก 20 ครั้ง เป็น <b>${DATA.pull.ssr} ครั้ง</b> ทุกตู้</li><li>จำนวนที่สุ่มสะสมไว้ยังนับต่อ ตอนนี้เหลืออีก <b>${game.ssrLeft()} ครั้ง</b> จะได้ SSR แน่นอน</li><li>อัตรา SSR ${p4(DATA.pull.rates.SSR)} ราคาอัญเชิญ และการันตีฮีโร่ใหม่ภายใน ${DATA.pull.pity} ครั้ง เหมือนเดิม</li></ul>`;
 function newsShow() {
   const B = DATA.banners, ids = game.pullIds(), P = DATA.pull, own = DATA.starUp.purple.own.SSR, slot = DATA.starUp.purple.slot;
   const ban = Object.keys(B).map(k => { const o = game.odds(ids, k), up = B[k].up, other = ssrIn(k).find(id => id !== up); return `<li><b>${B[k].name}</b> ${up ? `เรทอัพ ${H[up].name} ${p4(o[up])} องค์อื่นองค์ละ ${p4(o[other])}` : `ตู้รวม SSR ${SSRS.length} องค์ องค์ละ ${p4(o[other])}`}</li>`; }).join('');
@@ -1397,7 +1398,9 @@ function newsShow() {
   const foeNew = DATA.biomes.map((b, i) => { const el = DATA.monEl[b.mid], win = Object.keys(EL).find(k => EL[k].beats === el); return `<div class="nz"><img src="assets/map_boss_${b.mid}.png" alt=""><div><b>${b.midName}</b><span>ด่าน ${stg(i * CH + DATA.bossEvery)} ${b.name}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div><span class="nms">${newM[i].map(m => `<i style="background-image:url(assets/m_${m}.png)" role="img" aria-label="${DATA.monsters[m]}"></i>`).join('')}</span></div>`; }).join('');
   const ST = DATA.stun, stunner = Object.keys(H).filter(i => H[i].skills.ult.stun).map(i => { const u = H[i].skills.ult; return `<div class="nz"><img src="${skImg(i, 'ult')}" alt=""><div><small>${H[i].name}</small><b>${u.name}</b><span>มึน${u.do.includes('stunFront') ? 'ตัวหน้าสุด' : 'ทุกตัว'} ${u.stun} วินาที อเวค ${u.awake.stun} วินาที</span></div></div>`; }).join('');
   show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 31 ธ.ค. 2026</p>
-    ${x4News()}
+    ${pityNews()}
+    <details ${game.s.news < 41 ? 'open' : ''}><summary>ประกาศก่อนหน้า: รูนแถว 4</summary>
+    ${x4News()}</details>
     <details ${game.s.news < 40 ? 'open' : ''}><summary>ประกาศก่อนหน้า: รูน 6 ดาวหายากขึ้น</summary>
     ${runeNews()}</details>
     <details ${game.s.news < 39 ? 'open' : ''}><summary>ประกาศก่อนหน้า: หอคอยชั้น 101-200 และชุดรูนว่องไว</summary>
