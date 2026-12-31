@@ -157,12 +157,17 @@ begin update indiz.members m set token = null, seen = now() where m.email = u.em
 -- ส่งออกเฉพาะชื่อ รูป ดาวของรูป จำนวนมอนสเตอร์ที่กำจัด (คิดเลเวล) และด่าน  ห้ามส่งอีเมลหรือช่องอื่นในเซฟ
 create or replace function indiz.num(j jsonb) returns bigint language sql immutable set search_path = '' as $$
   select case when jsonb_typeof(j) = 'number' then floor(least(greatest(j::numeric, 0), 1e12))::bigint else 0 end $$;
--- ทีมลงด่านจากเซฟ (teams ช่อง teamNo) ส่งเฉพาะ id ดาว เลเวล
+-- รูนที่ฮีโร่ who ใส่อยู่ ให้ผู้เล่นคนอื่นส่องได้: [[ช่อง 0-5, ชุด, ดาว, เลขบวก], ...]  ห้ามส่งออปชัน (sub) และแถว 4 (x) (ผู้ใช้กำหนด 2026-12-31)
+create or replace function indiz.rune_look(l jsonb, who text) returns jsonb language sql immutable set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_array(q.at, q.s, q.star, q.lv) order by q.at), '[]'::jsonb) from (select distinct on (indiz.num(v->'at')) indiz.num(v->'at') as at, left(coalesce(v->>'set', ''), 20) as s, indiz.num(v->'star') as star, indiz.num(v->'lv') as lv
+    from jsonb_array_elements(case when jsonb_typeof(l) = 'array' then l else '[]'::jsonb end) v where v->>'by' = who and indiz.num(v->'at') < 6 order by 1) q $$;
+-- ทีมลงด่านจากเซฟ (teams ช่อง teamNo) ส่งเฉพาะ id ดาว เลเวล และรูนแบบไม่มีออปชัน
 create or replace function indiz.stage_team(s jsonb) returns jsonb language sql immutable set search_path = '' as $$
   with l as (select s->'teams'->least(indiz.num(s->'teamNo'), 9)::int as a),
   t as (select e.k, min(e.i) as i from l, jsonb_array_elements_text(case when jsonb_typeof(l.a) = 'array' and l.a <> '[]'::jsonb then l.a when jsonb_typeof(s->'team') = 'array' then s->'team' else '[]'::jsonb end) with ordinality as e(k, i)
-    where jsonb_typeof(s->'heroes'->e.k) = 'object' group by e.k order by 2 limit 4)
-  select coalesce(jsonb_agg(jsonb_build_object('id', t.k, 'star', indiz.num(s->'heroes'->t.k->'star'), 'lv', indiz.num(s->'heroes'->t.k->'lv')) order by t.i), '[]'::jsonb) from t $$;
+    where jsonb_typeof(s->'heroes'->e.k) = 'object' group by e.k order by 2 limit 4),
+  w as materialized (select jsonb_agg(v) as a from jsonb_array_elements(case when jsonb_typeof(s->'runes'->'list') = 'array' then s->'runes'->'list' else '[]'::jsonb end) v where v->>'by' in (select t.k from t))
+  select coalesce(jsonb_agg(jsonb_build_object('id', t.k, 'star', indiz.num(s->'heroes'->t.k->'star'), 'lv', indiz.num(s->'heroes'->t.k->'lv'), 'runes', indiz.rune_look(w.a, t.k)) order by t.i), '[]'::jsonb) from t cross join w $$;
 -- กรอบรูปโปรไฟล์ที่ใส่อยู่ ('' | 'vip' | 'plus' | กรอบอีเวนต์ใน DATA.frames ที่มีในเซฟ) ตรงกับ game.frame() ใน core.js  บอกแค่ชื่อกรอบ ห้ามส่งวันหมดอายุพรีเมียม
 create or replace function indiz.face_frame(s jsonb) returns text language sql stable set search_path = '' as $$
   with t as (select coalesce(s->>'frame', 'plus') as k, extract(epoch from now()) * 1000 as ms), p as (select t.k,

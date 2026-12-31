@@ -403,8 +403,10 @@ function toPage(c) {
 }
 // ---------- ผู้เล่นคนอื่นบนแผนที่ (เฉพาะสมาชิก) เก็บไว้ 60 วินาทีต่อบท  ข้อมูลมาจากเซฟของคนอื่น ต้องล้างก่อนวาดเสมอ
 const peers = {}, PEER_MS = 60e3;
+// รูนของคนอื่นจากเซิร์ฟเวอร์ [[ช่อง, ชุด, ดาว, เลขบวก], ...] > 6 ช่อง (ว่าง = null)  เซิร์ฟเวอร์ที่ยังไม่ส่งมา = null ทั้งก้อน  ไม่มีออปชัน (ผู้ใช้กำหนด 2026-12-31)
+const cleanLook = l => { if (!Array.isArray(l)) return null; const int = (v, a, b) => Math.min(b, Math.max(a, Math.floor(+v) || 0)); return RU.slots.map((c, at) => { const r = l.find(q => Array.isArray(q) && q[0] === at && Object.hasOwn(RU.sets, q[1])); return r ? { set: r[1], c, star: int(r[2], 1, RU.maxStar), lv: int(r[3], 0, RU.rate.length) } : null; }); };
 const cleanPeer = o => { o = o || {}; const int = (v, d) => Number.isFinite(+v) ? Math.max(d, Math.floor(+v)) : d, icon = Object.hasOwn(H, o.icon) ? o.icon : GUIDE, t = Core.starInfo(Math.min(DATA.maxStar, int(o.star, 1)));
-  const team = (Array.isArray(o.team) ? o.team : []).filter((u, i, l) => u && Object.hasOwn(H, u.id) && l.findIndex(q => q && q.id === u.id) === i).slice(0, DATA.slots.length).map(u => ({ id: u.id, star: Math.min(DATA.maxStar, int(u.star, 1)), lv: Math.min(1e5, int(u.lv, 1)) }));
+  const team = (Array.isArray(o.team) ? o.team : []).filter((u, i, l) => u && Object.hasOwn(H, u.id) && l.findIndex(q => q && q.id === u.id) === i).slice(0, DATA.slots.length).map(u => ({ id: u.id, star: Math.min(DATA.maxStar, int(u.star, 1)), lv: Math.min(1e5, int(u.lv, 1)), runes: cleanLook(u.runes) }));
   return { team, name: Core.cleanName(o.name) || NONAME, icon, form: t.tier ? t.id : '', frame: ['vip', 'plus'].includes(o.frame) || Object.hasOwn(DATA.frames, String(o.frame)) ? o.frame : '', lv: game.playerExp(int(o.kills, 0)).lv, best: int(o.best, 1), n: int(o.n, 1), me: o.me === true }; };
 // อันดับที่ไม่ใช่ด่าน (indiz_rank ใน supabase/arena.sql)  row = ล้างข้อมูลแถวจากเซิร์ฟเวอร์
 const RANK = { tower: { row: o => Object.assign(cleanPeer(o), { tower: Math.min(DATA.tower.max, Math.max(0, Math.floor(+(o || {}).f) || 0)) }) }, arena: { row: o => arenaUI.peerOf(o || {}) } };
@@ -432,12 +434,17 @@ let rows = [], rowsBack = null;
 const peerList = draw => { rows = []; rowsBack = draw; }, peerAt = p => rows.push(p) - 1; // เริ่มวาดรายชื่อใหม่ / เลขแถวสำหรับ data-peer
 const peerSub = p => p.arena ? p.arena.sub : 'เลเวล ' + p.lv, peerPst = p => p.arena ? p.arena.right : p.tower ? 'ชั้น ' + p.tower : 'ด่าน ' + stg(p.best);
 const peerRow = (p, i) => `<button class="prow ${p.me ? 'me1' : ''}" data-peer="${peerAt(p)}">${i ? `<em>${i}</em>` : ''}${facePic(p)}<div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>${peerSub(p)}</small></div><span class="pst">${peerPst(p)}</span>${ico('next')}</button>`;
+// ส่องรูนของฮีโร่ในทีมคนอื่น: เห็นชุด สี ดาว เลขบวก และโบนัสชุด ไม่บอกออปชัน (ผู้ใช้กำหนด 2026-12-31)
+const lookHtml = u => { const l = u.runes, w = l && l.filter(Boolean), head = `<h4>รูนของ${H[u.id].name}</h4>`; if (!l) return `${head}<p class="note">ยังไม่มีข้อมูลรูน</p>`; if (!w.length) return `${head}<p class="note">ไม่ได้ใส่รูน</p>`;
+  return `${head}<div class="rslots">${l.map((r, i) => r ? `<span class="rune ${r.c} s${r.star}" role="img" aria-label="${runeName(r)} ${r.star} ดาว +${r.lv}"><img class="gemr" src="assets/rune_${r.set}_${r.c}.png" alt=""><i>${'★'.repeat(r.star)}</i>${r.lv ? `<b>+${r.lv}</b>` : ''}</span>` : `<span class="rune ${RU.slots[i]} none" role="img" aria-label="ช่อง${RU.colors[RU.slots[i]].name} ว่าง"></span>`).join('')}</div>${game.runeSets('', w).sort((a, b) => b.on - a.on || b.n - a.n).map(setChip).join('')}<p class="note">ออปชันของรูนไม่แสดง</p>`; };
+let lookTeam = [];
+function lookAt(i) { const u = lookTeam[i], box = $('look'); if (!u || !box) return; box.innerHTML = lookHtml(u); for (const b of dlg.querySelectorAll('[data-look]')) b.setAttribute('aria-pressed', +b.dataset.look === i); box.scrollIntoView({ block: 'nearest' }); }
 // ทีมลงด่านของผู้เล่น (ทีมที่เลือกไว้ใช้ลุยด่าน ไม่ใช่ทีมดันเจี้ยน)  p.arena = { sub, right } มาจากอันดับอารีน่า: เป็นทีมตั้งรับ ไม่มีเลเวล
 function peerShow(p) {
-  const a = p.arena;
+  const a = p.arena; lookTeam = p.team;
   const sc = dlg.querySelector('.paper'), y = sc.scrollTop, back = rowsBack;
   show('ทีมของผู้เล่น', `<div class="prow">${facePic(p)}<div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>${peerSub(p)}</small></div><span class="pst">${peerPst(p)}</span></div><h3 class="shead">${a ? 'ทีมตั้งรับ' : p.tower ? 'ทีมที่ผ่านชั้นล่าสุด' : 'ทีมลงด่าน'}</h3>
-    ${p.team.length ? `<span class="afaces">${p.team.map(u => `<span class="af"><span class="tile">${portrait(u.id, formOf(u.star))}${rim(u.id, 1)}${elem(u.id)}</span>${stars(u.star)}<small>${H[u.id].name}</small>${a ? '' : `<small>Lv.${u.lv}</small>`}</span>`).join('')}</span><p class="note">เรียงจากแถวหน้าไปแถวหลัง${a ? ' ในอารีน่าทุกคนเลเวลเท่ากัน' : ''}</p>` : '<p class="note">ยังไม่มีข้อมูลทีมของผู้เล่นคนนี้</p>'}<div class="go"><button class="btn gold" data-peer="back">กลับ</button></div>`);
+    ${p.team.length ? `<div class="pteam"><div><span class="afaces">${p.team.map((u, i) => `<span class="af"><button class="tile" data-look="${i}" aria-pressed="false" aria-label="ดูรูนของ${H[u.id].name}">${portrait(u.id, formOf(u.star))}${rim(u.id, 1)}${elem(u.id)}</button>${stars(u.star)}<small>${H[u.id].name}</small>${a ? '' : `<small>Lv.${u.lv}</small>`}</span>`).join('')}</span><p class="note">เรียงจากแถวหน้าไปแถวหลัง${a ? ' ในอารีน่าทุกคนเลเวลเท่ากัน' : ''}</p></div><div id="look" aria-live="polite"><p class="note">แตะรูปฮีโร่เพื่อดูรูนที่ใส่อยู่</p></div></div>` : '<p class="note">ยังไม่มีข้อมูลทีมของผู้เล่นคนนี้</p>'}<div class="go"><button class="btn gold" data-peer="back">กลับ</button></div>`);
   dlg.querySelector('.paper').scrollTop = 0; rowsBack = () => { back(); dlg.querySelector('.paper').scrollTop = y; };
 }
 // ---------- เพื่อน (Supabase เท่านั้น): รหัสเพื่อนใช้แทนอีเมล  รายชื่อเก็บไว้ 60 วินาที ดึงเองทุก 10 นาทีเพื่อขึ้นจุดแดงเมื่อมีคำขอ
@@ -1930,6 +1937,7 @@ document.addEventListener('click', e => {
   else if (d.palpick) palPick(d.palpick);
   else if (d.pal) toast(`${H[d.pal].name} ของ ${game.ally ? game.ally.name || NONAME : 'เพื่อน'} ยืมมาเฉพาะรอบนี้`);
   else if (d.rtab) { rankShow(d.rtab); const b = dlg.querySelector(`[data-rtab="${d.rtab}"]`); if (b) b.focus({ focusVisible: false }); }
+  else if (d.look) lookAt(+d.look);
   else if (d.peer) { if (d.peer === 'back') rowsBack(); else peerShow(rows[d.peer]); }
   else if (d.mile) mileTap(+d.mile);
   else if (d.banner) { if (d.banner !== game.s.banner) { game.setBanner(d.banner); store(); redraw(); refresh(); document.querySelector(`[data-banner=${d.banner}]`).focus({ preventScroll: true }); } }

@@ -4,7 +4,7 @@ test('เพื่อน: ขอ รับ ลบ จำกัดจำนวน
   const { PGlite } = await import(pathToFileURL(path.join(path.resolve(PGLITE), 'dist/index.js'))), db = new PGlite(), read = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
   await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth; grant usage on schema auth to anon, authenticated; create table auth.users (id uuid primary key, email text); create table auth.identities (user_id uuid, provider text, identity_data jsonb, last_sign_in_at timestamptz);
     create function auth.uid() returns uuid language sql as $$ select null::uuid $$; create function auth.jwt() returns jsonb language sql as $$ select '{}'::jsonb $$; alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;`);
-  const heroes = { circe: { lv: 200, star: 9 }, nyx: { lv: 5, star: 2 }, pan: { lv: 1, star: 1 } }, save = n => ({ name: n, icon: 'nyx', kills: 7, heroes, team: ['nyx'], teams: [['circe', 'nyx'], [], []], teamNo: 0, gems: 777, runes: { list: [{ id: 1, by: 'circe' }] } });
+  const heroes = { circe: { lv: 200, star: 9 }, nyx: { lv: 5, star: 2 }, pan: { lv: 1, star: 1 } }, save = n => ({ name: n, icon: 'nyx', kills: 7, heroes, team: ['nyx'], teams: [['circe', 'nyx'], [], []], teamNo: 0, gems: 777, runes: { list: [{ id: 1, by: 'circe', at: 2, set: 'rage', c: 'blue', star: 6, lv: 15, sub: [['crit', .1234]], x: ['tough', 4] }, { id: 2, by: 'circe', at: 0, set: 'rage', star: 5, lv: 3, sub: [] }, { id: 3, by: '', at: 0, set: 'life' }] } });
   for (const f of ['setup.sql', 'arena.sql', 'raid.sql', 'admin.sql']) await db.exec(read(f));
   const add = (s, e, x = save(e[0])) => db.query(`insert into ${s}.members (email, token, save, best) values ($1, $2, $3, 50)`, [e, createHash('sha256').update('t-' + e).digest('hex'), x]);
   for (const e of ['a@x', 'b@x']) await add('indiz', e); // สมาชิกเดิมก่อนมีระบบนี้ ต้องได้รหัสด้วย
@@ -14,12 +14,12 @@ test('เพื่อน: ขอ รับ ลบ จำกัดจำนวน
   await db.exec("update indiz.members set hidden = true where email = 'h@x'");
   const call = async (e, name = '', args = [], s = 'indiz') => { await db.exec('set role anon'); try { return (await db.query(`select public.${s}_friend${name}(${['t-' + e, ...args].map((_, i) => '$' + (i + 1)).join()}) r`, ['t-' + e, ...args])).rows[0].r; } finally { await db.exec('reset role'); } };
   const [a, b, c] = [before, await code('b@x'), await code('c@x')], bad = (p, re) => A.rejects(p, re);
-  let l = await call('a@x'); A.equal(l.code, a); A.deepEqual(l.more.map(m => m.code).sort(), [b, c].sort()); A.ok(!/@|777|runes/.test(JSON.stringify(l))); // ไม่แนะนำคนถูกซ่อน ผู้เล่น AI และตัวเอง
+  let l = await call('a@x'); A.equal(l.code, a); A.deepEqual(l.more.map(m => m.code).sort(), [b, c].sort()); A.ok(!/@|777|sub|crit|1234|tough|life/.test(JSON.stringify(l))); // ไม่แนะนำคนถูกซ่อน ผู้เล่น AI และตัวเอง
   l = await call('a@x', '_ask', [' ' + b.toUpperCase()]); A.deepEqual(l.sent.map(m => m.code), [b]); A.equal(l.more.length, 1); A.equal(l.friends.length, 0);
   await bad(call('a@x', '_ask', [b]), /ส่งคำขอไปแล้ว/); await bad(call('a@x', '_ask', [a]), /ของคุณเอง/); await bad(call('a@x', '_ask', ['zzz']), /ไม่พบ/); await bad(call('a@x', '_ask', [await code('z@ai.indiz')]), /ไม่พบ/); await bad(call('a@x', '_ask', [await code('h@x')]), /ไม่พบ/); await bad(call('h@x', '_ask', [a]), /ยังเพิ่ม/);
   await bad(call('a@x', '_set', [b, true]), /ไม่พบคำขอ/); await bad(call('c@x', '_set', [a, true]), /ไม่พบคำขอ/); // รับแทนคนอื่นไม่ได้
   A.deepEqual((await call('b@x')).asks.map(m => m.code), [a]); l = await call('b@x', '_set', [a, true]); A.equal(l.asks.length, 0); const f = l.friends[0];
-  A.deepEqual([f.code, f.name, f.icon, f.star, f.kills, f.best], [a, 'a', 'nyx', 2, 7, 50]); A.deepEqual(f.team, [{ id: 'circe', star: 9, lv: 200 }, { id: 'nyx', star: 2, lv: 5 }]);
+  A.deepEqual([f.code, f.name, f.icon, f.star, f.kills, f.best], [a, 'a', 'nyx', 2, 7, 50]); A.deepEqual(f.team, [{ id: 'circe', star: 9, lv: 200, runes: [[0, 'rage', 5, 3], [2, 'rage', 6, 15]] }, { id: 'nyx', star: 2, lv: 5, runes: [] }]);
   A.equal((await call('a@x')).friends[0].code, b); await bad(call('a@x', '_ask', [b]), /เพื่อนกันอยู่แล้ว/);
   await call('c@x', '_ask', [a]); l = await call('a@x', '_ask', [c]); A.equal(l.friends.length, 2); // ขอสวนทางกัน = เป็นเพื่อนเลย
   // ประลอง: ได้ทีมตั้งรับเฉพาะเพื่อนกัน ไม่มีอีเมลหรือเพชรติดมา

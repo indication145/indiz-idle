@@ -19,8 +19,8 @@ test('ผู้เล่นบนแผนที่: แยกบท อัน�
   const p0 = await call('map', { token: u.a, page: 0 }); A.deepEqual(p0.list.filter(p => p.best !== 7).map(p => [p.name, p.best, p.me]), [['ชื่อb', 10, false], ['ชื่อa', 4, true]]);
   A.equal(p0.list.filter(p => p.best === 7).length, 10); A.equal(p0.list.find(p => p.best === 7).n, 12); A.deepEqual(Object.keys(p0.list[0]).sort(), ['best', 'frame', 'icon', 'kills', 'me', 'n', 'name', 'star', 'team']); A.ok(!JSON.stringify(p0).includes('secret'));
   A.deepEqual((await call('map', { token: u.a, page: 1 })).list.map(p => p.best), [11]); const all = (await call('map', { token: u.a, page: null })).list; A.equal(all.length, 16); A.equal(all[0].best, 187);
-  const h = (lv, star) => ({ lv, star, dup: 7 }); await put('t', 300, { heroes: { suriyan: h(50, 5), pan: h(40, 11), chloris: h(3, 1) }, team: ['chloris'], teams: [['chloris'], ['pan', 'suriyan'], []], teamNo: 1 }); // ทีมลงด่าน ไม่ใช่ทีมที่อยู่ในดันเจี้ยน
-  A.deepEqual((await call('map', { token: u.a, page: null })).list[0].team, [{ id: 'pan', star: 11, lv: 40 }, { id: 'suriyan', star: 5, lv: 50 }]);
+  const h = (lv, star) => ({ lv, star, dup: 7 }); await put('t', 300, { heroes: { suriyan: h(50, 5), pan: h(40, 11), chloris: h(3, 1) }, team: ['chloris'], teams: [['chloris'], ['pan', 'suriyan'], []], teamNo: 1, runes: { list: [{ id: 1, set: 'rage', c: 'red', star: 6, lv: 9, sub: [['crit', .1]], by: 'pan', at: 0, g: 2 }] } }); // ทีมลงด่าน ไม่ใช่ทีมที่อยู่ในดันเจี้ยน
+  A.deepEqual((await call('map', { token: u.a, page: null })).list[0].team, [{ id: 'pan', star: 11, lv: 40, runes: [[0, 'rage', 6, 9]] }, { id: 'suriyan', star: 5, lv: 50, runes: [] }]);
   A.equal((await call('map', { token: 'x', page: 0 })).c, 401); A.equal((await call('map', { token: u.a, page: 'zz' })).c, 200);
 });
 test('ข้อมูลผิดและกดรัว', async t => {
