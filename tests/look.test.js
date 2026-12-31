@@ -10,3 +10,7 @@ test('ล้างข้อมูลรูนจากเซิร์ฟเว�
 test('หน้าส่องรูนไม่มีออปชัน และไม่ผูกกับกล่องออปชันของรูนเรา', () => {
   const src = ui.slice(line('const lookHtml ='), line('let lookTeam')); for (const w of ['.sub', 'data-tip', 'tile(', 'runeMain', 'x4', 'data-rune']) A.ok(!src.includes(w), w);
 });
+test('รูน +15 มีออร่าทุกที่ที่วาดรูน และเอฟเฟกต์ต่ำไม่ขยับ', () => {
+  const maxed = new Function('RU', ui.slice(line('const maxed ='), line('const tile =')) + '; return maxed;')(DATA.runes); A.equal(maxed({ lv: 14 }), ''); A.equal(maxed({ lv: 15 }), ' mx');
+  A.equal((ui.match(/s\$\{r\.star\}[^"]*" (?:\$\{attr\}|role)/g) || []).filter(m => m.includes('maxed(r)')).length, 2); A.ok(read('game/style.css').includes('.fxlow .rune.mx::after{display:none}')); A.ok(fs.existsSync(path.join(__dirname, '../game/assets/rune_spark.svg')));
+});
