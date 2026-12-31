@@ -1,6 +1,6 @@
-// Edge Function อารีน่า: POST /functions/v1/arena  เซิร์ฟเวอร์คิดผลแพ้ชนะเอง กันโกง  ตรวจสิทธิ์ด้วย token ของเกม จึงลงแบบ verify_jwt = false
-// ใช้ core.js arena.js จากเว็บเกม แก้เกมแล้วไม่ต้องลงใหม่  แก้ไฟล์ในโฟลเดอร์นี้ต้องลงฟังก์ชันใหม่
-import { duel, loader } from './duel.mjs';
+// Edge Function อารีน่าและบอสโลก (sys: 'raid'): POST /functions/v1/arena  เซิร์ฟเวอร์คิดผลแพ้ชนะและดาเมจเอง กันโกง  ตรวจสิทธิ์ด้วย token ของเกม จึงลงแบบ verify_jwt = false
+// ใช้ core.js arena.js raid.js จากเว็บเกม แก้เกมแล้วไม่ต้องลงใหม่  แก้ไฟล์ในโฟลเดอร์นี้ต้องลงฟังก์ชันใหม่
+import { duel, strike, loader } from './duel.mjs';
 const SITE = 'https://indication145.github.io/indiz-idle/', URL_ = Deno.env.get('SUPABASE_URL'), KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const CORS = { 'Access-Control-Allow-Origin': new URL(SITE).origin, 'Access-Control-Allow-Headers': 'content-type, apikey', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
 const out = (code: number, body: unknown) => new Response(JSON.stringify(body), { status: code, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS } });
@@ -16,6 +16,6 @@ Deno.serve(async (q: Request) => {
   try {
     const text = await q.text(); if (text.length > 2000) return out(413, { error: 'ข้อมูลใหญ่เกินไป' });
     let body; try { body = JSON.parse(text); } catch { return out(400, { error: 'ข้อมูลไม่ถูกต้อง' }); }
-    return out(200, await duel({ rpc, game }, body && typeof body === 'object' ? body : {}));
+    body = body && typeof body === 'object' ? body : {}; return out(200, await (body.sys === 'raid' ? strike : duel)({ rpc, game }, body));
   } catch (e) { const { code, message } = e as { code?: number; message: string }; if (!code) console.error(message); return out(code ?? 500, { error: code ? message : 'เซิร์ฟเวอร์ขัดข้อง' }); }
 });

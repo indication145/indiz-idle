@@ -2,7 +2,7 @@
 // ui.js เรียก RaidUI(ตัวช่วย) ครั้งเดียว แล้วใช้ panel() load() act() frame() แบบเดียวกับ arena_ui.js
 (function () {
 'use strict';
-const { DATA, fmt } = Core, R = DATA.raid, { Raid } = RaidCore, { snapOf, power } = ArenaCore, { glow, rnd } = View.fx, W = 480, GY = 228, STAGE = 26, PI = Math.PI, BLUE = ['#5fe0ff', '#2a5fff', '#e6fbff'];
+const { DATA, fmt } = Core, R = DATA.raid, { Raid } = RaidCore, { snapOf, cleanSnap, power } = ArenaCore, { glow, rnd } = View.fx, W = 480, GY = 228, STAGE = 26, PI = Math.PI, BLUE = ['#5fe0ff', '#2a5fff', '#e6fbff'];
 const pc = v => Math.round(v * 100) + '%', S = R.skills;
 // คำอธิบายสกิลบอส ตัวเลขอ่านจาก DATA.raid เสมอ
 const INFO = {
@@ -92,7 +92,7 @@ window.RaidUI = function (ui) {
   }
   async function load(fresh) {
     art(); if (!me().raidOpen() || loading) return; const g = me(); if (who !== g) { who = g; info = null; at = 0; }
-    if (!fresh && Date.now() - at < 6e4) return; loading = true; const r = await Member.raid('', {}); loading = false; if (me() !== g) return load(true); at = Date.now(); g.raidBox();
+    if (!fresh && Date.now() - at < 6e4) return; loading = true; let r = null; try { await settle(g); r = await Member.raid('', {}); } finally { loading = false; } if (me() !== g) return load(true); at = Date.now(); g.raidBox();
     if (r && !r.error) { take(r); const o = r.prev && g.raidPrev(String(r.prev.week), Math.max(0, 1 - r.prev.total / Math.max(1, r.prev.max))); if (o) g.raidWon = o; ui.store(); } else { if (r) toast(r.error); if (!Member.email) solo(); }
     if (ui.tab() === 'raid') ui.redraw(); ui.refresh();
   }
@@ -117,16 +117,24 @@ window.RaidUI = function (ui) {
       <p class="note">ทุกคนเลเวลเท่ากัน วัดที่ดาว รูน และการจัดทีม สู้ ${R.time} วินาทีหรือจนล้มทั้งทีม ยิ่งรอดนานยิ่งได้ดาเมจมาก</p></div>
       <div class="go"><button class="btn red" data-act="raidGo" ${g.raidLeft() ? '' : 'disabled'}>เข้าสู้<small>เหลือวันนี้ ${g.raidLeft()} ครั้ง</small></button></div>`);
   }
-  // คิดผลและบันทึกก่อน แล้วค่อยเล่นภาพ ปิดเกมกลางคันผลไม่หาย
+  // เข้าบัญชีแล้ว: เซิร์ฟเวอร์คิดดาเมจเอง (กันโกง) เครื่องนี้ได้ทีม seed และดาเมจมาเล่นภาพ  โหมดซ้อม: คิดในเครื่อง  บันทึกผลก่อนแล้วค่อยเล่นภาพ ปิดเกมกลางคันผลไม่หาย
+  let pend = null; // ส่งไปแล้วแต่ยังไม่รู้ผล (เน็ตหลุด) ถามใหม่ด้วยรหัสเดิมตอน load()
+  const book = (g, r, t) => { const a = g.raidBox(), { best, dmg } = a, ok = g.raidDone(+r.hit, undefined, t); a.dmg = dmg; take(r); /* ดาเมจรวมยึดตามเซิร์ฟเวอร์ ไม่นับซ้ำ */ ui.store(); return ok && { dmg: Math.max(0, +r.hit || 0), best: r.hit > best }; };
+  async function settle(g) {
+    const p = pend; if (!p) return; if (p.g !== g) { pend = null; return; } const r = await Member.strike(p.body); if (!r || pend !== p) return; pend = null;
+    if (!r.error && me() === g && book(g, r, p.body.team)) toast(`บอสโลก: ดาเมจ ${big(r.hit)}`);
+  }
   async function go() {
     const g = me(); if (busy || !g.raidOpen() || !g.raidLeft()) return; busy = true; const mine = snapOf(g.s, g.s.teams[teamNo()]), b = dlg.querySelector('[data-act=raidGo]'); if (b) b.disabled = true;
+    const stop = t => { toast(t); dlg.close(); load(true); }, OFF = 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง';
     try {
-      const q = await Member.raid('fight', {}); if (me() !== g) return;
-      if (q && q.error || !q && Member.email) { toast(q ? q.error : 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง'); dlg.close(); load(true); return; }
-      const el = fav(), seed = q ? q.seed : Math.floor(Math.random() * 2e9), dmg = new Raid(mine, el, seed).run(), was = g.raidBox().best; let r = null;
-      if (q) { const body = { match: q.match, dmg }; r = await Member.raid('end', body) || await Member.raid('end', body); if (me() !== g) return; if (!r || r.error) toast(r ? r.error : 'ส่งดาเมจไม่สำเร็จ'); }
-      if (q && (!r || r.error)) { load(true); dlg.close(); return; }
-      if (!g.raidDone(dmg, undefined, mine.team)) return; if (r) take(r); else solo(); ui.store(); stage(mine, el, seed, { dmg, best: dmg > was });
+      if (!Member.email) { const el = fav(), seed = Math.floor(Math.random() * 2e9), dmg = new Raid(mine, el, seed).run(), best = dmg > g.raidBox().best; if (!g.raidDone(dmg, undefined, mine.team)) return; solo(); ui.store(); return stage(mine, el, seed, { dmg, best }); }
+      if (!Member.judged) return stop(OFF);
+      const t = Date.now(); await settle(g); if (pend) return stop(OFF); if (me() === g) await ui.sync(); if (me() !== g) return; if (Member.savedAt < t) return stop(OFF); // ทีมและรูนล่าสุดต้องถึงเซิร์ฟเวอร์ก่อน
+      const body = { key: crypto.randomUUID(), team: mine.team }, r = await Member.strike(body) || await Member.strike(body); if (me() !== g) return;
+      if (!r) { pend = { g, body }; return stop('ติดต่อเซิร์ฟเวอร์ไม่ได้ ถ้าตีไปแล้วดาเมจจะตามมาเอง'); } if (r.error) return stop(r.error);
+      const out = book(g, r, mine.team), snap = cleanSnap(r.me); if (!out || !snap) return stop(`บอสโลก: ดาเมจ ${big(r.hit)}`); // ผลที่ตามมาทีหลังไม่มีภาพ
+      stage(snap, Core.raidEl(r.week), r.seed, out);
     } finally { busy = false; }
   }
   function stage(mine, el, seed, out) {

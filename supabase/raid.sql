@@ -1,12 +1,14 @@
 -- บอสโลกของ Indiz Idle บน Supabase: เลือดบอสก้อนเดียวของทุกคนรายสัปดาห์ จำกัดจำนวนครั้งต่อวัน และอันดับดาเมจ
 -- วิธีใช้: รัน setup.sql และ arena.sql ก่อน (ใช้ indiz.arena_now) แล้ววางไฟล์นี้ใน SQL Editor > Run (รันซ้ำได้ ข้อมูลเดิมไม่หาย)
 -- ตัวเลขต้องตรงกับ DATA.raid ใน game/core.js: เปิดเมื่อผ่านด่าน 20 วันละ 3 ครั้ง เลือดต่ำสุด 1000000 รับดาเมจต่อครั้งไม่เกิน 600000
--- ดาเมจคิดที่เครื่องผู้เล่น (seed มาจากที่นี่) จึงยังปลอมได้ถึงเพดาน ห้ามผูกรางวัลใหญ่กับอันดับจนกว่าเซิร์ฟเวอร์จะคิดผลเอง
+-- ดาเมจคิดที่ Edge Function `arena` (supabase/functions/arena/) เครื่องผู้เล่นเรียก indiz_raid_open/fight/end เองไม่ได้ มีสิทธิ์เฉพาะ service_role
+-- ดาวกับรูนยังมาจากเซฟที่เครื่องผู้เล่นส่ง จึงยังห้ามผูกรางวัลใหญ่กับอันดับ
 create table if not exists indiz.raid (week date primary key, max bigint not null, total bigint not null default 0); -- max = เลือดบอสของสัปดาห์นั้น
 create table if not exists indiz.raid_hits (
   email text not null references indiz.members on delete cascade, week date not null references indiz.raid, day date not null, n int not null default 0, dmg bigint not null default 0, best bigint not null default 0,
   match uuid, primary key (email, week)); -- match = ครั้งที่กดสู้แล้วแต่ยังไม่ส่งผล
 create index if not exists raid_top on indiz.raid_hits (week, dmg desc);
+alter table indiz.raid_hits add column if not exists seed int, add column if not exists last jsonb; -- last = ผลครั้งล่าสุด { match, hit } ส่งซ้ำแล้วได้ผลเดิม
 alter table indiz.raid enable row level security;
 alter table indiz.raid_hits enable row level security;
 
@@ -41,26 +43,47 @@ begin
   return indiz.raid_state(a) || jsonb_build_object('top', top);
 end $$;
 
--- กดสู้: เสียสิทธิ์ทันที แล้วได้ seed ไปคิดผล
+-- กดสู้: เสียสิทธิ์ทันที แล้วได้ seed ไปคิดผล  เรียกจาก indiz_raid_open และผู้เล่น AI เท่านั้น
 create or replace function public.indiz_raid_fight(token text) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare u indiz.members := indiz.auth($1); a indiz.raid_hits; m uuid := gen_random_uuid();
+declare u indiz.members := indiz.auth($1); a indiz.raid_hits; m uuid := gen_random_uuid(); s int := floor(random() * 2000000000)::int;
 begin
   if u.best <= 20 then perform indiz.bad(400, 'ผ่านด่าน 2-10 ก่อน'); end if;
   a := indiz.raid_row(u.email); if a.n >= 3 then perform indiz.bad(409, 'วันนี้ครบแล้ว กลับมาใหม่พรุ่งนี้'); end if;
-  update indiz.raid_hits x set n = x.n + 1, match = m where x.email = u.email and x.week = a.week;
-  return jsonb_build_object('match', m, 'seed', floor(random() * 2000000000)::int, 'n', a.n + 1);
+  update indiz.raid_hits x set n = x.n + 1, match = m, seed = s where x.email = u.email and x.week = a.week;
+  return jsonb_build_object('match', m, 'seed', s, 'n', a.n + 1);
 end $$;
 
--- ส่งดาเมจของครั้งที่กดสู้ไว้ (ครั้งละ 1 หน)
+-- เริ่มสู้จาก Edge Function: key = รหัสที่เกมสุ่มมา 1 ครั้งต่อไฟต์ ส่งซ้ำได้ (สู้จบแล้วได้ผลเดิม แม้ข้ามสัปดาห์) ไม่เสียสิทธิ์ซ้ำ  ทีมอ่านจากเซฟบนเซิร์ฟเวอร์ team = ลำดับทีมที่เลือก (ใช้เฉพาะตัวที่มีในเซฟ)
+create or replace function public.indiz_raid_open(token text, key uuid, team jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz.members := indiz.auth($1); a indiz.raid_hits; o indiz.raid_hits; mine jsonb;
+begin
+  perform indiz.limit_hits('raidgo:' || u.email, 60);
+  if $2 is null or jsonb_typeof($3) is distinct from 'array' then perform indiz.bad(400, 'ข้อมูลไม่ถูกต้อง'); end if;
+  a := indiz.raid_row(u.email);
+  select x.* into o from indiz.raid_hits x where x.email = u.email and x.last->>'match' = $2::text limit 1; if o.email is not null then return jsonb_build_object('done', indiz.raid_state(a) || o.last); end if;
+  mine := indiz.arena_team(u.save || jsonb_build_object('arena', jsonb_build_object('def', $3)));
+  if mine is null or mine->'team' = '[]'::jsonb then perform indiz.bad(400, 'ทีมนี้ยังไม่มีฮีโร่'); end if;
+  if a.match is distinct from $2 then
+    perform public.indiz_raid_fight($1);
+    update indiz.raid_hits x set match = $2 where x.email = u.email and x.week = a.week returning * into a;
+  end if;
+  return jsonb_build_object('match', a.match, 'seed', a.seed, 'week', a.week, 'me', mine);
+end $$;
+
+-- ส่งดาเมจของครั้งที่กดสู้ไว้ (ครั้งละ 1 หน ส่งซ้ำได้ผลเดิม)  hit = ดาเมจของครั้งนี้หลังตัดเพดาน
 create or replace function public.indiz_raid_end(token text, match uuid, dmg bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare u indiz.members := indiz.auth($1); a indiz.raid_hits; d bigint := least(600000, greatest(0, coalesce($3, 0)));
 begin
-  a := indiz.raid_row(u.email); if a.match is null or a.match is distinct from $2 then perform indiz.bad(404, 'ไม่พบการสู้ครั้งนี้'); end if;
-  update indiz.raid_hits x set dmg = x.dmg + d, best = greatest(x.best, d), match = null where x.email = u.email and x.week = a.week returning * into a;
+  a := indiz.raid_row(u.email); if a.last->>'match' = $2::text then return indiz.raid_state(a) || a.last; end if;
+  if a.match is null or a.match is distinct from $2 then perform indiz.bad(404, 'ไม่พบการสู้ครั้งนี้'); end if;
+  update indiz.raid_hits x set dmg = x.dmg + d, best = greatest(x.best, d), match = null, last = jsonb_build_object('match', $2, 'hit', d) where x.email = u.email and x.week = a.week returning * into a;
   update indiz.raid r set total = r.total + d where r.week = a.week;
-  return indiz.raid_state(a);
+  return indiz.raid_state(a) || a.last;
 end $$;
 
 revoke all on all functions in schema indiz from public;
-revoke all on function public.indiz_raid(text), public.indiz_raid_fight(text), public.indiz_raid_end(text, uuid, bigint) from public;
-grant execute on function public.indiz_raid(text), public.indiz_raid_fight(text), public.indiz_raid_end(text, uuid, bigint) to anon;
+revoke all on function public.indiz_raid(text) from public;
+grant execute on function public.indiz_raid(text) to anon;
+-- เริ่มสู้และส่งดาเมจได้เฉพาะเซิร์ฟเวอร์ (Supabase ให้สิทธิ์ anon กับฟังก์ชันใหม่เอง จึงต้องถอนตรงๆ)
+revoke all on function public.indiz_raid_open(text, uuid, jsonb), public.indiz_raid_fight(text), public.indiz_raid_end(text, uuid, bigint) from public, anon, authenticated;
+grant execute on function public.indiz_raid_open(text, uuid, jsonb), public.indiz_raid_fight(text), public.indiz_raid_end(text, uuid, bigint) to service_role;
