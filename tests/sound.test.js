@@ -3,7 +3,7 @@ const { test } = require('node:test'), A = require('node:assert'), fs = require(
 // context ปลอม: จดเวลาเริ่มและเวลาหยุดของทุกเสียง และเช็กค่าที่เบราว์เซอร์จริงจะไม่ยอมรับ
 const fake = () => {
   const log = [], ok = (v, w) => A.ok(Number.isFinite(v), w), P = () => ({ value: 0, setValueAtTime(v, t) { ok(v, 'ค่า'); ok(t, 'เวลา'); A.ok(t >= 0); }, exponentialRampToValueAtTime(v, t) { A.ok(v > 0, 'ค่าไต่ต้องมากกว่า 0'); ok(t, 'เวลา'); A.ok(t >= 0); } });
-  const node = () => ({ gain: P(), frequency: P(), detune: P(), playbackRate: P(), Q: P(), threshold: P(), ratio: P(), attack: P(), release: P(), connect: n => n, start(t) { A.ok(t >= 0); this.a = t; if (this.playbackRate.value) log.push([t, t + 1]); }, stop(t) { A.ok(t > this.a); log.push([this.a, t]); } });
+  const node = () => ({ gain: P(), frequency: P(), detune: P(), playbackRate: P(), Q: P(), threshold: P(), knee: P(), ratio: P(), attack: P(), release: P(), connect: n => n, start(t) { A.ok(t >= 0); this.a = t; if (this.playbackRate.value) log.push([t, t + 1]); }, stop(t) { A.ok(t > this.a); log.push([this.a, t]); } });
   return { log, sampleRate: 800, currentTime: 0, destination: node(), createGain: node, createOscillator: node, createBiquadFilter: node, createBufferSource: node, createConvolver: node, createDynamicsCompressor: node, createBuffer: (c, n) => ({ getChannelData: () => new Float32Array(n) }) };
 };
 test('ทุกฮีโร่มีเสียงท่าและดนตรีของธาตุ ทั้งก่อนและหลังอเวค', () => {
@@ -34,7 +34,7 @@ test('ตีซ้ำ: ครั้งที่สองบอกเสียง
     for (let i = 0; i < 400 && !(g.phase === 'fight' && g.nearest()); i++) g.tick(.05); const m = g.nearest(); m.hp = m.max = 1e12; const hit = a => { ev.length = 0; g.shots = []; g.swing(g.units[0], m, 1, a); for (const p of g.shots) g.landShot(p); g.shots = []; return ev.map(e => e.again); }; const a = hit(false), b = hit(true); A.ok(a.length && a.every(x => x === false), id); A.ok(b.length && b.every(x => x === true), id); A.equal(g.again, false); }
 });
 test('เปิดเฉพาะส่วนที่ผู้ใช้เลือกแล้ว ส่วนอื่นปิดจนกว่าผู้ใช้จะ approve และทุกที่ที่เรียกต้องผ่านสวิตช์ของส่วนนั้น', () => {
-  const s = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), n = x => s.split(x).length - 1; A.match(s, /const SNDON = \{ ui: true, gacha: true, battle: true, fx: false, hit: true, ult: true \}/);
+  const s = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), n = x => s.split(x).length - 1; A.match(s, /const SNDON = \{ ui: true, gacha: true, battle: true, fx: false, hit: true, ult: true, music: true \}/);
   A.equal(n('Sound.hit('), n('if (SNDON.hit && ')); A.equal(n('Sound.ult('), n('if (SNDON.ult && ')); A.equal(n('createOscillator'), 1); A.match(s, /const beep = [^\n]*\n\s*if \(!SNDON\.fx \|\| /); A.equal(n('Sound.ctx('), 2); A.equal(n('Sound.ui('), 1); A.ok(s.includes('if (SNDON.ui && game.s.sound'));
   for (const f of ['arena_ui.js', 'raid_ui.js', 'summon.js']) A.ok(!/AudioContext|Sound\.|new Audio/.test(fs.readFileSync(path.join(__dirname, '../game', f), 'utf8')), f);
   A.ok(!fs.readFileSync(path.join(__dirname, '../game/index.html'), 'utf8').includes('"sfx.js'), 'เสียงอัลติเดิมไม่ใช้แล้ว ไม่ต้องให้ผู้เล่นโหลด');
@@ -88,7 +88,7 @@ test('เสียงผลการต่อสู้: มีไฟล์คร
 test('โหลด sound.js ก่อน ui.js', () => { const s = fs.readFileSync(path.join(__dirname, '../game/index.html'), 'utf8'); A.ok(s.indexOf('src="sound.js"') > 0 && s.indexOf('src="sound.js"') < s.indexOf('src="ui.js"')); });
 test('เกมใหม่เริ่มแบบเปิดเสียง 50% คนที่ปิดไว้ยังปิดอยู่', () => {
   const C = require('../game/core.js'); A.equal(C.newSave().sound, true); for (const v of [false, true]) A.equal(C.cleanSave({ ...C.newSave(), sound: v }).sound, v);
-  A.match(fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), /let vol = 50; try/);
+  A.match(fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), /let vol = 50; try/); A.match(fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), /let mus = 50; try/);
 });
 test('เสียงอัลติดังเฉพาะเอฟเฟกต์ระดับสูง เสียงตีดังทุกระดับ', () => {
   const src = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8').match(/^const SND = .*$/m)[0], got = [], View = { level: 2, WEAPON: {}, hitAt: () => 1 };

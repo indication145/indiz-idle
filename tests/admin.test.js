@@ -33,3 +33,11 @@ test('ส่งรูน 6 ดาว +15 ออปชันเดียวกั
   const t = h.runeStat('suriyan'), S = DATA.runes.stats; for (const [k, set] of [['aspd', DATA.runes.sets.agility.v], ['cdr', 0], ['crit', DATA.runes.sets.assault.v]]) A.ok(Math.abs(t[k] - S[k].per * 6 * 8 * 2 - set) < 1e-9, k + ' ' + t[k]);
   A.deepEqual(applyOps(h.s, { set: { 'rune.agility.aspd_red': 5 }, add: { 'rune.agility.cdr_blue': -1 } }).list, []); A.equal(applyOps(h.s, { add: { 'rune.life.hp_blue': 999 } }).save.runes.list.length, 16);
 });
+test('ส่งรูนแถว 4 Lv.4 ทางจดหมาย ครบทุกชนิด ล็อกให้ และอยู่ต่อหลังโหลดเซฟ', () => {
+  const g = make(), X = DATA.runes.row4, add = {}; for (const k in X.kinds) add[`rune4.${k}_${X.kinds[k].colors[0]}.rage`] = 1;
+  for (const k in add) { A.ok(OPS[k], k); A.match(k, /^[a-z0-9_]+(\.[a-z0-9_]+){0,2}$/); }
+  g.putMail([{ id: 4, kind: 'gift', ops: { add } }]); A.deepEqual(g.claimMail(4).list, Object.keys(add).map(k => [k, 0, 1]));
+  const h = new Game(cleanSave(copy(g.s))), l = h.s.runes.list; A.deepEqual(copy(l), copy(g.s.runes.list)); A.deepEqual(l.map(r => r.x[0]).sort(), Object.keys(X.kinds).sort());
+  for (const r of l) { const K = X.kinds[r.x[0]]; A.deepEqual([r.x[1], r.star, r.lv, r.lock], [4, 6, 15, true]); A.ok(K.pair.every(p => r.sub.some(q => q[0] === p)) && r.sub.every(q => DATA.runes.colors[r.c].subs.includes(q[0]))); }
+  const p = make(); p.putMail([{ id: 5, kind: 'gift', ops: { add: { 'rune.rage.atk_red': 1 } } }]); p.claimMail(5); A.equal(p.s.runes.list[0].x, undefined); A.equal(p.s.runes.list[0].lock, false);
+});

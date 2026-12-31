@@ -99,7 +99,7 @@ canvas#cv{position:absolute;bottom:0;left:50%;translate:-50% 0;image-rendering:p
 .strip{display:flex;justify-content:space-between;gap:8px;padding:7px 2px;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}.strip b{color:var(--gold)}
 .lineup{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 /* การ์ดทีม: ครึ่งบน = ข้อมูลตัวละคร ครึ่งล่าง = อัลติ (ต้องคลุมไอคอนท่า) */
-.hi,.hu{position:absolute;inset:0;z-index:2;border-radius:5px}.hi{bottom:var(--hu,54%)}.hu{top:calc(100% - var(--hu,54%))}.elf .hi{bottom:0}.hc>.cnt{position:absolute;right:4px;top:24px;z-index:1;padding:0 5px;border-radius:8px;background:#1d1238d9;color:#fff;font-size:11px;line-height:1.5}.hi:active{background:#fff3}.hu:active:not(:disabled){background:#ffcf5a40}.hi:focus-visible,.hu:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.hi{position:absolute;inset:0;z-index:2;border-radius:5px}.hc>.cnt{position:absolute;right:4px;top:24px;z-index:1;padding:0 5px;border-radius:8px;background:#1d1238d9;color:#fff;font-size:11px;line-height:1.5}.hi:active{background:#fff3}.hu:active:not(:disabled){filter:brightness(1.5)}.hi:focus-visible,.hu:focus-visible{outline:3px solid #fff;outline-offset:-3px}
 /* ปุ่ม DPS และหน้าต่างสถิติการต่อสู้ */
 .strip{align-items:center;padding-block:2px}#dps{position:relative;display:flex;align-items:center;gap:5px;min-height:30px;padding:0 10px;font-size:13px;color:var(--ink);white-space:nowrap;background:#3f2d6e;border:1px solid var(--gold2);border-radius:15px}#dps .ico{width:15px;height:15px}#dps::after{content:"";position:absolute;inset:-7px -4px}
 .dps{display:grid;gap:12px}.dps .seg.wide{margin:0}.dpst{margin:8px 0;text-align:center;font-size:14px}.dpst b{font-size:16px}
@@ -143,7 +143,7 @@ canvas#cv{position:absolute;bottom:0;left:50%;translate:-50% 0;image-rendering:p
 .hpb{display:block;height:6px;margin:3px 2px 0;background:#3a1522;box-shadow:0 0 0 1px #000}.hpb i{display:block;height:100%;background:#7be07a;transform-origin:left}
 .hc .cool{position:absolute;inset:0;background:#120a22b8;transform-origin:bottom;pointer-events:none}
 /* ไอคอนอัลติเกาะมุมขวาเหนือชื่อท่า ต่ำกว่าคาง ไม่บังหน้า */
-.hc .ultic{position:absolute;right:3px;top:-3px;width:24px;height:24px;border-radius:50%;border:2px solid var(--gold);image-rendering:pixelated}
+.hc .ultic{position:absolute;right:3px;width:30px;height:30px;padding:0;border-radius:50%;border:2px solid var(--gold);background:#120a22}.ultic img{display:block;width:100%;height:100%;border-radius:50%;image-rendering:pixelated}
 .hc.ready{border-color:#ffe9a0;box-shadow:0 0 0 2px var(--dark),0 0 12px 3px #ffcf5a;animation:glow 1s ease-in-out infinite alternate}
 @keyframes glow{to{box-shadow:0 0 0 2px var(--dark),0 0 18px 6px #ff9a3c}}
 .lineup .hc.down{filter:grayscale(1) brightness(.6)}
@@ -488,7 +488,7 @@ dialog.full #dlgBody{flex:1}
 
 @media (max-width:429px){.purses{gap:4px}.purse{font-size:13px;gap:3px;padding:0 3px}.purse .ico,.purse>i{width:17px;height:17px}.plus{width:16px;height:16px;font-size:14px}}
 @media (max-width:374px){.purse{font-size:12px;gap:3px;padding-right:3px}.purse .ico,.purse i{width:14px;height:14px}}
-@media (max-height:700px){.sub{min-height:150px}.lineup .hc{height:86px}.hc .ultic{width:20px;height:20px;top:0;right:1px}nav button{min-height:54px}nav .ico{width:25px;height:25px}}
+@media (max-height:700px){.sub{min-height:150px}.lineup .hc{height:102px}.lineup .hc .ultic{width:27px;height:27px}nav button{min-height:54px}nav .ico{width:25px;height:25px}}
 /* เปิดกาชา: ฉากคริสตัล (summon.js) และการ์ดตามระดับ */
 .gate{position:relative;flex:1;min-height:0;width:100%;overflow:hidden;background:#080414}.gate canvas,#spark{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .gate .tap{position:absolute;inset:auto 0 26px;text-align:center;color:#d9ccff;font-size:14px}
@@ -543,9 +543,13 @@ dialog.full #dlgBody{flex:1}
 #legal{position:absolute;z-index:2;left:0;right:0;bottom:var(--safe);display:flex;justify-content:center;gap:4px;font-size:12px}#legal a{padding:10px 8px;color:#e6dcff;text-shadow:0 1px 3px #150c2c,0 0 4px #150c2c}.terms a{color:inherit}
 #cover p::before,#cover p::after{content:"";width:clamp(44px,12vmin,110px);height:2px;background:linear-gradient(90deg,#0000,var(--gold))}#cover p::after{rotate:180deg}
 #start{position:absolute;z-index:2;inset:0;width:100%;background:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:var(--foot)}
-/* ปุ่มเลือกเซิร์ฟเวอร์บนหน้าเข้าเกม อยู่เหนือปุ่มเริ่ม */
-#srv{position:absolute;z-index:3;left:50%;translate:-50% 0;bottom:calc(var(--foot) + 68px);display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;white-space:nowrap;color:#fff3cf;font-weight:600;font-size:16px;background:#1d1238d9;border:1px solid var(--gold);border-radius:22px}#srv[hidden]{display:none}#srv span{font-size:14px;color:#e3d6ff;text-decoration:underline;text-underline-offset:3px}
-.nb{white-space:nowrap}.srvb{line-height:1.5}.srvb i{margin-left:8px;padding:1px 8px;font-style:normal;font-size:13px;line-height:1.4;display:inline-block;color:#fff;background:#a3211c;border-radius:9px}
+/* ปุ่มปิดเปิดเพลงบนหน้าเข้าเกม */
+#cmus{position:absolute;z-index:3;top:calc(env(safe-area-inset-top,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 10px);color:#ffe9b0;background:#1d1238d9;border:1px solid var(--gold);border-radius:50%}#cmus[aria-pressed=false]{color:#a99ccb;border-color:#8a7bb0}#cmus[hidden]{display:none}
+/* ขั้นเลือกเซิร์ฟเวอร์และเข้าสู่ระบบก่อนเข้าเกม */
+.srvs{display:grid;gap:10px}.srvc{position:relative;display:grid;align-content:center;gap:6px;min-height:104px;padding:12px 14px;text-align:left;color:#fff;background:#1d1238 50% 45%/cover;border:1px solid #8a7bb0;border-radius:5px}.srvc[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 14px #ffd84a80}.srvc .sn{font:400 19px/1.35 Chonburi,serif;text-shadow:0 1px 4px #150c2c}.srvc>small{font-size:13px;color:#d9cdf6}.srvc .tags{position:absolute;right:8px;top:8px;display:grid;gap:4px;justify-items:end}.srvc .tags i{padding:1px 9px;font-style:normal;font-size:12.5px;line-height:1.5;color:#fff;background:#1f7d43;border-radius:3px}.srvc .tags .now{color:#2c1a08;background:#f3c765}
+.swho{display:flex;align-items:center;gap:9px;text-align:left}.swho>span:last-child{display:grid;line-height:1.35}.swho .ppic{width:38px;height:38px}.swho small{font-size:13px;opacity:.85}.logb .rmsg:empty{display:none}
+.lsrv{padding:0 0 8px;border-bottom:1px solid var(--pline)}.lacc{margin:10px 0;padding:10px 12px;background:#fff9;border:1px solid var(--pline);border-radius:5px}.lacc p{margin:6px 0 0;font-size:13.5px;overflow-wrap:anywhere}.lor{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13px;color:var(--pdim)}.lor::before,.lor::after{content:"";flex:1;height:1px;background:var(--pline)}
+.nb{white-space:nowrap}
 #start:focus-visible{outline-offset:-6px}
 #startText{padding:12px 46px;color:#2c1a08;font-weight:700;font-size:clamp(18px,2.6vmin,23px);background:linear-gradient(#fff0bf,#f3c765 48%,#d9a03c 52%,#f0c468);clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,18px 100%,0 50%);animation:breathe 1.8s ease-in-out infinite alternate}
 #start:disabled #startText{opacity:.7;animation:none}
@@ -642,7 +646,9 @@ dialog.full #dlgBody{flex:1}
 .prow{width:100%;color:inherit;text-align:left;display:flex;align-items:center;gap:10px;padding:6px 4px;border-bottom:1px solid #0002}.prow em{flex:none;width:24px;text-align:center;font-style:normal;font-weight:700}.prow .ppic{width:40px;height:40px;border-color:var(--violet2)}.prow>div{flex:1;min-width:0}.prow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prow small{font-size:13px;color:var(--pdim)}.pst{flex:none;font-size:14px;font-weight:700}.prow>.ico{flex:none;width:14px;height:14px;opacity:.55}.prow.me1{background:#ffcf5a55;border-radius:4px}
 .plist{max-height:210px;overflow-y:auto}
 /* ดาวบนการ์ดในสนามรบ อยู่แถวเดียวกับไอคอนอัลติ ย่อตามความกว้างการ์ด */
-/* การ์ดในสนามรบ: วงอัลติอยู่เหนือแถวดาว ดาวอยู่กลางเหนือหลอดเลือด (จอนอนดู land.css) */.lineup{--hu:58%}.lineup .ultic{top:-22px}@media (max-height:700px){.lineup{--hu:66%}.lineup .ultic{top:-17px}}
+/* การ์ดในสนามรบ: วงอัลติ > ชื่อ > ดาว > หลอดเลือด (จอนอนดู land.css)  ใช้อัลติเฉพาะแตะในวงกลม ที่เหลือเปิดข้อมูล (ผู้ใช้กำหนด 2026-12-31) ::after = เผื่อนิ้ว 4px */
+.lineup .foot{z-index:3;pointer-events:none}.lineup .hu{pointer-events:auto}.lineup .hu::after{content:"";position:absolute;inset:-6px;border-radius:50%}.lineup .ultic{top:-43px}@media (max-height:700px){.lineup .ultic{top:-38px}}
+.lineup .hname{position:absolute;left:50%;translate:-50% 0;top:-11px;max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 5px;border-radius:7px;background:#120a22c8;font-size:11.5px;line-height:15px;color:#fff;text-shadow:0 1px 2px #000}
 .lineup .foot .stars{position:absolute;left:50%;translate:-50% 0;top:4px;white-space:nowrap;padding:1px 2px;border-radius:7px;background:#120a22b0;font-size:clamp(9px,12.5cqw,14px)}
 /* ปุ่ม i และหน้าอธิบายวิธีอัพดาว */
 .starup{position:relative;min-height:50px}.starup .next,.starup .gain{padding-right:44px}#dlgBody .hprice td:last-child{text-align:center;font-weight:inherit}#dlgBody .hprice td.on:last-child{font-weight:700}.starup .help{position:absolute;right:0;top:0;z-index:2}#dlgBody>.help{position:absolute;left:-4px;top:4px;z-index:3}
@@ -821,7 +827,7 @@ dialog.full #dlgBody{flex:1}
 .nrel{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 4px;text-align:center}.nrel span{display:grid;justify-items:center;gap:2px}.nrel img{width:40px;height:40px;image-rendering:pixelated}.nrel small{font-size:.75rem;line-height:1.3}
 /* อีเวนต์: ไอคอนพลุในสนามรบอยู่ใต้ไอคอนแพ็ก (ไม่มีแพ็กก็เลื่อนขึ้นแทนที่) */
 #fest{position:absolute;z-index:3;right:57px;top:46px;display:grid;justify-items:center;width:58px}#fest:has(+#firstPack:not([hidden])){top:152px}#fest:has(+#firstPack.up){right:64px;width:66px;top:6px}#fest:has(+#firstPack.up:not([hidden])){top:92px}#fest[hidden],.norib #fest{display:none}
-#fest img{width:48px;height:48px;filter:drop-shadow(0 0 5px #ff9ad0)}#fest span{margin-top:-7px;padding:0 8px;font-size:12px;font-weight:700;line-height:1.5;color:#fff;background:linear-gradient(#3b4fc4,#232a78);border:1.5px solid var(--gold);border-radius:9px;box-shadow:0 1px 3px #000}#fest:active img{transform:scale(.93)}
+#fest img{width:48px;height:48px;filter:drop-shadow(0 0 5px #ff9ad0)}#fest span{position:relative;z-index:1;margin-top:-10px;padding:0 8px;font-size:12px;font-weight:700;line-height:1.5;color:#fff;background:linear-gradient(#3b4fc4,#232a78);border:1.5px solid var(--gold);border-radius:9px;box-shadow:0 1px 3px #000}#fest:active img{transform:scale(.93)}
 .fcoin{width:22px;height:22px;vertical-align:-5px}.fhave{font-size:19px}.fhave .fcoin{width:28px;height:28px;vertical-align:-7px}.fest .aimg{position:relative}.fest .aimg>.pf{inset:2px}.fest .ashop .fpic{width:24px;height:24px;margin:0}
 .fnews{display:flex;align-items:center;gap:22px;padding:0 0 0 18px}.fnews .fpic{flex:none;width:58px;height:58px;margin:30px 6px 28px 10px}.fnews p{margin:0}
 .pf.any img{inset:0;width:100%;height:100%}
@@ -860,17 +866,57 @@ dialog.full #dlgBody{flex:1}
 .volr{gap:8px}.volr output{width:46px;flex:none;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 .volb{width:44px;height:44px;flex:none;display:grid;place-items:center;color:var(--pink)}.volb .ico{width:26px;height:26px}.volb[aria-pressed=false]{color:var(--pdim)}
 .volb{--on:inline;--off:none}.volb[aria-pressed=false]{--on:none;--off:inline}.von{display:var(--on,inline)}.voff{display:var(--off,none)}
-#vol{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:44px;margin:0;padding:0;border:0;background:none;cursor:pointer;touch-action:none}
-#vol::-webkit-slider-runnable-track{height:12px;border:2px solid var(--dark);border-radius:7px;background:linear-gradient(90deg,var(--gold2),var(--gold)) 0/var(--v) 100% no-repeat #4a3d73}
-#vol::-moz-range-track{height:8px;border:2px solid var(--dark);border-radius:7px;background:linear-gradient(90deg,var(--gold2),var(--gold)) 0/var(--v) 100% no-repeat #4a3d73}
-#vol::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border:2px solid var(--dark);border-radius:50%;background:radial-gradient(circle at 50% 30%,#fff,#d9d3ee 70%);box-shadow:inset 0 0 0 2px var(--gold2)}
-#vol::-moz-range-thumb{box-sizing:border-box;width:26px;height:26px;border:2px solid var(--dark);border-radius:50%;background:radial-gradient(circle at 50% 30%,#fff,#d9d3ee 70%);box-shadow:inset 0 0 0 2px var(--gold2)}
-#vol:focus-visible{outline:2px solid var(--gold2);outline-offset:-4px;border-radius:8px}
+#vol,#mus{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:44px;margin:0;padding:0;border:0;background:none;cursor:pointer;touch-action:none}
+#vol::-webkit-slider-runnable-track,#mus::-webkit-slider-runnable-track{height:12px;border:2px solid var(--dark);border-radius:7px;background:linear-gradient(90deg,var(--gold2),var(--gold)) 0/var(--v) 100% no-repeat #4a3d73}
+#vol::-moz-range-track,#mus::-moz-range-track{height:8px;border:2px solid var(--dark);border-radius:7px;background:linear-gradient(90deg,var(--gold2),var(--gold)) 0/var(--v) 100% no-repeat #4a3d73}
+#vol::-webkit-slider-thumb,#mus::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border:2px solid var(--dark);border-radius:50%;background:radial-gradient(circle at 50% 30%,#fff,#d9d3ee 70%);box-shadow:inset 0 0 0 2px var(--gold2)}
+#vol::-moz-range-thumb,#mus::-moz-range-thumb{box-sizing:border-box;width:26px;height:26px;border:2px solid var(--dark);border-radius:50%;background:radial-gradient(circle at 50% 30%,#fff,#d9d3ee 70%);box-shadow:inset 0 0 0 2px var(--gold2)}
+#vol:focus-visible,#mus:focus-visible{outline:2px solid var(--gold2);outline-offset:-4px;border-radius:8px}
 /* รูนของทีมศัตรูในหอคอยชั้น 101 ขึ้นไป */
 .fru{display:flex;justify-content:center;gap:3px;margin-top:2px}.fru svg{width:18px;height:18px}
 .frut{margin:6px 0 0;font-size:12px;line-height:1.7;text-align:center;color:#ffe9b0}.frut span{display:inline-flex;align-items:center;gap:3px;margin:0 5px;color:#fff;white-space:nowrap}.frut svg{width:14px;height:14px}
 .news .squad.enemy{padding-inline:8px}.news .squad .picks{justify-content:center}.news .squad .picks b{white-space:nowrap;letter-spacing:-.3px;font-size:12px}
+/* สถิติการต่อสู้แบบย่อ: เกาะขอบบน ฉากหลังไม่มืด จะได้เห็นทีมสู้ข้างล่าง (ผู้ใช้กำหนด 2026-12-31) */
+dialog:has(.dps){width:min(372px,calc(var(--fw) - 20px));margin-top:calc(env(safe-area-inset-top,0px) + 6px);margin-bottom:auto}dialog:has(.dps)::backdrop{background:#0d081940}#dlgBody:has(.dps){cursor:grab;user-select:none;-webkit-user-select:none}#dlgBody:has(.dps):active{cursor:grabbing}#dlgBody:has(.dps)>.plaque{touch-action:none}
+#dlgBody:has(.dps)>.plaque{min-width:150px;padding-block:2px 3px}#dlgBody:has(.dps)>.plaque h2{font-size:17px}#dlgBody>.paper:has(>.dps){padding:17px 11px 8px}
+.dps{gap:4px}.dps .seg.wide button{min-height:32px;padding-block:2px;font-size:12.5px}.dps .dpst{margin:3px 0;font-size:11.5px;line-height:1.4}.dps .dpst b{font-size:12.5px}
+.dps .dpss{gap:5px}.dps .dpss>div,.dps .dpsg{padding:3px 6px;border-width:1px}.dps .dpss>div{line-height:1.2}.dps .dpss b{font-size:16px}.dps .dpss small,.dps .dpsg small{font-size:10.5px}.dps .dpss small:last-child{display:none}
+.dps .dpsg{display:flex;flex-wrap:wrap;gap:0 8px;margin-top:5px;font-size:11.5px;line-height:1.5}.dps .dpsg small{display:none}.dps .dpsg em{padding:0 6px}
+.dps .dpsr>div{grid-template-columns:56px minmax(0,1fr);gap:0 8px;padding:4px 0}.dps .dpsr>div>div{display:contents}.dps .dpsr .tile{width:31px;height:31px;grid-area:1/1/span 2;justify-self:center}.dps .dpsr>div>div>b{grid-area:3/1;font-size:10.5px;line-height:16px;text-align:center;white-space:nowrap}
+.dps .dl{grid-column:2;grid-template-columns:28px minmax(30px,1fr) 122px;font-size:11px;line-height:16px}.dps .db{height:6px}.dps .note{margin:4px 0 0;font-size:10.5px;line-height:1.4}.dps .note:empty{display:none}
+/* จอเตี้ย: ฮีโร่ 2 คอลัมน์ เหลือแต่ตัวเลข ไม่มีหลอดกับคำอธิบาย ไม่งั้นบังทีม (จอนอนอยู่ใน land.css) */
+@media (max-height:760px){.dps .dpsr{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.dps .dpsr>div{grid-template-columns:46px minmax(0,1fr);gap:0 4px}.dps .dpsr>div>div>b{font-size:9.5px}.dps .dl{grid-template-columns:25px minmax(0,1fr);gap:3px;font-size:10px}.dps .db,.dps .note{display:none}}
+/* แถบไปอัพดาวในหน้าต่างปลดขีดจำกัดเลเวล และแตะดาวแดงบนการ์ดฮีโร่ได้ง่ายขึ้น */
+.capst{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:8px 10px;background:#fff6d8;border:1px solid #d9a441;border-radius:6px}.capst>div{flex:1;min-width:0;line-height:1.35}.capst b,.capst small{display:block}.capst small{font-size:13px;color:var(--pdim)}#dlgBody .paper .capst .btn{flex:none;width:auto;min-width:0;margin:0;padding-inline:20px;white-space:nowrap}
+.grid .upstar::after{content:'';position:absolute;inset:-9px}
 /* รูปรูนสุ่มมี 3 เม็ดในรูปเดียว จึงใหญ่กว่าไอคอนอื่นนิดหนึ่ง */
 .pz .rany{width:38px;height:38px}.ckp .pz .rany{width:52px;height:52px}.chk .pz .rany{width:32px;height:32px}.ashop .aimg .rany{image-rendering:auto}
 /* รูนที่ได้หลายเม็ดพร้อมกัน (runesGot) */
 .rgl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:8px}.rgi{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;padding:8px 10px;border:1px solid #b5b0cb;border-radius:6px;background:#fff8}.rgi b{font-weight:700}.rgi p{display:flex;justify-content:space-between;gap:8px;margin:0;font-size:14px;line-height:1.5}.rgi .m{font-weight:700;color:#8a3d12}.rgi small{font-size:13px;color:var(--pdim)}.rgi .ml{color:#a3262f;font-weight:700}
+/* รูนที่มีออปชันแถว 4 = ดาวม่วง (ผู้ใช้กำหนด 2026-12-31) */
+.rune.x4{border-color:#c98bff;box-shadow:0 0 0 2px var(--dark),0 0 10px 3px #a24dffb3}.rune.x4>i{color:#c670ff;text-shadow:0 0 2px #1a0038,0 0 3px #1a0038,0 1px 1px #000}
+#tip.x4{border-color:#c98bff}#tip.x4 i{color:#c670ff}#tip .x4l{margin-top:4px;padding-top:4px;border-top:1px solid #fff3}#tip .x4l b{display:inline;font-size:14px;color:#d99bff}
+.x4l{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0}.paper>.x4l,.x4b{margin:8px 0;padding:8px 12px;color:#f3e8ff;background:linear-gradient(90deg,#4a1f86,#2c1157);border:1px solid #c98bff;border-radius:6px}.paper>.x4l b,.x4b b{color:#e6bcff}.x4b small{display:block;margin-top:2px;font-size:13px;color:#d3c1ee}
+.x4n,.skt .x4n,.rgi .x4l b,.mtx .x4l b{color:#7a2bc4}.rcp .x4r small{display:block;font-size:12px;font-weight:500;line-height:1.35;color:var(--pdim)}.rcp .x4r td{vertical-align:top}
+.mtx .x4l{grid-column:1/-1}
+.x4t{margin-top:6px;padding:4px 9px 5px;background:#0d0819;border-left:3px solid #c98bff}.x4t h3{margin:0 0 2px;font-size:14px;color:#d99bff}.x4t p{display:flex;justify-content:space-between;gap:8px;margin:0;font-size:13px;line-height:1.65}.x4t b{color:#d99bff}.x4t .z,.x4t .z b{color:var(--dim)}
+.x4w{margin:0 0 10px;padding:8px 10px;border:2px solid #a24dff;border-radius:8px;background:#efe0ff}.x4w h3{margin:0 0 6px;font-size:17px;text-align:center;color:#6a1fb3}.x4w small{display:block;margin-top:6px;font-size:13px;text-align:center;color:var(--pdim)}
+.x4k{padding:7px 4px;border-bottom:1px solid #b5b0cb}.x4k p{display:flex;justify-content:space-between;gap:8px;margin:0}.x4k b{color:#7a2bc4}.x4k small{font-size:13px;color:var(--pdim)}.x4k .x4v{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-weight:700}.x4k .x4v small{margin-right:5px;font-weight:500}
+/* ปุ่ม i ในหน้าดันเจี้ยน รูน วัตถุดิบ ทอง */
+.row>.keys+.help{flex:none;margin-left:auto}.rdg .hprice td span{display:inline-block;margin:0 4px}.rdg .hprice th:first-child{width:19%}.rdg h4{margin:10px 0 4px;font-size:14px}.rdg .setl{margin:4px 0}.mdg h4{display:flex;flex-wrap:wrap;gap:2px 12px}.mdg h4 span{display:inline-flex;align-items:center;gap:6px}.mdg h4 .el{width:18px;height:18px;margin:4px}@media (max-width:400px) and (orientation:portrait){.row>.keys+.help{width:38px;height:38px}.row>.help+.mini{padding:0 6px;font-size:13px;white-space:nowrap}.row>.keys:has(+.help){display:grid;grid-template-columns:26px auto;gap:0 6px;line-height:1.3}.row>.keys:has(+.help) .ico{grid-row:1/3}.row>.keys:has(+.help) small{font-size:11px;white-space:nowrap}}.rdn{display:flex;align-items:flex-start;gap:8px;margin:0;padding:6px 0;border-bottom:1px solid var(--pline);font-size:13px;line-height:1.75}.rdn>.el{flex:none}.mdg .hprice{margin-bottom:4px}
+/* หน้าตั้งค่าแบบเล็ก */
+dialog:has(.sets){width:min(372px,calc(var(--fw) - 20px))}#dlgBody>.paper:has(>.sets){padding:22px 14px 12px}.sets{font-size:14px}.sets .fxl{margin-top:3px;min-height:38px;padding:0}.sets .volr input{height:36px;min-height:0}.sets .fxl>.plain.mini{flex:none;margin-left:auto;min-width:76px;min-height:36px;padding:0 10px;font-size:13.5px}.sets .seg{padding:3px}.sets .seg button{min-height:32px;min-width:46px;font-size:13.5px}.sets .volb{width:36px;height:38px}.sets .volb .ico{width:22px;height:22px}.sets .note.fxn{margin:0 0 2px;font-size:12px;line-height:1.4}.sets #setMsg:empty{display:none}#dlgBody .paper .sets .acc{flex:1;min-width:0;margin:0;font-size:12.5px;line-height:1.45}#dlgBody .paper .sets .acc b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sets .nump{width:180px;margin-top:4px}.sets textarea{height:42px;min-height:42px}.setg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 6px}.setg .plain{margin:0;min-height:40px;padding:0 4px;font-size:13.5px}.setg .warn{grid-column:1/-1}
+/* ภารกิจของตู้เรทอัพ (mileRow): สุ่มครบแล้วรับตัวเด่นของตู้ */
+.mile{margin:0 0 12px;padding:6px 14px 9px;background:linear-gradient(#2b1c55cc,#150c30cc);border:1px solid var(--line);border-radius:12px;box-shadow:inset 0 1px #ffffff1a}
+.altar .mile p{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 5px;font-size:13px;line-height:1.4;white-space:nowrap}.altar .mile p b{font-size:16px}.mile .hot{color:#ffd76a}
+.mtrk{display:flex;align-items:center}.mtrk i{flex:1;height:8px;margin:0 -2px;overflow:hidden;background:#0d0819;border:1px solid var(--line)}.mtrk i:first-child{margin-left:0;border-radius:5px 0 0 5px}.mtrk u{display:block;height:100%;background:linear-gradient(#ffe7a6,#ffb93c);box-shadow:0 0 8px #ffb93c}
+.mtrk button{position:relative;z-index:1;flex:none;width:48px;height:48px;padding:0;color:var(--ink)}.mf{position:absolute;inset:0;overflow:hidden;border:2px solid #7d6bb0;border-radius:50%;box-shadow:0 0 0 2px var(--dark)}.mtrk button:not(.ok) .pf{filter:saturate(.8) brightness(.85)}
+.mtrk em{position:absolute;right:-7px;top:-3px;padding:0 5px;font-style:normal;font-size:11px;line-height:16px;font-weight:700;color:#2c1a08;background:#ffcf5a;border-radius:8px;box-shadow:0 0 0 1.5px var(--dark)}.mtrk b{position:absolute;left:50%;bottom:-5px;translate:-50% 0;min-width:34px;padding:0 6px;font-size:12.5px;line-height:17px;white-space:nowrap;background:#170f33;border:1px solid #7d6bb0;border-radius:9px}
+.mtrk .ok .mf{border-color:#fff1bd;box-shadow:0 0 0 2px var(--dark),0 0 14px 4px #ffb93c}.mtrk .ok b{color:#2c1a08;background:linear-gradient(#ffe7a6,#ffb93c);border-color:#fff1bd}.mtrk .got .mf{border-color:var(--gold2)}.mtrk button.got .pf{filter:brightness(.4)}.mtrk .got em{display:none}.mtrk .got .mf::after{content:"";position:absolute;left:50%;top:42%;width:8px;height:16px;border:solid #8ff0a4;border-width:0 4px 4px 0;translate:-50% -50%;rotate:45deg}
+@media (prefers-reduced-motion:no-preference){.mtrk .ok .mf{animation:milep 1.6s ease-in-out infinite}@keyframes milep{50%{box-shadow:0 0 0 2px var(--dark),0 0 20px 7px #ffb93c}}}
+.altar:has(.mile) .pity{display:none}
+/* จอเตี้ย: ย่อแถบ และซ่อนบรรทัดจำนวนตั๋ว (ดูได้ในกระเป๋า) ให้เห็นภาพตัวละคร */
+@media (max-height:700px){.altar:has(.mile) .tk{display:none}.mile{margin-bottom:9px;padding:3px 12px 7px}.altar .mile p{margin-bottom:2px}.mtrk button{width:42px;height:42px}}
+/* กล่องสกิลตอนชี้ไอคอน SSR ในหน้าตู้ (tipHero) */
+#tip.hero{width:min(380px,calc(100vw - 12px));max-width:none;border-color:var(--gold)}#tip.hero>b{font-size:17px}#tip.hero>small{margin:2px 0 6px}
+.tsk section{display:flex;gap:9px;padding:6px 0;border-top:1px solid #fff3}.tsk img{flex:none;width:38px;height:38px;border-radius:6px;image-rendering:pixelated}.tsk div{min-width:0}.tsk strong,.tsk span{display:block}#tip .tsk small{margin:0;line-height:1.3}.tsk strong{color:#ffe08a}.tsk span{font-size:13px;line-height:1.4}.tsk .taw{margin-top:2px;color:#ffb39e}

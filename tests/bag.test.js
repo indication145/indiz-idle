@@ -17,5 +17,5 @@ test('ได้กล่องจากจดหมายและรางว�
 });
 test('ภาพและปุ่มครบ เปิดกล่องแล้วส่งเซฟทันที', () => {
   const G = path.join(__dirname, '../game/'), ui = fs.readFileSync(G + 'ui.js', 'utf8'), html = fs.readFileSync(G + 'index.html', 'utf8'); for (const k in DATA.boxes) A.ok(fs.existsSync(`${G}assets/box_${k}.webp`));
-  A.ok(fs.existsSync(G + 'assets/ic_bag.png')); A.match(html, /id="ribSack"/); A.match(html, /id="i-bag"/); A.match(ui, /function boxOpen\([^\n]+\n[^\n]*game\.openBox[^\n]*sync\(\)/);
+  A.ok(fs.existsSync(G + 'assets/ic_bag.png')); A.match(html, /id="ribSack"/); A.match(html, /id="i-bag"/); A.match(ui, /function boxOpen\([^\n]+\n[^\n]*await roll\(g => g\.openBox/);
 });

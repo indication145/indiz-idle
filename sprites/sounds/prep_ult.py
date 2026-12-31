@@ -4,9 +4,9 @@
 import glob, os, re, sys, wave
 import numpy as np
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'eleven'); SR, OUT, LEAD = 48000, 32000, .6
-SOFT = {'selene', 'thetis', 'eos', 'dionysus'}  # ท่ารักษา: ไม่ตัดช่วงค่อยๆ ดังขึ้นออก
+SOFT = {'selene', 'thetis', 'eos', 'dionysus', 'chloris', 'hypnos'}  # ท่ารักษา: ไม่ตัดช่วงค่อยๆ ดังขึ้นออก
 LATE = {'medea', 'proteus'}  # ยอดดังอยู่ท้ายไฟล์: เริ่มจากต้นเสียงแทน ไม่งั้นเหลือสั้นเกิน
-TAME = {'chandra', 'eos', 'dionysus', 'prometheus', 'atlas'}  # เสียงแหลมเกิน: ลดย่านสูงกว่า 5 kHz
+TAME = {'asteria', 'chloris', 'hypnos', 'chandra', 'eos', 'dionysus', 'prometheus', 'atlas'}  # เสียงแหลมเกิน: ลดย่านสูงกว่า 5 kHz
 rms = lambda x: max(np.sqrt((x[i:i + 2400] ** 2).mean()) for i in range(0, len(x), 2400))
 def load(f, tame=False):
     w = wave.open(os.path.join(D, f)); assert w.getframerate() == SR; x = np.frombuffer(w.readframes(w.getnframes()), '<i2').reshape(-1, w.getnchannels()).mean(1) / 32768

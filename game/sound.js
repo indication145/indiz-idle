@@ -9,7 +9,9 @@ const hz = m => 440 * 2 ** ((m - 69) / 12); // เลขโน้ต MIDI > ค�
 
 // ---------- ปุ่มความดังรวม (แถบลากในตั้งค่า): ทุกเสียงต้องต่อเข้า outOf(c) ห้ามต่อเข้า c.destination ตรงๆ
 let level = 1; const outs = new WeakMap(), loud = v => v * v; // หูได้ยินไม่เป็นเส้นตรง ยกกำลังสองแล้วลากครึ่งทางฟังเหมือนดังครึ่งหนึ่ง
-const outOf = c => { let g = outs.get(c); if (!g) { g = c.createGain(); g.gain.value = loud(level); g.connect(c.destination); outs.set(c, g); } return g; };
+// กันเสียงแตก: เปิดดังสุดแล้วเพลง อัลติ เสียงตีดังพร้อมกันเกินเพดานลำโพง จึงกดเฉพาะยอดที่เกิน -3 dB  .82 = หักส่วนที่ตัวกดเสียงเร่งให้เอง (+1.71 dB) เสียงปกติจึงดังเท่าเดิม
+const guard = c => { if (!c.createDynamicsCompressor) return c.destination; const d = c.createDynamicsCompressor(), g = c.createGain(); d.threshold.value = -3; d.knee.value = 0; d.ratio.value = 20; d.attack.value = .002; d.release.value = .12; g.gain.value = .821; d.connect(g); g.connect(c.destination); return d; };
+const outOf = c => { let g = outs.get(c); if (!g) { g = c.createGain(); g.gain.value = loud(level); g.connect(guard(c)); outs.set(c, g); } return g; };
 
 // ---------- เครื่องเสียง 1 ชุดต่อ 1 context: เสียงแห้ง + เสียงก้อง > กันเสียงแตก > ลำโพง
 const rigs = new WeakMap();
@@ -126,7 +128,7 @@ const TAP = { slash: 'blade', reap: 'blade', cross: 'blade', chop: 'blade', claw
 const HITVOL = .6, HITGAP = .13, AGAIN = [1.12, .75, .09], hitBuf = {}; // ดังเทียบกับเสียงปุ่ม (vol ใน admin/sounds.js), วินาทีที่กลุ่มเดียวกันต้องห่างกัน, ตีซ้ำ [สูงขึ้น, เบาลง, ห่างจากครั้งแรกอย่างน้อยกี่วินาที] (ผู้ใช้เลือกแบบ 1)
 
 // ---------- อัลติ: LEAD = วินาทีที่ระเบิดเริ่มในไฟล์ (prep_ult.py), ULTGAP = ท่าที่กระแทกหลายครั้ง ห่างกันกี่วินาที (ตรงกับ hitAt ใน awake.js)
-const LEAD = .6, ULTGAP = { meteor: .22, rain: .09, aegis: .3, crescent: .25, claw: .12, underworld: .3 }, ultBuf = {};
+const LEAD = .6, ULTGAP = { meteor: .22, rain: .09, aegis: .3, crescent: .25, claw: .12, underworld: .3, dance: .12, axes: .14 }, ultBuf = {};
 
 // เสียงอัลติแบบสร้างด้วยโค้ด (HIT MUSIC ข้างบน) เกมไม่เล่นแล้ว เหลือไว้จนทำเสียงใหม่ครบทุกฮีโร่
 // วางเสียงทั้งชุดลงใน context (ทดสอบใช้กับ OfflineAudioContext ได้) music = false เมื่ออัลติออกซ้อนกัน
@@ -160,6 +162,26 @@ function gaPlay(name, rate) {
 }
 const pcm = (c, [rate, b64]) => { const s = atob(b64), n = s.length >> 1, b = c.createBuffer(1, n, rate), d = b.getChannelData(0); for (let i = 0; i < n; i++) { const v = s.charCodeAt(i * 2) | s.charCodeAt(i * 2 + 1) << 8; d[i] = (v > 32767 ? v - 65536 : v) / 32768; } return b; };
 
+// ---------- เพลงพื้นหลัง (bgm_<ชื่อ>.js จาก make_bgm.py) ไฟล์ใหญ่ จึงโหลดเมื่อถึงฉากที่ใช้เท่านั้น เล่นทีละเพลง สลับแล้วจางเข้าออก
+// [เริ่มวน, ยาว] เล่นท่อนเปิดก่อนแล้ววนเฉพาะช่วงนั้น  กลับมาเพลงเดิมเล่นต่อจากที่ค้างไว้ (songPos)  เก็บเสียงที่ถอดแล้ว 2 เพลงล่าสุด (เพลงบทกับเพลงบอสสลับกันบ่อย) ไม่กินแรมมือถือ
+let songLv = .7, song = '', songNow = null, songTry = 0, songBuf = []; const songPos = {}, songLoad = {};
+const songLen = k => { const [a, L] = root.BGM?.[k]?.[0] || [0, 75]; return a + L; };
+const songAt = () => songNow ? songNow.from + Math.max(0, ac.currentTime - songNow.t) : 0; // เล่นไปแล้วกี่วินาทีนับจากต้นเพลง ไม่ตัดรอบ
+const songFile = k => root.BGM?.[k] ? Promise.resolve() : songLoad[k] ||= new Promise((ok, no) => { // เลขเวอร์ชันเดียวกับ sound.js จะได้ไม่ค้างเพลงเก่า
+  const s = document.createElement('script'), v = document.querySelector('script[src^="sound.js"]')?.getAttribute('src').split('?')[1]; s.src = `bgm_${k}.js` + (v ? '?' + v : ''); s.onload = ok; s.onerror = () => { s.remove(); setTimeout(() => { delete songLoad[k]; if (song === k) song = ''; }, 3e4); no(new Error(k)); }; document.head.append(s);
+});
+const songCut = t => { if (!songNow) return; const { k, s, g } = songNow, n = ac.currentTime, [a, L] = root.BGM[k][0], at = songAt(); songPos[k] = at < a + L ? at : a + (at - a) % L; songNow = null; try { g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(0, n + t); s.stop(n + t + .02); } catch (e) { /* จบไปแล้ว */ } };
+async function songPlay(k, fade) {
+  const me = ++songTry; songCut(fade); if (!k) return; // songTry = การสั่งครั้งล่าสุด ครั้งเก่าที่โหลดเสร็จทีหลังต้องเลิก ไม่งั้นเพลงเดียวกันดังซ้อนสองชั้น
+  try {
+    await songFile(k); if (me !== songTry) return; const c = ctx(), [[a, L], b64] = root.BGM[k]; if (!c) return;
+    let hit = songBuf.find(x => x[0] === k); if (!hit) { songBuf = songBuf.slice(0, 1); const b = await c.decodeAudioData(Uint8Array.from(atob(b64), x => x.charCodeAt(0)).buffer); if (me !== songTry) return; hit = [k, b]; } songBuf = [hit, ...songBuf.filter(x => x !== hit)].slice(0, 2);
+    const s = c.createBufferSource(), g = c.createGain(), n = c.currentTime, from = songPos[k] || 0; s.buffer = hit[1]; s.loop = true; s.loopStart = a; s.loopEnd = a + L;
+    g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(1, n + (from ? fade : .05)); s.connect(g).connect(songOut(c)); s.start(n, from); songNow = { k, s, g, t: n, from };
+  } catch (e) { /* โหลดเพลงไม่ได้ก็เล่นต่อแบบเงียบ */ }
+}
+let songBus = null; const songOut = c => { if (!songBus) { songBus = c.createGain(); songBus.gain.value = loud(songLv); songBus.connect(outOf(c)); } return songBus; };
+
 let ac = null, last = -9, live = [], hits = [], hitAt = {}, hitLast = -9, twiceAt = {}, hitDone = {};
 const busy = now => live.some(k => k.end - .5 > now); // อัลติกำลังดัง เสียงตีต้องหลบให้
 // ตีรัวหรือโดนหลายตัวพร้อมกันนับเป็นครั้งเดียว ชนิดเดียวกันห่างกันอย่างน้อย gap วินาที และดังพร้อมกันไม่เกิน 4
@@ -188,6 +210,10 @@ const Sound = {
     const at = again ? Math.max(now, (hitDone[g] || -9) + AGAIN[2]) : now, near = !again && now - hitLast < .08, rate = (.94 + Math.random() * .13) * (again ? AGAIN[0] : 1); hitLast = now; hitDone[g] = at; // สูงต่ำต่างกันเล็กน้อย ตีรัวแล้วไม่ซ้ำเป็นเครื่องจักร
     try { const s = c.createBufferSource(), bus = c.createGain(); s.buffer = hitBuf[g] ||= pcm(c, S[g]); s.playbackRate.value = rate; bus.gain.value = HITVOL * (busy(now) ? .5 : 1) * (near ? .7 : 1) * (again ? AGAIN[1] : 1); s.connect(bus).connect(outOf(c)); s.start(at); hits.push({ bus, end: at + S[g][1].length * 3 / 8 / S[g][0] / rate }); } catch (x) { /* เสียงพลาดต้องไม่ทำให้เกมหยุด */ }
   },
+  // เพลงพื้นหลัง: เรียกซ้ำด้วยชื่อเดิมได้ตลอด ไม่เริ่มใหม่  '' = หยุด  songVol = ความดังเพลงแยกจากเอฟเฟกต์ 0-1  songAt = [ชื่อ, เล่นไปกี่วินาที, หนึ่งรอบยาวเท่าไร]
+  song(k, fade = .8) { if (k === song) return; song = k; songPlay(k, fade); },
+  songVol(v) { songLv = Math.max(0, Math.min(1, +v || 0)); if (songBus) songBus.gain.value = loud(songLv); return songLv; },
+  songAt: () => [songNow ? songNow.k : '', songAt(), songLen(songNow ? songNow.k : song)],
   // เสียงปุ่มและเมนู (ui_sfx.js): การกดครั้งเดียวอาจเรียกหลายเสียง เล่นเฉพาะเสียงที่สำคัญสุด  กดรัวแล้วเสียงเดิมจางออกก่อน ไม่ซ้อนกัน
   ui(name) { if (!UIRANK[name] || own && UIRANK[name] < 3) return; if (!pend) setTimeout(() => { const k = pend; pend = ''; if (k) uiPlay(k); }, 0); if (!pend || UIRANK[name] > UIRANK[pend]) pend = name; },
   // เสียงอัญเชิญ charge card sr ssr และผลการต่อสู้ boss win lose  การกดที่มีเสียงนี้แล้วไม่ดังเสียงแตะปุ่มหรือเปิดหน้าต่างซ้ำ

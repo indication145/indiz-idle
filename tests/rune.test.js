@@ -160,3 +160,39 @@ test('ฟื้นชีวิตเมื่อโจมตี: อัลติ
   for (const id of ['suriyan', 'lycaon', 'triton', 'chandra']) { assert.equal(heal(id, 0), 0, id); assert.ok(Math.abs(heal(id, .02) - .02) < 1e-9, id); }
   assert.equal(heal('pan', .02), 0);
 });
+
+test('แถว 4: ออกเฉพาะรูน 6 ดาวจากดันฝันร้าย ราว 1% พร้อมคู่ออปชัน ล็อกให้ และไม่โดนแยกตอนคลังเต็ม', () => {
+  const X = DATA.runes.row4, seed = n => () => (n = n * 16807 % 2147483647) / 2147483647, g = new Game(null, seed(7)); assert.equal(X.odds, .01);
+  let six = 0, got = []; for (let i = 0; i < 12000; i++) { g.s.runes.keys = 9; const o = g.loot('golem', 4, false); for (const r of o.runes) { if (r.star === 6) six++; if (r.x) got.push(r); } g.s.runes.list = []; }
+  assert.ok(got.length / six > .006 && got.length / six < .014, `${got.length}/${six}`);
+  for (const r of got) { const k = X.kinds[r.x[0]]; assert.equal(r.star, 6); assert.ok(r.lock && r.sub.length === 3 && k.colors.includes(r.c) && k.pair.every(p => r.sub.some(q => q[0] === p)) && r.x[1] >= 1 && r.x[1] <= 4); }
+  for (const f of [1, 2, 3]) for (let i = 0; i < 300; i++) { g.s.runes.keys = 9; assert.ok(g.loot('golem', f, false).runes.every(r => !r.x)); g.s.runes.list = []; }
+  for (let i = 0; i < 500; i++) assert.ok(!g.newRune(6, 'rage').x); // ร้านอารีน่าและของแจกไม่มีแถว 4
+  const was = X.odds; X.odds = 1; try { g.s.runes.list = Array.from({ length: DATA.runes.bag }, () => g.newRune(1, 'rage')); let kept = 0; for (let i = 0; i < 30; i++) { g.s.runes.keys = 9; for (const r of g.loot('golem', 4, false).runes) if (r.x) { assert.ok(!r.melted && g.rune(r.id)); kept++; } } assert.ok(kept); } finally { X.odds = was; }
+});
+test('แถว 4: คู่ออปชันอยู่ในสีที่ออกได้จริง และโอกาสรวม 100%', () => {
+  const R = DATA.runes, X = R.row4; assert.equal(X.lv.reduce((a, b) => a + b), 100);
+  for (const k of Object.values(X.kinds)) { assert.equal(k.v.length, X.lv.length); for (const c of k.colors) for (const p of k.pair) assert.ok(R.colors[c].subs.includes(p), k.name + c + p); }
+  for (const c in R.colors) assert.ok(Object.values(X.kinds).some(k => k.colors.includes(c)));
+});
+const x4Game = (id, k, lv = 4) => { const g = new Game({ ...new Game().s, heroes: { [id]: { lv: 50, star: 10, dup: 0 } }, team: [id], teams: [[id], [], []] }, () => .5), X = DATA.runes.row4.kinds[k], c = X.colors[0], r = Object.assign(g.newRune(6, 'rage'), { c, sub: [] }); g.s.runes.list.push(r); g.equip(r.id, id, DATA.runes.slots.indexOf(c)); return { g, on() { r.x = [k, lv]; g.runeChanged(); }, v: X.v[lv - 1], r }; };
+const near = (a, b) => assert.ok(Math.abs(a / b - 1) < 1e-6, a + ' ' + b);
+test('แถว 4: ทุกชนิดมีผลจริงตามค่า และตีใกล้/ตีไกลไม่ข้ามกัน', () => {
+  const hit = g => { let v = 0; const id = g.s.team[0]; g.hit = (m, d) => { v = d; }; g.strike(id, { hp: 1, el: 'moon' }, 100); delete g.hit; return v; };
+  for (const [k, id, off] of [['blade', 'suriyan', 'circe'], ['arch', 'circe', 'suriyan']]) { const a = x4Game(id, k), was = hit(a.g); a.on(); near(hit(a.g), was * (1 + a.v)); const b = x4Game(off, k), w2 = hit(b.g); b.on(); near(hit(b.g), w2); }
+  { const a = x4Game('suriyan', 'sharp'), was = a.g.runeStat('suriyan').cdmg; a.on(); near(a.g.runeStat('suriyan').cdmg - was, a.v); }
+  { const a = x4Game('suriyan', 'tough'), u = a.g.units[0], take = () => { u.hp = u.max; u.shield = 0; a.g.wound(u, { x: 0, y: 0, hp: 1, el: 'moon' }, 1, true); return u.max - u.hp; }, was = take(); a.on(); assert.ok(Math.abs(take() / was - (1 - a.v)) < 1e-3); }
+  { const a = x4Game('chloris', 'mercy'); near(a.g.careOf('chloris'), 1); a.on(); near(a.g.careOf('chloris'), 1 + a.v); }
+  { const a = x4Game('suriyan', 'swift'), u = a.g.units[0]; u.sk = 5; a.g.startStage(1, true); assert.equal(u.sk, 5); a.on(); a.g.startStage(1, true); near(u.sk, 5 - a.g.stat('suriyan').cd * a.v); }
+  { const out = on => { const a = x4Game('suriyan', 'magic'); if (on) a.on(); const g = a.g, l = []; g.phase = 'fight'; g.units[0].sk = 0; g.mons = [{ hp: 1e9, max: 1e9, el: 'moon', x: 300, y: 0 }]; g.hit = (m, d) => l.push(d); assert.ok(g.cast('suriyan')); g.jobs.forEach(j => j.fn()); return l.reduce((x, y) => x + y, 0); }; near(out(true) / out(false), 1 + DATA.runes.row4.kinds.magic.v[3]); }
+});
+test('แถว 4: อยู่ต่อหลังโหลดเซฟ รีออปชันอื่นแล้วไม่หาย ค่าปลอมถูกตัด', () => {
+  const a = x4Game('suriyan', 'blade', 3); a.on(); a.r.sub = [['atk', .04, 1], ['aspd', .02, 1], ['boss', .05, 1]]; const g = a.g; g.s.runes.stone = 1e6; g.s.gold = 1e12;
+  g.reroll(a.r.id, 0); g.rerollTake(); assert.deepEqual(a.r.x, ['blade', 3]);
+  const load = o => cleanSave({ ...g.s, runes: { ...g.s.runes, list: [{ ...a.r, ...o }] } }).runes.list[0].x;
+  assert.deepEqual(load({}), ['blade', 3]); assert.equal(load({ star: 5 }), undefined); assert.equal(load({ x: ['tough', 4] }), undefined); assert.equal(load({ x: ['toString', 1] }), undefined); assert.ok(load({ x: ['blade', 99] })[1] <= 4); assert.equal(load({ x: 'blade' }), undefined);
+});
+test('แถว 4: มีผลในอารีน่า ทรหดลดดาเมจที่ฝั่งรับ', () => {
+  const { Arena, bot } = require('../game/arena.js'), a = bot(1300, 5), b = bot(1300, 9), X = DATA.runes.row4.kinds; const up = s => ({ ...s, runes: s.runes.map(r => ({ ...r, star: 6, x: X.tough.colors.includes(r.c) ? ['tough', 4] : ['blade', 4] })) }), base = s => ({ ...s, runes: s.runes.map(r => ({ ...r, star: 6 })) });
+  const wins = (p, q) => { let n = 0; for (let i = 1; i <= 30; i++) n += new Arena(p, q, i * 97).run() + !new Arena(q, p, i * 97).run(); return n; }; assert.ok(wins(up(a), base(b)) >= wins(base(a), base(b)));
+});

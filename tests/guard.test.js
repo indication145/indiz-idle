@@ -11,7 +11,7 @@ const DAYS = 10, snaps = []; { let x = 11; const g = new Game(null, () => (x = x
     if (d % 7 === 6) for (const q of [...DATA.raid.mine, ...DATA.raid.team]) g.gain(Core.raidPrize(q, ''));
     for (const id of ['golem', 'm_soul']) for (let i = 0; i < DATA.dungeon.keyCap; i++) { g.s.runes.floor[id] = 4; g.s.runes.keys = g.s.matKeys.keys = 5; g.sweep(id, 4); }
     g.s.stage = g.s.best; g.s.gold += g.killGold(g.s.best) * 3000; g.s.runes.stone = 1e6; const keep = g.s.gold; g.s.gold = 1e30; for (const r of g.s.runes.list.slice(-30)) for (let i = 0; i < 12 && r.lv < 12; i++) g.enhance(r.id); g.s.gold = keep;
-    while (g.canPull(10, t) || g.canPull(1, t)) { g.claimDeeds(t); g.claimClear(); g.claimGuide(); g.claimBook(); if (!g.pull(g.canPull(10, t) ? 10 : 1, t)) break; }
+    g.setBanner(d % 2 ? 'up_achilles' : 'up_artemis'); while (g.canPull(10, t) || g.canPull(1, t)) { g.claimDeeds(t); g.claimClear(); g.claimGuide(); g.claimBook(); if (!g.pull(g.canPull(10, t) ? 10 : 1, t)) break; } for (const b of Object.keys(DATA.banners)) g.claimMile(b);
     for (const id of g.owned()) while (g.starCost(id) && g.starUp(id)); snaps.push(copy(g.s));
   } }
 const row = (s = snaps[DAYS - 1], o = {}) => ({ s: pick(s), old: snaps.slice(2, DAYS - 1).map((b, i) => ({ at: iso(i + 2 + .9), s: { ...pick(b), runes: undefined } })), created: iso(0), seen: iso(DAYS - 1 + .5), mail: [], buy: [], back: [], email: 'a@x', ...o }), NOW = T0 + DAYS * 864e5, keys = r => G.check(r, NOW).flags.map(f => f.key), bad = (f, o) => { const s = copy(snaps[DAYS - 1]); f(s); return row(s, o); };
