@@ -928,10 +928,10 @@ dialog:has(.sets){width:min(372px,calc(var(--fw) - 20px))}#dlgBody>.paper:has(>.
 .rune.mx{--g:#ff5a1c;--fy:0%;border-color:#ffb347;box-shadow:0 0 0 1px var(--dark),0 0 12px 4px color-mix(in srgb,var(--g) 70%,#0000);background:radial-gradient(circle at 50% 80%,color-mix(in srgb,var(--g) 60%,#150e28),#150e28 75%)}
 .rune.mx.blue{--g:#2f9dff;--fy:33.333%;border-color:#8fdcff}.rune.mx.green{--g:#35d65a;--fy:66.667%;border-color:#b6f56a}.rune.mx.x4{--g:#a24dff;--fy:100%;border-color:#e0a0ff}
 .rune.mx::before,.rune.mx::after{content:"";position:absolute;pointer-events:none}.rune.mx>.gemr{position:relative}.rune.mx>i{background:linear-gradient(90deg,#150e2800,#150e28e0 16% 84%,#150e2800)}
-.rune.mx::before{inset:calc(-26.67% - 2px) calc(-12.5% - 2px) calc(-6.67% - 2px);background:url(assets/rune_fire.png) 0 var(--fy)/1200% 400% no-repeat;image-rendering:pixelated;will-change:transform}
+.rune.mx::before{inset:calc(-26.67% - 2px) calc(-12.5% - 2px) calc(-6.67% - 2px);background:url(assets/rune_fire.png) 0 var(--fy)/2500% 400% no-repeat;image-rendering:pixelated;will-change:transform}
 .rune.mx::after{inset:-3px;background:url(assets/rune_spark.svg) 0 0/100% 200% no-repeat}.fxlow .rune.mx::after{display:none}
 .wear p:has(+.rslots .mx){margin-bottom:12px}
-@media (prefers-reduced-motion:no-preference){html:not(.fxlow) .rune.mx::before{animation:rnfire 1s steps(12,jump-none) infinite}html:not(.fxlow) .rune.mx::after{animation:rnspark 2.8s linear infinite}
+@media (prefers-reduced-motion:no-preference){html:not(.fxlow) .rune.mx::before{animation:rnfire 1s steps(25,jump-none) infinite}html:not(.fxlow) .rune.mx::after{animation:rnspark 2.8s linear infinite}
 .rune.mx:nth-child(3n+2)::before{animation-delay:-.33s!important}.rune.mx:nth-child(3n)::before{animation-delay:-.66s!important}.rune.mx:nth-child(3n+2)::after{animation-delay:-.9s!important}.rune.mx:nth-child(3n)::after{animation-delay:-1.9s!important}
 @keyframes rnfire{to{background-position-x:100%}}@keyframes rnspark{0%,50%,100%{opacity:0;scale:.82}18%,32%{opacity:1;scale:1}0%,49.9%{background-position:0 0}50%,100%{background-position:0 100%}68%,82%{opacity:1;scale:1}}}
 /* ภาษาอังกฤษ: คำยาวกว่าไทย ย่อเฉพาะที่ล้น */
