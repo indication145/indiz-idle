@@ -530,6 +530,9 @@ function nodeInfo(n) {
 
 // มือถือแนวนอน (หน้าตาอยู่ใน land.css): ฉากเต็มความกว้างจอ ให้เห็นสูงราว 360 หน่วย (ผู้ใช้ให้ถอยกล้องจาก 250 เพราะฉากดูรก) ถ้าจอกว้างเกินก็เห็นฉากกว้างขึ้นแทน  คืน [ฟ้าที่ต่อเพิ่ม, ความกว้างฉาก, จำนวนพิกเซลจอต่อ 1 หน่วย]
 const land = matchMedia('(max-height:540px) and (orientation:landscape)');
+// iPhone หมุนจอแล้วหน้าเลื่อนค้าง: ดึงกลับบนสุด ยกเว้นตอนพิมพ์อยู่ (คีย์บอร์ดเลื่อนหน้าเอง) คู่กับ #app แบบ fixed ใน style.css
+const unscroll = () => { if (!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) scrollTo(0, 0); };
+for (const e of ['resize', 'orientationchange']) addEventListener(e, () => { for (const t of [0, 300, 1000]) setTimeout(unscroll, t); });
 const wide = (w, h, tall = 360) => { const z = Math.max(w / 960, Math.min(w / 540, h / tall)); // tall = ความสูงฉากที่อยากเห็น มาก = กล้องไกล
   return [Math.max(0, Math.ceil(h / z) - 270), Math.ceil(w / z), z]; };
 // ปรับ canvas ให้เต็มสนามรบ ส่วนที่สูงเกินฉากเดิมจะเป็นท้องฟ้า

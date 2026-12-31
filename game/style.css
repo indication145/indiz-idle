@@ -20,8 +20,8 @@ button:focus-visible,#panel:focus-visible,textarea:focus-visible{outline:3px sol
 #wings img:first-child{right:calc(50% + var(--fw)/2 - 40px)}#wings img:last-child{left:calc(50% + var(--fw)/2 - 40px)}
 @media (min-aspect-ratio:13/10){#wings img{display:block}}
 
-/* กรอบเกม */
-#app{position:relative;width:var(--fw);height:100%;margin:auto;display:flex;flex-direction:column;background:var(--night);box-shadow:0 0 0 2px var(--line),0 0 0 6px var(--dark),0 0 60px #000}
+/* กรอบเกม  ต้องเป็น fixed: iPhone หมุนจอนอนแล้วกลับ หน้าเลื่อนค้าง 62px แถบบนกับปุ่มตั้งค่าหายใต้แถบเวลา (ผู้ใช้แจ้ง 2026-12-31) */
+#app{position:fixed;inset:0;width:var(--fw);margin:0 auto;display:flex;flex-direction:column;background:var(--night);box-shadow:0 0 0 2px var(--line),0 0 0 6px var(--dark),0 0 60px #000}
 header{position:relative;z-index:3;display:flex;align-items:center;gap:8px;padding:6px 8px;background:linear-gradient(#2b1f4d,#150e28);border-bottom:2px solid var(--violet2)}
 #avatar{position:relative;width:50px;height:50px;flex:none;border:2px solid var(--gold);background:radial-gradient(circle at 50% 30%,#8f7bd0,#2b1f4d);overflow:hidden}
 /* รูปหน้าในกรอบจัตุรัส: --fx --fy คือตำแหน่งหน้าในภาพ (0-1) */
