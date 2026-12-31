@@ -924,16 +924,15 @@ dialog:has(.sets){width:min(372px,calc(var(--fw) - 20px))}#dlgBody>.paper:has(>.
 /* ส่องรูนในหน้าทีมของผู้เล่น */
 .pteam .tile{padding:0;cursor:pointer}.pteam .tile>.el{position:absolute;left:1px;top:1px}.pteam .tile[aria-pressed=true]{outline:3px solid #ffcf4a;outline-offset:3px}
 #look{scroll-margin-bottom:76px}#look h4{margin:6px 0 4px;font-size:16px}#look .rslots{padding:4px 4px 12px;gap:8px}#look .rune>i{letter-spacing:-1.5px;font-size:clamp(7px,2.2vw,10px)}#look .rset{margin-bottom:3px}#look .note{margin:6px 0}
-/* รูน 6 ดาว +15: ไฟลุกทั้งกรอบ สีตามเม็ด แถว 4 เป็นไฟม่วง (ผู้ใช้เลือก 2026-12-31) ภาพ 12 เฟรมจาก sprites/runes/make_fire.py  inset ต้องตรงกับ BOX ในสคริปต์  อยู่หลังเม็ด ตัวเลข และดาว  will-change = แยกไฟเป็นชั้นของตัวเอง ห้ามเอาออก ไม่งั้นรูนทั้งเม็ดหายแวบบนจอคม */
-.rune.mx{--g:#ff5a1c;--fy:0%;border-color:#ffb347;box-shadow:0 0 0 1px var(--dark),0 0 12px 4px color-mix(in srgb,var(--g) 70%,#0000);background:radial-gradient(circle at 50% 80%,color-mix(in srgb,var(--g) 60%,#150e28),#150e28 75%)}
-.rune.mx.blue{--g:#2f9dff;--fy:33.333%;border-color:#8fdcff}.rune.mx.green{--g:#35d65a;--fy:66.667%;border-color:#b6f56a}.rune.mx.x4{--g:#a24dff;--fy:100%;border-color:#e0a0ff}
-.rune.mx::before,.rune.mx::after{content:"";position:absolute;pointer-events:none}.rune.mx>.gemr{position:relative}.rune.mx>i{background:linear-gradient(90deg,#150e2800,#150e28e0 16% 84%,#150e2800)}
-.rune.mx::before{inset:calc(-26.67% - 2px) calc(-12.5% - 2px) calc(-6.67% - 2px);background:url(assets/rune_fire.png) 0 var(--fy)/2500% 400% no-repeat;image-rendering:pixelated;will-change:transform}
-.rune.mx::after{inset:-3px;background:url(assets/rune_spark.svg) 0 0/100% 200% no-repeat}.fxlow .rune.mx::after{display:none}
+/* รูน 6 ดาว +15: ไฟลุกทั้งกรอบ สีตามเม็ด แถว 4 เป็นไฟม่วง (ผู้ใช้เลือก 2026-12-31) ไม่มีแสงฟุ้งหรือประกาย ผู้ใช้ให้เอาออก  ภาพ 25 เฟรมจาก sprites/runes/make_fire.py  inset ต้องตรงกับ BOX ในสคริปต์  อยู่หลังเม็ด ตัวเลข และดาว  will-change = แยกไฟเป็นชั้นของตัวเอง ห้ามเอาออก ไม่งั้นรูนทั้งเม็ดหายแวบบนจอคม */
+.rune.mx{--fy:0%;border-color:#ffb347;box-shadow:0 0 0 1px var(--dark);background:#150e28}
+.rune.mx.blue{--fy:33.333%;border-color:#8fdcff}.rune.mx.green{--fy:66.667%;border-color:#b6f56a}.rune.mx.x4{--fy:100%;border-color:#e0a0ff}
+.rune.mx>.gemr{position:relative}.rune.mx>i{background:linear-gradient(90deg,#150e2800,#150e28e0 16% 84%,#150e2800)}
+.rune.mx::before{content:"";position:absolute;pointer-events:none;inset:calc(-26.67% - 2px) calc(-12.5% - 2px) calc(-6.67% - 2px);background:url(assets/rune_fire.png) 0 var(--fy)/2500% 400% no-repeat;image-rendering:pixelated;will-change:transform}
 .wear p:has(+.rslots .mx){margin-bottom:12px}
-@media (prefers-reduced-motion:no-preference){html:not(.fxlow) .rune.mx::before{animation:rnfire 1s steps(25,jump-none) infinite}html:not(.fxlow) .rune.mx::after{animation:rnspark 2.8s linear infinite}
-.rune.mx:nth-child(3n+2)::before{animation-delay:-.33s!important}.rune.mx:nth-child(3n)::before{animation-delay:-.66s!important}.rune.mx:nth-child(3n+2)::after{animation-delay:-.9s!important}.rune.mx:nth-child(3n)::after{animation-delay:-1.9s!important}
-@keyframes rnfire{to{background-position-x:100%}}@keyframes rnspark{0%,50%,100%{opacity:0;scale:.82}18%,32%{opacity:1;scale:1}0%,49.9%{background-position:0 0}50%,100%{background-position:0 100%}68%,82%{opacity:1;scale:1}}}
+@media (prefers-reduced-motion:no-preference){html:not(.fxlow) .rune.mx::before{animation:rnfire 1s steps(25,jump-none) infinite}
+.rune.mx:nth-child(3n+2)::before{animation-delay:-.33s!important}.rune.mx:nth-child(3n)::before{animation-delay:-.66s!important}
+@keyframes rnfire{to{background-position-x:100%}}}
 /* ภาษาอังกฤษ: คำยาวกว่าไทย ย่อเฉพาะที่ล้น */
 html[lang=en] .mtab b{font-size:clamp(10px,2.75vw,12px);letter-spacing:-.02em}html[lang=en] #battle#battle#battle #stageName{font-size:clamp(12px,3.6vw,18px)}html[lang=en] .picks b{font-size:11px;letter-spacing:-.5px}html[lang=en] .gtabs em{font-size:9.5px}html[lang=en] .bk small{font-size:10px;gap:1px;white-space:nowrap}
 html[lang=en] .seg button:disabled small{display:none}html[lang=en] .item h3{font-size:15px}

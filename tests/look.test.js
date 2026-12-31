@@ -12,5 +12,5 @@ test('หน้าส่องรูนไม่มีออปชัน แล�
 });
 test('รูน 6 ดาว +15 ไฟลุกทุกที่ที่วาดรูน และเอฟเฟกต์ต่ำไม่ขยับ', () => {
   const maxed = new Function('RU', ui.slice(line('const maxed ='), line('const tile =')) + '; return maxed;')(DATA.runes); A.equal(maxed({ star: 6, lv: 14 }), ''); A.equal(maxed({ star: 5, lv: 15 }), ''); A.equal(maxed({ star: 6, lv: 15 }), ' mx');
-  A.equal((ui.match(/s\$\{r\.star\}[^"]*" (?:\$\{attr\}|role)/g) || []).filter(m => m.includes('maxed(r)')).length, 2); A.ok(read('game/style.css').includes('.fxlow .rune.mx::after{display:none}')); for (const a of ['rune_spark.svg', 'rune_fire.png']) A.ok(fs.existsSync(path.join(__dirname, '../game/assets', a)), a);
+  A.equal((ui.match(/s\$\{r\.star\}[^"]*" (?:\$\{attr\}|role)/g) || []).filter(m => m.includes('maxed(r)')).length, 2); const css = read('game/style.css'); A.ok(css.includes('html:not(.fxlow) .rune.mx::before{animation:rnfire')); A.ok(!/\.rune\.mx[^{,]*::after|rune_spark/.test(css), 'ไม่มีประกาย'); for (const a of ['rune_fire.png']) A.ok(fs.existsSync(path.join(__dirname, '../game/assets', a)), a);
 });
