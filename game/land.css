@@ -228,3 +228,6 @@ dialog:has(.aprep){width:min(800px,calc(100vw - 16px - var(--sl) - var(--sr)))}
 /* กระเป๋า: ของอยู่ซ้าย คำอธิบายอยู่ขวา */
 dialog:has(.sack){width:min(780px,calc(100vw - 16px - var(--sl) - var(--sr)))}#dlgBody>.paper:has(>.sack){display:block}.sack{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;align-items:start}.sinfo{top:0;bottom:auto;margin:0;box-shadow:none}
 .rib.l:has(#ribRank:not([hidden])):not(.shut) button:not(.ribt){min-height:clamp(28px,calc((100vh - 126px) / 5),46px)}
+/* รางวัลดันรูนและดันวัตถุดิบ (ปุ่ม i): สองช่อง */
+.side .row>.keys:has(+.help){flex:1 1 0;min-width:0;display:grid;grid-template-columns:26px minmax(0,1fr);gap:0 6px;line-height:1.25}.side .keys:has(+.help) .ico{grid-row:1/3}.side .keys:has(+.help) small{font-size:11px}.side .row>.keys+.help{width:38px;height:38px}
+dialog:has(.rdg){width:min(780px,calc(100vw - 16px - var(--sl) - var(--sr)))}.rdg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start}
