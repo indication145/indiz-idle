@@ -36,7 +36,7 @@ const volNow = () => game.s.sound ? vol : 0, volText = v => v ? v + '%' : 'ป�
 const volRow = () => `<div class="row fxl volr"><span id="volL">เสียง</span><button class="volb" data-act="sound" aria-label="เปิดปิดเสียง" aria-pressed="${game.s.sound}">${ico('vol')}</button><input type="range" id="vol" min="0" max="100" step="5" value="${volNow()}" style="--v:${volNow()}%" aria-labelledby="volL" aria-valuetext="${volText(volNow())}"><output for="vol" id="volN">${volText(volNow())}</output></div>`;
 // เพลงพื้นหลัง (ผู้ใช้เลือก 2026-12-31): แถบความดังแยกจากเสียงอื่น จำในเครื่อง  FIELD = เพลงลุยด่านของแต่ละบท (คลื่นบอสใช้เพลงบอส) บทใหม่ต้องเพิ่ม
 const FIELD = { day: 'day', coast: 'coast', desert: 'desert', snow: 'snow', night: 'night', forge: 'forge', olympus: 'olympus' };
-const MUSKEY = 'indiz-idle-mus'; let mus = 70; try { const v = localStorage.getItem(MUSKEY); if (v !== null && +v >= 0 && +v <= 100) mus = +v; } catch (e) { /* ค่าเริ่มต้น 70% */ } Sound.songVol(mus / 100);
+const MUSKEY = 'indiz-idle-mus'; let mus = 50; try { const v = localStorage.getItem(MUSKEY); if (v !== null && +v >= 0 && +v <= 100) mus = +v; } catch (e) { /* ค่าเริ่มต้น 50% */ } Sound.songVol(mus / 100);
 const musRow = () => `<div class="row fxl volr"><span id="musL">เพลง</span><button class="volb" data-act="music" aria-label="เปิดปิดเพลง" aria-pressed="${mus > 0}">${ico('vol')}</button><input type="range" id="mus" min="0" max="100" step="5" value="${mus}" style="--v:${mus}%" aria-labelledby="musL" aria-valuetext="${volText(mus)}"><output for="mus" id="musN">${volText(mus)}</output></div>`;
 function musSet(v) { mus = v; Sound.songVol(v / 100); bgm(); const e = $('mus'); if (!e) return; e.value = v; e.style.setProperty('--v', v + '%'); e.setAttribute('aria-valuetext', volText(v)); set('musN', volText(v)); dlg.querySelector('[data-act="music"]').setAttribute('aria-pressed', v > 0); }
 // ปุ่มเพลงบนหน้าเข้าเกม (ผู้ใช้ให้เพิ่ม 2026-12-31): ปิดเฉพาะเพลงหน้าเข้าเกม ไม่แตะเพลงในเกมและแถบในตั้งค่า จำในเครื่อง  ปิดเสียงหรือเพลงทั้งเกมไว้แล้วปุ่มซ่อน
@@ -1299,7 +1299,7 @@ function homeShow() {
   show('เพิ่มลงหน้าจอโฮม', `<ol class="homeol">${(isApple ? ['เปิดเกมนี้ใน Safari', 'แตะปุ่มแชร์', 'เลือก "เพิ่มไปยังหน้าจอโฮม" แล้วแตะเพิ่ม'] : ['เปิดเกมนี้ใน Chrome', 'แตะปุ่มเมนู 3 จุด มุมขวาบน', 'เลือก "เพิ่มลงในหน้าจอหลัก" หรือ "ติดตั้งแอป"']).map(t => `<li>${t}</li>`).join('')}</ol><p class="note">ถ้าเปิดจากลิงก์ใน LINE หรือ Facebook ให้เลือกเปิดในเบราว์เซอร์ก่อน และเข้าบัญชีไว้ เซฟจะได้ตามไป</p>${OK('ปิด')}`);
 }
 function settings(msg = '') {
-  show('ตั้งค่า', `${manySrv ? `<button class="plain" data-act="server">${esc(Member.srv.name)} · เปลี่ยนเซิร์ฟเวอร์</button>` : ''}${account()}${anySnd ? volRow() : ''}${SNDON.music ? musRow() : ''}
+  show('ตั้งค่า', `${manySrv ? `<button class="plain" data-act="server">${esc(Member.srv.name)} · เปลี่ยนเซิร์ฟเวอร์</button>` : ''}${account()}${SNDON.music ? musRow() : ''}${anySnd ? volRow() : ''}
     ${stayRow()}${fxRow()}${numRow()}${homeBtn()}
     <p class="note">${Member.email ? 'เซฟเก็บทั้งในบัญชีและ' : 'เกมบันทึก'}ในเบราว์เซอร์เครื่องนี้${saveOk ? 'ให้อัตโนมัติ' : `ไม่ได้ กรุณา${noCode() ? 'เข้าบัญชี' : 'คัดลอกรหัสเซฟเก็บไว้'}`} ถ้าย้ายเครื่องให้ใช้${Member.email ? 'อีเมลเดิม' : noCode() ? 'บัญชีอีเมล' : 'รหัสเซฟ'}</p>
     ${noCode() ? '' : `    <label for="code" class="note">รหัสเซฟ</label><textarea id="code" spellcheck="false"></textarea>
@@ -1782,7 +1782,7 @@ const ACT = {
   ribR() { ribShut('r', !ribIsShut('r')); },
   daily() { const n = game.claimDaily(calDay()); if (n) { store(); SND.gift(); toast(giftText(n).replace('รับของวันนี้:', 'ได้')); } redraw(); refresh(); },
   sound() { volSet(game.s.sound ? 0 : vol); volKeep(); },
-  music() { musSet(mus ? 0 : 70); musKeep(); },
+  music() { musSet(mus ? 0 : 50); musKeep(); },
   export() { store(); const t = $('code'); t.value = btoa(unescape(encodeURIComponent(JSON.stringify(game.s)))); t.select(); const p = navigator.clipboard && navigator.clipboard.writeText(t.value); p ? p.then(() => set('setMsg', 'คัดลอกแล้ว'), () => set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย')) : set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย'); },
   import() { if (noCode()) return; try { const j = Core.cleanSave(JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))))); if (!j) throw 0; const me = game.s.shop.player; swap(j); game.s.shop.player = game.s.shop.player || me; store(); set('setMsg', 'โหลดเซฟแล้ว'); } catch (e) { set('setMsg', 'รหัสไม่ถูกต้อง ลองคัดลอกใหม่ทั้งหมด'); } },
   reset(b) { if (Date.now() - armed > 4000) { armed = Date.now(); b.textContent = 'กดอีกครั้งเพื่อลบความคืบหน้าทั้งหมด'; return; } armed = 0; const shop = game.s.shop; swap(null); game.s.shop = shop; if (DATA.cbt && !game.canGift()) game.s.gems += DATA.cbt.gems; store(); redraw(); // สิทธิ์ที่ซื้อไว้ไม่หาย

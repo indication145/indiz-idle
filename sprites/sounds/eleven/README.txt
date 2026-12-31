@@ -174,3 +174,37 @@ login_8: สไตล์แบบ 6 ดนตรีล้วน กีตาร�
 login_9: สไตล์แบบ 6 ดนตรีล้วน ไวโอลินนำ (generation nZu0nHtxPkFNbTJlJlE8)
 login_10: สไตล์แบบ 6 ร้องไทย เนื้อใหม่ (generation t5V0fP7sCaKBA0FoPhOm)
 login_11: แบบ 6 ตัดเสียงร้องออกด้วย Demucs (htdemucs) ในเครื่อง = เพลงเดิมลบเสียงร้อง ไม่ได้สร้างใหม่
+
+== อัลติ R กับ N 2026-12-31 (hero_<id>_<up|hit><A|B> อย่างละ 2 แบบ รวมพลัง .8 วิ ระเบิด 1.5 วิ ต่อท้ายว่า: fantasy RPG, clear on small phone speakers, no sub bass, no music, no voice)
+chloris upA: Flower buds opening one after another with soft petals fluttering, warm gentle shimmer rising in pitch, ends at the peak
+chloris upB: Soft leaves rustling and tiny wooden chimes climbing upward, ends at the peak
+chloris hitA: Healing blossom bloom, warm soft bell chord with fluttering petals and gentle leaf rustle, soothing, starts immediately
+chloris hitB: Garden springs to life, gentle breeze with bamboo chimes and small birds, soothing healing sparkle, starts immediately
+triton upA: Water swirling fast around twin blades, rising splashy whoosh, ends at the peak
+triton upB: Two swords drawn with a wet rising swish, ends at the peak
+triton hitA: Quick sharp sword slash through water, crisp steel cut with a bright splash, short, starts immediately
+triton hitB: Fast whirlpool blade cut, wet slicing swish with spraying droplets, short, starts immediately
+hestia upA: Fuse burning and sizzling faster, sparks crackling, ends at the peak
+hestia upB: Firework rocket whistling upward, rising in pitch, ends at the peak
+hestia hitA: Firework bomb explosion, punchy bang followed by crackling glitter sparks, starts immediately
+hestia hitB: Alchemy fire flask bursts, glass shatter with fiery pop and colorful sparkling crackles, starts immediately
+hephaestus upA: Heavy war hammer swung overhead, deep rising metal whoosh, ends at the peak
+hephaestus upB: Forge bellows blowing hot air, glowing metal humming louder, ends at the peak
+hephaestus hitA: Giant forge hammer smashes the ground, loud anvil clang with cracking rock, starts immediately
+hephaestus hitB: Volcanic ground eruption, stone slabs bursting upward with lava splashes and rock debris, starts immediately
+hypnos upA: Dreamy soft wind swirl with a slow music-box shimmer rising, ends at the peak
+hypnos upB: Sleepy magical breath inhaling, airy moonlit hum swelling, ends at the peak
+hypnos hitA: Sleep spell lands, soft muffled magic poof with a descending dreamy celesta shimmer, starts immediately
+hypnos hitB: Moonlight lullaby spell, bright small temple bell struck once with a soft airy whoomp and slow fading music-box twinkle, mid-high pitch, starts immediately
+atalanta upA: Throwing axe spinning up, fast rhythmic whirring blades rising, ends at the peak
+atalanta upB: Huntress winding up a throw, leaves swirling with a rising whoosh, ends at the peak
+atalanta hitA: Spinning axe chops into the target, crisp blade whir and solid wooden chop, short, starts immediately
+atalanta hitB: Heavy axe cleave with a feral bear claw swipe, crunchy cutting impact, short, starts immediately
+glaucus upA: Heavy iron chain swinging around faster and faster, rattling whoosh, ends at the peak
+glaucus upB: Ship anchor hauled up from the sea, chain clanking with rising water, ends at the peak
+glaucus hitA: Giant iron anchor crashes down, massive metal clank with chain rattle and big water splash, starts immediately
+glaucus hitB: Huge ocean wave slams with a heavy anchor thud, foamy splash and creaking iron, starts immediately
+asteria upA: Twinkling stars gathering, tiny glass chimes rising in pitch, ends at the peak
+asteria upB: Shooting star streaking closer, bright airy whistle with stardust, ends at the peak
+asteria hitA: Shower of falling stars landing, sparkling crystal bursts with soft magical impacts, starts immediately
+asteria hitB: Wishing star bursts, bright glockenspiel glitter with a warm airy cosmic whoomp, starts immediately
