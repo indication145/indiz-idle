@@ -109,8 +109,8 @@ const runeName = r => `${RU.colors[r.c].name}${Lang.id === 'en' ? ' ' : ''}${RU.
 // ออปชันแถว 4 (r.x = [ชนิด, เลเวล]): ชื่อ ค่า และแถบม่วง ใช้ทุกหน้าที่บอกออปชันรูน  ดาวของเม็ดที่มีแถว 4 เป็นสีม่วง (ผู้ใช้กำหนด 2026-12-31)
 const X4 = RU.row4.kinds, x4Name = x => `${X4[x[0]].name} Lv.${x[1]}`, x4Num = (k, v) => (k === 'tough' ? '' : '+') + p1(v), x4Val = x => x4Num(x[0], X4[x[0]].v[x[1] - 1]);
 const x4Line = r => r.x ? `<p class="x4l"><span><b>${x4Name(r.x)}</b> ${X4[r.x[0]].text}</span><b>${x4Val(r.x)}</b></p>` : '';
-// รูนตีบวกเต็ม (+15): ออร่าสีของเม็ดกับประกายวิบวับ (.mx ใน style.css ผู้ใช้ให้เพิ่ม 2026-12-31)
-const maxed = r => r.lv >= RU.rate.length ? ' mx' : '';
+// รูน 6 ดาว +15 เท่านั้น: ไฟลุกทั้งกรอบกับประกาย (.mx ใน style.css ผู้ใช้กำหนด 2026-12-31)
+const maxed = r => r.star >= RU.maxStar && r.lv >= RU.rate.length ? ' mx' : '';
 const tile = (r, attr = `data-rune="${r.id}"`) => `<button class="rune ${r.c} s${r.star}${r.x ? ' x4' : ''}${maxed(r)}" ${attr} data-tip="${r.id}" aria-label="${runeName(r)} ${r.star} ดาว${r.x ? 'ม่วง แถว 4 ' + x4Name(r.x) : ''} +${r.lv}${r.by ? ' ใส่อยู่กับ' + H[r.by].name : ''}${r.lock ? ' ล็อกไว้' : ''}"><img class="gemr" src="assets/rune_${r.set}_${r.c}.png" alt=""><i>${'★'.repeat(r.star)}</i>${r.lv ? `<b>+${r.lv}</b>` : ''}${r.by ? `<img class="face" src="${face(r.by)}" alt="">` : ''}${r.lock ? ico('lock') : ''}</button>`;
 // เอาเมาส์ชี้รูน = กล่องบอกออปชันของเม็ดนั้น (ผู้ใช้ให้เพิ่ม 2026-12-28) เฉพาะเมาส์ จอสัมผัสแตะดูรายละเอียดตามเดิม  ใช้ popover เพราะต้องลอยเหนือหน้าต่าง dialog
 const tipHtml = r => { const w = r.by ? game.worn(r.by).filter(q => q && q.set === r.set).length : 0, S = RU.sets[r.set];
