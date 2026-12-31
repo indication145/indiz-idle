@@ -970,10 +970,14 @@ const feedPic = id => cardKind(id) ? cardPic(cardKind(id)) : portrait(id, '') + 
 // หน้าต่างรีเซ็ตดาวและรีเซ็ตเลเวล  k = 'star' | 'lv' (ไม่มีดาวให้รีเซ็ตมีแค่เลเวล)
 const resetTabs = (k, id) => `<div class="seg wide" role="group" aria-label="รีเซ็ตอะไร">${[['star', 'ดาว', game.resetGain(id)], ['lv', 'เลเวล', game.lvBack(id)]].map(([t, n, on]) => `<button data-act="reset_${t}" aria-pressed="${k === t}" ${on ? '' : 'disabled'}>${n}</button>`).join('')}</div>`;
 const capNext = id => DATA.starTiers[Core.starInfo(game.s.heroes[id].star).tier + 1].name + ' 1'; // ดาวที่ต้องถึงก่อนอัปเลเวลต่อได้
+// เลเวลตันแต่วัตถุดิบอัพดาวครบ: แถบพาไปแท็บอัพดาว บอกด้วยว่าอัพแล้วเพดานเลเวลขึ้นไหม (ผู้ใช้ให้เพิ่ม 2026-12-31)
+const toStar = id => { if (dlg.open) dlg.close(); if (tab === 'hero' && hid === id) { sub = 'form'; showSub(); } else info(id, 'form'); };
+const capStar = id => { if (!game.starReady(id)) return ''; const h = game.s.heroes[id], n = h.star + 1, i = Core.starInfo(n), base = n >= DATA.maxStar ? Infinity : DATA.lvCap.base[i.tier], up = base > game.lvCap(id);
+  return `<div class="capst"><div><b>อัพดาวได้เลย วัตถุดิบครบ</b><small>${i.name} ${i.n} ${up ? base < Infinity ? `เลเวลสูงสุดขึ้นเป็น ${base.toLocaleString('en')} ไม่ต้องปลด` : 'ไม่มีเพดานเลเวล ไม่ต้องปลด' : 'เก่งขึ้น แต่เลเวลสูงสุดเท่าเดิม'}</small></div><button class="btn blue" data-act="capStar" data-id="${id}">ไปอัพดาว</button></div>`; };
 // ปลดขีดจำกัดเลเวล (DATA.lvCap): เปิดจากปุ่มอัปเลเวลเมื่อถึงเพดาน  ทองเพิ่มระหว่างเปิดค้างไว้ก็อัปเดตเอง
 const capBody = id => { const c = game.capCost(id), h = game.s.heroes[id]; if (!c) return ''; const t = Core.starInfo(h.star).tier, max = game.capMax(id), up = DATA.starTiers[t + 1], base = DATA.lvCap.base[t + 1];
   return `<p class="capn"><span>เลเวลสูงสุด</span>${c.from.toLocaleString('en')} ➜ <b>${c.to.toLocaleString('en')}</b></p>
-    <div class="rgain"><div><span class="tile"><i class="coin"></i></span><b>ทอง</b><span class="${game.s.gold < c.gold ? 'low' : ''}">${fmt(game.s.gold)}/${fmt(c.gold)}</span></div><div><span class="tile">${matIco(c.mat)}</span><b>${DATA.mats[c.mat]}</b><span class="${c.have < c.n ? 'low' : ''}">${fmt(c.have)}/${fmt(c.n)}</span></div></div>
+    ${capStar(id)}<div class="rgain"><div><span class="tile"><i class="coin"></i></span><b>ทอง</b><span class="${game.s.gold < c.gold ? 'low' : ''}">${fmt(game.s.gold)}/${fmt(c.gold)}</span></div><div><span class="tile">${matIco(c.mat)}</span><b>${DATA.mats[c.mat]}</b><span class="${c.have < c.n ? 'low' : ''}">${fmt(c.have)}/${fmt(c.n)}</span></div></div>
     <p class="note">${max < Infinity ? `ตอนนี้ปลดได้ถึงเลเวล ${max.toLocaleString('en')} ` : ''}${up && base > c.from ? `อัพดาวถึง${up.name} 1 เลเวลสูงสุดขึ้นเป็น ${base} ให้ฟรี ` : ''}ดาวแดง ${DATA.starsPerTier} ไม่มีเพดาน</p>
     <div class="go two"><button class="btn quiet" data-close>ปิด</button><button class="btn gold" data-act="capGo" data-id="${id}" ${c.ok ? '' : 'disabled'}>${c.ok ? 'ปลดขีดจำกัด' : 'ของยังไม่พอ'}</button></div>`; };
 const capShow = id => show('ปลดขีดจำกัด', `<div class="kc"><div class="kcv one">${card(id, game.s.heroes[id].star)}</div></div><div id="capBox" data-id="${id}">${capBody(id)}</div>`);
@@ -1724,7 +1728,7 @@ const ACT = {
   bagMelt(b) { const n = bagT.size; if (!n || !twice(b, `กดอีกครั้งเพื่อแยก ${n} เม็ด`)) return; const st = game.salvage([...bagT]); bagT.clear(); after(); toast(`แยกรูน ${n} เม็ด ได้หินเสริมรูน ${fmt(st)}`); },
   melt: () => { melt = {}; mMat = ''; meltShow(); }, meltAll: () => { melt = Object.keys(melt).length ? {} : Object.fromEntries(mSpare(mSeen()).map(x => [x.id, x.spare])); meltDraw(); },
   meltGo(b) { if (!game.meltGain(melt) || !twice(b, 'กดอีกครั้ง')) return; const o = game.meltHeroes(melt); melt = {}; SND.gift(); after(); drawSkills(); meltShow(`ได้ ${Object.entries(o).map(([k, v]) => `${DATA.mats[k]} ${fmt(v)}`).join(' · ')}`); },
-  capGo(b) { const id = b.dataset.id, c = game.capUp(id); if (!c) return; SND.ok(); after(); dlg.close(); refresh(); toast(`${H[id].name} อัปเลเวลได้ถึง ${c.to.toLocaleString('en')} แล้ว`); },
+  capStar(b) { toStar(b.dataset.id); }, capGo(b) { const id = b.dataset.id, c = game.capUp(id); if (!c) return; SND.ok(); after(); dlg.close(); refresh(); toast(`${H[id].name} อัปเลเวลได้ถึง ${c.to.toLocaleString('en')} แล้ว`); },
   reset1: () => resetShow(), reset_star: () => resetShow(), reset_lv: () => resetLvShow(),
   resetLvGo(b) { if (!twice(b, 'กดอีกครั้ง')) return; const n = game.resetLv(hid); if (!n) return; after(); drawSkills(); dlg.close(); openTab('hero'); toast(`รีเซ็ตเลเวลแล้ว ได้ทองคืน ${fmt(n)}`); },
   resetGo(b) { if (!twice(b, 'กดอีกครั้ง')) return; const o = game.resetStar(hid); if (!o) return; peek = null; after(); drawSkills(); dlg.close(); openTab('hero'); toast(`รีเซ็ตแล้ว ได้${[o.dup && `ตัวซ้ำ ${o.dup} ตัว`, o.n && `${DATA.cards[o.card]} ${o.n} ตัว`].filter(Boolean).join(' ')}`); },
@@ -1836,7 +1840,7 @@ document.addEventListener('click', e => {
   else if (d.relic) { if (game.relicUp(d.relic, relicNeed(d.relic))) { uiSnd('level'); store(); redraw(); } }
   else if (d.buy) confirmBuy(DATA.shop.find(p => p.id === d.buy));
   else if (d.pay) pay(d.pay, d.way);
-  else if (d.info) { if (b.closest('.quests,.pwr')) dlg.close(); info(d.info, d.at); }
+  else if (d.info) { if (b.closest('.quests,.pwr')) dlg.close(); info(d.info, e.target.closest('.upstar') ? 'form' : d.at); }
   else if (d.skills) skillShow(d.skills);
   else if (d.book) { const n = game.claimBook(d.book === 'all' ? '' : d.book); if (n) { after(); SND.gift(); toast(`ได้เพชร ${n}`); bookShow(); } }
   else if (d.mail) mailTake(+d.mail);
