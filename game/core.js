@@ -708,6 +708,7 @@ const newSave = () => ({
   book: [], // สมุดฮีโร่: id ฮีโร่ที่รับเพชรครั้งแรกไปแล้ว
   mail: [], // เลขของแจกจากแอดมินที่รับแล้ว (200 รายการล่าสุด)
   news: DATA.news, // เลขประกาศล่าสุดที่อ่านแล้ว (ผู้เล่นใหม่ไม่ต้องเห็นประกาศเก่า)
+  acc: false, // เคยส่งขึ้นบัญชีแล้ว = ตัวจริงอยู่ในบัญชี เข้าบัญชีครั้งหน้ายึดเซฟในบัญชี (joined ใน ui.js) กันย้อนเซฟมาสุ่มใหม่
   name: '', guide: 0, // ชื่อผู้เล่น และจำนวนภารกิจเริ่มต้นที่รับรางวัลแล้ว
   rate: 0, last: 0, auto: true, speed: 1, sound: true, kills: 0,
   eco: 2, // รุ่นของตัวเลขสมดุล (2 = เลิกโตแบบคูณทบ 2026-12-27) เซฟรุ่นเก่าแปลงด้วย toEco
@@ -755,7 +756,7 @@ function cleanSave(j) {
   for (const k of ['gold', 'rate', 'last']) s[k] = num(j[k], s[k]);
   for (const k of ['gems', 'ticket', 'pity', 'pulls', 'ssr', 'kills']) s[k] = int(j[k], s[k], 0, 1e12);
   for (const k of ['stage', 'best', 'lvGem']) s[k] = int(j[k], 1, 1, 1e6); s.stage = Math.min(s.stage, s.best);
-  for (const k of ['push', 'auto', 'sound']) if (typeof j[k] === 'boolean') s[k] = j[k];
+  s.acc = j.acc === true; for (const k of ['push', 'auto', 'sound']) if (typeof j[k] === 'boolean') s[k] = j[k];
   s.mail = [...new Set(arr(j.mail).filter(n => Number.isSafeInteger(n) && n > 0))].slice(-200);
   s.book = [...new Set(arr(j.book).filter(k => hero(k) && !DATA.heroes[k].elf))];
   for (const w of DATA.swaps) s[w.key] = int(j[w.key], oldSwap(j, w), 0, 1); s.news = int(j.news, 0, 0, DATA.news); s.name = cleanName(j.name); s.guide = int(j.guide, oldGuide(j), 0, DATA.guide.length);

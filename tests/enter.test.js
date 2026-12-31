@@ -16,9 +16,31 @@ test('เลือกเซิร์ฟเวอร์: ตัวเดิมไ
 test('ทุกเซิร์ฟเวอร์มีภาพการ์ด และไฟล์มีจริง', () => { const bg = eval('(' + ui.match(/SRVBG = (\{.*?\})/)[1] + ')'); for (const s of DATA.servers) A.ok(fs.existsSync(path.join(__dirname, `../game/assets/${bg[s.id]}.webp`)), s.name); });
 test('เข้าบัญชีแล้วมีสองเซฟ: บัญชีไกลกว่าทุกด้านใช้เลย เครื่องไกลกว่าแม้ด้านเดียวต้องถาม', () => {
   const run = (cloud, mine) => {
-    const log = [], S = { Core: { cleanSave: s => s }, game: { s: mine, claimGift: () => null }, Member: { use() {} }, useCloud: s => { log.push('cloud'); return s; }, store() {}, sync: () => new Promise(() => {}), toast() {}, now: () => 0, away: 0, closed: null, choose: null, dlg: { open: false }, welcome() {}, back: null, show: () => log.push('ask'), lineOf: () => '' };
+    const log = [], S = { KEY: 'k', localStorage: { setItem: k => log.push(k) }, Core: { cleanSave: s => s, newSave: () => 'new' }, game: { s: mine, claimGift: () => null }, Member: { use() {} }, useCloud: s => { log.push(s === 'new' ? 'new' : 'cloud'); return s; }, store() {}, sync: () => new Promise(() => {}), toast() {}, now: () => 0, away: 0, closed: null, choose: null, dlg: { open: false }, welcome() {}, back: null, show: () => log.push('ask'), lineOf: () => '' };
     new Function('S', `with (S) { ${step('const ahead', '\nlet joining')}\n; ${step('function joined(', '\nlet choose')}; joined({ save: S.cloud }); }`)(Object.assign(S, { cloud })); return log.join(); };
-  const at = o => ({ name: 'a', pulls: 50, kills: 500, best: 100, tower: 20, heroes: {}, ...o });
+  const at = o => ({ name: 'a', pulls: 50, kills: 500, best: 100, tower: 20, heroes: {}, shop: { receipts: [] }, ...o });
   A.equal(run(at(), at({ name: 'b', pulls: 5, kills: 40, best: 12, tower: 0 })), 'cloud'); for (const k of ['pulls', 'kills', 'best', 'tower']) A.equal(run(at(), at({ name: 'b', [k]: 9999 })), 'ask', k);
-  A.equal(run(at(), at({ kills: 600 })), ''); A.equal(run(null, at()), ''); A.equal(run(at(), at({ name: 'b', best: 1, pulls: 0 })), 'cloud');
+  A.equal(run(at(), at({ kills: 600 })), 'ask'); A.equal(run(null, at()), ''); A.equal(run(at(), at({ name: 'b', best: 1, pulls: 0 })), 'cloud');
+  // เซฟที่เคยอยู่ในบัญชี: ยึดเซฟในบัญชีเสมอ ห้ามถาม (กันย้อนมาสุ่มกาชาใหม่) ของเครื่องที่ไกลกว่าพักไว้
+  for (const l of [{ acc: true }, { shop: { receipts: ['cbt-gift'] } }]) { A.equal(run(at(), at(l)), 'cloud'); for (const k of ['pulls', 'kills', 'best', 'tower']) { A.equal(run(at(), at({ ...l, [k]: 9999 })), 'k-aside,cloud'); A.equal(run(at(), at({ ...l, name: 'b', [k]: 9999 })), 'k-aside,cloud'); } A.equal(run(null, at(l)), 'k-aside,new'); }
 });
+const lab = (over = {}) => { // เกมจริงกับเซิร์ฟเวอร์จำลอง: server.save = เซฟในบัญชี
+  const { Game, newSave } = require('../game/core.js'), g = new Game(newSave()), log = [], server = { save: null, ok: true, at: 0 }; g.s.gems = 1e5; g.s.boxes = { ssr: 1 }; g.pull(10, 'd');
+  const S = { log, server, Game, game: g, KEY: 'k', localStorage: { removeItem: k => log.push('rm ' + k) }, $: () => ({ classList: { remove() {} } }), dlg: {}, toast: m => log.push(m), store: () => log.push('store'), sync: () => log.push('sync'), kicked: () => log.push('kicked'),
+    Member: { email: 'a', ready: Promise.resolve(), get savedAt() { return server.at; }, async save(s) { await 0; if (server.during) server.during(); if (server.kick) { S.Member.email = ''; return false; } if (server.ok) { server.save = JSON.parse(JSON.stringify(s)); server.at++; } return true; }, async leave() { log.push('leave'); S.Member.email = ''; } }, ...over };
+  const run = new Function('S', `with (S) { ${step('async function signOut(', '\n// ---------- ประกาศทั้งเซิร์ฟเวอร์')}; return { roll, signOut }; }`)(S); return { S, g, log, server, ...run }; };
+const heroes = s => JSON.stringify(s.heroes), pull = g => g.pull(10, 'd');
+test('อัญเชิญ: ผลที่เห็นตรงกับที่ส่งขึ้นบัญชีแล้ว แม้เกมเดินต่อระหว่างรอ', async () => {
+  for (let i = 0; i < 40; i++) { const l = lab(); l.server.during = () => { l.g.s.kills += 5; l.g.rnd(); }; const r = await l.roll(pull); A.equal(r.length, 10); A.equal(heroes(l.g.s), heroes(l.server.save)); for (const k of ['pulls', 'gems', 'pity', 'ssr']) A.equal(l.g.s[k], l.server.save[k], k); A.ok(l.g.s.acc && l.server.save.acc); A.ok(!l.log.includes('sync')); A.equal(l.g.rnd, Math.random); }
+  const l = lab(), o = await l.roll(g => g.openBox('ssr')); A.ok(o.id); A.equal(heroes(l.g.s), heroes(l.server.save)); A.equal(l.server.save.boxes.ssr, 0);
+});
+test('อัญเชิญตอนส่งเซฟไม่ได้: ไม่เห็นผล ไม่เสียเพชร', async () => {
+  for (const [k, v, m] of [['ok', false, /ต่อเซิร์ฟเวอร์ไม่ได้/], ['kick', true, /kicked/]]) { const l = lab(), a = JSON.stringify(l.g.s); l.server[k] = v; A.equal(await l.roll(pull), null); A.equal(JSON.stringify(l.g.s), a); A.match(l.log.join(), m); A.ok(!l.log.includes('store')); }
+  const l = lab(); l.S.Member.email = ''; A.equal((await l.roll(pull)).length, 10); A.equal(l.server.save, null); // ไม่ได้เข้าบัญชี: สุ่มในเครื่องตามเดิม
+  const w = lab(), [a, b] = await Promise.all([w.roll(pull), w.roll(pull)]); A.ok(a && !b); // กดซ้ำระหว่างรอ
+});
+test('ออกจากบัญชี: เซฟต้องขึ้นบัญชีก่อนจึงลบออกจากเครื่อง', async () => {
+  const l = lab(); A.equal(await l.signOut(), ''); A.equal(l.log.join(), 'leave,rm k'); A.ok(l.server.save.acc);
+  const b = lab(); b.server.ok = false; A.match(await b.signOut(), /ยังออกไม่ได้/); A.equal(b.log.join(), '');
+});
+test('ช่อง acc อยู่รอดผ่าน cleanSave', () => { const { newSave, cleanSave, Game } = require('../game/core.js'), g = new Game(newSave()); g.pull(1, 'd'); A.equal(cleanSave(g.s).acc, false); g.s.acc = true; A.equal(cleanSave(g.s).acc, true); });
