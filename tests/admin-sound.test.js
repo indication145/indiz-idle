@@ -14,3 +14,4 @@ test('ชุดเสียงมีครบทุกส่วน เข้า�
   const g = execFileSync('git', ['ls-files', 'sprites/sounds'], { cwd: at('.'), encoding: 'utf8' }); A.ok(!/sound_key|eleven\/.*\.(wav|mp3)/.test(g)); A.ok(!/[0-9a-f]{64}/.test(read('supabase/sound.sql') + read('game/admin/sounds.js') + read('game/admin/admin.js')));
   const h = read('game/admin/index.html'); A.ok(h.indexOf('src="sounds.js"') > 0 && h.indexOf('src="sounds.js"') < h.indexOf('src="admin.js"')); A.match(h, /data-tab="sound"/);
 });
+test('ดนตรีสนามรบมีแถวครบทุกบทในเกม', () => { const ids = S.PARTS.find(p => p.id === 'music').rows.map(r => r.id); for (const b of require('../game/core.js').DATA.biomes) A.ok(ids.includes(`music_${b.id}`), b.id); });

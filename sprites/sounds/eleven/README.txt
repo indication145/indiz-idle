@@ -152,7 +152,7 @@ boss_1 52 วิ: Instrumental boss battle music for a fantasy RPG, epic orchest
 boss_2 52 วิ: Instrumental boss battle music for an anime fantasy RPG, symphonic rock with electric guitar riffs, violin melody, fast drums, minor key, thrilling, 150 BPM
 boss_3 52 วิ: Instrumental boss battle music for a pixel art RPG, retro 16-bit chiptune mixed with orchestral strings and timpani, tense and fast, minor key, 145 BPM
 
-== (ยังไม่ได้สร้าง โควตาคีย์ indiz-cloud เต็ม 10,000 เครดิต 2026-12-31 เพลง 46 วิ ใช้ 575 เครดิต) ดนตรีรอบ 2 ผู้ใช้ให้เพิ่มตามแนวที่ชอบ และแยกสนามรบตามบท (ต่อท้ายเหมือนรอบแรก)
+== ดนตรีรอบ 2 2026-12-31 (46 วิ ใช้ 575 เครดิตต่อเพลง) ผู้ใช้ให้เพิ่มตามแนวที่ชอบ และแยกสนามรบตามบท (ต่อท้ายเหมือนรอบแรก)
 day_1 46 วิ: Instrumental background music for a fantasy RPG battlefield, bright heroic anime RPG style, staccato strings, light brass, driving light drum kit, acoustic guitar and flute, green meadow with ancient ruins and a waterfall forest, cheerful, major key, 122 BPM
 coast_1 46 วิ: Instrumental background music for a fantasy RPG battlefield, bright heroic anime RPG style, staccato strings, light brass, driving light drum kit, marimba, steel-string guitar and breezy flute, sunset beach and floating water village, sunny and playful, major key, 118 BPM
 night_1 46 วิ: Instrumental background music for a fantasy RPG battlefield, bright heroic anime RPG style, staccato strings, light brass, driving light drum kit, celesta, mysterious harp and violin melody, moonlit silent city and eclipse palace, mystical, minor key, 120 BPM
