@@ -13,7 +13,8 @@ function wav(f) { // 16 บิต -> ช่องเดียว
 async function back(only) {
   for (const p of PARTS.filter(p => !only.length || only.includes(p.id))) {
     const o = await unpack(new Uint8Array(fs.readFileSync(path.join(__dirname, '../../game/admin', `snd_${p.id}.bin`))).buffer, key);
-    for (const [f, { rate, data }] of Object.entries(o)) {
+    for (const [f, { rate, data, mp3, loop }] of Object.entries(o)) {
+      if (mp3) { const to = path.join(__dirname, 'eleven', f); if (!fs.existsSync(to + '.mp3')) { fs.writeFileSync(to + '.mp3', Buffer.from(mp3)); fs.writeFileSync(to + '.json', JSON.stringify(loop)); console.log(f, loop[1].toFixed(2), 'วิ'); } continue; }
       const h = Buffer.alloc(44), d = Buffer.alloc(data.length * 2); data.forEach((v, i) => d.writeInt16LE(Math.round(v * 32768), i * 2)); h.write('RIFF', 0); h.writeUInt32LE(36 + d.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(rate, 24); h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(d.length, 40);
       const to = path.join(__dirname, 'eleven', f + '.wav'); if (!fs.existsSync(to)) { fs.writeFileSync(to, Buffer.concat([h, d])); console.log(f, (data.length / rate).toFixed(2), 'วิ'); }
     }
@@ -21,7 +22,9 @@ async function back(only) {
 }
 const only = process.argv.slice(2); if (only[0] === 'wav') back(only.slice(1)); else for (const p of PARTS.filter(p => !only.length || only.includes(p.id))) {
   const head = {}, pcm = []; let at = 0;
-  for (const f of files(p)) { // ดังเท่ากันทุกแบบ และเท่ากับในเกม: ช่วง .05 วิที่ดังสุด = .1 ยอดไม่เกิน .9
+  const songs = new Set(p.rows.filter(r => r.loop).flatMap(r => r.opts.map(o => o[0]))); // ดนตรี: เก็บเป็น mp3 ความดังปรับมาแล้วใน prep_music.py
+  for (const f of songs) { const e = path.join(__dirname, 'eleven', f), b = fs.readFileSync(e + '.mp3'); head[f] = ['mp3', at, b.length, JSON.parse(fs.readFileSync(e + '.json', 'utf8'))]; pcm.push(b, Buffer.alloc(b.length % 2)); at += (b.length + 1) >> 1; }
+  for (const f of files(p).filter(f => !songs.has(f))) { // ดังเท่ากันทุกแบบ และเท่ากับในเกม: ช่วง .05 วิที่ดังสุด = .1 ยอดไม่เกิน .9
     const { rate, x } = wav(f), w = rate / 20 | 0; let m = 0, pk = 0; for (let i = 0; i < x.length; i += w) { let e = 0, n = Math.min(w, x.length - i); for (let j = 0; j < n; j++) e += x[i + j] ** 2; m = Math.max(m, Math.sqrt(e / n)); } for (const v of x) pk = Math.max(pk, Math.abs(v));
     let end = x.length; const g = Math.min(.1 / m, .9 / pk); while (end && Math.abs(x[end - 1] * g) < .001) end--; const o = Buffer.alloc(end * 2); for (let i = 0; i < end; i++) o.writeInt16LE(Math.round(x[i] * g * 32767), i * 2); head[f] = [rate, at, end]; at += end; pcm.push(o);
   }

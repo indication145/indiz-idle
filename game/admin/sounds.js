@@ -72,13 +72,19 @@ const PARTS = [
     ['dionysus', 'ไดโอนีซุส', 'จอกทองรื่นเริง', 'น้ำองุ่นจากจอกทอง', 'แทมบูรีนกับขลุ่ย', 1, 0, 2],
     ['atlas', 'แอตลาส', 'โดมดารา', 'โดมหินดาวล็อก', 'โล่ฟ้าดาราก้อง', 1, 0, 3],
   ].map(([id, n, u, a, b, k, gap, pick]) => ({ id: `ult_${id}`, name: n, when: `ใช้อัลติ "${u}" รวมพลังแล้วกระแทก${k > 1 ? ` ${k} ครั้ง` : ''}`, opts: [a, a, b, b].map((t, i) => [`ult_${id}_${i + 1}`, `แบบ ${i + 1} ${t}`]), now: pick ? `ult_${id}_${pick}` : '', cut: .6, hits: [k, gap] })) },
+  // ดนตรีพื้นหลัง (ElevenLabs Music) เล่นวนจนกดหยุด  loop = ไฟล์เป็น mp3 ไม่ใช่ PCM เตรียมด้วย prep_music.py  now ว่าง = ยังไม่มีในเกม
+  { id: 'music', name: 'ดนตรีพื้นหลัง', rows: [
+    ['menu', 'เมนู', 'หน้าเข้าเกม และหน้าฮีโร่ สมบัติ แผนที่ อัญเชิญ', ['พิณกับขลุ่ย วิหารกรีก', 'เปียโนอบอุ่น', 'กล่องดนตรีพิกเซล']],
+    ['field', 'สนามรบ', 'ตอนลุยด่านทั่วไป ดังนานที่สุดในเกม ควรเลือกเพลงที่ฟังนานแล้วไม่เบื่อ', ['ผจญภัยเบาๆ พิณกับกลอง', 'ฮีโร่อนิเมะ คึกคัก', 'พิกเซลย้อนยุค']],
+    ['boss', 'บอส', 'คลื่นบอสของด่าน x-5 และ x-10 ดันเจี้ยน หอคอย อารีน่า และบอสโลก', ['ออร์เคสตรากลองใหญ่', 'ร็อกกับไวโอลิน', 'พิกเซลตื่นเต้น']],
+  ].map(([id, name, when, tags]) => ({ id: `music_${id}`, name, when: `${when} (ปุ่มฟังเล่นวนไปเรื่อยๆ กดซ้ำเพื่อหยุด)`, loop: true, vol: .5, now: '', opts: tags.map((t, i) => [`music_${id}_${i + 1}`, `แบบ ${i + 1} ${t}`]) })) },
 ];
 const files = p => [...new Set(p.rows.flatMap(r => r.twice ? [] : r.opts.map(o => o[0])))];
 // เปิดชุดเสียง: ไฟล์ = iv 12 ไบต์ + AES-256-GCM ของ [ความยาวหัว 4 ไบต์][หัว JSON { ชื่อ: [ตัวอย่างต่อวินาที, เริ่ม, จำนวน] }][เสียง 16 บิต]
 async function unpack(buf, hex) {
   const s = globalThis.crypto.subtle, k = await s.importKey('raw', Uint8Array.from(hex.match(/../g), x => parseInt(x, 16)), 'AES-GCM', false, ['decrypt']), d = await s.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, k, buf.slice(12));
   const n = new DataView(d).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(d, 4, n))), o = {};
-  for (const [f, [rate, at, len]] of Object.entries(h)) o[f] = { rate, data: Float32Array.from(new Int16Array(d.slice(4 + n + at * 2, 4 + n + (at + len) * 2)), v => v / 32768) }; return o;
+  for (const [f, [rate, at, len, loop]] of Object.entries(h)) o[f] = rate === 'mp3' ? { mp3: d.slice(4 + n + at * 2, 4 + n + at * 2 + len), loop } : { rate, data: Float32Array.from(new Int16Array(d.slice(4 + n + at * 2, 4 + n + (at + len) * 2)), v => v / 32768) }; return o;
 }
 const SoundList = { PARTS, files, unpack };
 if (typeof module !== 'undefined' && module.exports) module.exports = SoundList; else root.SoundList = SoundList;
