@@ -7,7 +7,7 @@ PICK = {
     'gacha': {'charge': 3, 'card': 3, 'sr': 3, 'ssr': 3},  # ผู้ใช้เลือก 2026-12-30
     'battle': {'boss': 9, 'win': 1, 'lose': 3},  # ผู้ใช้เลือก 2026-12-30
     'hit': {'blade': 1, 'heavy': 4, 'pierce': 2, 'magic': 8, 'thetis': 2, 'elf_water': 1, 'chloris': 2, 'dionysus': 1, 'chandra': 1, 'selene': 3, 'asteria': 2, 'elf_moon': 3},  # ผู้ใช้เลือก 2026-12-30 กลุ่มอาวุธ แล้วต่อด้วยเสียงเฉพาะตัว (id ฮีโร่)
-    'ult': {'suriyan': 2, 'circe': 1, 'tharawadi': 4, 'achilles': 4, 'orion': 3, 'artemis': 4, 'lycaon': 2, 'selene': 1, 'hades': 1},  # ผู้ใช้เลือก 2026-12-30 (id ฮีโร่)
+    'ult': {'suriyan': 2, 'circe': 1, 'tharawadi': 4, 'achilles': 4, 'orion': 3, 'artemis': 4, 'lycaon': 2, 'selene': 1, 'hades': 1, 'chandra': 1, 'phana': 3, 'pan': 1, 'thetis': 1, 'nyx': 3, 'eos': 1, 'proteus': 1, 'prometheus': 1, 'medea': 3, 'dionysus': 2, 'atlas': 3},  # ผู้ใช้เลือก 2026-12-30 และ SR 2026-12-31 (id ฮีโร่)
 }
 RATE = {'ult': 24000}  # อัลติมีหลายไฟล์และยาว ลดให้โหลดเบา
 LOUD = {'battle_boss': .55}  # เบากว่าปกติ ต้องตรงกับเลขความดังใน opts ของ game/admin/sounds.js
