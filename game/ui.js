@@ -1601,7 +1601,7 @@ const authFail = (msg, email) => started ? signup(msg, email) : loginShow(msg, e
 // เอาเซฟจากบัญชีมาเล่น (ล้างค่าแปลกปลอมก่อนเสมอ) เก็บรหัสรับของร้านค้าของเครื่องนี้ไว้
 function useCloud(s) { const me = game.s.shop.player; swap(s); game.s.shop.player = me; store(); return s; }
 const lineOf = s => `ด่าน ${stg(s.best)} · ฮีโร่ ${Object.keys(s.heroes).filter(id => !H[id].elf).length} ตัว · <i class="gem"></i> ${fmt(s.gems)}`;
-const ahead = (a, b) => ['pulls', 'kills', 'best', 'tower'].every(k => a[k] >= b[k]); // เซฟ a ไปไกลกว่าหรือเท่ากับ b ทุกด้าน: สุ่ม ฆ่ามอนสเตอร์ ด่าน หอคอย
+const ahead = (a, b) => ['pulls', 'kills', 'best', 'tower'].every(k => a[k] >= b[k]); // เซฟ a ไปไกลกว่าหรือเท่ากับ b ทุกด้าน: สุ่ม ฆ่ามอนสเตอร์ ด่าน หอคอย (tests/enter.test.js ตัดบรรทัดนี้ไปรัน)
 let joining = false;
 async function join() {
   const email = $('email').value.trim(); if (joining) return;

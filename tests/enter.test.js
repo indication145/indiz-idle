@@ -17,7 +17,7 @@ test('ทุกเซิร์ฟเวอร์มีภาพการ์ด �
 test('เข้าบัญชีแล้วมีสองเซฟ: บัญชีไกลกว่าทุกด้านใช้เลย เครื่องไกลกว่าแม้ด้านเดียวต้องถาม', () => {
   const run = (cloud, mine) => {
     const log = [], S = { Core: { cleanSave: s => s }, game: { s: mine, claimGift: () => null }, Member: { use() {} }, useCloud: s => { log.push('cloud'); return s; }, store() {}, sync: () => new Promise(() => {}), toast() {}, now: () => 0, away: 0, closed: null, choose: null, dlg: { open: false }, welcome() {}, back: null, show: () => log.push('ask'), lineOf: () => '' };
-    new Function('S', `with (S) { ${step('const ahead', '\nlet joining')}; ${step('function joined(', '\nlet choose')}; joined({ save: S.cloud }); }`)(Object.assign(S, { cloud })); return log.join(); };
+    new Function('S', `with (S) { ${step('const ahead', '\nlet joining')}\n; ${step('function joined(', '\nlet choose')}; joined({ save: S.cloud }); }`)(Object.assign(S, { cloud })); return log.join(); };
   const at = o => ({ name: 'a', pulls: 50, kills: 500, best: 100, tower: 20, heroes: {}, ...o });
   A.equal(run(at(), at({ name: 'b', pulls: 5, kills: 40, best: 12, tower: 0 })), 'cloud'); for (const k of ['pulls', 'kills', 'best', 'tower']) A.equal(run(at(), at({ name: 'b', [k]: 9999 })), 'ask', k);
   A.equal(run(at(), at({ kills: 600 })), ''); A.equal(run(null, at()), ''); A.equal(run(at(), at({ name: 'b', best: 1, pulls: 0 })), 'cloud');
