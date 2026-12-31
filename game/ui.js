@@ -503,15 +503,15 @@ async function rankShow(k = 'stage') {
   const draw = () => { peerList(draw); page(l ? l.length ? `<p class="note">${by} 50 คนแรก แตะชื่อเพื่อดูทีม</p>${l.map((p, i) => peerRow(p, i + 1)).join('')}` : `<p class="note">${none}</p>` : `<p class="note">ดึงรายชื่อไม่ได้ ลองใหม่อีกครั้ง</p>${OK('ปิด')}`); }; draw();
 }
 // ---------- สถิติการต่อสู้: ปุ่ม DPS ใต้สนามรบ  ตัวเลขทั้งหมดมาจาก game.meterSum()  วาดโครงครั้งเดียวแล้วอัปเดตเฉพาะตัวเลข รูปจะได้ไม่กะพริบ
-let dpsOld = false, dpsIds = '';
-const dpsRec = () => dpsOld && game.meterOld || game.meter;
+let dpsOld = false, dpsIds = '', dpsK = 'o'; // dpsK = แท็บที่ดูอยู่: o ทำ i รับ h ฟื้น
+const DPST = [['o', 'Dmg', 'ดาเมจที่ทำ'], ['i', 'Tank', 'ดาเมจที่รับ'], ['h', 'Heal', 'เลือดที่ฟื้น']];
+const dpsRec = () => dpsOld && game.meterOld || game.meter, dpsTab = k => { dpsK = k; dpsDraw(); dpsFit(); };
 function dpsShow(old = false) {
   dpsOld = old && !!game.meterOld; const m = dpsRec(), ids = Object.keys(m.who); dpsIds = ids.join();
-  show('สถิติการต่อสู้', `<div class="dps"><div class="dpsl"><div class="seg wide" role="group" aria-label="เลือกรอบ"><button data-act="dpsNow" aria-pressed="${!dpsOld}">รอบนี้</button><button data-act="dpsPrev" aria-pressed="${dpsOld}" ${game.meterOld ? '' : 'disabled'}>รอบก่อน</button></div>
-    <p class="dpst"><b id="dpsAt"></b> <span id="dpsEnd"></span></p>
-    <div class="dpss"><div><small>ทีมทำดาเมจ</small><b id="dpsOut"></b><small>ต่อวินาที</small></div><div class="r"><small>ทีมรับดาเมจ</small><b id="dpsIn"></b><small>ต่อวินาที</small></div><div class="h"><small>ทีมฟื้นเลือด</small><b id="dpsHeal"></b><small>ต่อวินาที</small></div></div>
-    <div class="dpsg" id="dpsGate"></div></div>
-    <div class="dpsr">${ids.map(id => `<div><span class="tile">${portrait(id)}${rim(id, 1)}</span><div><b>${H[id].name}</b><span class="dl"><em>Dmg</em><i class="db"><i id="do-${id}"></i></i><span id="dot-${id}"></span></span><span class="dl r"><em>Tank</em><i class="db"><i id="di-${id}"></i></i><span><span id="dit-${id}"></span> <span id="dib-${id}"></span></span></span><span class="dl h"><em>Heal</em><i class="db"><i id="dh-${id}"></i><i class="v" id="dv-${id}"></i></i><span><span id="dht-${id}"></span> <span id="dhl-${id}"></span></span></span></div></div>`).join('')}<p class="note" id="dpsTap"></p><p class="note">Dmg = ดาเมจที่ทำ Tank = ดาเมจที่รับ Heal = เลือดที่ฟื้นให้ทีมได้จริง ส่วนสีอ่อนคือดูดเลือดคืนตัวเองตอนตี เลือดเต็มอยู่แล้วไม่นับ</p></div></div>`); dpsDraw(); dpsFit();
+  show('สถิติการต่อสู้', `<div class="dps"><div class="dpsh"><p><b id="dpsAt"></b> <span id="dpsEnd"></span></p><div class="seg" role="group" aria-label="เลือกรอบ"><button data-act="dpsNow" aria-pressed="${!dpsOld}">รอบนี้</button><button data-act="dpsPrev" aria-pressed="${dpsOld}" ${game.meterOld ? '' : 'disabled'}>รอบก่อน</button></div></div>
+    <div class="dpss" role="group" aria-label="เลือกสถิติ">${DPST.map(([k, n, t]) => `<button class="${k}" data-act="dps_${k}"><small>${n}</small><b id="dpsS${k}"></b><small>${t}</small></button>`).join('')}</div>
+    <div class="dpsr">${ids.map(id => `<div><span class="tile">${portrait(id)}${rim(id, 1)}</span><b>${H[id].name}</b><span id="dt-${id}"></span><i class="db"><i id="db-${id}"></i><i class="v" id="dv-${id}"></i></i></div>`).join('')}</div>
+    <p class="dpsg" id="dpsGate"></p></div>`); dpsDraw(); dpsFit();
 }
 // พลังทีมรายตัว เปิดจากเลขพลังบนแถบบน (ผู้ใช้ให้เพิ่ม 2026-12-30)
 function powShow() {
@@ -521,14 +521,17 @@ function powShow() {
 }
 function dpsDraw() {
   if (!dlg.open || !$('dpsGate')) return; const m = dpsRec(); if (Object.keys(m.who).join() !== dpsIds) return dpsShow(dpsOld);
-  const o = game.meterSum(m), g = m.gate, bar = (id, v) => { $(id).style.transform = `scaleX(${v})`; }, top = Math.max(1e-9, ...o.rows.map(r => r.part)), hot = Math.max(1e-9, ...o.rows.map(r => r.hurt)), cure = Math.max(1e-9, ...o.rows.map(r => r.heal));
+  const o = game.meterSum(m), g = m.gate, t = Math.max(1, o.t), bar = (id, v) => { $(id).style.transform = `scaleX(${v})`; };
+  const part = { o: 'part', i: 'hurt', h: 'cure' }[dpsK], raw = { o: 'out', i: 'in', h: 'heal' }[dpsK], top = Math.max(1e-9, ...o.rows.map(r => r[raw])), box = dlg.querySelector('.dps'); box.dataset.k = dpsK;
+  for (const [k] of DPST) box.querySelector(`[data-act=dps_${k}]`).setAttribute('aria-pressed', k === dpsK);
   const pb = dlg.querySelector('[data-act=dpsPrev]'); pb.disabled = !game.meterOld;
   set('dpsAt', m.dg ? m.dg.id === 'tower' ? 'หอคอยชั้น ' + m.dg.f : `${dgOf(m.dg.id).name} ${dgLv(m.dg.id, m.dg.f)}` : 'ด่าน ' + stg(m.st));
-  set('dpsEnd', `สู้ ${Math.floor(o.t)} วินาที${m.end ? m.end === 'win' ? ' · ชนะ' : ' · แพ้' : m === game.meter ? '' : ' · ออกก่อนจบ'}`); set('dpsOut', fmt(o.dps)); set('dpsIn', fmt(o.hurt)); set('dpsHeal', fmt(o.hps));
-  for (const r of o.rows) { bar('do-' + r.id, r.part / top); bar('di-' + r.id, r.hurt / hot); bar('dh-' + r.id, r.heal / cure); bar('dv-' + r.id, r.leech / cure); set('dot-' + r.id, `${fmt(r.dps)}/วิ · ${Math.round(r.part * 100)}%`); set('dit-' + r.id, fmt(r.in)); set('dib-' + r.id, r.block >= 1 ? `· โล่กัน ${fmt(r.block)}` : ''); set('dht-' + r.id, fmt(r.heal)); set('dhl-' + r.id, r.leech >= 1 ? `· ดูดเลือด ${fmt(r.leech)}` : ''); }
-  set('dpsTap', o.tap ? `แตะช่วยตี ${fmt(o.tap)}/วิ` : '');
+  set('dpsEnd', `สู้ ${Math.floor(o.t)} วินาที${m.end ? m.end === 'win' ? ' · ชนะ' : ' · แพ้' : m === game.meter ? '' : ' · ออกก่อนจบ'}`); set('dpsSo', fmt(o.dps) + '/วิ'); set('dpsSi', fmt(o.hurt) + '/วิ'); set('dpsSh', fmt(o.hps) + '/วิ');
+  for (const r of o.rows) { bar('db-' + r.id, r[raw] / top); bar('dv-' + r.id, dpsK === 'h' ? r.leech / top : 0); html('dt-' + r.id, `<span>${fmt(r[raw] / t)}/วิ</span> <b>${Math.round(r[part] * 100)}%</b>`); }
+  if (dpsK === 'i') { const v = o.rows.reduce((a, r) => a + r.block, 0); return html('dpsGate', v >= 1 ? `<span>โล่กันไว้ทั้งทีม <b>${fmt(v / t)}</b>/วิ</span>` : 'รอบนี้ไม่มีโล่กันดาเมจ'); }
+  if (dpsK === 'h') return html('dpsGate', 'สีอ่อน = ดูดเลือดคืนตัวเอง เลือดเต็มแล้วไม่นับ');
   const have = o.bossDps || o.dps, ok = have >= g.dps; // เคยสู้บอสในรอบนี้แล้วใช้ค่าตอนตีบอสจริง
-  html('dpsGate', `<b>${m.dg ? m.dg.id === 'tower' ? 'ศัตรูชั้นนี้' : 'บอสดันเจี้ยนนี้' : 'บอสด่าน ' + stg(g.st)}</b><span>${g.time < Infinity ? `ต้องทำราว <b>${fmt(g.dps)}</b>/วิ ให้ทัน ${g.time} วินาที` : 'สู้ได้ไม่จำกัดเวลา'}</span><span>${o.bossDps ? 'ทีมตีบอสได้' : 'ทีมทำได้'} <b>${fmt(have)}</b>/วิ ${o.t < 2 || g.time === Infinity ? '' : `<em class="${ok ? 'ok' : 'no'}">${ok ? 'พอ' : 'ยังไม่พอ'}</em>`}</span>${o.bossDps ? '' : '<small>ตอนสู้หลายตัวพร้อมกัน ตัวเลขจะสูงกว่าตอนตีบอสตัวเดียว</small>'}`);
+  html('dpsGate', `<span>${m.dg ? m.dg.id === 'tower' ? 'ศัตรูชั้นนี้' : 'บอสดันเจี้ยนนี้' : 'บอส ' + stg(g.st)} ${g.time < Infinity ? `ต้องทำ <b>${fmt(g.dps)}</b>/วิ` : 'สู้ได้ไม่จำกัดเวลา'}</span>${o.bossDps ? `<span>ตีบอสได้ <b>${fmt(have)}</b>/วิ</span>` : ''}${o.t < 2 || g.time === Infinity ? '' : `<em class="${ok ? 'ok' : 'no'}">${ok ? 'พอ' : 'ยังไม่พอ'}</em>`}${o.tap ? `<span>แตะช่วยตี ${fmt(o.tap)}/วิ</span>` : ''}`);
 }
 // แตะหมุด: ดูศัตรูและรางวัลก่อนไป
 function nodeInfo(n) {
@@ -1919,7 +1922,7 @@ const ACT = {
   stay(b) { Stay.set(!Stay.on); b.textContent = stayLabel(); b.setAttribute('aria-pressed', Stay.on); set('stayNote', stayNote()); },
   num0: () => numSet(0), num1: () => numSet(1), num2: () => numSet(2),
   lang_th: () => langSet('th'), lang_en: () => langSet('en'), fx0: () => fxSet(0), fx1: () => fxSet(1), fx2: () => fxSet(2),
-  ...arenaUI.act, ...raidUI.act, rank: () => rankShow(), dps: () => dpsShow(), pow: () => powShow(), dpsNow: () => dpsShow(), dpsPrev: () => dpsShow(true), rename: () => naming(), guide: guideGo,
+  ...arenaUI.act, ...raidUI.act, rank: () => rankShow(), dps: () => dpsShow(), pow: () => powShow(), dpsNow: () => dpsShow(), dpsPrev: () => dpsShow(true), dps_o: () => dpsTab('o'), dps_i: () => dpsTab('i'), dps_h: () => dpsTab('h'), rename: () => naming(), guide: guideGo,
 };
 
 // ---------- กดปุ่มอัปเลเวล (หรือการ์ดในหน้าย่อยฮีโร่) ค้าง = รัวจนปล่อยนิ้ว เร็วขึ้นเรื่อยๆ (แตะสั้น = 1 ครั้งตามเดิม) ทองไม่พอปุ่มจะปิดและหยุดเอง

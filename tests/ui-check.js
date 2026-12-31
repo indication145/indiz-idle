@@ -8,6 +8,8 @@ Object.assign(g.s,{gold:8.4e14,gems:123456,ticket:37,tower:44});for(const k in g
 const peers=`[...Array(9)].map((_,i)=>({name:['Kana','ผู้เล่นชื่อยาวมากๆ','AI สายบุก','Somchai99'][i%4],icon:Object.keys(H)[i],star:11-i,lv:900-i*40,best:275-i*9,kills:1e6,tower:120-i*7,pts:1800-i*50,code:'ABCD234'+'EFGHJKLMN'[i],team:Object.keys(H).slice(i,i+4).map(id=>({id,star:12,lv:761,runes:[[0,'rage',6,15],[1,'rage',6,12]]}))}))`;
 const hid = ids[0], T = t => `openTab('${t}')`, HP = i => `hid='${hid}';openTab('hero');document.querySelectorAll('#subnav [data-sub]')[${i}].click()`;
 // [ชื่อหน้า, คำสั่งเปิด, แท็บที่ต้องอยู่ก่อน]
+// สถิติการต่อสู้: ใส่ตัวเลขยาวให้เลย ไม่งั้นรอบเพิ่งเริ่มเป็น 0 หมดแล้วมองไม่เห็นว่าล้น
+const DPS = (k, more = '', old = '') => `{const m=structuredClone(game.meter);m.t=131;m.tap=1.61e10;m.boss=1.33e10;m.bossT=31;m.gate=m.gate||game.bossGate();m.gate.dps=2.6e8;Object.values(m.who).forEach((w,i)=>Object.assign(w,{out:[2.23e9,9.82e10,3.5e9,4.8e8,1e9][i],in:[5.7e10,1.2e9,1e9,7.2e8,1e8][i],block:3.1e9,heal:[2.6e9,3.9e8,7.5e8,2.2e9,1e8][i],leech:[2.6e9,3.9e8,7.5e8,2.2e8,0][i]}));${more || 'game.meter=m;'}dpsShow(${old});dpsTab("${k}")}`;
 const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha','shop','tower','arena','raid','dgall','dungeon','mats','golds','runes'].map(t=>[t,T(t)]),
 ['hero_info',HP(0)],
   ['hero_rune',HP(1)],
@@ -22,7 +24,10 @@ const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha
   ['news','newsShow()'],
   ['sack','sackShow()'],
   ['book','bookShow()'],
-  ['dps','dpsShow()'],
+  ['dps',DPS('o')],
+  ['dps_i',DPS('i')],
+  ['dps_h',DPS('h')],
+  ['dps_old',DPS('o','m.dg={id:"s_circe",f:1};m.end="win";m.boss=0;game.meterOld=m;','true')],
   ['pow','powShow()'],
   ['node','nodeInfo(45)'],
   ['profile','pickIcon()'],

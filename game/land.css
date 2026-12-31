@@ -41,7 +41,6 @@ main{grid-area:2/2}
 #app:has(#guide:not([hidden])) .strip{padding:0;background:none;top:calc(var(--top) + 46px)}#app:has(#guide:not([hidden])) .strip>span{display:none}
 #dps{justify-self:start;min-height:28px;margin:2px 0;padding:0 8px;font-size:12.5px}
 .pwr{grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:4px 16px;align-items:start}.pwx{grid-column:2;grid-row:1/3;padding-right:28px}.pwh{grid-column:1}.pwi{padding:5px 0}.pwi:first-child{padding-top:0}.pwi .tile{width:46px;height:46px}
-dialog:has(.dps){width:min(640px,calc(100vw - 24px - var(--sl) - var(--sr)))}.dps{grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:12px;align-items:start}.dps .dpsr{margin-top:15px}.dps .dpsr>div{padding:3px 0}
 #app:has(#battle:not([hidden])) #guide{grid-area:2/2;align-self:start;margin:4px 0 0 66px;width:min(360px,56%);padding-right:8px;border:1px solid var(--gold2);border-radius:19px}#app:has(#battle:not([hidden])) .gtext{display:grid;gap:0;line-height:1.2}#app:has(#battle:not([hidden])) .gtext small{display:none}#app:has(#battle:not([hidden])) .gtext b{font-size:13px;white-space:normal}#app:has(#battle:not([hidden])) .gget{padding:3px 8px;font-size:13px}
 .lineup{grid-template-columns:repeat(4,64px);gap:9px;padding:0}
 .lineup .hc,.lineup .hc:has(>.fr){width:64px;height:90px}
