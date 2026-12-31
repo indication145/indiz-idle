@@ -233,3 +233,5 @@ dialog:has(.sack){width:min(780px,calc(100vw - 16px - var(--sl) - var(--sr)))}#d
 dialog:has(.rdg){width:min(780px,calc(100vw - 16px - var(--sl) - var(--sr)))}.rdg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start}
 /* เลือกเซิร์ฟเวอร์: การ์ดเรียงข้างกัน  เข้าสู่ระบบ: ปุ่มอยู่ขวา */
 dialog:has(.srvs),dialog:has(.logb .lor){width:min(720px,calc(100vw - 16px - var(--sl) - var(--sr)))}.srvs{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.logb:has(.lor){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start}
+/* ตั้งค่า: เสียงและจออยู่ซ้าย ภาพและปุ่มอยู่ขวา */
+dialog:has(.sets){width:min(680px,calc(100vw - 16px - var(--sl) - var(--sr)))}.sets{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px;align-items:start}

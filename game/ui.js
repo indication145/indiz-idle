@@ -476,7 +476,7 @@ function dpsShow(old = false) {
     <p class="dpst"><b id="dpsAt"></b> <span id="dpsEnd"></span></p>
     <div class="dpss"><div><small>ทีมทำดาเมจ</small><b id="dpsOut"></b><small>ต่อวินาที</small></div><div class="r"><small>ทีมรับดาเมจ</small><b id="dpsIn"></b><small>ต่อวินาที</small></div><div class="h"><small>ทีมฟื้นเลือด</small><b id="dpsHeal"></b><small>ต่อวินาที</small></div></div>
     <div class="dpsg" id="dpsGate"></div></div>
-    <div class="dpsr">${ids.map(id => `<div><span class="tile">${portrait(id)}${rim(id, 1)}</span><div><b>${H[id].name}</b><span class="dl"><em>Dmg</em><i class="db"><i id="do-${id}"></i></i><span id="dot-${id}"></span></span><span class="dl r"><em>Tank</em><i class="db"><i id="di-${id}"></i></i><span id="dit-${id}"></span></span><span class="dl h"><em>Heal</em><i class="db"><i id="dh-${id}"></i><i class="v" id="dv-${id}"></i></i><span id="dht-${id}"></span></span></div></div>`).join('')}<p class="note" id="dpsTap"></p><p class="note">Dmg = ดาเมจที่ทำ Tank = ดาเมจที่รับ Heal = เลือดที่ฟื้นให้ทีมได้จริง ส่วนสีอ่อนคือดูดเลือดคืนตัวเองตอนตี เลือดเต็มอยู่แล้วไม่นับ</p></div></div>`); dpsDraw();
+    <div class="dpsr">${ids.map(id => `<div><span class="tile">${portrait(id)}${rim(id, 1)}</span><div><b>${H[id].name}</b><span class="dl"><em>Dmg</em><i class="db"><i id="do-${id}"></i></i><span id="dot-${id}"></span></span><span class="dl r"><em>Tank</em><i class="db"><i id="di-${id}"></i></i><span id="dit-${id}"></span></span><span class="dl h"><em>Heal</em><i class="db"><i id="dh-${id}"></i><i class="v" id="dv-${id}"></i></i><span id="dht-${id}"></span></span></div></div>`).join('')}<p class="note" id="dpsTap"></p><p class="note">Dmg = ดาเมจที่ทำ Tank = ดาเมจที่รับ Heal = เลือดที่ฟื้นให้ทีมได้จริง ส่วนสีอ่อนคือดูดเลือดคืนตัวเองตอนตี เลือดเต็มอยู่แล้วไม่นับ</p></div></div>`); dpsDraw(); dpsFit();
 }
 // พลังทีมรายตัว เปิดจากเลขพลังบนแถบบน (ผู้ใช้ให้เพิ่ม 2026-12-30)
 function powShow() {
@@ -688,7 +688,7 @@ function teamPick(id) {
 
 // ---------- หน้าต่าง  show = แผ่นเงินมีป้ายชื่อ, full = เต็มจอเกม
 const dlg = $('dlg');
-const open = (h, full) => { dlg.className = full ? 'full' : ''; $('dlgBody').innerHTML = h; if (!dlg.open) { dlg.showModal(); uiSnd('open'); } };
+const open = (h, full) => { dlg.className = full ? 'full' : ''; dlg.style.translate = ''; $('dlgBody').innerHTML = h; if (!dlg.open) { dlg.showModal(); uiSnd('open'); } };
 const show = (title, body) => open(`<div class="plaque"><h2>${title}</h2></div><button class="orb x" data-close aria-label="ปิด">${ico('close')}</button><div class="paper">${body}</div>`);
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 dlg.addEventListener('click', e => { if (performance.now() - dragged < 80) { e.stopPropagation(); e.preventDefault(); } }, true); // ปล่อยหลังลากไม่นับเป็นแตะ
@@ -701,6 +701,20 @@ addEventListener('pointermove', e => {
   dlg.querySelectorAll('[data-pos]').forEach((b, i) => b.classList.toggle('drop', i === drag.to && i !== drag.from));
 });
 addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) dragEnd(true); }); addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) dragEnd(false); });
+// ลากหน้าต่างสถิติการต่อสู้ (ผู้ใช้ให้เพิ่ม 2026-12-31): จับตรงไหนก็ได้ที่ไม่ใช่ปุ่ม ไม่หลุดขอบจอ จำที่วางไว้จนกว่าจะปิดเกม  จอเล็กที่เนื้อหาต้องเลื่อน ใช้นิ้วจับที่ป้ายชื่อ
+let mv = null; const mvAt = [0, 0], inView = (v, a, b, size) => Math.max(4 - a, Math.min(size - 4 - b, v)), hasDps = () => dlg.open && !!dlg.querySelector('.dps');
+function dpsPut(r) { if (!r) { dlg.style.translate = ''; r = dlg.getBoundingClientRect(); } dlg.style.translate = `${inView(mvAt[0], r.left, r.right, innerWidth)}px ${inView(mvAt[1], r.top, r.bottom, innerHeight)}px`; }
+function dpsFit() { const p = dlg.querySelector('.paper'); p.style.touchAction = p.scrollHeight > p.clientHeight + 1 ? '' : 'none'; dpsPut(); }
+dlg.addEventListener('pointerdown', e => {
+  if (!e.isPrimary || e.button || !hasDps() || e.target === dlg || e.target.closest('button')) return; const p = dlg.querySelector('.paper'); if (e.target === p && e.offsetX > p.clientWidth) return; if (e.pointerType !== 'mouse' && p.contains(e.target) && !p.style.touchAction) return;
+  const t = (dlg.style.translate || '0px 0px').split(' ').map(parseFloat), q = dlg.getBoundingClientRect(), x = t[0] || 0, y = t[1] || 0; mv = { id: e.pointerId, x: e.clientX - x, y: e.clientY - y, sx: e.clientX, sy: e.clientY, el: e.target, on: false, r: { left: q.left - x, right: q.right - x, top: q.top - y, bottom: q.bottom - y } };
+});
+addEventListener('pointermove', e => {
+  if (!mv || e.pointerId !== mv.id) return; if (!hasDps()) { mv = null; return; } if (!mv.on) { if (Math.hypot(e.clientX - mv.sx, e.clientY - mv.sy) < 5) return; mv.on = true; if (mv.el.isConnected) mv.el.setPointerCapture(e.pointerId); }
+  mvAt[0] = inView(e.clientX - mv.x, mv.r.left, mv.r.right, innerWidth); mvAt[1] = inView(e.clientY - mv.y, mv.r.top, mv.r.bottom, innerHeight); dpsPut(mv.r);
+});
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (mv && e.pointerId === mv.id) { if (mv.on) dragged = performance.now(); mv = null; } });
+addEventListener('resize', () => { if (hasDps()) dpsFit(); });
 dlg.addEventListener('dragstart', e => { if (e.target.closest('[data-pos]')) e.preventDefault(); }); dlg.addEventListener('close', () => dragEnd(false));
 dlg.addEventListener('keydown', e => { const el = e.target.closest('[data-pos]'), k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!el || !k || drag) return; e.preventDefault(); const a = +el.dataset.pos, b = a + k; if (draft[b]) teamSwap(a, b); });
 const OK = t => `<button class="btn gold" data-close>${t}</button>`;
@@ -1301,8 +1315,8 @@ function fxSet(n) {
   dlg.querySelectorAll('[data-act^=fx]').forEach(b => b.setAttribute('aria-pressed', b.dataset.act === 'fx' + n)); set('fxNote', FXL[n][1]);
 }
 // กันหน้าจอดับ (stay.js) ปุ่มในตั้งค่า เบราว์เซอร์ที่ไม่รองรับไม่มีปุ่ม บอกวิธีตั้งที่เครื่องแทน
-const stayLabel = () => 'กันหน้าจอดับ: ' + (Stay.on ? 'เปิด' : 'ปิด'), stayNote = () => !Stay.can() ? 'เบราว์เซอร์นี้กันหน้าจอดับไม่ได้ ให้ตั้งเวลาล็อกหน้าจอในเครื่องเป็น "ไม่ล็อก"' : !Stay.on ? 'จอดับตามเวลาของเครื่อง ระหว่างจอดับได้ทองแบบออฟไลน์' : Stay.state === 'no' ? 'เครื่องยังไม่ยอมให้กันจอดับ ลองปิดโหมดประหยัดแบต' : 'เปิดเกมค้างไว้แล้วจอไม่ดับ ทีมสู้ต่อเนื่อง ควรเสียบชาร์จถ้าเปิดนาน';
-const stayRow = () => `${Stay.can() ? `<button class="plain" data-act="stay" id="stayBtn">${stayLabel()}</button>` : ''}<p class="note fxn" id="stayNote">${esc(stayNote())}</p>`;
+const stayLabel = () => Stay.on ? 'เปิดอยู่' : 'ปิดอยู่', stayNote = () => !Stay.can() ? 'เบราว์เซอร์นี้กันหน้าจอดับไม่ได้ ให้ตั้งเวลาล็อกหน้าจอในเครื่องเป็น "ไม่ล็อก"' : !Stay.on ? 'จอดับตามเวลาของเครื่อง ระหว่างจอดับได้ทองแบบออฟไลน์' : Stay.state === 'no' ? 'เครื่องยังไม่ยอมให้กันจอดับ ลองปิดโหมดประหยัดแบต' : 'เปิดเกมค้างไว้แล้วจอไม่ดับ ทีมสู้ต่อเนื่อง ควรเสียบชาร์จถ้าเปิดนาน';
+const stayRow = () => `<div class="row fxl"><span id="stayL">กันหน้าจอดับ</span>${Stay.can() ? `<button class="plain mini" data-act="stay" id="stayBtn" aria-labelledby="stayL stayBtn" aria-pressed="${Stay.on}">${stayLabel()}</button>` : ''}</div><p class="note fxn" id="stayNote">${esc(stayNote())}</p>`;
 Stay.tell = () => { if ($('stayNote')) set('stayNote', stayNote()); };
 // ตัวเลขดาเมจในสนามรบ (num.js) มีตัวอย่างให้เห็นก่อนเลือก
 const NUML = [['ปิด', 'ซ่อนเลขดาเมจและเลขฟื้นชีวิต ยังดูยอดรวมได้ที่ปุ่ม DPS'], ['ปกติ', 'ขาว = ปกติ เขียว ▲ = ธาตุชนะ เทา ▼ = ธาตุแพ้ ส้มมีประกาย = คริ'], ['อลังการ', 'เลขคริเด้งเข้ามาพร้อมแสงแตก คริที่แรงที่สุดได้เลขยักษ์']];
@@ -1321,13 +1335,12 @@ function homeShow() {
   show('เพิ่มลงหน้าจอโฮม', `<ol class="homeol">${(isApple ? ['เปิดเกมนี้ใน Safari', 'แตะปุ่มแชร์', 'เลือก "เพิ่มไปยังหน้าจอโฮม" แล้วแตะเพิ่ม'] : ['เปิดเกมนี้ใน Chrome', 'แตะปุ่มเมนู 3 จุด มุมขวาบน', 'เลือก "เพิ่มลงในหน้าจอหลัก" หรือ "ติดตั้งแอป"']).map(t => `<li>${t}</li>`).join('')}</ol><p class="note">ถ้าเปิดจากลิงก์ใน LINE หรือ Facebook ให้เลือกเปิดในเบราว์เซอร์ก่อน และเข้าบัญชีไว้ เซฟจะได้ตามไป</p>${OK('ปิด')}`);
 }
 function settings(msg = '') {
-  show('ตั้งค่า', `${manySrv ? `<button class="plain" data-act="server">${esc(Member.srv.name)} · เปลี่ยนเซิร์ฟเวอร์</button>` : ''}${account()}${SNDON.music ? musRow() : ''}${anySnd ? volRow() : ''}
-    ${stayRow()}${fxRow()}${numRow()}${homeBtn()}
-    <p class="note">${Member.email ? 'เซฟเก็บทั้งในบัญชีและ' : 'เกมบันทึก'}ในเบราว์เซอร์เครื่องนี้${saveOk ? 'ให้อัตโนมัติ' : `ไม่ได้ กรุณา${noCode() ? 'เข้าบัญชี' : 'คัดลอกรหัสเซฟเก็บไว้'}`} ถ้าย้ายเครื่องให้ใช้${Member.email ? 'อีเมลเดิม' : noCode() ? 'บัญชีอีเมล' : 'รหัสเซฟ'}</p>
-    ${noCode() ? '' : `    <label for="code" class="note">รหัสเซฟ</label><textarea id="code" spellcheck="false"></textarea>
-    <button class="plain" data-act="export">สร้างและคัดลอกรหัสเซฟ</button><button class="plain" data-act="import">โหลดจากรหัสในช่อง</button>`}
-    ${game.noHero() ? '' : '<button class="plain" data-act="mail">กล่องจดหมาย</button><button class="plain" data-act="news">ประกาศล่าสุด</button>'}${codeBtn()}
-    <button class="plain warn" data-act="reset">เริ่มเกมใหม่ทั้งหมด</button><p class="note" id="setMsg">${msg}</p>${OK('ปิด')}`); numDraw();
+  // จัดให้เล็กกะทัดรัด (ผู้ใช้กำหนด 2026-12-31): แถวละเรื่อง ปุ่มอยู่ขวา ปุ่มเมนูเรียง 2 คอลัมน์  จอนอนแบ่งสองช่อง  ปิดด้วยปุ่ม X
+  show('ตั้งค่า', `<div class="sets"><div>${manySrv ? `<div class="row fxl"><b>${esc(Member.srv.name)}</b><button class="plain mini" data-act="server">เปลี่ยน</button></div>` : ''}${account()}${SNDON.music ? musRow() : ''}${anySnd ? volRow() : ''}
+    ${stayRow()}</div><div>${fxRow()}${numRow()}
+    ${noCode() ? '' : '<label for="code" class="note">รหัสเซฟ</label><textarea id="code" spellcheck="false"></textarea>'}
+    <div class="setg">${noCode() ? '' : '<button class="plain" data-act="export">คัดลอกรหัสเซฟ</button><button class="plain" data-act="import">โหลดจากรหัส</button>'}${game.noHero() ? '' : '<button class="plain" data-act="mail">กล่องจดหมาย</button><button class="plain" data-act="news">ประกาศล่าสุด</button>'}${codeBtn()}${homeBtn()}<button class="plain warn" data-act="reset">เริ่มเกมใหม่ทั้งหมด</button></div>
+    <p class="note fxn" id="setMsg" role="status">${msg}</p><p class="note fxn">${Member.email ? 'เซฟเก็บทั้งในบัญชีและ' : 'เกมบันทึก'}ในเบราว์เซอร์เครื่องนี้${saveOk ? 'ให้อัตโนมัติ' : `ไม่ได้ กรุณา${noCode() ? 'เข้าบัญชี' : 'คัดลอกรหัสเซฟเก็บไว้'}`} ถ้าย้ายเครื่องให้ใช้${Member.email ? 'อีเมลเดิม' : noCode() ? 'บัญชีอีเมล' : 'รหัสเซฟ'}</p></div></div>`); numDraw();
 }
 // ---------- ประกาศ: ขึ้นตอนเข้าเกมจนกว่าจะปิดหน้าต่าง 1 ครั้ง ดูซ้ำได้ในตั้งค่า
 // ประกาศใหม่: แก้ข้อความที่นี่ แล้วเพิ่มเลข DATA.news ใน core.js  ตัวเลขอัตราและราคาอ่านจากระบบ ห้ามพิมพ์เอง
@@ -1566,7 +1579,7 @@ function newsShow() {
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 function account() {
   if (!Member.open) return '';
-  return Member.email ? `<p class="note acc">บัญชี <b>${esc(Member.email)}</b><br>${Member.savedAt ? 'บันทึกขึ้นบัญชีล่าสุด ' + new Date(Member.savedAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.' : 'กำลังบันทึกขึ้นบัญชี'}</p><button class="plain" data-act="leave">ออกจากบัญชี</button>` : '<button class="btn gold" data-act="signup">สมัครสมาชิก / เข้าบัญชี</button>';
+  return Member.email ? `<div class="row fxl"><p class="note acc"><b>${esc(Member.email)}</b>${Member.savedAt ? 'บันทึกล่าสุด ' + new Date(Member.savedAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.' : 'กำลังบันทึกขึ้นบัญชี'}</p><button class="plain mini" data-act="leave">ออกจากบัญชี</button></div>` : '<button class="btn gold" data-act="signup">สมัครสมาชิก / เข้าบัญชี</button>';
 }
 const giftText = o => 'รับของวันนี้: ' + [o.gems && `เพชร ${o.gems}`, o.ticket && `ตั๋ว ${o.ticket} ใบ`].filter(Boolean).join(' + ');
 const giftPack = () => DATA.shop.find(p => p.id === DATA.cbt.pack);
@@ -1588,6 +1601,7 @@ const authFail = (msg, email) => started ? signup(msg, email) : loginShow(msg, e
 // เอาเซฟจากบัญชีมาเล่น (ล้างค่าแปลกปลอมก่อนเสมอ) เก็บรหัสรับของร้านค้าของเครื่องนี้ไว้
 function useCloud(s) { const me = game.s.shop.player; swap(s); game.s.shop.player = me; store(); return s; }
 const lineOf = s => `ด่าน ${stg(s.best)} · ฮีโร่ ${Object.keys(s.heroes).filter(id => !H[id].elf).length} ตัว · <i class="gem"></i> ${fmt(s.gems)}`;
+const ahead = (a, b) => ['pulls', 'kills', 'best', 'tower'].every(k => a[k] >= b[k]); // เซฟ a ไปไกลกว่าหรือเท่ากับ b ทุกด้าน: สุ่ม ฆ่ามอนสเตอร์ ด่าน หอคอย
 let joining = false;
 async function join() {
   const email = $('email').value.trim(); if (joining) return;
@@ -1605,7 +1619,9 @@ function joined(r) {
   if (!cloud) return done(null, r.isNew ? 'สมัครสำเร็จ ยินดีต้อนรับ' : 'เข้าบัญชีแล้ว');
   if (fresh) return done(cloud, 'เข้าบัญชีแล้ว เล่นต่อจากเซฟเดิม');
   // เซฟเครื่องนี้เล่นต่อจากเซฟในบัญชีอยู่แล้ว (เช่น เข้าบัญชีใหม่บนเครื่องเดิม): ใช้ของเครื่องนี้เลย ไม่ต้องถาม
-  if (cloud.name && cloud.name === mine.name && ['pulls', 'kills', 'best', 'tower'].every(k => cloud[k] <= mine[k]) && Object.keys(cloud.heroes).every(k => mine.heroes[k] && cloud.heroes[k].lv <= mine.heroes[k].lv)) return done(null, 'เข้าบัญชีแล้ว');
+  if (cloud.name && cloud.name === mine.name && ahead(mine, cloud) && Object.keys(cloud.heroes).every(k => mine.heroes[k] && cloud.heroes[k].lv <= mine.heroes[k].lv)) return done(null, 'เข้าบัญชีแล้ว');
+  // เซฟในบัญชีไปไกลกว่าทุกด้าน: ใช้เซฟในบัญชีเลย  เครื่องนี้ไกลกว่าแม้ด้านเดียวต้องถาม เพราะเซฟที่ไม่ได้เลือกจะหาย
+  if (ahead(cloud, mine)) return done(cloud, 'เข้าบัญชีแล้ว ใช้เซฟในบัญชี');
   // มีเซฟทั้งสองที่: ให้เลือก ปิดหน้าต่างโดยไม่เลือก = ไม่เข้าบัญชี ไม่มีเซฟไหนถูกทับ
   const next = closed; closed = () => { Member.leave(r.token); toast('ยังไม่ได้เข้าบัญชี'); if (next) next(); };
   choose = k => { closed = next; choose = null; done(k === 'cloud' ? cloud : null, k === 'cloud' ? 'ใช้เซฟในบัญชีแล้ว' : 'ใช้เซฟเครื่องนี้แล้ว'); };
@@ -1811,7 +1827,7 @@ const ACT = {
   import() { if (noCode()) return; try { const j = Core.cleanSave(JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))))); if (!j) throw 0; const me = game.s.shop.player; swap(j); game.s.shop.player = game.s.shop.player || me; store(); set('setMsg', 'โหลดเซฟแล้ว'); } catch (e) { set('setMsg', 'รหัสไม่ถูกต้อง ลองคัดลอกใหม่ทั้งหมด'); } },
   reset(b) { if (Date.now() - armed > 4000) { armed = Date.now(); b.textContent = 'กดอีกครั้งเพื่อลบความคืบหน้าทั้งหมด'; return; } armed = 0; const shop = game.s.shop; swap(null); game.s.shop = shop; if (DATA.cbt && !game.canGift()) game.s.gems += DATA.cbt.gems; store(); redraw(); // สิทธิ์ที่ซื้อไว้ไม่หาย
     tale(0); },
-  stay(b) { Stay.set(!Stay.on); b.textContent = stayLabel(); set('stayNote', stayNote()); },
+  stay(b) { Stay.set(!Stay.on); b.textContent = stayLabel(); b.setAttribute('aria-pressed', Stay.on); set('stayNote', stayNote()); },
   num0: () => numSet(0), num1: () => numSet(1), num2: () => numSet(2),
   fx0: () => fxSet(0), fx1: () => fxSet(1), fx2: () => fxSet(2),
   ...arenaUI.act, ...raidUI.act, rank: () => rankShow(), dps: () => dpsShow(), pow: () => powShow(), dpsNow: () => dpsShow(), dpsPrev: () => dpsShow(true), rename: () => naming(), guide: guideGo,
