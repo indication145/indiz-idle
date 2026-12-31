@@ -8,8 +8,8 @@ const CARE = ['bloom', 'song', 'moonbeam', 'vines', 'dawn', 'revel', 'firmament'
 const hz = m => 440 * 2 ** ((m - 69) / 12); // เลขโน้ต MIDI > ความถี่
 
 // ---------- ปุ่มความดังรวม (แถบลากในตั้งค่า): ทุกเสียงต้องต่อเข้า outOf(c) ห้ามต่อเข้า c.destination ตรงๆ
-let level = 1, musLevel = 0; const outs = new WeakMap(), musOuts = new WeakMap(), loud = v => v * v; // หูได้ยินไม่เป็นเส้นตรง ยกกำลังสองแล้วลากครึ่งทางฟังเหมือนดังครึ่งหนึ่ง
-const outOf = (c, m = outs, v = level) => { let g = m.get(c); if (!g) { g = c.createGain(); g.gain.value = loud(v); g.connect(c.destination); m.set(c, g); } return g; }; // ดนตรีมีปุ่มความดังของตัวเอง (musOuts)
+let level = 1; const outs = new WeakMap(), loud = v => v * v; // หูได้ยินไม่เป็นเส้นตรง ยกกำลังสองแล้วลากครึ่งทางฟังเหมือนดังครึ่งหนึ่ง
+const outOf = c => { let g = outs.get(c); if (!g) { g = c.createGain(); g.gain.value = loud(level); g.connect(c.destination); outs.set(c, g); } return g; };
 
 // ---------- เครื่องเสียง 1 ชุดต่อ 1 context: เสียงแห้ง + เสียงก้อง > กันเสียงแตก > ลำโพง
 const rigs = new WeakMap();
@@ -160,32 +160,35 @@ function gaPlay(name, rate) {
 }
 const pcm = (c, [rate, b64]) => { const s = atob(b64), n = s.length >> 1, b = c.createBuffer(1, n, rate), d = b.getChannelData(0); for (let i = 0; i < n; i++) { const v = s.charCodeAt(i * 2) | s.charCodeAt(i * 2 + 1) << 8; d[i] = (v > 32767 ? v - 65536 : v) / 32768; } return b; };
 
+// ---------- เพลงพื้นหลัง (bgm_<ชื่อ>.js จาก make_bgm.py) ไฟล์ใหญ่ จึงโหลดเมื่อถึงฉากที่ใช้เท่านั้น เล่นทีละเพลง สลับแล้วจางเข้าออก
+// [เริ่มวน, ยาว] เล่นท่อนเปิดก่อนแล้ววนเฉพาะช่วงนั้น  กลับมาเพลงเดิมเล่นต่อจากที่ค้างไว้ (songPos)  เก็บเสียงที่ถอดแล้วเพลงเดียว ไม่กินแรมมือถือ
+let songLv = .7, song = '', songNow = null, songBuf = ['', null]; const songPos = {}, songLoad = {};
+const songLen = k => { const [a, L] = root.BGM?.[k]?.[0] || [0, 75]; return a + L; };
+const songAt = () => songNow ? songNow.from + Math.max(0, ac.currentTime - songNow.t) : 0; // เล่นไปแล้วกี่วินาทีนับจากต้นเพลง ไม่ตัดรอบ
+const songFile = k => root.BGM?.[k] ? Promise.resolve() : songLoad[k] ||= new Promise((ok, no) => { // เลขเวอร์ชันเดียวกับ sound.js จะได้ไม่ค้างเพลงเก่า
+  const s = document.createElement('script'), v = document.querySelector('script[src^="sound.js"]')?.getAttribute('src').split('?')[1]; s.src = `bgm_${k}.js` + (v ? '?' + v : ''); s.onload = ok; s.onerror = () => { s.remove(); setTimeout(() => { delete songLoad[k]; if (song === k) song = ''; }, 3e4); no(new Error(k)); }; document.head.append(s);
+});
+const songCut = t => { if (!songNow) return; const { k, s, g } = songNow, n = ac.currentTime, [a, L] = root.BGM[k][0], at = songAt(); songPos[k] = at < a + L ? at : a + (at - a) % L; songNow = null; try { g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(0, n + t); s.stop(n + t + .02); } catch (e) { /* จบไปแล้ว */ } };
+async function songPlay(k, fade) {
+  songCut(fade); if (!k) return;
+  try {
+    await songFile(k); if (song !== k) return; const c = ctx(), [[a, L], b64] = root.BGM[k]; if (!c) return;
+    if (songBuf[0] !== k) { songBuf = ['', null]; const b = await c.decodeAudioData(Uint8Array.from(atob(b64), x => x.charCodeAt(0)).buffer); if (song !== k) return; songBuf = [k, b]; }
+    const s = c.createBufferSource(), g = c.createGain(), n = c.currentTime, from = songPos[k] || 0; s.buffer = songBuf[1]; s.loop = true; s.loopStart = a; s.loopEnd = a + L;
+    g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(1, n + (from ? fade : .05)); s.connect(g).connect(songOut(c)); s.start(n, from); songNow = { k, s, g, t: n, from };
+  } catch (e) { /* โหลดเพลงไม่ได้ก็เล่นต่อแบบเงียบ */ }
+}
+let songBus = null; const songOut = c => { if (!songBus) { songBus = c.createGain(); songBus.gain.value = loud(songLv); songBus.connect(outOf(c)); } return songBus; };
+
 let ac = null, last = -9, live = [], hits = [], hitAt = {}, hitLast = -9, twiceAt = {}, hitDone = {};
 const busy = now => live.some(k => k.end - .5 > now); // อัลติกำลังดัง เสียงตีต้องหลบให้
 // ตีรัวหรือโดนหลายตัวพร้อมกันนับเป็นครั้งเดียว ชนิดเดียวกันห่างกันอย่างน้อย gap วินาที และดังพร้อมกันไม่เกิน 4
 const room = (now, key, gap) => { hits = hits.filter(k => k.end > now); if (hits.length > 3 || now - (hitAt[key] || -9) < gap) return false; hitAt[key] = now; return true; };
 const ctx = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') Promise.resolve(ac.resume()).catch(() => {}); } catch (e) { /* ไม่มีเสียงก็เล่นต่อได้ */ } return ac; };
-// ---------- ดนตรีพื้นหลัง: mu_<ชื่อ>.js โหลดเมื่อต้องใช้  MUSFX.<ชื่อ> = [mp3, [เริ่ม, ยาว]] วนเฉพาะช่วงนั้น เพราะหัวท้ายไฟล์มีช่องเงียบ
-const MUSVOL = .5, musBuf = new Map(), musPos = {}, musTry = {}; let mus = null, musWant = '', musBusy = ''; // MUSVOL ต้องตรงกับ vol ใน game/admin/sounds.js  musPos = เล่นค้างถึงวินาทีไหน กลับมาแล้วเล่นต่อ
-const musCut = fade => { if (!mus) return; const { c, g, s, name, t0, from, loop } = mus, now = c.currentTime; mus = null; musPos[name] = loop[0] + (((from + now - t0 - loop[0]) % loop[1]) + loop[1]) % loop[1]; g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(0, now, fade / 4); s.stop(now + fade * 1.5); };
-const musLoad = name => { if (Date.now() - (musTry[name] || 0) < 2e4) return; musTry[name] = Date.now(); const v = document.querySelector('meta[name="indiz-build"]')?.content, e = document.createElement('script'); e.async = true; e.src = `mu_${name}.js${v ? '?v=' + v : ''}`; e.onerror = () => e.remove(); document.head.append(e); }; // โหลดไม่ได้ ลองใหม่ทุก 20 วินาที
-const musPlay = async (c, name, [b64, loop]) => {
-  if (musBusy) return; musBusy = name; let b = musBuf.get(name);
-  try { if (!b) b = await c.decodeAudioData(Uint8Array.from(atob(b64), x => x.charCodeAt(0)).buffer); } catch (e) { musTry[name] = Date.now(); delete window.MUSFX[name]; b = null; } musBusy = ''; if (!b) return;
-  musBuf.delete(name); musBuf.set(name, b); if (musBuf.size > 3) musBuf.delete(musBuf.keys().next().value); // เพลงที่แกะแล้วกินหน่วยความจำราว 15 MB ต่อเพลง
-  if (musWant !== name) return; musCut(.8); const now = c.currentTime, s = c.createBufferSource(), g = c.createGain(), from = musPos[name] ?? loop[0]; s.buffer = b; s.loop = true; s.loopStart = loop[0]; s.loopEnd = loop[0] + loop[1]; g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(MUSVOL, now + .8); s.connect(g).connect(outOf(c, musOuts, musLevel)); s.start(now, from); mus = { c, s, g, name, t0: now, from, loop };
-};
-
 const Sound = {
   HIT, MUSIC, TAP, AGAIN, ULTGAP, score, ctx, out: outOf,
   // ความดังรวม 0-1 มีผลกับเสียงที่กำลังดังอยู่ด้วย  1 = ดังเท่าที่ผู้ใช้ approve ไว้
   volume(v) { level = Math.max(0, Math.min(1, +v || 0)); if (ac) outOf(ac).gain.value = loud(level); return level; },
-  // ดนตรี: เรียกซ้ำได้เรื่อยๆ ด้วยเพลงที่ควรดังตอนนี้ '' = หยุด  v = ความดัง 0-1 แยกจากเสียงเกม  ยังไม่เคยแตะจอ (เบราว์เซอร์ยังไม่ให้มีเสียง) = รอ
-  music(name, v = musLevel) {
-    musLevel = Math.max(0, Math.min(1, +v || 0)); if (ac) outOf(ac, musOuts, musLevel).gain.value = loud(musLevel); if (!musLevel) name = ''; musWant = name; if (!name) return musCut(.2);
-    if (mus && mus.name === name) return; const d = typeof MUSFX === 'undefined' ? null : MUSFX[name]; if (!d) return musLoad(name); if (ac && ac.state === 'running') musPlay(ac, name, d);
-  },
-  get song() { return mus ? mus.name : ''; },
   // อัลติ (ult_sfx.js แยกรายฮีโร่) e = เหตุการณ์ skill, T = วินาทีที่กระแทกครั้งสุดท้าย, rate = ความเร็วภาพ  ฮีโร่ที่ยังไม่มีไฟล์ = เงียบ
   // ความสูงของเสียงไม่เปลี่ยนตามความเร็ว: ตัดหัวช่วงรวมพลังออกแทน ให้ระเบิดตรงกับดาเมจเสมอ  ครั้งก่อนสุดท้ายดังสั้นและเบาแบบที่ผู้ใช้ฟัง
   ult(e, T, { rate = 1, vol = 1 } = {}) {
@@ -205,6 +208,10 @@ const Sound = {
     const at = again ? Math.max(now, (hitDone[g] || -9) + AGAIN[2]) : now, near = !again && now - hitLast < .08, rate = (.94 + Math.random() * .13) * (again ? AGAIN[0] : 1); hitLast = now; hitDone[g] = at; // สูงต่ำต่างกันเล็กน้อย ตีรัวแล้วไม่ซ้ำเป็นเครื่องจักร
     try { const s = c.createBufferSource(), bus = c.createGain(); s.buffer = hitBuf[g] ||= pcm(c, S[g]); s.playbackRate.value = rate; bus.gain.value = HITVOL * (busy(now) ? .5 : 1) * (near ? .7 : 1) * (again ? AGAIN[1] : 1); s.connect(bus).connect(outOf(c)); s.start(at); hits.push({ bus, end: at + S[g][1].length * 3 / 8 / S[g][0] / rate }); } catch (x) { /* เสียงพลาดต้องไม่ทำให้เกมหยุด */ }
   },
+  // เพลงพื้นหลัง: เรียกซ้ำด้วยชื่อเดิมได้ตลอด ไม่เริ่มใหม่  '' = หยุด  songVol = ความดังเพลงแยกจากเอฟเฟกต์ 0-1  songAt = [ชื่อ, เล่นไปกี่วินาที, หนึ่งรอบยาวเท่าไร]
+  song(k, fade = .8) { if (k === song) return; song = k; songPlay(k, fade); },
+  songVol(v) { songLv = Math.max(0, Math.min(1, +v || 0)); if (songBus) songBus.gain.value = loud(songLv); return songLv; },
+  songAt: () => [songNow ? songNow.k : '', songAt(), songLen(songNow ? songNow.k : song)],
   // เสียงปุ่มและเมนู (ui_sfx.js): การกดครั้งเดียวอาจเรียกหลายเสียง เล่นเฉพาะเสียงที่สำคัญสุด  กดรัวแล้วเสียงเดิมจางออกก่อน ไม่ซ้อนกัน
   ui(name) { if (!UIRANK[name] || own && UIRANK[name] < 3) return; if (!pend) setTimeout(() => { const k = pend; pend = ''; if (k) uiPlay(k); }, 0); if (!pend || UIRANK[name] > UIRANK[pend]) pend = name; },
   // เสียงอัญเชิญ charge card sr ssr และผลการต่อสู้ boss win lose  การกดที่มีเสียงนี้แล้วไม่ดังเสียงแตะปุ่มหรือเปิดหน้าต่างซ้ำ
