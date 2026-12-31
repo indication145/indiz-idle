@@ -111,7 +111,9 @@ const X4 = RU.row4.kinds, x4Name = x => `${X4[x[0]].name} Lv.${x[1]}`, x4Num = (
 const x4Line = r => r.x ? `<p class="x4l"><span><b>${x4Name(r.x)}</b> ${X4[r.x[0]].text}</span><b>${x4Val(r.x)}</b></p>` : '';
 // รูน 6 ดาว +15 เท่านั้น: ไฟลุกทั้งกรอบ (.mx ใน style.css ผู้ใช้กำหนด 2026-12-31)
 const maxed = r => r.star >= RU.maxStar && r.lv >= RU.rate.length ? ' mx' : '';
-const tile = (r, attr = `data-rune="${r.id}"`) => `<button class="rune ${r.c} s${r.star}${r.x ? ' x4' : ''}${maxed(r)}" ${attr} data-tip="${r.id}" aria-label="${runeName(r)} ${r.star} ดาว${r.x ? 'ม่วง แถว 4 ' + x4Name(r.x) : ''} +${r.lv}${r.by ? ' ใส่อยู่กับ' + H[r.by].name : ''}${r.lock ? ' ล็อกไว้' : ''}"><img class="gemr" src="assets/rune_${r.set}_${r.c}.png" alt=""><i>${'★'.repeat(r.star)}</i>${r.lv ? `<b>+${r.lv}</b>` : ''}${r.by ? `<img class="face" src="${face(r.by)}" alt="">` : ''}${r.lock ? ico('lock') : ''}</button>`;
+// ดาวบนเม็ดรูน: วาดด้วย CSS ย่อเองตามความกว้างเม็ด ห้ามใช้ตัวอักษร ★ เพราะแต่ละเครื่องกว้างไม่เท่ากันจนล้นกรอบ
+const rstar = n => '<s></s>'.repeat(n);
+const tile = (r, attr = `data-rune="${r.id}"`) => `<button class="rune ${r.c} s${r.star}${r.x ? ' x4' : ''}${maxed(r)}" ${attr} data-tip="${r.id}" aria-label="${runeName(r)} ${r.star} ดาว${r.x ? 'ม่วง แถว 4 ' + x4Name(r.x) : ''} +${r.lv}${r.by ? ' ใส่อยู่กับ' + H[r.by].name : ''}${r.lock ? ' ล็อกไว้' : ''}"><img class="gemr" src="assets/rune_${r.set}_${r.c}.png" alt=""><i>${rstar(r.star)}</i>${r.lv ? `<b>+${r.lv}</b>` : ''}${r.by ? `<img class="face" src="${face(r.by)}" alt="">` : ''}${r.lock ? ico('lock') : ''}</button>`;
 // เอาเมาส์ชี้รูน = กล่องบอกออปชันของเม็ดนั้น (ผู้ใช้ให้เพิ่ม 2026-12-28) เฉพาะเมาส์ จอสัมผัสแตะดูรายละเอียดตามเดิม  ใช้ popover เพราะต้องลอยเหนือหน้าต่าง dialog
 const tipHtml = r => { const w = r.by ? game.worn(r.by).filter(q => q && q.set === r.set).length : 0, S = RU.sets[r.set];
   return `<b>${runeName(r)}${r.lv ? ' +' + r.lv : ''}</b><i>${'★'.repeat(r.star)}</i><p class="m"><span>${RU.stats[RU.colors[r.c].stat].name}</span><span>+${p2(game.runeMain(r))}</span></p>${r.sub.map(q => `<p><span>${RU.stats[q[0]].name}${subUp(r, q) ? ` <em>${subStep(r, q)}</em>` : ''}</span><span>+${p2(q[1])}</span></p>`).join('') || '<small>ยังไม่มีออปชันรอง</small>'}${x4Line(r)}<small>ชุด${S.name} ${setText(r.set)}${w ? ` (ใส่แล้ว ${w})` : ''}</small>${r.by ? `<small>ใส่อยู่กับ${H[r.by].name}</small>` : ''}`; };
@@ -384,19 +386,29 @@ const showSub = () => { const e = document.querySelector('.sub'); e.innerHTML = 
 // ---------- แผนที่ด่านบนหน้าผจญภัย: บทละ 10 ด่าน ภาพและจุดบนทางเดินวนตามโซน (พิกเซลในภาพ 896x1152 ด่าน 1 ถึง 10 จากล่างขึ้นบน)
 const ROAD = {
   day: [[590, 1075], [640, 975], [440, 900], [290, 835], [430, 745], [520, 680], [350, 570], [560, 465], [660, 390], [410, 285]],
-  coast: [[440, 1085], [555, 985], [470, 895], [345, 800], [350, 700], [480, 610], [490, 525], [375, 435], [510, 335], [395, 225]],
-  night: [[540, 1085], [380, 985], [400, 880], [560, 800], [570, 725], [400, 650], [480, 555], [375, 510], [195, 475], [440, 345]],
-  desert: [[600, 1085], [440, 1010], [300, 930], [245, 840], [370, 765], [500, 690], [580, 590], [560, 480], [470, 385], [430, 270]],
-  snow: [[510, 1085], [340, 985], [460, 890], [530, 790], [500, 690], [410, 600], [540, 525], [590, 435], [420, 380], [440, 235]],
-  forge: [[540, 1085], [480, 985], [420, 885], [480, 790], [540, 700], [430, 610], [500, 520], [540, 425], [480, 335], [460, 225]],
+  coast: [[440, 1085], [555, 985], [470, 895], [345, 800], [350, 700], [490, 625], [500, 505], [375, 435], [510, 335], [395, 225]],
+  night: [[540, 1085], [380, 990], [390, 885], [510, 845], [600, 735], [380, 660], [510, 560], [340, 505], [195, 475], [440, 345]],
+  desert: [[600, 1085], [440, 1010], [315, 935], [240, 825], [370, 765], [500, 690], [580, 590], [560, 480], [470, 385], [430, 270]],
+  snow: [[510, 1085], [340, 985], [460, 890], [530, 790], [500, 690], [410, 600], [525, 540], [600, 425], [420, 380], [440, 235]],
+  forge: [[540, 1085], [480, 985], [420, 885], [480, 790], [540, 700], [430, 610], [500, 520], [540, 415], [475, 315], [460, 225]],
   olympus: [[650, 1085], [470, 985], [320, 920], [250, 830], [370, 740], [520, 660], [620, 570], [560, 460], [390, 395], [450, 225]] };
 const CH = DATA.perBiome, chapOf = n => Math.floor((n - 1) / CH), stg = Core.stageName;
 const nodeAt = ([x, y]) => `left:${(x / 8.96).toFixed(2)}%;top:${(y / 11.52).toFixed(2)}%`;
+// ป้ายเลขด่านของหมุด: ปกติอยู่ใต้หมุด ถ้าทับหมุดอื่นหรือรูปทีมให้ย้ายไปข้างขวา (sr) หรือซ้าย (sl)  หน่วยเดียวกับ ROAD คิดที่จอกว้าง 320
+function nodeTags(road, me) { // me = ลำดับหมุดที่ทีมยืน  คืน [คลาส, กรอบป้าย]
+  const hit = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), used = [];
+  const pin = road.map(([x, y], i) => i === me ? [x - 78, y - 160, x + 78, y + 70] : i % 5 === 4 ? [x - 70, y - 125, x + 70, y + 28] : [x - 32, y - 78, x + 32, y + 10]);
+  return road.map(([x, y], i) => { if (i === me) return ['', pin[i]]; const under = ['', [x - 61, y + 19, x + 61, y + 67]];
+    const l = i % 5 === 4 ? [under] : [under, ['sr', [x + 36, y - 50, x + 159, y - 2]], ['sl', [x - 159, y - 50, x - 36, y - 2]]];
+    const bad = b => used.concat(pin.filter((_, k) => k !== i)).reduce((a, o) => a + hit(b, o), 0) + (b[0] < 0 || b[2] > 896 ? 1e5 : 0);
+    const r = l.map(q => [q, bad(q[1])]).sort((a, b) => a[1] - b[1])[0][0]; used.push(r[1]); return r; });
+}
 // หมุด 10 ด่านของบท c
 function nodesHtml(c) {
   const s = game.s, from = c * CH + 1, b = game.biome(from);
+  const tags = nodeTags(ROAD[b.id], s.stage - from);
   return ROAD[b.id].map((p, i) => { const n = from + i, boss = game.isBossStage(n);
-    return `<button data-node="${n}" class="nd ${boss ? 'boss' : ''} ${n < s.best ? 'done' : n > s.best ? 'lock' : 'top'}" style="${nodeAt(p)}" aria-label="ด่าน ${stg(n)}${boss ? ' บอส' : ''}${n > s.best ? ' ยังไม่ปลดล็อก' : ''}"><i>${boss ? `<img src="assets/map_boss_${game.biome(n).boss}.png" alt="">` : ''}</i>${n !== s.stage ? `<u>${stg(n)}</u>` : ''}</button>`; }).join('');
+    return `<button data-node="${n}" class="nd ${boss ? 'boss' : ''} ${tags[i][0]} ${n < s.best ? 'done' : n > s.best ? 'lock' : 'top'}" style="${nodeAt(p)}" aria-label="ด่าน ${stg(n)}${boss ? ' บอส' : ''}${n > s.best ? ' ยังไม่ปลดล็อก' : ''}"><i>${boss ? `<img src="assets/map_boss_${game.biome(n).boss}.png" alt="">` : ''}</i>${n !== s.stage ? `<u>${stg(n)}</u>` : ''}</button>`; }).join('');
 }
 // เปิดบทในหน้าแผนที่ แล้วเลื่อนให้เห็นทีม (หรือด่านล่าสุดของบท)
 function toPage(c) {
@@ -420,7 +432,7 @@ const peersAt = n => ((peers[Member.email + ':' + chapOf(n)] || {}).list || []).
 async function loadPeers(c) { const was = (peers[Member.email + ':' + c] || {}).at, l = await getPeers(c); if (l && tab === 'map' && page === c && (peers[Member.email + ':' + c] || {}).at !== was) redraw(); }
 // เลือกฝั่งซ้ายหรือขวาของหมุดให้ป้ายผู้เล่น: ฝั่งที่ทับหมุดกับป้ายอื่นน้อยและมีที่พอ (หน่วยเป็นพิกเซลของภาพแผนที่ 896x1152)
 function peerSides(road, on, me) { // me = ลำดับหมุดที่ทีมเรายืน (รูปใหญ่กว่าหมุด)
-  const hit = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), box = road.map(([x, y], i) => i === me ? [x - 78, y - 90, x + 78, y + 65] : [x - 45, y - 70, x + 45, y + 45]), used = [];
+  const hit = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), box = road.map(([x, y], i) => i === me ? [x - 78, y - 90, x + 78, y + 65] : [x - 45, y - 70, x + 45, y + 45]), used = nodeTags(road, me).map(t => t[1]);
   return road.map(([x, y], i) => { if (!on(i)) return 0;
     const [l, r] = [[Math.max(0, x - 320), y - 56, x - 55, y + 36], [x + 55, y - 56, Math.min(896, x + 320), y + 36]].map(b => ({ b, bad: (265 - (b[2] - b[0])) * 60 + box.concat(used).reduce((a, o) => a + hit(b, o), 0) }));
     used.push((r.bad <= l.bad ? r : l).b); return r.bad <= l.bad ? 1 : -1; });
@@ -438,7 +450,7 @@ const peerSub = p => p.arena ? p.arena.sub : 'เลเวล ' + p.lv, peerPst 
 const peerRow = (p, i) => `<button class="prow ${p.me ? 'me1' : ''}" data-peer="${peerAt(p)}">${i ? `<em>${i}</em>` : ''}${facePic(p)}<div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>${peerSub(p)}</small></div><span class="pst">${peerPst(p)}</span>${ico('next')}</button>`;
 // ส่องรูนของฮีโร่ในทีมคนอื่น: เห็นชุด สี ดาว เลขบวก และโบนัสชุด ไม่บอกออปชัน (ผู้ใช้กำหนด 2026-12-31)
 const lookHtml = u => { const l = u.runes, w = l && l.filter(Boolean), head = `<h4>รูนของ${H[u.id].name}</h4>`; if (!l) return `${head}<p class="note">ยังไม่มีข้อมูลรูน</p>`; if (!w.length) return `${head}<p class="note">ไม่ได้ใส่รูน</p>`;
-  return `${head}<div class="rslots">${l.map((r, i) => r ? `<span class="rune ${r.c} s${r.star}${maxed(r)}" role="img" aria-label="${runeName(r)} ${r.star} ดาว +${r.lv}"><img class="gemr" src="assets/rune_${r.set}_${r.c}.png" alt=""><i>${'★'.repeat(r.star)}</i>${r.lv ? `<b>+${r.lv}</b>` : ''}</span>` : `<span class="rune ${RU.slots[i]} none" role="img" aria-label="ช่อง${RU.colors[RU.slots[i]].name} ว่าง"></span>`).join('')}</div>${game.runeSets('', w).sort((a, b) => b.on - a.on || b.n - a.n).map(setChip).join('')}`; };
+  return `${head}<div class="rslots">${l.map((r, i) => r ? `<span class="rune ${r.c} s${r.star}${maxed(r)}" role="img" aria-label="${runeName(r)} ${r.star} ดาว +${r.lv}"><img class="gemr" src="assets/rune_${r.set}_${r.c}.png" alt=""><i>${rstar(r.star)}</i>${r.lv ? `<b>+${r.lv}</b>` : ''}</span>` : `<span class="rune ${RU.slots[i]} none" role="img" aria-label="ช่อง${RU.colors[RU.slots[i]].name} ว่าง"></span>`).join('')}</div>${game.runeSets('', w).sort((a, b) => b.on - a.on || b.n - a.n).map(setChip).join('')}`; };
 let lookTeam = [];
 function lookAt(i) { const u = lookTeam[i], box = $('look'); if (!u || !box) return; box.innerHTML = lookHtml(u); for (const b of dlg.querySelectorAll('[data-look]')) b.setAttribute('aria-pressed', +b.dataset.look === i); box.scrollIntoView({ block: 'nearest' }); }
 // ทีมลงด่านของผู้เล่น (ทีมที่เลือกไว้ใช้ลุยด่าน ไม่ใช่ทีมดันเจี้ยน)  p.arena = { sub, right } มาจากอันดับอารีน่า: เป็นทีมตั้งรับ ไม่มีเลเวล
@@ -499,7 +511,7 @@ function dpsShow(old = false) {
     <p class="dpst"><b id="dpsAt"></b> <span id="dpsEnd"></span></p>
     <div class="dpss"><div><small>ทีมทำดาเมจ</small><b id="dpsOut"></b><small>ต่อวินาที</small></div><div class="r"><small>ทีมรับดาเมจ</small><b id="dpsIn"></b><small>ต่อวินาที</small></div><div class="h"><small>ทีมฟื้นเลือด</small><b id="dpsHeal"></b><small>ต่อวินาที</small></div></div>
     <div class="dpsg" id="dpsGate"></div></div>
-    <div class="dpsr">${ids.map(id => `<div><span class="tile">${portrait(id)}${rim(id, 1)}</span><div><b>${H[id].name}</b><span class="dl"><em>Dmg</em><i class="db"><i id="do-${id}"></i></i><span id="dot-${id}"></span></span><span class="dl r"><em>Tank</em><i class="db"><i id="di-${id}"></i></i><span id="dit-${id}"></span></span><span class="dl h"><em>Heal</em><i class="db"><i id="dh-${id}"></i><i class="v" id="dv-${id}"></i></i><span id="dht-${id}"></span></span></div></div>`).join('')}<p class="note" id="dpsTap"></p><p class="note">Dmg = ดาเมจที่ทำ Tank = ดาเมจที่รับ Heal = เลือดที่ฟื้นให้ทีมได้จริง ส่วนสีอ่อนคือดูดเลือดคืนตัวเองตอนตี เลือดเต็มอยู่แล้วไม่นับ</p></div></div>`); dpsDraw(); dpsFit();
+    <div class="dpsr">${ids.map(id => `<div><span class="tile">${portrait(id)}${rim(id, 1)}</span><div><b>${H[id].name}</b><span class="dl"><em>Dmg</em><i class="db"><i id="do-${id}"></i></i><span id="dot-${id}"></span></span><span class="dl r"><em>Tank</em><i class="db"><i id="di-${id}"></i></i><span><span id="dit-${id}"></span> <span id="dib-${id}"></span></span></span><span class="dl h"><em>Heal</em><i class="db"><i id="dh-${id}"></i><i class="v" id="dv-${id}"></i></i><span><span id="dht-${id}"></span> <span id="dhl-${id}"></span></span></span></div></div>`).join('')}<p class="note" id="dpsTap"></p><p class="note">Dmg = ดาเมจที่ทำ Tank = ดาเมจที่รับ Heal = เลือดที่ฟื้นให้ทีมได้จริง ส่วนสีอ่อนคือดูดเลือดคืนตัวเองตอนตี เลือดเต็มอยู่แล้วไม่นับ</p></div></div>`); dpsDraw(); dpsFit();
 }
 // พลังทีมรายตัว เปิดจากเลขพลังบนแถบบน (ผู้ใช้ให้เพิ่ม 2026-12-30)
 function powShow() {
@@ -513,7 +525,7 @@ function dpsDraw() {
   const pb = dlg.querySelector('[data-act=dpsPrev]'); pb.disabled = !game.meterOld;
   set('dpsAt', m.dg ? m.dg.id === 'tower' ? 'หอคอยชั้น ' + m.dg.f : `${dgOf(m.dg.id).name} ${dgLv(m.dg.id, m.dg.f)}` : 'ด่าน ' + stg(m.st));
   set('dpsEnd', `สู้ ${Math.floor(o.t)} วินาที${m.end ? m.end === 'win' ? ' · ชนะ' : ' · แพ้' : m === game.meter ? '' : ' · ออกก่อนจบ'}`); set('dpsOut', fmt(o.dps)); set('dpsIn', fmt(o.hurt)); set('dpsHeal', fmt(o.hps));
-  for (const r of o.rows) { bar('do-' + r.id, r.part / top); bar('di-' + r.id, r.hurt / hot); bar('dh-' + r.id, r.heal / cure); bar('dv-' + r.id, r.leech / cure); set('dot-' + r.id, `${fmt(r.dps)}/วิ · ${Math.round(r.part * 100)}%`); set('dit-' + r.id, fmt(r.in) + (r.block >= 1 ? ` · โล่กัน ${fmt(r.block)}` : '')); set('dht-' + r.id, fmt(r.heal) + (r.leech >= 1 ? ` · ดูดเลือด ${fmt(r.leech)}` : '')); }
+  for (const r of o.rows) { bar('do-' + r.id, r.part / top); bar('di-' + r.id, r.hurt / hot); bar('dh-' + r.id, r.heal / cure); bar('dv-' + r.id, r.leech / cure); set('dot-' + r.id, `${fmt(r.dps)}/วิ · ${Math.round(r.part * 100)}%`); set('dit-' + r.id, fmt(r.in)); set('dib-' + r.id, r.block >= 1 ? `· โล่กัน ${fmt(r.block)}` : ''); set('dht-' + r.id, fmt(r.heal)); set('dhl-' + r.id, r.leech >= 1 ? `· ดูดเลือด ${fmt(r.leech)}` : ''); }
   set('dpsTap', o.tap ? `แตะช่วยตี ${fmt(o.tap)}/วิ` : '');
   const have = o.bossDps || o.dps, ok = have >= g.dps; // เคยสู้บอสในรอบนี้แล้วใช้ค่าตอนตีบอสจริง
   html('dpsGate', `<b>${m.dg ? m.dg.id === 'tower' ? 'ศัตรูชั้นนี้' : 'บอสดันเจี้ยนนี้' : 'บอสด่าน ' + stg(g.st)}</b><span>${g.time < Infinity ? `ต้องทำราว <b>${fmt(g.dps)}</b>/วิ ให้ทัน ${g.time} วินาที` : 'สู้ได้ไม่จำกัดเวลา'}</span><span>${o.bossDps ? 'ทีมตีบอสได้' : 'ทีมทำได้'} <b>${fmt(have)}</b>/วิ ${o.t < 2 || g.time === Infinity ? '' : `<em class="${ok ? 'ok' : 'no'}">${ok ? 'พอ' : 'ยังไม่พอ'}</em>`}</span>${o.bossDps ? '' : '<small>ตอนสู้หลายตัวพร้อมกัน ตัวเลขจะสูงกว่าตอนตีบอสตัวเดียว</small>'}`);

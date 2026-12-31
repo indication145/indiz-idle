@@ -13,7 +13,7 @@ nav .dot::after{top:5px;right:13px}
 header{grid-area:1/2;z-index:4;gap:8px;padding:0 calc(8px + var(--sr)) 0 10px}
 #avatar{position:fixed;z-index:5;left:calc(var(--sl) + (72px - 44px)/2);top:4px;width:44px;height:44px}#avatar.framed #avatarPic{inset:7px 6px 5px}#avatar.framed:has(.v-plus,.v-ny2027) #avatarPic{inset:9px 8px 7px}
 .me{display:flex;align-items:center;gap:8px}
-.exp{order:-1;flex:0 1 200px;height:20px}.exp span{line-height:18px}
+.exp{order:-1;flex:0 1 230px;height:20px}.exp span{line-height:18px}
 .purses{margin-left:auto;gap:6px}.purse,#openShop{flex:none;min-width:88px;height:30px;font-size:14px}#openShop::before{inset:-7px 0}
 header .orb{width:38px;height:38px}header .orb::before{content:"";position:absolute;inset:-3px}header .orb{position:relative}
 main{grid-area:2/2}
@@ -199,7 +199,7 @@ dialog:has(.aprep){width:min(800px,calc(100vw - 16px - var(--sl) - var(--sr)))}
 /* จอแคบ (iPhone SE และเครื่องเล็ก) */
 @media (max-width:820px){
   #app:has(#battle:not([hidden])) .purse:first-child{display:none}
-  .exp{flex-basis:150px}.purse,#openShop{min-width:78px;font-size:13px}
+  .exp{flex-basis:215px}.purse,#openShop{min-width:78px;font-size:13px}
   #battle .stagebar,#battle:not(.norib) .stagebar{right:calc(236px + var(--sr))}
   .strip{max-width:112px;top:calc(var(--top) + 14px)}
   .altar .odds .rar{font-size:10.5px;padding:0 4px}
@@ -241,6 +241,14 @@ dialog:has(.sets){width:min(680px,calc(100vw - 16px - var(--sl) - var(--sr)))}.s
 /* กล่องสกิลในหน้าตู้: 3 ท่าเรียงข้างกัน */
 #tip.hero{width:min(720px,calc(100vw - 12px))}.tsk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.tsk section{display:block}.tsk img{float:left;width:32px;height:32px;margin:0 7px 2px 0}.tsk .taw{clear:both}
 /* ทีมของผู้เล่น: ทีมอยู่ซ้าย รูนอยู่ขวา */
-dialog:has(.pteam){width:min(760px,calc(100vw - 16px - var(--sl) - var(--sr)))}.pteam{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 22px;align-items:start}.pteam .afaces{margin-top:4px}#look .rune>i{font-size:clamp(7px,1.05vw,9px)}#look h4{margin-top:0}.pteam:has(#look:empty){grid-template-columns:minmax(0,370px);justify-content:center}
+dialog:has(.pteam){width:min(760px,calc(100vw - 16px - var(--sl) - var(--sr)))}.pteam{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 22px;align-items:start}.pteam .afaces{margin-top:4px}#look h4{margin-top:0}.pteam:has(#look:empty){grid-template-columns:minmax(0,370px);justify-content:center}
 /* ภาษาอังกฤษ: คำยาวกว่าไทย ย่อเฉพาะที่ล้น */
 html[lang=en] .item h3{font-size:13px}html[lang=en] .side .mtab b{font-size:10px}html[lang=en] .side .ofil,html[lang=en] .side .plain{font-size:11px;letter-spacing:-.02em}html[lang=en] .side .seg:not(.qseg) button,html[lang=en] dialog .side .seg button{font-size:12px;letter-spacing:-.02em}html[lang=en] .altar p{font-size:12.5px;line-height:1.35}html[lang=en] dialog .seg button{font-size:12px;letter-spacing:-.03em}html[lang=en] .rset{font-size:11px;gap:4px;padding-right:5px}@media(max-width:760px){html[lang=en] .rset .pips{display:none}}
+
+/* หน้าภารกิจ: แถบอีเวนต์ เช็คชื่อ แท็บ ปุ่มท้าย แถวละอย่าง ไม่ทับกัน */
+#dlgBody>.paper:has(>.quests){grid-template-rows:auto auto auto minmax(0,1fr)}.paper:has(>.quests)>.go{grid-row:4}.quests>.seg{grid-row:3}.qlist{grid-row:1/5}
+.quests .qchk{min-height:44px}.quests .qchk b{display:block;font-size:13.5px;line-height:1.3}.quests .festbar small,.quests:has(.festbar) .qchk small{display:none}#dlgBody .paper .quests .qchk .btn{width:68px;min-height:36px;padding-inline:4px;font-size:14px;white-space:nowrap}
+.dgbar{font-size:11.5px}.prep .squad .picks{font-size:11px;letter-spacing:-.5px}.prep .squad .picks>*{min-width:0;overflow:hidden}.prep .squad .picks.five{font-size:10px;letter-spacing:-.6px}
+.prep .squad .pw{white-space:nowrap}html[lang=en] .prep .squad>.row{gap:4px;font-size:11.5px}html[lang=en] .prep .squad>.row .ico{width:18px;height:18px}html[lang=en] .prep .squad>.row .plain{flex:none;padding-inline:6px;font-size:11.5px}html[lang=en] .prep .squad .picks{font-size:10.5px;letter-spacing:-.03em}
+html[lang=en] .prep .squad .picks>*,html[lang=en] .prep .squad .picks b{font-size:9.5px;letter-spacing:-.05em}html[lang=en] .prep .squad .picks.five>*{font-size:8.5px}html[lang=en] .reveal .who1 h2{font-size:24px}html[lang=en] .ready b{font-size:11px;letter-spacing:-.03em}
+@media(max-width:760px){.prep>.squad{padding-inline:6px}.prep .squad .picks.picks.picks{gap:4px}.prep .squad .picks.picks.five{gap:2px;font-size:9.5px}.prep .squad.enemy .picks b{font-size:10px;letter-spacing:-.5px}html[lang=en] .prep .squad.enemy .picks b{font-size:8px;letter-spacing:-.07em;margin-inline:-2px}.prep .squad.enemy .picks>*{overflow:visible}html[lang=en] .prep .squad .picks>*{font-size:9px}html[lang=en] .prep .squad .picks.five>*{font-size:8px}}
