@@ -797,12 +797,17 @@ for (const k of [...Object.keys(DATA.heroes), ...URS]) for (const [f, t] of [['l
 // รูนสำเร็จรูป rune.<ชุด>.<ออปชัน>_<สี>: 6 ดาว +15 ออปชันรองเหมือนกัน 3 แถวเต็มค่า จำนวน = กี่เม็ด เพิ่มได้อย่างเดียว ครั้งละไม่เกิน 10
 const MADE = {};
 for (const u in DATA.runes.sets) for (const c in DATA.runes.colors) for (const k of DATA.runes.colors[c].subs) {
-  const id = `rune.${u}.${k}_${c}`, R = DATA.runes; MADE[id] = { u, c, k }; OPS[id] = [`${R.colors[c].name} ${R.sets[u].name} 6 ดาว +15 ${R.stats[k].name} 3 แถว`, null];
+  const id = `rune.${u}.${k}_${c}`, R = DATA.runes; MADE[id] = { u, c, subs: [k, k, k] }; OPS[id] = [`${R.colors[c].name} ${R.sets[u].name} 6 ดาว +15 ${R.stats[k].name} 3 แถว`, null];
 }
-const madeN = (s, { u, c, k }) => s.runes.list.filter(r => r.set === u && r.c === c && r.star === DATA.runes.maxStar && r.lv === DATA.runes.rate.length && r.sub.length === 3 && r.sub.every(q => q[0] === k)).length;
-function madeAdd(s, { u, c, k }, n) {
+// รูนสำเร็จรูปที่มีออปชันแถว 4 เลเวลสูงสุด rune4.<ชนิด>_<สี>.<ชุด>: แถว 1-3 เป็นคู่ออปชันของชนิดนั้น (ผู้ใช้สั่งให้ส่งเข้าบัญชีทดสอบ 2026-12-31 ใช้จากหน้าแอดมินเท่านั้น)
+for (const k in DATA.runes.row4.kinds) for (const c of DATA.runes.row4.kinds[k].colors) for (const u in DATA.runes.sets) {
+  const id = `rune4.${k}_${c}.${u}`, R = DATA.runes, X = R.row4, [a, b] = X.kinds[k].pair; MADE[id] = { u, c, subs: [a, b, a], x: [k, X.lv.length] };
+  OPS[id] = [`${R.colors[c].name} ${R.sets[u].name} 6 ดาว +15 แถว 4 ${X.kinds[k].name} Lv.${X.lv.length}`, null];
+}
+const madeN = (s, { u, c, subs, x }) => s.runes.list.filter(r => r.set === u && r.c === c && r.star === DATA.runes.maxStar && r.lv === DATA.runes.rate.length && r.sub.length === 3 && r.sub.every((q, i) => q[0] === subs[i]) && String(r.x || '') === String(x || '')).length;
+function madeAdd(s, { u, c, subs, x }, n) {
   const R = DATA.runes, roll = 3 + R.rate.length / R.subEvery; // 3 แถว + ครั้งที่อัปตอนตีบวกถึง +15
-  for (let i = 0; i < Math.min(10, Math.floor(n)); i++) s.runes.list.push({ id: s.runes.next++, set: u, c, star: R.maxStar, lv: R.rate.length, sub: [0, 1, 2].map(j => { const t = Math.floor((roll + 2 - j) / 3); return [k, R.stats[k].per * R.maxStar * t, t]; }), by: '', at: 0, lock: false, g: 2 });
+  for (let i = 0; i < Math.min(10, Math.floor(n)); i++) s.runes.list.push({ id: s.runes.next++, set: u, c, star: R.maxStar, lv: R.rate.length, sub: subs.map((k, j) => { const t = Math.floor((roll + 2 - j) / 3); return [k, R.stats[k].per * R.maxStar * t, t]; }), by: '', at: 0, lock: !!x, g: 2, ...(x && { x: [...x] }) });
 }
 // คืน { save: เซฟใหม่ที่ล้างค่าแล้ว, list: [[ช่อง, ก่อน, หลัง]] } ไม่แตะเซฟเดิม  ช่องที่ไม่รู้จักหรือค่าที่ไม่ใช่ตัวเลขถูกข้าม
 function applyOps(save, ops, now = api.clock()) {
