@@ -1666,11 +1666,11 @@ async function shrink(file, side = 1600, max = 600000) {
 }
 dlg.addEventListener('input', e => { if (e.target.id === 'vol') volSet(+e.target.value); if (e.target.id === 'mus') musSet(+e.target.value); });
 dlg.addEventListener('change', async e => {
+  if (e.target.id === 'mus') return musKeep();
   if (e.target.id === 'vol') { volKeep(); return uiSnd('tap'); } // ปล่อยนิ้วแล้วดังให้ลองฟัง 1 ครั้ง
   if (e.target.id !== 'slipFile') return; const f = e.target.files[0]; if (!f) return; slipImg = ''; $('slipGo').disabled = true; set('slipMsg', 'กำลังเตรียมรูป...');
   let d = ''; try { d = await shrink(f); } catch (x) { /* แจ้งด้านล่าง */ } if (!$('slipPic') || e.target.files[0] !== f || !e.target.isConnected) return;
   $('slipPic').hidden = !d; if (!d) return set('slipMsg', 'เปิดรูปนี้ไม่ได้ ลองแคปหน้าจอสลิปแล้วเลือกใหม่'); slipImg = d; $('slipPic').src = d; set('slipName', 'เปลี่ยนรูปสลิป'); set('slipMsg', 'ตรวจว่าเห็นยอดเงิน วันเวลา และเลขรายการชัด'); $('slipGo').disabled = false;
-  if (e.target.id === 'mus') return musKeep();
 });
 async function slipSend(b) {
   if (!slipImg || b.disabled) return; b.disabled = true; b.textContent = 'กำลังส่ง...';
@@ -1757,11 +1757,11 @@ const ACT = {
   ribR() { ribShut('r', !ribIsShut('r')); },
   daily() { const n = game.claimDaily(calDay()); if (n) { store(); SND.gift(); toast(giftText(n).replace('รับของวันนี้:', 'ได้')); } redraw(); refresh(); },
   sound() { volSet(game.s.sound ? 0 : vol); volKeep(); },
+  music() { musSet(mus ? 0 : 70); musKeep(); },
   export() { store(); const t = $('code'); t.value = btoa(unescape(encodeURIComponent(JSON.stringify(game.s)))); t.select(); const p = navigator.clipboard && navigator.clipboard.writeText(t.value); p ? p.then(() => set('setMsg', 'คัดลอกแล้ว'), () => set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย')) : set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย'); },
   import() { if (noCode()) return; try { const j = Core.cleanSave(JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))))); if (!j) throw 0; const me = game.s.shop.player; swap(j); game.s.shop.player = game.s.shop.player || me; store(); set('setMsg', 'โหลดเซฟแล้ว'); } catch (e) { set('setMsg', 'รหัสไม่ถูกต้อง ลองคัดลอกใหม่ทั้งหมด'); } },
   reset(b) { if (Date.now() - armed > 4000) { armed = Date.now(); b.textContent = 'กดอีกครั้งเพื่อลบความคืบหน้าทั้งหมด'; return; } armed = 0; const shop = game.s.shop; swap(null); game.s.shop = shop; if (DATA.cbt && !game.canGift()) game.s.gems += DATA.cbt.gems; store(); redraw(); // สิทธิ์ที่ซื้อไว้ไม่หาย
     tale(0); },
-  music() { musSet(mus ? 0 : 70); musKeep(); },
   stay(b) { Stay.set(!Stay.on); b.textContent = stayLabel(); set('stayNote', stayNote()); },
   num0: () => numSet(0), num1: () => numSet(1), num2: () => numSet(2),
   fx0: () => fxSet(0), fx1: () => fxSet(1), fx2: () => fxSet(2),
@@ -1973,11 +1973,11 @@ function start() {
 function payOff() { if (!owed || !Member.timed) return; const sec = Math.max(0, (now() - owed - (performance.now() - t1)) / 1000); owed = 0; due = { sec, o: game.offline(sec) }; store(); }
 Member.onClock = () => { for (const b of [game.s.runes, game.s.matKeys]) if (b.keyT > now()) b.keyT = now(); if (!started) return; payOff(); if (introDone && due) { greet(due.sec, due.o, dlg.open); due = null; } }; // เพิ่งต่อเซิร์ฟเวอร์ได้ (keyT ล้ำหน้า = เคยปรับนาฬิกา)
 let introDone = false;
+setInterval(bgm, 400); bgm(); document.addEventListener('visibilitychange', bgm); // เพลงตามฉาก: เช็กเองทุกครึ่งวินาที ไม่ต้องสั่งทุกจุดที่เปลี่ยนฉาก
 // ---------- เว็บมีเวอร์ชันใหม่: โหลดใหม่เองตอนผู้เล่นว่าง (update.js) บันทึกเซฟก่อนเสมอ แล้วกลับมาหน้าเดิม
 let touched = performance.now(), updating = false; for (const k of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(k, () => { touched = performance.now(); }, { capture: true, passive: true });
 const updBusy = () => halted || paying || joining || !!choose || Member.hold || !!holdT || !!rd || !!game.dg || !!game.re || arenaUI.on || raidUI.on || started && !introDone || dlg.open && !!dlg.querySelector('input,textarea,form');
 const updFree = () => Update.ready({ busy: updBusy(), dialog: dlg.open, idle: performance.now() - touched, hidden: document.hidden });
-setInterval(bgm, 400); bgm(); document.addEventListener('visibilitychange', bgm); // เพลงตามฉาก: เช็กเองทุกครึ่งวินาที ไม่ต้องสั่งทุกจุดที่เปลี่ยนฉาก
 Update.start(async () => {
   if (updating || !updFree()) return; updating = true;
   if (!started) { if (!Update.go()) updating = false; return; }

@@ -17,3 +17,8 @@ test('เล่นท่อนเปิดแล้ววนเฉพาะช�
     S.song('a'); S.song(''); await wait(); A.deepEqual(log.splice(0), [['-', 'B']], 'สลับเร็วกว่าที่ถอดเสียงเสร็จ ต้องไม่ดังค้าง'); A.equal(S.songAt()[0], ''); A.equal(S.songVol(9), 1);
   } finally { delete require.cache[f]; delete globalThis.AudioContext; delete globalThis.BGM; delete globalThis.Sound; if (had) globalThis.window = had; else delete globalThis.window; }
 });
+// เคยพลาด: บรรทัดจำค่าไปอยู่หลังตัวเช็กช่องแนบสลิป จึงไม่เคยทำงาน
+test('ลากแถบความดังเพลงแล้วจำค่า', async () => {
+  const src = ui.match(/dlg\.addEventListener\('change', (async e => \{[\s\S]*?\r?\n\})\);/)[1]; let kept = 0;
+  await new Function('musKeep', `return ${src}`)(() => { kept++; })({ target: { id: 'mus' } }); A.equal(kept, 1);
+});
