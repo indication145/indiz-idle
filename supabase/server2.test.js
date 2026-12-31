@@ -11,7 +11,7 @@ test('บัญชีเดียวกัน เซฟคนละชุด เ
 test('อันดับ อารีน่า บอสโลก และการลบบัญชีแยกกัน', o, () => {
   const a = enter('indiz', 'b'), b = enter('indiz2', 'c'); put('indiz', a.token, 90001); put('indiz2', b.token, 90002); const top = (db, t) => rpc(db, 'map', `'${t}', null`).list.map(p => p.best);
   A.ok(top('indiz', a.token).includes(90001) && !top('indiz', a.token).includes(90002)); A.ok(top('indiz2', b.token).includes(90002) && !top('indiz2', b.token).includes(90001));
-  const total = db => sql(`select coalesce(sum(total), 0) from ${db}.raid`), before = total('indiz'), q = rpc('indiz2', 'raid_fight', `'${b.token}'`); rpc('indiz2', 'raid_end', `'${b.token}', '${q.match}', 5000`); A.equal(total('indiz'), before); A.ok(+total('indiz2') >= 5000); rpc('indiz2', 'arena', `'${b.token}'`); A.equal(sql(`select count(*) from indiz.arena where email = '${mail('c')}'`), '0');
+  const total = db => sql(`select coalesce(sum(total), 0) from ${db}.raid`), before = total('indiz'), judge = (n, a) => JSON.parse(sql(`set role service_role; select public.indiz2_${n}(${a})`)), q = judge('raid_fight', `'${b.token}'`); judge('raid_end', `'${b.token}', '${q.match}', 5000`); A.equal(total('indiz'), before); A.ok(+total('indiz2') >= 5000); rpc('indiz2', 'arena', `'${b.token}'`); A.equal(sql(`select count(*) from indiz.arena where email = '${mail('c')}'`), '0');
   enter('indiz2', 'b'); sql(`select indiz2.remove('${mail('b')}')`); A.equal(best('indiz', 'b'), '90001'); A.equal(best('indiz2', 'b'), '');
 });
 test('แอดมินชุดเดียวใช้ได้ทั้งสองเซิร์ฟเวอร์ แต่จดหมายส่งแยกกัน', o, () => {

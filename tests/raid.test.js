@@ -48,3 +48,12 @@ test('เลขบนจอบอสโลกคูณเฉพาะตอน�
   A.ok(R.shown >= 1000); A.ok(!/\bshown\b/.test(read('raid.js'))); A.match(ui, /NUMS\[e\.type\] \? \{ \.\.\.e, v: e\.v \* R\.shown \}/);
   A.deepEqual([...ui.matchAll(/\bfmt\(([a-z.]+)/g)].map(m => m[1]).sort(), ['info.people', 'power', 'v'], 'ดาเมจและเลือดบอสต้องผ่าน big()');
 });
+test('เซิร์ฟเวอร์คิดดาเมจ: เครื่องผู้เล่นส่งได้แค่ทีม ผลตรงกับ Raid ส่งซ้ำได้ผลเดิม', async () => {
+  const { strike } = await import('../supabase/functions/arena/duel.mjs'), Arena = require('../game/arena.js'), key = '11111111-1111-4111-8111-111111111111', me = snapOf(player().s, T.filter(id => player().s.heroes[id])), week = '2026-12-21', log = []; let done = null;
+  const rpc = async (fn, b) => { log.push([fn, b]); return fn.endsWith('open') ? done ? { done } : { match: key, seed: 77, week, me: JSON.parse(JSON.stringify(me)) } : { week, total: b.dmg, n: 1, dmg: b.dmg, hit: b.dmg, match: key }; }, go = b => strike({ rpc, game: async () => ({ Core, Arena, Raid: require('../game/raid.js') }) }, b), ok = { db: 'indiz2', token: 't', key, team: me.team };
+  const r = await go({ ...ok, dmg: 9e9, seed: 1, week: 'x' }); A.deepEqual(log.map(l => l[0]), ['indiz2_raid_open', 'indiz2_raid_end']); A.deepEqual(Object.keys(log[0][1]).sort(), ['key', 'team', 'token']);
+  A.ok(r.hit > 0); A.equal(r.hit, new Raid(Arena.cleanSnap(JSON.parse(JSON.stringify(r.me))), Core.raidEl(r.week), r.seed).run(), 'ภาพในเครื่องได้เลขเดียวกัน'); A.equal(log[1][1].dmg, r.hit); A.equal(r.match, undefined);
+  done = { week, total: 5, n: 1, dmg: 5, hit: 5, match: key }; log.length = 0; const d = await go(ok); A.equal(d.done, true); A.equal(d.hit, 5); A.equal(log.length, 1);
+  log.length = 0; for (const b of [{ ...ok, db: 'public' }, { ...ok, token: 5 }, { ...ok, key: 'x' }, { ...ok, team: [] }, { ...ok, team: 'pan' }, { ...ok, team: [{}] }, { ...ok, team: [...T, 'nyx'] }]) await A.rejects(go(b), { code: 400 }); A.equal(log.length, 0);
+  const ui = fs.readFileSync(path.join(__dirname, '../game/raid_ui.js'), 'utf8'); A.ok(!/Member\.raid\('(fight|end)/.test(ui)); A.ok(fs.readFileSync(path.join(__dirname, '../supabase/functions/arena/index.ts'), 'utf8').includes("body.sys === 'raid' ? strike : duel"));
+});

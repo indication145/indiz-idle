@@ -68,8 +68,8 @@ test('เซิร์ฟเวอร์คิดผล: รับแค่คู
 test('โหลดกติกาจากเว็บ: จำไว้ ถามเวอร์ชันใหม่เมื่อครบเวลา เว็บล่มใช้ของเดิม', async () => {
   const { loader } = await import('../supabase/functions/arena/duel.mjs'), fs = require('fs'), seen = []; let t = 0, v = 'a', down = false;
   const get = async u => { seen.push(u); if (down) throw new Error('ล่ม'); const f = u.slice(2).split('?')[0]; return { ok: true, text: async () => f === 'version.txt' ? v : fs.readFileSync(require('path').join(__dirname, '../game', f), 'utf8') }; }, L = loader('W/', get, () => t, 100);
-  const [a, b] = await Promise.all([L(), L()]); A.equal(a, b); A.equal(seen.length, 3); A.equal(typeof a.Arena.cleanSnap, 'function'); await L(); A.equal(seen.length, 3);
-  t = 200; A.equal(await L(), a); A.equal(seen.length, 4); t = 400; v = 'b'; A.notEqual(await L(), a); A.equal(seen.length, 7); t = 600; down = true; A.ok(await L()); await A.rejects(loader('W/', get, () => t)());
+  const [a, b] = await Promise.all([L(), L()]); A.equal(a, b); A.equal(seen.length, 4); A.equal(typeof a.Arena.cleanSnap, 'function'); A.equal(typeof a.Raid.Raid, 'function'); await L(); A.equal(seen.length, 4);
+  t = 200; A.equal(await L(), a); A.equal(seen.length, 5); t = 400; v = 'b'; A.notEqual(await L(), a); A.equal(seen.length, 9); t = 600; down = true; A.ok(await L()); await A.rejects(loader('W/', get, () => t)());
 });
 test('คู่ให้เลือก 6 คน ตัวเลขตรงกับ arena.sql และ AI ไม่หยิบคนเดิมซ้ำในรอบเดียว', async t => {
   const A1 = DATA.arena, q = require('fs').readFileSync(require('path').join(__dirname, '../supabase/arena.sql'), 'utf8'); A.equal(A1.bots.length, A1.foes); A.ok(q.includes(`random() limit ${A1.foes}) q;`)); A.ok(q.includes(`random() limit ${A1.pool}) n `)); A.ok(A1.pool >= A1.foes * 2, 'กดเปลี่ยนคู่แล้วได้คนใหม่ครบชุด'); A.ok(q.includes(`unnest(array[${A1.bots.join(', ')}]) d`));
