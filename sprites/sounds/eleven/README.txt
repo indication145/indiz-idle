@@ -166,3 +166,11 @@ menu_6 46 วิ: Instrumental background music for the main menu of a fantasy R
 boss_4 46 วิ: Instrumental boss battle music for an anime fantasy RPG, symphonic rock, distorted electric guitar riffs, fast drums, thrilling, minor key, violin melody and brass stabs, 152 BPM
 boss_5 46 วิ: Instrumental boss battle music for an anime fantasy RPG, symphonic rock, distorted electric guitar riffs, fast drums, thrilling, minor key, epic orchestra strings and pipe organ, 145 BPM
 boss_6 46 วิ: Instrumental boss battle music for an anime fantasy RPG, symphonic rock, distorted electric guitar riffs, fast drums, thrilling, minor key, fast violin and flute duel over galloping double kick drums, 160 BPM
+
+== เพลงหน้าเข้าเกมและฉากสู้ 2026-12-31 (ElevenLabs Music 75 วิ ร็อกอนิเมะ 172 BPM แต่งใหม่ทั้งหมด) ใส่ในเกมด้วย make_bgm.py
+login_6: ร็อกอนิเมะ 172 BPM ร้องไทย เนื้อแต่งใหม่ (generation wYqXzxxZYdgIMCt7hq1d)
+login_7: ดนตรีล้วน ใช้แบบ 6 เป็นต้นแบบ แต่ได้ทำนองใหม่ ไม่ใช่เพลงเดียวกัน (generation xTVplFCdTAIIHSZvE1cC)
+login_8: สไตล์แบบ 6 ดนตรีล้วน กีตาร์นำ (generation xYh8jUbkforixyhRgajd)
+login_9: สไตล์แบบ 6 ดนตรีล้วน ไวโอลินนำ (generation nZu0nHtxPkFNbTJlJlE8)
+login_10: สไตล์แบบ 6 ร้องไทย เนื้อใหม่ (generation t5V0fP7sCaKBA0FoPhOm)
+login_11: แบบ 6 ตัดเสียงร้องออกด้วย Demucs (htdemucs) ในเครื่อง = เพลงเดิมลบเสียงร้อง ไม่ได้สร้างใหม่
