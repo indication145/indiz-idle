@@ -68,6 +68,7 @@ var L = window.Lang = {
     document.documentElement.lang = 'en'; var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n, k;
     while (n = w.nextNode()) { k = n.nodeValue.trim(); if (P.text[k] != null) n.nodeValue = n.nodeValue.replace(k, function () { return P.text[k]; }); }
     [].forEach.call(document.body.querySelectorAll('[aria-label],[title],[placeholder],[alt]'), function (e) { ['aria-label', 'title', 'placeholder', 'alt'].forEach(function (a) { var v = e.getAttribute(a); if (v != null && P.text[v.trim()] != null) e.setAttribute(a, P.text[v.trim()]); }); });
+    [].forEach.call(document.querySelectorAll('#legal a'), function (e) { e.setAttribute('href', e.getAttribute('href').replace('.html', '_en.html')); }); // terms_en.html privacy_en.html
     document.write(P.js.map(function (s) { return '<script src="' + s[0] + q + '"' + (s[1] ? ' async' : '') + '><\/script>'; }).join('\n') + '<!--');
   },
 };
