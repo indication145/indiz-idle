@@ -9,7 +9,9 @@ const hz = m => 440 * 2 ** ((m - 69) / 12); // เลขโน้ต MIDI > ค�
 
 // ---------- ปุ่มความดังรวม (แถบลากในตั้งค่า): ทุกเสียงต้องต่อเข้า outOf(c) ห้ามต่อเข้า c.destination ตรงๆ
 let level = 1; const outs = new WeakMap(), loud = v => v * v; // หูได้ยินไม่เป็นเส้นตรง ยกกำลังสองแล้วลากครึ่งทางฟังเหมือนดังครึ่งหนึ่ง
-const outOf = c => { let g = outs.get(c); if (!g) { g = c.createGain(); g.gain.value = loud(level); g.connect(c.destination); outs.set(c, g); } return g; };
+// กันเสียงแตก: เปิดดังสุดแล้วเพลง อัลติ เสียงตีดังพร้อมกันเกินเพดานลำโพง จึงกดเฉพาะยอดที่เกิน -3 dB  .82 = หักส่วนที่ตัวกดเสียงเร่งให้เอง (+1.71 dB) เสียงปกติจึงดังเท่าเดิม
+const guard = c => { if (!c.createDynamicsCompressor) return c.destination; const d = c.createDynamicsCompressor(), g = c.createGain(); d.threshold.value = -3; d.knee.value = 0; d.ratio.value = 20; d.attack.value = .002; d.release.value = .12; g.gain.value = .821; d.connect(g); g.connect(c.destination); return d; };
+const outOf = c => { let g = outs.get(c); if (!g) { g = c.createGain(); g.gain.value = loud(level); g.connect(guard(c)); outs.set(c, g); } return g; };
 
 // ---------- เครื่องเสียง 1 ชุดต่อ 1 context: เสียงแห้ง + เสียงก้อง > กันเสียงแตก > ลำโพง
 const rigs = new WeakMap();
@@ -161,8 +163,8 @@ function gaPlay(name, rate) {
 const pcm = (c, [rate, b64]) => { const s = atob(b64), n = s.length >> 1, b = c.createBuffer(1, n, rate), d = b.getChannelData(0); for (let i = 0; i < n; i++) { const v = s.charCodeAt(i * 2) | s.charCodeAt(i * 2 + 1) << 8; d[i] = (v > 32767 ? v - 65536 : v) / 32768; } return b; };
 
 // ---------- เพลงพื้นหลัง (bgm_<ชื่อ>.js จาก make_bgm.py) ไฟล์ใหญ่ จึงโหลดเมื่อถึงฉากที่ใช้เท่านั้น เล่นทีละเพลง สลับแล้วจางเข้าออก
-// [เริ่มวน, ยาว] เล่นท่อนเปิดก่อนแล้ววนเฉพาะช่วงนั้น  กลับมาเพลงเดิมเล่นต่อจากที่ค้างไว้ (songPos)  เก็บเสียงที่ถอดแล้วเพลงเดียว ไม่กินแรมมือถือ
-let songLv = .7, song = '', songNow = null, songBuf = ['', null]; const songPos = {}, songLoad = {};
+// [เริ่มวน, ยาว] เล่นท่อนเปิดก่อนแล้ววนเฉพาะช่วงนั้น  กลับมาเพลงเดิมเล่นต่อจากที่ค้างไว้ (songPos)  เก็บเสียงที่ถอดแล้ว 2 เพลงล่าสุด (เพลงบทกับเพลงบอสสลับกันบ่อย) ไม่กินแรมมือถือ
+let songLv = .7, song = '', songNow = null, songTry = 0, songBuf = []; const songPos = {}, songLoad = {};
 const songLen = k => { const [a, L] = root.BGM?.[k]?.[0] || [0, 75]; return a + L; };
 const songAt = () => songNow ? songNow.from + Math.max(0, ac.currentTime - songNow.t) : 0; // เล่นไปแล้วกี่วินาทีนับจากต้นเพลง ไม่ตัดรอบ
 const songFile = k => root.BGM?.[k] ? Promise.resolve() : songLoad[k] ||= new Promise((ok, no) => { // เลขเวอร์ชันเดียวกับ sound.js จะได้ไม่ค้างเพลงเก่า
@@ -170,11 +172,11 @@ const songFile = k => root.BGM?.[k] ? Promise.resolve() : songLoad[k] ||= new Pr
 });
 const songCut = t => { if (!songNow) return; const { k, s, g } = songNow, n = ac.currentTime, [a, L] = root.BGM[k][0], at = songAt(); songPos[k] = at < a + L ? at : a + (at - a) % L; songNow = null; try { g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(0, n + t); s.stop(n + t + .02); } catch (e) { /* จบไปแล้ว */ } };
 async function songPlay(k, fade) {
-  songCut(fade); if (!k) return;
+  const me = ++songTry; songCut(fade); if (!k) return; // songTry = การสั่งครั้งล่าสุด ครั้งเก่าที่โหลดเสร็จทีหลังต้องเลิก ไม่งั้นเพลงเดียวกันดังซ้อนสองชั้น
   try {
-    await songFile(k); if (song !== k) return; const c = ctx(), [[a, L], b64] = root.BGM[k]; if (!c) return;
-    if (songBuf[0] !== k) { songBuf = ['', null]; const b = await c.decodeAudioData(Uint8Array.from(atob(b64), x => x.charCodeAt(0)).buffer); if (song !== k) return; songBuf = [k, b]; }
-    const s = c.createBufferSource(), g = c.createGain(), n = c.currentTime, from = songPos[k] || 0; s.buffer = songBuf[1]; s.loop = true; s.loopStart = a; s.loopEnd = a + L;
+    await songFile(k); if (me !== songTry) return; const c = ctx(), [[a, L], b64] = root.BGM[k]; if (!c) return;
+    let hit = songBuf.find(x => x[0] === k); if (!hit) { songBuf = songBuf.slice(0, 1); const b = await c.decodeAudioData(Uint8Array.from(atob(b64), x => x.charCodeAt(0)).buffer); if (me !== songTry) return; hit = [k, b]; } songBuf = [hit, ...songBuf.filter(x => x !== hit)].slice(0, 2);
+    const s = c.createBufferSource(), g = c.createGain(), n = c.currentTime, from = songPos[k] || 0; s.buffer = hit[1]; s.loop = true; s.loopStart = a; s.loopEnd = a + L;
     g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(1, n + (from ? fade : .05)); s.connect(g).connect(songOut(c)); s.start(n, from); songNow = { k, s, g, t: n, from };
   } catch (e) { /* โหลดเพลงไม่ได้ก็เล่นต่อแบบเงียบ */ }
 }

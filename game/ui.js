@@ -24,7 +24,7 @@ const ELEM = Object.fromEntries([...Object.keys(H), ...URS, ...ELVES].map(id => 
 // ---------- เสียงสั้นๆ
 const lastPlay = {}; // เสียงอัลติอยู่ใน sound.js ใช้เครื่องเสียงร่วมกัน
 const SNDON = { ui: true, gacha: true, battle: true, fx: false, hit: true, ult: true, music: true }, anySnd = Object.values(SNDON).includes(true); // เสียงแยกเป็นส่วน เปิดทีละส่วนหลังผู้ใช้ approve ตามแผนใน ROADMAP.md หัวข้อ 19  ui = ปุ่มและเมนู (เปิดแล้ว 2026-12-30) gacha = อัญเชิญ  battle = ผลการต่อสู้  fx = เสียงบี๊บเดิมของฉากอัพดาวและบอสโลก  music = เพลงพื้นหลัง
-addEventListener('pointerup', () => { if (anySnd && game.s.sound) Sound.ctx(); }); // มือถือปลดล็อกเสียงได้เฉพาะตอนแตะจอ
+for (const k of ['pointerup', 'keydown']) addEventListener(k, () => { if (anySnd && game.s.sound) Sound.ctx(); }); // มือถือปลดล็อกเสียงได้เฉพาะตอนแตะจอ
 const beep = (f, d, type = 'square', v = .035, to) => {
   if (!SNDON.fx || !game.s.sound) return; const n = performance.now(); if (n - (lastPlay[f] || 0) < 70) return; lastPlay[f] = n;
   try { const ac = Sound.ctx(), o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(Sound.out(ac)); o.start(t); o.stop(t + d); } catch (e) { /* ไม่มีเสียงก็เล่นต่อได้ */ }
@@ -34,7 +34,7 @@ const anim = () => [1, 1.5, 2][game.pace() - 1]; // ความเร็วภ�
 const VOLKEY = 'indiz-idle-vol'; let vol = 50; try { const v = +localStorage.getItem(VOLKEY); if (v >= 5 && v <= 100) vol = v; } catch (e) { /* ค่าเริ่มต้น 50% */ } Sound.volume(vol / 100);
 const volNow = () => game.s.sound ? vol : 0, volText = v => v ? v + '%' : 'ปิด';
 const volRow = () => `<div class="row fxl volr"><span id="volL">เสียง</span><button class="volb" data-act="sound" aria-label="เปิดปิดเสียง" aria-pressed="${game.s.sound}">${ico('vol')}</button><input type="range" id="vol" min="0" max="100" step="5" value="${volNow()}" style="--v:${volNow()}%" aria-labelledby="volL" aria-valuetext="${volText(volNow())}"><output for="vol" id="volN">${volText(volNow())}</output></div>`;
-// เพลงพื้นหลัง (ผู้ใช้เลือก 2026-12-31): แถบความดังแยกจากเสียงอื่น จำในเครื่อง  FIELD = เพลงลุยด่านของแต่ละบท (คลื่นบอสใช้เพลงของบท) บทใหม่ต้องเพิ่ม
+// เพลงพื้นหลัง (ผู้ใช้เลือก 2026-12-31): แถบความดังแยกจากเสียงอื่น จำในเครื่อง  FIELD = เพลงลุยด่านของแต่ละบท (คลื่นบอสใช้เพลงบอส) บทใหม่ต้องเพิ่ม
 const FIELD = { day: 'day', coast: 'coast', desert: 'desert', snow: 'snow', night: 'night', forge: 'forge', olympus: 'olympus' };
 const MUSKEY = 'indiz-idle-mus'; let mus = 70; try { const v = localStorage.getItem(MUSKEY); if (v !== null && +v >= 0 && +v <= 100) mus = +v; } catch (e) { /* ค่าเริ่มต้น 70% */ } Sound.songVol(mus / 100);
 const musRow = () => `<div class="row fxl volr"><span id="musL">เพลง</span><button class="volb" data-act="music" aria-label="เปิดปิดเพลง" aria-pressed="${mus > 0}">${ico('vol')}</button><input type="range" id="mus" min="0" max="100" step="5" value="${mus}" style="--v:${mus}%" aria-labelledby="musL" aria-valuetext="${volText(mus)}"><output for="mus" id="musN">${volText(mus)}</output></div>`;
@@ -44,15 +44,12 @@ const LOGKEY = 'indiz-idle-login-mus'; let logOff = false; try { logOff = localS
 const coverMus = () => { const e = $('cmus'); e.hidden = !SNDON.music || !game.s.sound || !mus; e.setAttribute('aria-pressed', !logOff); e.title = logOff ? 'เปิดเพลง' : 'ปิดเพลง'; };
 function coverTap() { logOff = !logOff; try { localStorage.setItem(LOGKEY, logOff ? '0' : '1'); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } coverMus(); bgm(); }
 const musKeep = () => { try { localStorage.setItem(MUSKEY, mus); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } };
-let songEnd = 0; // เพลงหน้าเข้าเกมเล่นต่อหลังกดเริ่มจนจบรอบ: เบราว์เซอร์ไม่ให้เพลงดังก่อนแตะจอ คนที่แตะครั้งแรกตรงปุ่มเริ่มจะได้ฟังด้วย
 function bgmPick() {
   if (!SNDON.music || !game.s.sound || !mus || document.hidden || halted) return ''; if (!started) return logOff ? '' : 'login';
-  if (raidUI.on) return 'special'; if (arenaUI.on) return ''; if (game.dg) return game.dg.id === 'tower' ? 'tower' : SOUL[game.dg.id] ? 'special' : '';
-  if (songEnd) { const [k, at] = Sound.songAt(); if (performance.now() < songEnd.t && !(k === 'login' && at >= songEnd.at)) return 'login'; songEnd = 0; }
-  return tab === 'battle' ? FIELD[game.biome().id] || '' : 'menu';
+  if (raidUI.on) return 'special'; if (arenaUI.on) return 'boss'; if (game.dg) return game.dg.id === 'tower' ? 'tower' : SOUL[game.dg.id] ? 'special' : 'boss';
+  if (tab !== 'battle') return 'menu'; return game.isBossStage() && game.wave >= DATA.wavesPerStage - 1 ? 'boss' : FIELD[game.biome().id] || '';
 }
 const bgm = () => { try { Sound.song(bgmPick()); } catch (e) { /* เพลงพลาดต้องไม่ทำให้เกมหยุด */ } };
-const bgmStart = () => { if (logOff || !navigator.userActivation?.hasBeenActive) return; const [k, at, L] = Sound.songAt(), left = Math.ceil(((k === 'login' ? at : 0) + 15) / L) * L - .9; songEnd = { at: left, t: performance.now() + 1e5 }; };
 function volSet(v) { // ระหว่างลาก: เปลี่ยนความดังทันที ยังไม่บันทึก
   if (v) { vol = v; Sound.volume(v / 100); } game.s.sound = v > 0; if (!v) Sound.stop(); bgm(); const e = $('vol'); if (!e) return;
   e.value = v; e.style.setProperty('--v', v + '%'); e.setAttribute('aria-valuetext', volText(v)); set('volN', volText(v)); dlg.querySelector('[data-act="sound"]').setAttribute('aria-pressed', v > 0);
@@ -1961,7 +1958,7 @@ async function setSrv(id, go) {
   location.reload();
 }
 function start() {
-  if (started) return; if (!srvOk) return srvShow(true); bgmStart(); started = true; if (manySrv) Member.setServer(Member.srv.id); started = true; $('cover').classList.add('off'); $('app').inert = false; Stay.start(); uiSnd('open');
+  if (started) return; if (!srvOk) return srvShow(true); if (manySrv) Member.setServer(Member.srv.id); started = true; $('cover').classList.add('off'); $('app').inert = false; bgm(); Stay.start(); uiSnd('open');
   t1 = performance.now();
   drawSkills(); openTab('battle'); last = performance.now(); requestAnimationFrame(frame); wakeUp();
   const back = new URLSearchParams(location.search).get('paid'); // กลับมาจากหน้าจ่ายเงิน

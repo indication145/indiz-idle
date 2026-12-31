@@ -3,7 +3,7 @@ const { test } = require('node:test'), A = require('node:assert'), fs = require(
 // context ปลอม: จดเวลาเริ่มและเวลาหยุดของทุกเสียง และเช็กค่าที่เบราว์เซอร์จริงจะไม่ยอมรับ
 const fake = () => {
   const log = [], ok = (v, w) => A.ok(Number.isFinite(v), w), P = () => ({ value: 0, setValueAtTime(v, t) { ok(v, 'ค่า'); ok(t, 'เวลา'); A.ok(t >= 0); }, exponentialRampToValueAtTime(v, t) { A.ok(v > 0, 'ค่าไต่ต้องมากกว่า 0'); ok(t, 'เวลา'); A.ok(t >= 0); } });
-  const node = () => ({ gain: P(), frequency: P(), detune: P(), playbackRate: P(), Q: P(), threshold: P(), ratio: P(), attack: P(), release: P(), connect: n => n, start(t) { A.ok(t >= 0); this.a = t; if (this.playbackRate.value) log.push([t, t + 1]); }, stop(t) { A.ok(t > this.a); log.push([this.a, t]); } });
+  const node = () => ({ gain: P(), frequency: P(), detune: P(), playbackRate: P(), Q: P(), threshold: P(), knee: P(), ratio: P(), attack: P(), release: P(), connect: n => n, start(t) { A.ok(t >= 0); this.a = t; if (this.playbackRate.value) log.push([t, t + 1]); }, stop(t) { A.ok(t > this.a); log.push([this.a, t]); } });
   return { log, sampleRate: 800, currentTime: 0, destination: node(), createGain: node, createOscillator: node, createBiquadFilter: node, createBufferSource: node, createConvolver: node, createDynamicsCompressor: node, createBuffer: (c, n) => ({ getChannelData: () => new Float32Array(n) }) };
 };
 test('ทุกฮีโร่มีเสียงท่าและดนตรีของธาตุ ทั้งก่อนและหลังอเวค', () => {
