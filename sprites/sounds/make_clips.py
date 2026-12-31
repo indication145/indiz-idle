@@ -8,11 +8,17 @@ PICK = {
     'battle': {'boss': 9, 'win': 1, 'lose': 3},  # ผู้ใช้เลือก 2026-12-30
     'hit': {'blade': 1, 'heavy': 4, 'pierce': 2, 'magic': 8, 'thetis': 2, 'elf_water': 1, 'chloris': 2, 'dionysus': 1, 'chandra': 1, 'selene': 3, 'asteria': 2, 'elf_moon': 3},  # ผู้ใช้เลือก 2026-12-30 กลุ่มอาวุธ แล้วต่อด้วยเสียงเฉพาะตัว (id ฮีโร่)
     'ult': {'suriyan': 2, 'circe': 1, 'tharawadi': 4, 'achilles': 4, 'orion': 3, 'artemis': 4, 'lycaon': 2, 'selene': 1, 'hades': 1, 'chandra': 1, 'phana': 3, 'pan': 1, 'thetis': 1, 'nyx': 3, 'eos': 1, 'proteus': 1, 'prometheus': 1, 'medea': 3, 'dionysus': 2, 'atlas': 3},  # ผู้ใช้เลือก 2026-12-30 และ SR 2026-12-31 (id ฮีโร่)
+    'music': {'menu': 'menu_1', 'day': 'field_2', 'coast': 'coast_1', 'night': 'night_1', 'desert': 'desert_1', 'snow': 'snow_1', 'forge': 'forge_1', 'olympus': 'olympus_1'},  # ผู้ใช้เลือก 2026-12-31 (id บท)  บอสยังไม่ได้เลือก
 }
 RATE = {'ult': 24000}  # อัลติมีหลายไฟล์และยาว ลดให้โหลดเบา
 LOUD = {'battle_boss': .55}  # เบากว่าปกติ ต้องตรงกับเลขความดังใน opts ของ game/admin/sounds.js
 for part, picks in PICK.items():
     if sys.argv[1:] and part not in sys.argv[1:]: continue
+    if part == 'music':  # แยกไฟล์ละเพลง เกมโหลดเฉพาะเพลงที่ใช้  ต้นฉบับ mp3 กับ .json (ช่วงวน) จาก prep_music.py หรือ node make_admin.js wav music
+        for k, n in picks.items():
+            p = os.path.join(HERE, 'eleven', f'music_{n}'); d = [base64.b64encode(open(p + '.mp3', 'rb').read()).decode(), json.load(open(p + '.json'))]
+            open(os.path.join(HERE, '..', '..', 'game', f'mu_{k}.js'), 'w', encoding='utf-8', newline='\n').write("// สร้างจาก sprites/sounds/make_clips.py ห้ามแก้เอง  เพลงจาก ElevenLabs ใช้เฉพาะในเกมนี้  [mp3, [เริ่ม, ยาว] วินาที]\n(w => { (w.MUSFX ||= {})." + k + ' = ' + json.dumps(d, separators=(',', ':')) + "; })(typeof window === 'undefined' ? module.exports : window);\n"); print(k, len(d[0]) // 1024, 'KB', d[1])
+        continue
     out = {}
     for k, n in picks.items():
         w = wave.open(os.path.join(HERE, 'eleven', f'{part}_{k}_{n}.wav')); sr = w.getframerate(); assert w.getsampwidth() == 2

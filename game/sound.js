@@ -8,8 +8,8 @@ const CARE = ['bloom', 'song', 'moonbeam', 'vines', 'dawn', 'revel', 'firmament'
 const hz = m => 440 * 2 ** ((m - 69) / 12); // เลขโน้ต MIDI > ความถี่
 
 // ---------- ปุ่มความดังรวม (แถบลากในตั้งค่า): ทุกเสียงต้องต่อเข้า outOf(c) ห้ามต่อเข้า c.destination ตรงๆ
-let level = 1; const outs = new WeakMap(), loud = v => v * v; // หูได้ยินไม่เป็นเส้นตรง ยกกำลังสองแล้วลากครึ่งทางฟังเหมือนดังครึ่งหนึ่ง
-const outOf = c => { let g = outs.get(c); if (!g) { g = c.createGain(); g.gain.value = loud(level); g.connect(c.destination); outs.set(c, g); } return g; };
+let level = 1, musLevel = 0; const outs = new WeakMap(), musOuts = new WeakMap(), loud = v => v * v; // หูได้ยินไม่เป็นเส้นตรง ยกกำลังสองแล้วลากครึ่งทางฟังเหมือนดังครึ่งหนึ่ง
+const outOf = (c, m = outs, v = level) => { let g = m.get(c); if (!g) { g = c.createGain(); g.gain.value = loud(v); g.connect(c.destination); m.set(c, g); } return g; }; // ดนตรีมีปุ่มความดังของตัวเอง (musOuts)
 
 // ---------- เครื่องเสียง 1 ชุดต่อ 1 context: เสียงแห้ง + เสียงก้อง > กันเสียงแตก > ลำโพง
 const rigs = new WeakMap();
@@ -165,10 +165,27 @@ const busy = now => live.some(k => k.end - .5 > now); // อัลติกำ�
 // ตีรัวหรือโดนหลายตัวพร้อมกันนับเป็นครั้งเดียว ชนิดเดียวกันห่างกันอย่างน้อย gap วินาที และดังพร้อมกันไม่เกิน 4
 const room = (now, key, gap) => { hits = hits.filter(k => k.end > now); if (hits.length > 3 || now - (hitAt[key] || -9) < gap) return false; hitAt[key] = now; return true; };
 const ctx = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') Promise.resolve(ac.resume()).catch(() => {}); } catch (e) { /* ไม่มีเสียงก็เล่นต่อได้ */ } return ac; };
+// ---------- ดนตรีพื้นหลัง: mu_<ชื่อ>.js โหลดเมื่อต้องใช้  MUSFX.<ชื่อ> = [mp3, [เริ่ม, ยาว]] วนเฉพาะช่วงนั้น เพราะหัวท้ายไฟล์มีช่องเงียบ
+const MUSVOL = .5, musBuf = new Map(), musPos = {}, musTry = {}; let mus = null, musWant = '', musBusy = ''; // MUSVOL ต้องตรงกับ vol ใน game/admin/sounds.js  musPos = เล่นค้างถึงวินาทีไหน กลับมาแล้วเล่นต่อ
+const musCut = fade => { if (!mus) return; const { c, g, s, name, t0, from, loop } = mus, now = c.currentTime; mus = null; musPos[name] = loop[0] + (((from + now - t0 - loop[0]) % loop[1]) + loop[1]) % loop[1]; g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(0, now, fade / 4); s.stop(now + fade * 1.5); };
+const musLoad = name => { if (Date.now() - (musTry[name] || 0) < 2e4) return; musTry[name] = Date.now(); const v = document.querySelector('meta[name="indiz-build"]')?.content, e = document.createElement('script'); e.async = true; e.src = `mu_${name}.js${v ? '?v=' + v : ''}`; e.onerror = () => e.remove(); document.head.append(e); }; // โหลดไม่ได้ ลองใหม่ทุก 20 วินาที
+const musPlay = async (c, name, [b64, loop]) => {
+  if (musBusy) return; musBusy = name; let b = musBuf.get(name);
+  try { if (!b) b = await c.decodeAudioData(Uint8Array.from(atob(b64), x => x.charCodeAt(0)).buffer); } catch (e) { musTry[name] = Date.now(); delete window.MUSFX[name]; b = null; } musBusy = ''; if (!b) return;
+  musBuf.delete(name); musBuf.set(name, b); if (musBuf.size > 3) musBuf.delete(musBuf.keys().next().value); // เพลงที่แกะแล้วกินหน่วยความจำราว 15 MB ต่อเพลง
+  if (musWant !== name) return; musCut(.8); const now = c.currentTime, s = c.createBufferSource(), g = c.createGain(), from = musPos[name] ?? loop[0]; s.buffer = b; s.loop = true; s.loopStart = loop[0]; s.loopEnd = loop[0] + loop[1]; g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(MUSVOL, now + .8); s.connect(g).connect(outOf(c, musOuts, musLevel)); s.start(now, from); mus = { c, s, g, name, t0: now, from, loop };
+};
+
 const Sound = {
   HIT, MUSIC, TAP, AGAIN, ULTGAP, score, ctx, out: outOf,
   // ความดังรวม 0-1 มีผลกับเสียงที่กำลังดังอยู่ด้วย  1 = ดังเท่าที่ผู้ใช้ approve ไว้
   volume(v) { level = Math.max(0, Math.min(1, +v || 0)); if (ac) outOf(ac).gain.value = loud(level); return level; },
+  // ดนตรี: เรียกซ้ำได้เรื่อยๆ ด้วยเพลงที่ควรดังตอนนี้ '' = หยุด  v = ความดัง 0-1 แยกจากเสียงเกม  ยังไม่เคยแตะจอ (เบราว์เซอร์ยังไม่ให้มีเสียง) = รอ
+  music(name, v = musLevel) {
+    musLevel = Math.max(0, Math.min(1, +v || 0)); if (ac) outOf(ac, musOuts, musLevel).gain.value = loud(musLevel); if (!musLevel) name = ''; musWant = name; if (!name) return musCut(.2);
+    if (mus && mus.name === name) return; const d = typeof MUSFX === 'undefined' ? null : MUSFX[name]; if (!d) return musLoad(name); if (ac && ac.state === 'running') musPlay(ac, name, d);
+  },
+  get song() { return mus ? mus.name : ''; },
   // อัลติ (ult_sfx.js แยกรายฮีโร่) e = เหตุการณ์ skill, T = วินาทีที่กระแทกครั้งสุดท้าย, rate = ความเร็วภาพ  ฮีโร่ที่ยังไม่มีไฟล์ = เงียบ
   // ความสูงของเสียงไม่เปลี่ยนตามความเร็ว: ตัดหัวช่วงรวมพลังออกแทน ให้ระเบิดตรงกับดาเมจเสมอ  ครั้งก่อนสุดท้ายดังสั้นและเบาแบบที่ผู้ใช้ฟัง
   ult(e, T, { rate = 1, vol = 1 } = {}) {

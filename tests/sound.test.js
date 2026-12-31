@@ -34,8 +34,8 @@ test('ตีซ้ำ: ครั้งที่สองบอกเสียง
     for (let i = 0; i < 400 && !(g.phase === 'fight' && g.nearest()); i++) g.tick(.05); const m = g.nearest(); m.hp = m.max = 1e12; const hit = a => { ev.length = 0; g.shots = []; g.swing(g.units[0], m, 1, a); for (const p of g.shots) g.landShot(p); g.shots = []; return ev.map(e => e.again); }; const a = hit(false), b = hit(true); A.ok(a.length && a.every(x => x === false), id); A.ok(b.length && b.every(x => x === true), id); A.equal(g.again, false); }
 });
 test('เปิดเฉพาะส่วนที่ผู้ใช้เลือกแล้ว ส่วนอื่นปิดจนกว่าผู้ใช้จะ approve และทุกที่ที่เรียกต้องผ่านสวิตช์ของส่วนนั้น', () => {
-  const s = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), n = x => s.split(x).length - 1; A.match(s, /const SNDON = \{ ui: true, gacha: true, battle: true, fx: false, hit: true, ult: true \}/);
-  A.equal(n('Sound.hit('), n('if (SNDON.hit && ')); A.equal(n('Sound.ult('), n('if (SNDON.ult && ')); A.equal(n('createOscillator'), 1); A.match(s, /const beep = [^\n]*\n\s*if \(!SNDON\.fx \|\| /); A.equal(n('Sound.ctx('), 2); A.equal(n('Sound.ui('), 1); A.ok(s.includes('if (SNDON.ui && game.s.sound'));
+  const s = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), n = x => s.split(x).length - 1; A.match(s, /const SNDON = \{ ui: true, gacha: true, battle: true, fx: false, hit: true, ult: true, music: true \}/);
+  A.equal(n('Sound.hit('), n('if (SNDON.hit && ')); A.equal(n('Sound.ult('), n('if (SNDON.ult && ')); A.equal(n('createOscillator'), 1); A.match(s, /const beep = [^\n]*\n\s*if \(!SNDON\.fx \|\| /); A.equal(n('Sound.ctx('), 2); A.equal(n('Sound.ui('), 1); A.ok(s.includes('if (SNDON.ui && game.s.sound')); A.match(s, /const bgm = \(\) => \{ if \(!SNDON\.music\) return;/);
   for (const f of ['arena_ui.js', 'raid_ui.js', 'summon.js']) A.ok(!/AudioContext|Sound\.|new Audio/.test(fs.readFileSync(path.join(__dirname, '../game', f), 'utf8')), f);
   A.ok(!fs.readFileSync(path.join(__dirname, '../game/index.html'), 'utf8').includes('"sfx.js'), 'เสียงอัลติเดิมไม่ใช้แล้ว ไม่ต้องให้ผู้เล่นโหลด');
 });
@@ -94,4 +94,16 @@ test('เสียงอัลติดังเฉพาะเอฟเฟก�
   const src = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8').match(/^const SND = .*$/m)[0], got = [], View = { level: 2, WEAPON: {}, hitAt: () => 1 };
   const SND = new Function('SNDON', 'View', 'game', 'document', 'tab', 'anim', 'Sound', 'longSnd', 'uiSnd', 'beep', src + '; return SND;')({ hit: true, ult: true }, View, { s: { sound: true } }, { hidden: false }, 'battle', () => 1, { ult: () => got.push('ult'), hit: () => got.push('hit') });
   for (const [lv, want] of [[2, ['ult', 'ult', 'ult', 'hit']], [1, ['hit']], [0, ['hit']]]) { got.length = 0; View.level = lv; SND.skill({}); SND.skill({}, 1); SND.foeult({}); SND.dmg({ by: 'circe' }); A.deepEqual(got, want, 'ระดับ ' + lv); }
+});
+test('ดนตรี: เพลงตรงกับที่ผู้ใช้เลือก มีครบทุกบท แต่ละเพลงแยกไฟล์ โหลดเมื่อใช้', () => {
+  const at = f => path.join(__dirname, '../game', f), ui = fs.readFileSync(at('ui.js'), 'utf8'), C = require('../game/core.js'), rows = require('../game/admin/sounds.js').PARTS.find(p => p.id === 'music').rows, songs = JSON.parse(ui.match(/const SONGS = (\[.*?\])/)[1].replace(/'/g, '"'));
+  A.deepEqual(songs.slice().sort(), rows.filter(r => r.now).map(r => r.id.slice(6)).sort(), 'เพลงที่ยังไม่ได้เลือกห้ามอยู่ในเกม'); for (const b of C.DATA.biomes) A.ok(songs.includes(b.id));
+  for (const k of songs) { const [b64, loop] = require(at(`mu_${k}.js`)).MUSFX[k]; A.ok(b64.length > 3e5 && b64.length < 8e5, k); A.ok(loop[0] > .05 && loop[1] > 30); } A.deepEqual(fs.readdirSync(at('')).filter(f => /^mu_/.test(f)).sort(), songs.map(k => `mu_${k}.js`).sort()); A.ok(!/src="mu_/.test(fs.readFileSync(at('index.html'), 'utf8')));
+  A.ok(rows.every(r => r.vol === +fs.readFileSync(at('sound.js'), 'utf8').match(/MUSVOL = (\.\d+)/)[1]), 'ดังเท่าที่ผู้ใช้ฟัง');
+});
+test('ดนตรี: เลือกเพลงตามที่อยู่ สนามรบตามบท หน้าอื่นเป็นเพลงเมนู มีเพลงบอสแล้วดังเฉพาะคลื่นบอสและโหมดบอส', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8').match(/^function song\(\) \{[\s\S]*?^\}/m)[0], C = require('../game/core.js');
+  const at = (o, boss) => { const g = { wave: 0, dg: null, noHero: () => false, ...C.Game.prototype, isBossStage: C.Game.prototype.isBossStage, biome: C.Game.prototype.biome, s: { stage: 1 }, ...o.g }; return new Function('started', 'tab', 'game', 'arenaUI', 'raidUI', 'DATA', 'SONGS', src + '; return song();')(o.started ?? true, o.tab || 'battle', g, { on: !!o.arena }, { on: !!o.raid }, C.DATA, boss ? ['boss'] : []); };
+  A.equal(at({ started: false }), 'menu'); A.equal(at({ tab: 'heroes' }), 'menu'); A.equal(at({ g: { noHero: () => true } }), 'menu'); C.DATA.biomes.forEach((b, i) => { for (const n of [1, 5, 10]) { A.equal(at({ g: { s: { stage: i * 10 + n } } }), b.id); A.equal(at({ g: { s: { stage: 70 + i * 10 + n } } }), b.id); } });
+  A.equal(at({ g: { s: { stage: 5 }, wave: 2 } }, true), 'boss'); A.equal(at({ g: { s: { stage: 5 }, wave: 1 } }, true), 'day'); A.equal(at({ g: { s: { stage: 4 }, wave: 2 } }, true), 'day'); A.equal(at({ g: { dg: { id: 'tower', f: 1 } } }, true), 'boss'); A.equal(at({ tab: 'arena', arena: 1 }, true), 'boss'); A.equal(at({ tab: 'raid', raid: 1 }, true), 'boss'); A.equal(at({ tab: 'raid', raid: 1 }), 'day');
 });
