@@ -1267,8 +1267,6 @@
 "ทีมของผู้เล่น": "Player's team",
 "ทีมที่ผ่านชั้นล่าสุด": "Team that cleared their latest floor",
 "ทีมลงด่าน": "Stage team",
-"ในอารีน่าทุกคนเลเวลเท่ากัน": "Everyone has the same level in the Arena",
-"เรียงจากแถวหน้าไปแถวหลัง{0}": "Listed from front to back.{0}",
 "ยังไม่มีข้อมูลทีมของผู้เล่นคนนี้": "No team info for this player yet",
 "ดูทีมของ {0}": "View {0}'s team",
 "เลเวล {0} · ด่าน {1}": "Level {0} · Stage {1}",
@@ -2368,6 +2366,5 @@
 "ไม่ได้ใส่รูน": "No runes equipped",
 "{0} {1} ดาว +{2}": "{0} {1}-star +{2}",
 "ออปชันของรูนไม่แสดง": "Rune options are hidden",
-"ดูรูนของ{0}": "View {0}'s runes",
-"แตะรูปฮีโร่เพื่อดูรูนที่ใส่อยู่": "Tap a hero to see their runes"
+"ดูรูนของ{0}": "View {0}'s runes"
 }
