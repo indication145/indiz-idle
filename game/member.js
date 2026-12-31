@@ -12,11 +12,12 @@ const known = v => SERVERS.find(s => s.id === +v), part = (k, id) => id === 1 ? 
 const asked = () => { const q = new URL(location.href).searchParams; if (!q.has('code') && !q.has('error')) return null; try { return known(JSON.parse(stored(GKEY)).s); } catch (e) { return null; } };
 const from = asked(), srv = (() => { const a = from, v = a || known(stored(SKEY)); if (a) try { localStorage.setItem(SKEY, a.id); } catch (e) { /* ใช้ได้เฉพาะรอบนี้ */ } return v || SERVERS[0]; })(), KEY = part('indiz-idle-member', srv.id);
 const web = !!SB || !!BASE || location.protocol.startsWith('http');
+const said = t => window.Lang ? Lang.err(t) : t; // ข้อความจากเซิร์ฟเวอร์เป็นไทย แปลให้ตรงภาษาที่เลือก
 async function supabase(name, body, keepalive, jwt) {
   const r = await fetch(`${SB}/rest/v1/rpc/${srv.db}_${name}`, { method: 'POST', keepalive, signal: name === 'config' ? AbortSignal.timeout(8000) : undefined, headers: { 'Content-Type': 'application/json', apikey: SB_KEY, ...(jwt && { Authorization: 'Bearer ' + jwt }) }, body: JSON.stringify(body || {}) });
-  const j = await r.json().catch(() => ({})); if (r.ok) return j;
+  const j = await r.json().catch(() => ({})); if (r.ok) { if (j && j.error) j.error = said(j.error); return j; }
   // PT4xx = ข้อความจากฟังก์ชันของเรา อย่างอื่น (เช่นคีย์ผิด) ไม่ใส่ code เพื่อไม่ให้ผู้เล่นหลุดจากบัญชี
-  const ours = /^PT4\d\d$/.test(j.code); throw Object.assign(new Error(ours ? j.message : 'ติดต่อเซิร์ฟเวอร์ไม่ได้'), ours ? { code: +j.code.slice(2) } : {});
+  const ours = /^PT4\d\d$/.test(j.code); throw Object.assign(new Error(ours ? said(j.message) : 'ติดต่อเซิร์ฟเวอร์ไม่ได้'), ours ? { code: +j.code.slice(2) } : {});
 }
 // เวลาของเซิร์ฟเวอร์: มากับทุกคำตอบที่มี now แล้วเดินต่อด้วย performance.now() ปรับนาฬิกาเครื่องจึงไม่มีผล
 const strict = !!SB || !!BASE; let t0 = 0, p0 = 0, loose = !strict;
@@ -26,7 +27,7 @@ async function send(name, body, keepalive, jwt) {
   if (SB) return supabase(name, body, keepalive, jwt);
   if (srv.id !== 1) throw new Error('เซิร์ฟเวอร์ Node มีเซิร์ฟเวอร์เดียว'); // ห้ามปนกับข้อมูลของเซิร์ฟเวอร์ 1
   const r = await fetch(BASE + '/api/member/' + name, body && { method: 'POST', keepalive, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'ติดต่อเซิร์ฟเวอร์ไม่ได้'), { code: r.status }); return j;
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(said(j.error) || 'ติดต่อเซิร์ฟเวอร์ไม่ได้'), { code: r.status }); return j;
 }
 let me = null; try { me = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* ใช้แบบไม่มีบัญชี */ }
 const keep = v => { me = v; try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch (e) { /* เข้าได้เฉพาะรอบนี้ */ } };
@@ -88,7 +89,7 @@ const Member = window.Member = {
     if (!me || !me.token || !SB) return null;
     try {
       const r = await fetch(SB + '/functions/v1/arena', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json', apikey: SB_KEY }, body: JSON.stringify({ ...body, db: srv.db, token: me.token }) }), j = await r.json();
-      return r.ok ? j : r.status < 500 && j.error ? { error: j.error } : null;
+      return r.ok ? j : r.status < 500 && j.error ? { error: said(j.error) } : null;
     } catch (e) { return null; }
   },
   // ตีบอสโลก: ฟังก์ชันเดียวกับอารีน่า กติกาเหมือน duel  body = { key, team }

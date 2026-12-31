@@ -21,3 +21,6 @@ sprites/sounds/eleven/**/*.wav
 # กุญแจเปิดชุดเสียงตัวอย่างในหน้าแอดมิน
 sprites/sounds/.sound_key
 sprites/sounds/eleven/**/*.json
+
+# ชุดภาษาอังกฤษ สร้างจาก node tools/make_en.js (deploy สร้างให้เอง)
+game/en/

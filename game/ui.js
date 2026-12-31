@@ -105,7 +105,7 @@ const pips = (n, need) => { const k = n >= need ? need : n; return `<span class=
 const setChip = q => { const s = RU.sets[q.id]; return `<div class="rset ${q.on ? 'on' : ''}">${ico('s-' + q.id)}<b>${s.name}</b>${pips(q.n, s.n)}<span>${q.on ? statUp(s.stat, s.v * q.on) : `อีก ${s.n - q.n} เม็ด: ${statUp(s.stat, s.v)}`}</span></div>`; };
 // ชุดที่เพิ่งครบหลังเปลี่ยนรูน (before = runeSets ก่อนเปลี่ยน)
 const newSets = (id, before) => game.runeSets(id).filter(q => q.on > ((before.find(b => b.id === q.id) || {}).on || 0)).map(q => `ครบชุด${RU.sets[q.id].name}! ${statUp(RU.sets[q.id].stat, RU.sets[q.id].v * q.on)}`).join(' ');
-const runeName = r => `${RU.colors[r.c].name}${RU.sets[r.set].name}`;
+const runeName = r => `${RU.colors[r.c].name}${Lang.id === 'en' ? ' ' : ''}${RU.sets[r.set].name}`;
 // ออปชันแถว 4 (r.x = [ชนิด, เลเวล]): ชื่อ ค่า และแถบม่วง ใช้ทุกหน้าที่บอกออปชันรูน  ดาวของเม็ดที่มีแถว 4 เป็นสีม่วง (ผู้ใช้กำหนด 2026-12-31)
 const X4 = RU.row4.kinds, x4Name = x => `${X4[x[0]].name} Lv.${x[1]}`, x4Num = (k, v) => (k === 'tough' ? '' : '+') + p1(v), x4Val = x => x4Num(x[0], X4[x[0]].v[x[1] - 1]);
 const x4Line = r => r.x ? `<p class="x4l"><span><b>${x4Name(r.x)}</b> ${X4[r.x[0]].text}</span><b>${x4Val(r.x)}</b></p>` : '';
@@ -1348,9 +1348,19 @@ function homeShow() {
   if (homeAsk) { const e = homeAsk; homeAsk = null; e.prompt(); return; } // ใช้ได้ครั้งเดียวต่ออัน เบราว์เซอร์ส่งอันใหม่มาเองถ้ายังติดตั้งได้
   show('เพิ่มลงหน้าจอโฮม', `<ol class="homeol">${(isApple ? ['เปิดเกมนี้ใน Safari', 'แตะปุ่มแชร์', 'เลือก "เพิ่มไปยังหน้าจอโฮม" แล้วแตะเพิ่ม'] : ['เปิดเกมนี้ใน Chrome', 'แตะปุ่มเมนู 3 จุด มุมขวาบน', 'เลือก "เพิ่มลงในหน้าจอหลัก" หรือ "ติดตั้งแอป"']).map(t => `<li>${t}</li>`).join('')}</ol><p class="note">ถ้าเปิดจากลิงก์ใน LINE หรือ Facebook ให้เลือกเปิดในเบราว์เซอร์ก่อน และเข้าบัญชีไว้ เซฟจะได้ตามไป</p>${OK('ปิด')}`);
 }
+// ภาษา (lang.js) จำในเครื่อง เปลี่ยนแล้วโหลดหน้าใหม่ และกลับเข้าหน้าเดิมเองแบบเดียวกับตอนอัปเดตเกม
+const langRow = () => `<div class="row fxl"><span>ภาษา</span><div class="seg" role="group" aria-label="ภาษา">${[['th', 'ไทย'], ['en', 'English']].map(([k, n]) => `<button data-act="lang_${k}" lang="${k}" aria-pressed="${Lang.id === k}">${n}</button>`).join('')}</div></div>`;
+let langing = false;
+async function langSet(v) {
+  if (v === Lang.id || langing) return; if (started && (game.dg || game.re || rolling || paying || joining || arenaUI.on || raidUI.on || !introDone)) return toast('จบการต่อสู้หรือรายการที่ทำอยู่ก่อน จึงเปลี่ยนภาษาได้');
+  if (started) { store(); if (!saveOk) return toast('เบราว์เซอร์ไม่ให้บันทึก จึงเปลี่ยนภาษาไม่ได้'); }
+  if (!Lang.set(v)) return toast('เบราว์เซอร์ไม่ให้บันทึก จึงเปลี่ยนภาษาไม่ได้'); langing = true; toast('กำลังเปลี่ยนภาษา...');
+  if (started) { await Promise.race([sync(), new Promise(r => setTimeout(r, 4000))]); Update.keep(tab); }
+  location.reload();
+}
 function settings(msg = '') {
   // จัดให้เล็กกะทัดรัด (ผู้ใช้กำหนด 2026-12-31): แถวละเรื่อง ปุ่มอยู่ขวา ปุ่มเมนูเรียง 2 คอลัมน์  จอนอนแบ่งสองช่อง  ปิดด้วยปุ่ม X
-  show('ตั้งค่า', `<div class="sets"><div>${manySrv ? `<div class="row fxl"><b>${esc(Member.srv.name)}</b><button class="plain mini" data-act="server">เปลี่ยน</button></div>` : ''}${account()}${SNDON.music ? musRow() : ''}${anySnd ? volRow() : ''}
+  show('ตั้งค่า', `<div class="sets"><div>${manySrv ? `<div class="row fxl"><b>${esc(Member.srv.name)}</b><button class="plain mini" data-act="server">เปลี่ยน</button></div>` : ''}${langRow()}${account()}${SNDON.music ? musRow() : ''}${anySnd ? volRow() : ''}
     ${stayRow()}</div><div>${fxRow()}${numRow()}
     ${noCode() ? '' : '<label for="code" class="note">รหัสเซฟ</label><textarea id="code" spellcheck="false"></textarea>'}
     <div class="setg">${noCode() ? '' : '<button class="plain" data-act="export">คัดลอกรหัสเซฟ</button><button class="plain" data-act="import">โหลดจากรหัส</button>'}${game.noHero() ? '' : '<button class="plain" data-act="mail">กล่องจดหมาย</button><button class="plain" data-act="news">ประกาศล่าสุด</button>'}${codeBtn()}${homeBtn()}<button class="plain warn" data-act="reset">เริ่มเกมใหม่ทั้งหมด</button></div>
@@ -1880,7 +1890,7 @@ const ACT = {
     tale(0); },
   stay(b) { Stay.set(!Stay.on); b.textContent = stayLabel(); b.setAttribute('aria-pressed', Stay.on); set('stayNote', stayNote()); },
   num0: () => numSet(0), num1: () => numSet(1), num2: () => numSet(2),
-  fx0: () => fxSet(0), fx1: () => fxSet(1), fx2: () => fxSet(2),
+  lang_th: () => langSet('th'), lang_en: () => langSet('en'), fx0: () => fxSet(0), fx1: () => fxSet(1), fx2: () => fxSet(2),
   ...arenaUI.act, ...raidUI.act, rank: () => rankShow(), dps: () => dpsShow(), pow: () => powShow(), dpsNow: () => dpsShow(), dpsPrev: () => dpsShow(true), rename: () => naming(), guide: guideGo,
 };
 
@@ -2062,7 +2072,7 @@ viewReady.then(() => { $('startText').textContent = 'แตะเพื่อเ
 // ---------- ก่อนเข้าเกม (ผู้ใช้กำหนด 2026-12-31): แตะเริ่ม > เลือกเซิร์ฟเวอร์ > กล่องเข้าสู่ระบบ > เข้าเกม  ห้ามมีปุ่มเล่นต่อที่ข้ามสองขั้นนี้บนหน้าเข้าเกม
 // เปลี่ยนเซิร์ฟเวอร์แล้วโหลดหน้าใหม่ เพราะเซฟ บัญชี และผู้เล่นอื่นเป็นคนละชุด  STEPKEY = โหลดเสร็จแล้วไปขั้นเข้าสู่ระบบต่อเลย
 const manySrv = Member.servers.length > 1, STEPKEY = 'indiz-idle-step', SRVBG = { 1: 'hbg_selene', 2: 'hbg_suriyan' }; let srvOk = !manySrv || Member.picked || !!old || !!Member.email, srvAt = 0, guest = false; // คนใหม่ต้องเลือกเองก่อน คนที่มีเซฟเดิมอยู่เซิร์ฟเวอร์ 1 ต่อ  guest = เลือกเล่นแบบไม่เข้าบัญชีแล้ว ไม่ต้องถามซ้ำ
-$('cmus').onclick = coverTap; coverMus();
+$('cmus').onclick = coverTap; coverMus(); $('clang').onclick = () => langSet(Lang.id === 'en' ? 'th' : 'en');
 const enter = () => started ? 0 : manySrv ? srvShow() : loginShow();
 viewReady.then(() => {
   if (started) return; let go = ''; try { go = sessionStorage.getItem(STEPKEY); sessionStorage.removeItem(STEPKEY); } catch (e) { /* แตะเริ่มเอง */ }

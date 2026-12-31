@@ -14,18 +14,19 @@ function who() {
   const id = window.Member && Member.srv ? Member.srv.id : 1, k = window.Member && Member.slot ? Member.slot('indiz-idle-member') : 'indiz-idle-member';
   try { const m = JSON.parse(localStorage.getItem(k)); return { srv: id, token: m && m.token || '' }; } catch (e) { return { srv: id, token: '' }; }
 }
+const said = t => window.Lang ? Lang.err(t) : t; // ดู member.js
 async function call(name, body) {
   if (SB) {
     const r = await fetch(`${SB}/functions/v1/pay/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: meta('indiz-supabase-key') }, body: JSON.stringify({ ...body, ...who() }) });
-    const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'ติดต่อร้านค้าไม่ได้'), j.error && { code: r.status }); return j;
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(said(j.error) || 'ติดต่อร้านค้าไม่ได้'), j.error && { code: r.status }); return j;
   }
   const r = await fetch(BASE + '/api/shop/' + name, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const j = await r.json(); if (!r.ok) throw new Error(j.error); return j;
+  const j = await r.json(); if (!r.ok) throw new Error(said(j.error)); return j;
 }
 // ร้านแบบแนบสลิป: เรียกฟังก์ชัน indiz_slip_* ในฐานข้อมูลตรงๆ
 async function slip(name, body) {
   const r = await fetch(`${SB}/rest/v1/rpc/indiz_slip_${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: meta('indiz-supabase-key') }, body: JSON.stringify({ ...body, ...who() }) });
-  const j = await r.json().catch(() => null); if (!r.ok) { const m = /^PT(4\d\d|503)$/.exec(j && j.code); throw Object.assign(new Error(m ? j.message : 'ติดต่อร้านค้าไม่ได้'), m && { code: +m[1] }); } return j;
+  const j = await r.json().catch(() => null); if (!r.ok) { const m = /^PT(4\d\d|503)$/.exec(j && j.code); throw Object.assign(new Error(m ? said(j.message) : 'ติดต่อร้านค้าไม่ได้'), m && { code: +m[1] }); } return j;
 }
 const baht = item => (Core.DATA.shop.find(p => p.id === item) || {}).baht;
 // ร้านสลิปก่อน ถ้าไม่ได้ใช้ (หรือยังไม่ได้รัน slip.sql) ค่อยใช้แบบเดิม

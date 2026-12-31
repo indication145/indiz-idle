@@ -22,6 +22,8 @@ const Update = {
     if (u.searchParams.get('b') === n) location.reload(); else { u.searchParams.set('b', n); location.replace(u.href); }
     return true;
   },
+  // กำลังจะโหลดหน้าใหม่เองด้วยเหตุอื่น (เปลี่ยนภาษา) ให้กลับเข้าหน้านี้
+  keep(tab) { try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), tab })); } catch (e) { /* แตะเริ่มใหม่เอง */ } },
   start(tick) {
     if (!Update.build) return; let at = Date.now(); Update.check();
     const ask = () => { if (Date.now() - at >= EVERY) { at = Date.now(); Update.check(); } };
