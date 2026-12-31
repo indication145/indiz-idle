@@ -34,7 +34,7 @@ test('ตีซ้ำ: ครั้งที่สองบอกเสียง
     for (let i = 0; i < 400 && !(g.phase === 'fight' && g.nearest()); i++) g.tick(.05); const m = g.nearest(); m.hp = m.max = 1e12; const hit = a => { ev.length = 0; g.shots = []; g.swing(g.units[0], m, 1, a); for (const p of g.shots) g.landShot(p); g.shots = []; return ev.map(e => e.again); }; const a = hit(false), b = hit(true); A.ok(a.length && a.every(x => x === false), id); A.ok(b.length && b.every(x => x === true), id); A.equal(g.again, false); }
 });
 test('เปิดเฉพาะส่วนที่ผู้ใช้เลือกแล้ว ส่วนอื่นปิดจนกว่าผู้ใช้จะ approve และทุกที่ที่เรียกต้องผ่านสวิตช์ของส่วนนั้น', () => {
-  const s = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), n = x => s.split(x).length - 1; A.match(s, /const SNDON = \{ ui: true, gacha: true, battle: true, fx: false, hit: true, ult: true \}/);
+  const s = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), n = x => s.split(x).length - 1; A.match(s, /const SNDON = \{ ui: true, gacha: true, battle: true, fx: false, hit: true, ult: true, music: true \}/);
   A.equal(n('Sound.hit('), n('if (SNDON.hit && ')); A.equal(n('Sound.ult('), n('if (SNDON.ult && ')); A.equal(n('createOscillator'), 1); A.match(s, /const beep = [^\n]*\n\s*if \(!SNDON\.fx \|\| /); A.equal(n('Sound.ctx('), 2); A.equal(n('Sound.ui('), 1); A.ok(s.includes('if (SNDON.ui && game.s.sound'));
   for (const f of ['arena_ui.js', 'raid_ui.js', 'summon.js']) A.ok(!/AudioContext|Sound\.|new Audio/.test(fs.readFileSync(path.join(__dirname, '../game', f), 'utf8')), f);
   A.ok(!fs.readFileSync(path.join(__dirname, '../game/index.html'), 'utf8').includes('"sfx.js'), 'เสียงอัลติเดิมไม่ใช้แล้ว ไม่ต้องให้ผู้เล่นโหลด');
