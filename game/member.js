@@ -10,7 +10,7 @@ const SKEY = 'indiz-idle-server', GKEY = 'indiz-idle-google', SERVERS = Core.DAT
 const known = v => SERVERS.find(s => s.id === +v), part = (k, id) => id === 1 ? k : `${k}-${id}`;
 // กลับมาจาก Google ต้องเข้าเซิร์ฟเวอร์ที่กดเข้า แม้อีกแท็บเปลี่ยนไปแล้ว
 const asked = () => { const q = new URL(location.href).searchParams; if (!q.has('code') && !q.has('error')) return null; try { return known(JSON.parse(stored(GKEY)).s); } catch (e) { return null; } };
-const srv = (() => { const a = asked(), v = a || known(stored(SKEY)); if (a) try { localStorage.setItem(SKEY, a.id); } catch (e) { /* ใช้ได้เฉพาะรอบนี้ */ } return v || SERVERS[0]; })(), KEY = part('indiz-idle-member', srv.id);
+const from = asked(), srv = (() => { const a = from, v = a || known(stored(SKEY)); if (a) try { localStorage.setItem(SKEY, a.id); } catch (e) { /* ใช้ได้เฉพาะรอบนี้ */ } return v || SERVERS[0]; })(), KEY = part('indiz-idle-member', srv.id);
 const web = !!SB || !!BASE || location.protocol.startsWith('http');
 async function supabase(name, body, keepalive, jwt) {
   const r = await fetch(`${SB}/rest/v1/rpc/${srv.db}_${name}`, { method: 'POST', keepalive, signal: name === 'config' ? AbortSignal.timeout(8000) : undefined, headers: { 'Content-Type': 'application/json', apikey: SB_KEY, ...(jwt && { Authorization: 'Bearer ' + jwt }) }, body: JSON.stringify(body || {}) });
@@ -61,7 +61,7 @@ const Member = window.Member = {
   async time() { try { await call('config'); } catch (e) { /* ลองใหม่รอบหน้า */ } },
   open: false, hold: false, savedAt: 0, onMail: null, onShout: null, banned: '', // hold = กำลังเลือกเซฟ ห้ามบันทึกทับ
   get email() { return me && me.token ? me.email : ''; },
-  google: !!SB, goGoogle, back: null, // back = ผลที่เพิ่งกลับมาจาก Google รอให้หน้าเกมหยิบไปใช้
+  google: !!SB, coming: !!SB && !!from, goGoogle, back: null, // back = ผลที่เพิ่งกลับมาจาก Google รอให้หน้าเกมหยิบไปใช้  coming = กำลังแลกสิทธิ์หลังกลับมาจาก Google
   ready: !web ? Promise.resolve() : fromGoogle().then(r => { Member.back = r; return call('config'); }).then(c => { Member.open = !!c.open; if (!t0) loose = true; }, () => { /* ไม่มีเซิร์ฟเวอร์ */ }),
   join: email => call('join', { email }), // -> { email, token, isNew, save }  เฉพาะเซิร์ฟเวอร์ Node
   use(r) { keep({ email: r.email, token: r.token }); }, // เลือกเซฟแล้วจึงถือว่าเข้าบัญชี ไม่งั้นเซฟเครื่องนี้จะทับเซฟในบัญชี

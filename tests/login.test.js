@@ -12,7 +12,7 @@ const HOME = 'https://game.example/indiz/', LOGIN = { email: 'a@gmail.com', toke
 test('ไป Google แล้วกลับมา: แลก token ของเกม ยังไม่ถือว่าเข้าบัญชีจนกว่าจะเลือกเซฟ', async () => {
   const store = {}, a = page(HOME + 'index.html', store); await a.M.ready; A.equal(a.M.back, null); await a.M.goGoogle(); const g = new URL(a.w.gone); A.equal(g.searchParams.get('provider'), 'google'); A.equal(g.searchParams.get('redirect_to'), HOME);
   const { v } = JSON.parse(store['indiz-idle-google']); A.ok(v.length >= 43); A.equal(g.searchParams.get('code_challenge'), Buffer.from(await webcrypto.subtle.digest('SHA-256', Buffer.from(v))).toString('base64url')); A.ok(!a.w.gone.includes(v));
-  const b = page(HOME + '?code=abc&x=1', store, { 'grant_type=pkce': [200, { access_token: 'jwt' }], indiz_login: [200, LOGIN] }); await b.M.ready; A.equal(b.M.back.email, 'a@gmail.com'); A.equal(b.M.email, ''); A.equal(b.w.href, HOME + '?x=1'); A.ok(!store['indiz-idle-google']);
+  const b = page(HOME + '?code=abc&x=1', store, { 'grant_type=pkce': [200, { access_token: 'jwt' }], indiz_login: [200, LOGIN] }); A.equal(b.M.coming, true); A.equal(a.M.coming, false); await b.M.ready; A.equal(b.M.back.email, 'a@gmail.com'); A.equal(b.M.email, ''); A.equal(b.w.href, HOME + '?x=1'); A.ok(!store['indiz-idle-google']);
   const p = n => b.calls.find(c => c[0].includes(n)); A.deepEqual(JSON.parse(p('pkce')[1].body), { auth_code: 'abc', code_verifier: v }); A.equal(p('indiz_login')[1].headers.Authorization, 'Bearer jwt'); A.ok(p('logout')); b.M.use(b.M.back); A.equal(b.M.email, 'a@gmail.com'); A.ok(!JSON.stringify(store).includes('jwt'));
 });
 test('ลิงก์ที่คนอื่นส่งมา ยกเลิก และบัญชีถูกระงับ', async () => {
