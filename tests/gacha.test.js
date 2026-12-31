@@ -101,3 +101,12 @@ test('ชดเชยฮีโร่ที่ลดเป็น SR: คนที
   const all = new Game(old(['chandra', 'phana'])); assert.deepEqual([all.claimSwap(), all.claimSwap(), all.claimSwap()], ['circe', 'orion', null]);
   const half = old(['chandra', 'phana', 'circe']); half.swap = 0; const h = new Game(cleanSave(half)); assert.deepEqual([h.claimSwap(), h.claimSwap()], ['orion', null]);
 });
+test('ภารกิจของตู้เรทอัพ: ครบ 50 100 200 แจกตัวเด่นของตู้ 1 1 2 ตัว นับแยกตู้ รับครั้งเดียว ไม่แตะการันตี', () => {
+  const { cleanSave } = require('../game/core.js'), g = new Game({ heroes: full(), gems: 1e9 }, rng(5)), have = () => g.s.heroes.achilles.dup || 0; assert.deepEqual(DATA.mile, [[50, 1], [100, 1], [200, 2]]);
+  g.pull(10); assert.deepEqual(g.s.mile, {}); assert.equal(g.claimMile('all'), null); // ตู้รวมไม่มี
+  g.setBanner('up_achilles'); for (let i = 0; i < 4; i++) g.pull(10); assert.equal(g.claimMile('up_achilles'), null); assert.ok(!g.mileReady()); g.pull(10); assert.ok(g.mileReady());
+  const a = have(), p = [g.s.pity, g.s.ssr, g.s.pulls]; assert.deepEqual(g.claimMile('up_achilles'), { id: 'achilles', n: 1, isNew: false }); assert.equal(have(), a + 1); assert.deepEqual([g.s.pity, g.s.ssr, g.s.pulls], p); assert.equal(g.claimMile('up_achilles'), null); assert.equal(g.claimMile('up_artemis'), null);
+  for (let i = 0; i < 15; i++) g.pull(10); const s = cleanSave(JSON.parse(JSON.stringify(g.s))); assert.deepEqual(s.mile, { up_achilles: { n: 200, got: 1 } }); assert.equal(g.claimMile('up_achilles').n, 3); for (let i = 0; i < 40; i++) g.pull(10); assert.equal(g.claimMile('up_achilles'), null); // ไม่วนซ้ำ
+  const bad = m => cleanSave(JSON.parse(JSON.stringify({ ...g.s, mile: m }))).mile; assert.deepEqual(bad({ up_achilles: { n: 60, got: 3 }, all: { n: 9, got: 0 }, x: 1 }), { up_achilles: { n: 60, got: 1 } }); assert.deepEqual(bad({ up_artemis: { n: 60, got: -5 } }), { up_artemis: { n: 60, got: 0 } }); assert.deepEqual(bad(null), {});
+  const h = new Game(null, rng(6)); h.s.gems = 1e6; h.s.mile = { up_artemis: { n: 200, got: 0 } }; h.pull(1, 'x'); delete h.s.heroes.artemis; assert.deepEqual(h.claimMile('up_artemis'), { id: 'artemis', n: 4, isNew: true }); assert.equal(h.s.heroes.artemis.dup, 3);
+});

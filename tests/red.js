@@ -21,6 +21,7 @@ function run(seed, perDay, k) {
   const more = process.env.PLUS ? DATA.plus.ticket + DATA.premium.daily / DATA.pull.cost1 : 0; if (more && perDay) perDay += DATA.plus.keys; // PLUS=1 คนที่มีพรีเมียม+ ตลอด
   for (let d = 1; d <= DAYS; d++) {
     while (g.s.pulls < Math.floor(at(PULLS, d) * k + more * d)) for (const r of g.pull(1, 'x')) if (!r.isNew) dup[r.id] = (dup[r.id] || 0) + 1;
+    { const m = g.claimMile(g.s.banner); if (m) dup[m.id] = (dup[m.id] || 0) + m.n - (m.isNew ? 1 : 0); } // ภารกิจของตู้เรทอัพ
     const ci = process.env.CHECK === '0' ? {} : DATA.checkin[(d - 1) % DATA.checkin.length]; if (ci.hero) { const r = g.giveHero(ci.hero); if (!r.isNew) dup[r.id] = (dup[r.id] || 0) + 1; } gift += (ci.card || 0) / 4; if (ci.mat) power += (ci.mat.soul || 0) / D.soul(TOP), stone += ci.mat.fire || 0; // เช็คอิน: ฮีโร่ ภูตธาตุ หิน
     const fl = D.floors.filter(f => f.lv <= at(BEST, d) * .8).length; power += fl ? (perDay + bank) * avg * D.soul(fl) / D.soul(TOP) : 0; if (fl) bank = 0;
     if (perDay && fl) power += S.max * S.n / D.soul(TOP) / 7; // หินอเวคจากร้านอารีน่า ซื้อครบทุกสัปดาห์ (สู้วันละราว 6 ครั้งขึ้นไป)

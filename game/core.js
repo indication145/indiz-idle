@@ -273,7 +273,7 @@ const DATA = {
   // กาชาออกฮีโร่ทุกครั้ง  pity = ถ้ายังไม่ครบทุกตัว ได้ตัวใหม่แน่นอนภายในกี่ครั้ง (ครั้งแรกสุดได้ตัวใหม่เสมอ)
   // rates = โอกาสออกของแต่ละระดับ (%) รวมกันต้องได้ 100 ในระดับเดียวกันทุกตัวออกเท่ากัน  ssr = ได้ SSR แน่นอนภายในกี่ครั้ง
   resetHour: 23, // ขึ้นวันใหม่กี่โมง (เวลาไทย): รอบดันเจี้ยนและอารีน่ากลับมาเต็ม ภารกิจ เช็คอิน และสุ่มฟรีเริ่มใหม่
-  news: 42, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
+  news: 43, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
   // ตู้กาชา: SSR รวม 6% เท่ากันทุกตู้ N R SR ออกได้ครบทุกตู้ (ฮีโร่ประจำดันเจี้ยนพิเศษใน souls ไม่ออก)
   // ตู้เรทอัพ: ssr = SSR ที่ออกในตู้นี้เท่านั้น (รวมตัว up), up = ตัวที่ออกมากกว่าองค์อื่นในตู้ mul เท่า  id ตู้ห้ามใช้ชื่อฮีโร่ล้วน (เซฟเก่ามีค่านั้นค้างอยู่)
   // ชดเชยฮีโร่ที่ลดเป็น SR: คนที่มี had อยู่ก่อนอัปเดตรับ get 1 ตัว ครั้งเดียว  key = ช่องในเซฟ (ต้องมีใน newSave ด้วย), was = ชื่อเดิมถ้าเปลี่ยนชื่อ
@@ -281,6 +281,8 @@ const DATA = {
   banners: { all: { name: 'ประตูแห่งโอลิมปัส' }, 
     up_artemis: { name: 'เทพีล่าจันทร์', up: 'artemis', mul: 2, ssr: ['artemis', 'orion', 'selene', 'lycaon', 'suriyan'] },
     up_achilles: { name: 'วีรบุรุษแห่งทรอย', up: 'achilles', mul: 2, ssr: ['achilles', 'tharawadi', 'suriyan', 'orion', 'selene'] } },
+  // ภารกิจของตู้เรทอัพ: [สุ่มตู้นั้นครบกี่ครั้ง, แจกฮีโร่ตัวเด่นของตู้กี่ตัว] รับได้ครั้งเดียวต่อตู้ ไม่แตะตัวนับการันตี (ผู้ใช้กำหนด 2026-12-31)
+  mile: [[50, 1], [100, 1], [200, 2]],
   // shout = สุ่ม 10 ครั้งได้ SSR ตั้งแต่กี่ตัวจึงประกาศให้ทุกคนเห็น
   pull: { cost1: 220, cost10: 2000, pity: 5, ssr: 30, shout: 2, rates: { SSR: 6, SR: 38, R: 28, N: 28 } },
   // ดันเจี้ยนพิเศษ: ตู้ตามช่วงเวลา บอสคือฮีโร่ประจำตู้ ชนะแล้วมีโอกาสได้ตัวนั้น  ฮีโร่ในตารางนี้ไม่ออกจากกาชาทุกตู้และฮีโร่แจกฟรี
@@ -708,6 +710,7 @@ const newSave = () => ({
   book: [], // สมุดฮีโร่: id ฮีโร่ที่รับเพชรครั้งแรกไปแล้ว
   mail: [], // เลขของแจกจากแอดมินที่รับแล้ว (200 รายการล่าสุด)
   news: DATA.news, // เลขประกาศล่าสุดที่อ่านแล้ว (ผู้เล่นใหม่ไม่ต้องเห็นประกาศเก่า)
+  mile: {}, // ภารกิจของตู้เรทอัพ: { ตู้: { n: สุ่มตู้นี้ไปกี่ครั้ง, got: รับไปแล้วกี่ขั้น } }
   acc: false, // เคยส่งขึ้นบัญชีแล้ว = ตัวจริงอยู่ในบัญชี เข้าบัญชีครั้งหน้ายึดเซฟในบัญชี (joined ใน ui.js) กันย้อนเซฟมาสุ่มใหม่
   name: '', guide: 0, // ชื่อผู้เล่น และจำนวนภารกิจเริ่มต้นที่รับรางวัลแล้ว
   rate: 0, last: 0, auto: true, speed: 1, sound: true, kills: 0,
@@ -756,7 +759,8 @@ function cleanSave(j) {
   for (const k of ['gold', 'rate', 'last']) s[k] = num(j[k], s[k]);
   for (const k of ['gems', 'ticket', 'pity', 'pulls', 'ssr', 'kills']) s[k] = int(j[k], s[k], 0, 1e12);
   for (const k of ['stage', 'best', 'lvGem']) s[k] = int(j[k], 1, 1, 1e6); s.stage = Math.min(s.stage, s.best);
-  s.acc = j.acc === true; for (const k of ['push', 'auto', 'sound']) if (typeof j[k] === 'boolean') s[k] = j[k];
+  s.acc = j.acc === true; s.mile = Object.fromEntries(Object.keys(obj(j.mile)).filter(b => has(DATA.banners, b) && DATA.banners[b].up).map(b => { const q = obj(j.mile[b]), n = int(q.n, 0, 0, 1e9); return [b, { n, got: int(q.got, 0, 0, DATA.mile.filter(m => m[0] <= n).length) }]; }));
+  for (const k of ['push', 'auto', 'sound']) if (typeof j[k] === 'boolean') s[k] = j[k];
   s.mail = [...new Set(arr(j.mail).filter(n => Number.isSafeInteger(n) && n > 0))].slice(-200);
   s.book = [...new Set(arr(j.book).filter(k => hero(k) && !DATA.heroes[k].elf))];
   for (const w of DATA.swaps) s[w.key] = int(j[w.key], oldSwap(j, w), 0, 1); s.news = int(j.news, 0, 0, DATA.news); s.name = cleanName(j.name); s.guide = int(j.guide, oldGuide(j), 0, DATA.guide.length);
@@ -1711,8 +1715,18 @@ class Game {
     const how = this.canPull(n, today); if (!how) return null;
     if (how === 'free') this.s.freeDay = today; else { const c = this.pullCost(n); this.s.ticket -= c.ticket; this.s.gems -= c.gems; }
     this.count('pull', n); const out = []; for (let i = 0; i < n; i++) out.push(this.grantHero());
+    const b = this.s.banner; if (DATA.banners[b].up) { const q = this.mileOf(b); this.s.mile[b] = { n: q.n + n, got: q.got }; }
     this.syncUnits(); this.runeChanged(); // คนใหม่เข้าทีมแล้วโบนัสทีมอาจเปลี่ยน
     return out;
+  }
+  // ภารกิจของตู้เรทอัพ: ready = ขั้นที่ครบแล้วแต่ยังไม่รับ
+  mileOf(b) { const q = this.s.mile[b] || { n: 0, got: 0 }; return { n: q.n, got: q.got, ready: DATA.mile.filter(m => m[0] <= q.n).length - q.got }; }
+  mileReady() { return Object.keys(DATA.banners).some(b => DATA.banners[b].up && this.mileOf(b).ready > 0); }
+  // รับทุกขั้นที่ครบแล้ว คืน { id, n, isNew } หรือ null
+  claimMile(b) {
+    if (!Object.hasOwn(DATA.banners, b) || !DATA.banners[b].up) return null; const q = this.mileOf(b); if (q.ready < 1) return null;
+    const id = DATA.banners[b].up, n = DATA.mile.slice(q.got, q.got + q.ready).reduce((a, m) => a + m[1], 0); this.s.mile[b] = { n: q.n, got: q.got + q.ready };
+    let isNew = false; for (let i = 0; i < n; i++) isNew = this.takeHero(id).isNew || isNew; return { id, n, isNew };
   }
   setBanner(id) { if (Object.hasOwn(DATA.banners, id)) this.s.banner = id; }
   // น้ำหนักของฮีโร่ในระดับตัวเองตามตู้ที่เลือก: ตัวเรทอัพออกมากกว่าองค์อื่นในตู้ mul เท่า
