@@ -41,7 +41,7 @@ class Side extends Game {
   hit(m, dmg, o = {}) {
     if (!m || m.hp <= 0) return; const u = m.u, by = this.by, F = this.foe, basic = this.basic, r = F.runeStat(u.id), ps = F.sk(u.id, 'passive');
     if (m.vulnT > 0) dmg *= 1 + m.vuln; if (by && by.weakT > 0) dmg *= 1 - by.weak; if (o.crit) dmg *= o.critMul || 2;
-    dmg *= (.92 + this.rnd() * .16) * this.arena.rage() * F.guard() * (1 - F.bondSum().guard) / (1 + r.def) * (ps.lowAt && u.hp / u.max < ps.lowAt ? 1 - ps.lowGuard : 1);
+    dmg *= (.92 + this.rnd() * .16) * this.arena.rage() * F.guard() * (1 - F.bondSum().guard) / (1 + r.def) * (1 - r.tough) * (ps.lowAt && u.hp / u.max < ps.lowAt ? 1 - ps.lowGuard : 1);
     if (o.by) this.meterAdd(o.by, 'out', dmg); F.meterAdd(u.id, 'in', dmg); // สถิติบนจอ (meterSum) ไม่มีผลกับการสู้
     const block = Math.min(u.shield || 0, dmg); if (block) { u.shield -= block; F.meterAdd(u.id, 'block', block); } u.hp -= dmg - block; u.hurt = .16;
     if (block >= dmg) F.emit('block', { x: u.x, y: u.y, v: block }); else this.emit('dmg', { x: m.x, y: m.y, v: dmg - block, crit: !!o.crit, boss: true, man: true, kind: o.kind, adv: o.adv || 0, by: o.mark ? o.by : '', again: !!(o.mark && this.again) });
