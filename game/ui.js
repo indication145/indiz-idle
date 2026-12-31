@@ -806,13 +806,15 @@ const subV = (r, k) => r.sub.reduce((a, q) => a + (q[0] === k ? q[1] : 0), 0);
 const slotRunes = () => sortRunes(game.s.runes.list.filter(r => r.c === RU.slots[at] && !(r.by === hid && r.at === at))).sort((a, b) => !!a.by - !!b.by);
 // ปุ่มกรองกับรายการ ใช้ทั้งหน้าเลือกรูนให้ช่องและคลังรูน (attr = ชื่อ data ของปุ่ม, up = เรียงค่าน้อยก่อน)
 const optHas = (r, l) => l.every(k => subV(r, k));
-const optChips = (attr, all, subs, on, rec = []) => `<div class="ofil" role="group" aria-label="กรองตามออปชัน"><button data-${attr}="" aria-pressed="${!on.length}">ทั้งหมด <small>${all.length}</small></button>${subs.map(k => { const y = on.includes(k), n = all.filter(r => optHas(r, y ? on : [...on, k])).length; return `<button data-${attr}="${k}" aria-pressed="${y}" ${y || n ? '' : 'disabled'}>${rec.includes(k) ? '<i class="rec">★</i>' : ''}${RU.stats[k].name} <small>${n}</small></button>`; }).join('')}</div>`;
+// ปกติพับเหลือแถวเดียว: ปุ่มกรอง ออปชันที่เลือกไว้ (แตะ = เอาออก) จำนวนที่พบ  กดปุ่มกรองจึงกางให้เลือก (ผู้ใช้ให้ทำให้ไม่รก 2026-12-31)
+let filO = false;
+const optChips = (attr, all, subs, on, rec = []) => `<div class="ofb"><button class="plain mini" data-act="filOpen" aria-expanded="${filO}">${ico('fil')}กรองออปชัน<i class="car"></i></button>${filO ? '' : on.map(k => `<button class="plain mini" data-${attr}="${k}" aria-pressed="true" aria-label="เอา ${RU.stats[k].name} ออกจากตัวกรอง">${RU.stats[k].name}<i class="ofx"></i></button>`).join('')}<small role="status">${optList(all, on).length} เม็ด</small>${filO && on.length ? `<button class="plain mini" data-${attr}="">ล้าง</button>` : ''}</div>${filO ? `<div class="ofil" role="group" aria-label="กรองตามออปชัน">${subs.map(k => { const y = on.includes(k), n = all.filter(r => optHas(r, y ? on : [...on, k])).length; return `<button data-${attr}="${k}" aria-pressed="${y}" ${y || n ? '' : 'disabled'}><span>${rec.includes(k) ? '<i class="rec">★</i>' : ''}${RU.stats[k].name}</span><small>${n}</small></button>`; }).join('')}</div>` : ''}`;
 const optList = (all, on, up) => { const sum = r => on.reduce((a, k) => a + subV(r, k) / RU.stats[k].per, 0); return on.length ? all.filter(r => optHas(r, on)).sort((a, b) => up ? sum(a) - sum(b) : sum(b) - sum(a)) : all; };
 const optTile = (r, on, attr) => on.length ? `<div>${tile(r, attr)}${on.map(k => `<small>+${p2(subV(r, k))}</small>`).join('')}</div>` : tile(r, attr);
-const optNone = '<p class="note">ไม่มีรูนที่มีออปชันนี้ แตะ "ทั้งหมด" เพื่อล้างตัวกรอง</p>', optFlip = (l, k) => !k ? [] : l.includes(k) ? l.filter(q => q !== k) : [...l, k];
+const optNone = '<p class="note">ไม่มีรูนที่มีออปชันนี้ ลองเอาตัวกรองออกบางอัน</p>', optFlip = (l, k) => !k ? [] : l.includes(k) ? l.filter(q => q !== k) : [...l, k];
 function drawPick() {
   const all = slotRunes(), subs = RU.colors[RU.slots[at]].subs, on = subs.filter(k => subF.includes(k)), l = optList(all, on), rec = game.runeAdvice(hid).subs[RU.slots[at]];
-  $('rpw').innerHTML = optChips('ofil', all, subs, on, rec) + '<p class="mnote">★ = ออปชันแนะนำของ' + H[hid].name + '</p>' + (l.length ? `<div class="bag rpick">${l.map(r => optTile(r, on, `data-cmp="${r.id}" aria-pressed="${r.id === picked}"`)).join('')}</div>` : optNone);
+  $('rpw').innerHTML = optChips('ofil', all, subs, on, rec) + (filO ? '<p class="mnote">★ = ออปชันแนะนำของ' + H[hid].name + '</p>' : '') + (l.length ? `<div class="bag rpick">${l.map(r => optTile(r, on, `data-cmp="${r.id}" aria-pressed="${r.id === picked}"`)).join('')}</div>` : optNone);
 }
 // คลังรูน: กรองตามออปชัน และโหมดติ๊กเลือกเพื่อแยกทิ้ง (ผู้ใช้ให้เพิ่ม 2026-12-30)
 // โหมดติ๊กโชว์เฉพาะเม็ดที่แยกได้ เม็ดอ่อนสุดอยู่บน เปลี่ยนตัวกรองแล้วเม็ดที่ไม่เห็นหลุดจากที่ติ๊ก จะได้ไม่แยกเม็ดที่มองไม่เห็น
@@ -835,7 +837,7 @@ function bagDraw() {
 }
 function slotList(i, c, sel = null) {
   at = i; picked = sel; const l = slotRunes();
-  show('เลือก' + RU.colors[c].name, l.length ? `<div class="rcp" id="rcp" role="status"></div><div class="rpw" id="rpw"></div><div class="go two" id="rgo"></div>` : `<p style="margin:0;text-align:center">ยังไม่มี${RU.colors[c].name}ว่าง</p><button class="btn gold" data-go="dungeon">ไปดันเจี้ยนรูน</button>`);
+  show(`เลือก${RU.colors[c].name}`, l.length ? `<div class="rcp" id="rcp" role="status"></div><div class="rpw" id="rpw"></div><div class="go two" id="rgo"></div>` : `<p style="margin:0;text-align:center">ยังไม่มี${RU.colors[c].name}ว่าง</p><button class="btn gold" data-go="dungeon">ไปดันเจี้ยนรูน</button>`);
   if (l.length) { drawPick(); drawCmp(); }
 }
 function drawCmp() {
@@ -1877,6 +1879,7 @@ const ACT = {
   async leave(b) { b.disabled = true; b.textContent = 'กำลังออก...'; const m = await signOut(); if (m) { if (dlg.open) settings(m); return; } halted = true; try { sessionStorage.setItem(STEPKEY, '1'); } catch (e) { /* แตะเริ่มใหม่เอง */ } location.reload(); },
   checkin: () => checkShow(), check() { const o = game.claimCheck(today()); if (!o) return checkShow(); SND.gift(); after(); if (o.runes) runesGot(o, 'checkin', 'ตกลง'); else checkShow(o); },
   rates, quest: () => questShow(), deeds() { const l = game.claimDeeds(today()); if (l.length) { got(l); questShow(); } }, clearGet() { const n = game.claimClear(); if (n) { got([{ ticket: n }]); questShow(); } }, firstGet() { const n = game.claimFirst(); if (n) { got([{ gems: n }]); if (dlg.querySelector('.quests')) questShow(); else arenaUI.act.arenaPrize(); } }, book: bookShow, runeBulk: () => { bagBack = ''; runeBulk(); }, starAll, setInfo: () => setInfo(), x4Info: b => x4Info(b.dataset.back),
+  filOpen() { filO = !filO; const d = dlg.open && $('rpw'); d ? drawPick() : redraw(); (d || document).querySelector('[data-act=filOpen]')?.focus({ focusVisible: false, preventScroll: true }); },
   bagLock() { bagL = !bagL; bagM = false; bagT.clear(); redraw(); },
   bagMode() { bagM = !bagM; bagL = false; bagT.clear(); redraw(); const e = document.querySelector('#panel .scroll'); if (e) e.scrollTop = 0; },
   bagAll() { if (bagT.size) bagT.clear(); else bagView(bagC).l.forEach(r => r.lv || bagT.add(r.id)); bagDraw(); },
