@@ -34,7 +34,7 @@ window.MazeUI = function (ui) {
   // ---------- หน้าเขาวงกต
   function start() {
     const g = G(), best = g.mazeBox().best, own = g.owned().length; lvl = Math.min(lvl, M.floors.length);
-    return `${head}<div class="mzlv" role="group" aria-label="เลือกระดับ">${M.floors.map((f, i) => `<button class="mzlb h${i + 1}" data-mz="lv:${i + 1}" aria-pressed="${lvl === i + 1}"><b>${f.name}</b><small>เทียบด่าน ${stg(g.mazeLv(i + 1))}</small><em>${best[i + 1] ? `ไกลสุด ${best[i + 1]}/${M.rows}` : 'ยังไม่เคยลง'}</em></button>`).join('')}</div>
+    return `<div class="mzlv" role="group" aria-label="เลือกระดับ">${M.floors.map((f, i) => `<button class="mzlb h${i + 1}" data-mz="lv:${i + 1}" aria-pressed="${lvl === i + 1}"><b>${f.name}</b><small>เทียบด่าน <span class="nb">${stg(g.mazeLv(i + 1))}</span></small><em>${best[i + 1] ? `ไกลสุด ${best[i + 1]}/${M.rows}` : 'ยังไม่เคยลง'}</em></button>`).join('')}</div>
       <p class="mzt">พาฮีโร่ไป ${M.min}-${M.squad} ตัว ลงสู้ทีละ ${DATA.slots.length} เลือดไม่ฟื้นข้ามห้อง เลือกทางเดินและพรให้ไปถึงบอส</p>
       ${own < M.min ? `<p class="mzt"><b>ต้องมีฮีโร่อย่างน้อย ${M.min} ตัว</b></p>` : '<button class="btn red" data-mz="squad">เลือกทีมแล้วเข้าเขาวงกต</button>'}
       <div class="row mzr"><button class="plain mini" data-mz="help">${ico('info')}กติกา</button></div><p class="mzt note">รุ่นทดลอง: เล่นได้ไม่จำกัดรอบ ยังไม่มีรางวัล</p>`;
@@ -49,8 +49,8 @@ window.MazeUI = function (ui) {
   const bar = () => { const r = R(), n = Object.keys(r.boons).length; return `<div class="mzbar"><b class="h${r.f}">${M.floors[r.f - 1].name}</b>${coin(r.coin)}<button class="plain mini" data-mz="boons">${ico('skill')}พร ${n}</button><button class="plain mini" data-mz="help" aria-label="กติกา">${ico('info')}</button><button class="plain mini warn" data-mz="quit">เลิกรอบนี้</button></div>`; };
   const nowText = () => { const r = R(); return r.end ? '<button class="btn gold" data-mz="end">ดูสรุปรอบนี้</button>' : G().dg ? '<button class="btn red" data-tab="battle">กำลังสู้อยู่ กลับสนามรบ</button>' : r.open ? `<button class="btn gold" data-mz="room">${{ fight: 'สู้ห้องนี้ต่อ', boon: 'เลือกพรที่ค้างอยู่', rare: 'เลือกพรที่ค้างอยู่' }[r.open] || 'กลับเข้าห้อง'}</button>` : '<p class="mzt">แตะห้องที่เรืองแสงเพื่อเดินต่อ</p>'; };
   function panel() {
-    const g = G(); if (!g.mazeReady()) return sheet('เขาวงกต', `${head}<div class="dglock">${ico('lock')}<p>ผ่านด่าน ${stg(M.need)} เพื่อเปิดเขาวงกต</p></div>`, mapSeg());
-    return R() ? sheet('เขาวงกต', map(), `${mapSeg()}${bar()}${party()}<div class="mznow">${nowText()}</div>`) : sheet('เขาวงกต', start(), mapSeg());
+    const g = G(); if (!g.mazeReady()) return sheet('เขาวงกต', `<div class="dglock">${ico('lock')}<p>ผ่านด่าน ${stg(M.need)} เพื่อเปิดเขาวงกต</p></div>`, head);
+    return R() ? sheet('เขาวงกต', map(), `${bar()}${party()}<div class="mznow">${nowText()}</div>`) : sheet('เขาวงกต', start(), head);
   }
 
   // ---------- หน้าต่าง
