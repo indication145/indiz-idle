@@ -44,3 +44,10 @@ test('รูปทีมบนแผนที่ไม่บังหมุด�
   });
   assert.equal(teamMark(ROAD.day, -3), null);
 });
+test('ป้ายชื่อผู้เล่นบนแผนที่ไม่บังหมุดบอส แม้มีป้ายครบทุกหมุด', () => {
+  const s = src('ui.js'), cut = (a, b) => s.slice(s.indexOf(a), s.indexOf(b)), { ROAD, peerSpots, PX } = Function(cut('const ROAD', 'const CH =') + cut('const PX', '// หมุด 10 ด่าน') + cut('const peerGap', '// ป้ายผู้เล่นข้างหมุด') + 'return { ROAD, peerSpots, PX }')();
+  for (const [id, road] of Object.entries(ROAD)) for (let me = -1; me < 10; me++) for (const w of [80, 130]) for (const on of [() => 1, i => i % 3 === 0, i => i % 2]) peerSpots(road, i => on(i) ? w : 0, me).forEach((q, i) => {
+    if (!on(i)) return assert.equal(q, null); assert.ok(q, `${id} ${i + 1} ไม่มีที่วาง ทีมที่ ${me + 1}`); assert.ok(q.box[0] >= 0 && q.box[2] <= 896, `${id} ${i + 1} ทีมที่ ${me + 1} ${q.box.map(Math.round)}`);
+    for (const k of [4, 9]) { const [x, y] = road[k]; if (k !== i) assert.ok(q.box[2] <= x - 21 * PX || q.box[0] >= x + 21 * PX || q.box[3] <= y - 35 * PX || q.box[1] >= y + 7 * PX, `${id} ป้ายด่าน ${i + 1} บังบอส ${k + 1}`); }
+  });
+});

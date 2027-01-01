@@ -439,18 +439,24 @@ const peersAt = n => ((peers[Member.email + ':' + chapOf(n)] || {}).list || []).
 async function loadPeers(c) { const was = (peers[Member.email + ':' + c] || {}).at, l = await getPeers(c); if (l && tab === 'map' && page === c && (peers[Member.email + ':' + c] || {}).at !== was) redraw(); }
 // ป้ายผู้เล่นห่างหมุดกี่พิกเซล: ฝั่งที่รูปทีมเรายืนอยู่ต้องเลยรูปออกไป
 const peerGap = (mk, mine, dir, boss) => { const pin = boss ? 26 : 20; if (!mine || !mk) return pin; return !mk[0] ? 32 : mk[0] === (dir > 0 ? 'mr' : 'ml') ? pin + 44 : pin; };
-// เลือกฝั่งซ้ายหรือขวาของหมุดให้ป้ายผู้เล่น: ฝั่งที่ทับหมุดกับป้ายอื่นน้อยและมีที่พอ (หน่วยเป็นพิกเซลของภาพแผนที่ 896x1152)
-function peerSides(road, on, me) { // me = ลำดับหมุดที่ทีมเรายืน (รูปใหญ่กว่าหมุด)
-  const hit = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), mk = teamMark(road, me), box = road.map(([x, y]) => [x - 45, y - 70, x + 45, y + 45]).concat(mk ? [mk[1]] : []), used = nodeTags(road, me).map(t => t[1]);
-  return road.map(([x, y], i) => { if (!on(i)) return 0; const [gl, gr] = [-1, 1].map(d => peerGap(mk, i === me, d, i % 5 === 4) * PX - 5);
-    const [l, r] = [[Math.max(0, x - gl - 265), y - 56, x - gl, y + 36], [x + gr, y - 56, Math.min(896, x + gr + 265), y + 36]].map(b => ({ b, bad: (265 - (b[2] - b[0])) * 60 + box.concat(used).reduce((a, o) => a + hit(b, o), 0) }));
-    used.push((r.bad <= l.bad ? r : l).b); return r.bad <= l.bad ? 1 : -1; });
+// ที่วางป้ายผู้เล่นข้างหมุด: ลองซ้าย ขวา ขยับขึ้นลง และแบบเหลือแต่รูป เลือกที่บังน้อยสุด (หมุดบอสห้ามบังก่อนเพื่อน)  คิดที่จอกว้าง 320 หน่วยเดียวกับ ROAD
+// wide(i) = ป้ายของหมุด i กว้างกี่พิกเซล (0 = ไม่มีป้าย)  คืน [{ dir: 1 ขวา -1 ซ้าย, dy: ขยับกี่พิกเซล, tiny: เหลือแต่รูป, box }]
+function peerSpots(road, wide, me) { // me = ลำดับหมุดที่ทีมเรายืน
+  const hit = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])) / PX / PX, px = (x, y, a, b, c, d) => [x + a * PX, y + b * PX, x + c * PX, y + d * PX], mk = teamMark(road, me);
+  const solid = road.map(([x, y], i) => i % 5 === 4 ? [px(x, y, -24, -40, 24, 8), 60] : [px(x, y, -10, -21, 10, 6), 4]).concat(mk ? [[mk[1], 4]] : [], nodeTags(road, me).map(t => [t[1], 1.5]));
+  return road.map(([x, y], i) => { const w = wide(i); if (!w) return null; let best = null;
+    for (const tiny of [0, 1]) for (const dy of [0, -12, 12, -22, 22]) for (const dir of [1, -1]) {
+      const gap = peerGap(mk, i === me, dir, i % 5 === 4), room = (dir > 0 ? 896 - x : x) / PX - gap - 4, full = tiny ? 36 : Math.min(w, room); if (room < (tiny ? 36 : 60)) continue;
+      const box = dir > 0 ? px(x, y, gap, dy - 23, gap + full, dy + 15) : px(x, y, -gap - full, dy - 23, -gap, dy + 15), bad = solid.reduce((a, [o, k]) => a + hit(box, o) * k, 0) + Math.abs(dy) * 4 + tiny * 420 + (w - full) * (tiny ? 0 : 6);
+      if (!best || bad < best.bad) best = { dir, dy, tiny, box, bad }; }
+    if (best) solid.push([best.box, 3]); return best; });
 }
 // ป้ายผู้เล่นข้างหมุด: คนที่เล่นล่าสุด 1 คนต่อด่าน ที่เหลือเป็น +จำนวน
 function peersHtml(c) {
-  const from = c * CH + 1, road = ROAD[game.biome(from).id], me = game.s.stage - from, mk = teamMark(road, me), sides = peerSides(road, i => peersAt(from + i).length, me);
-  return road.map(([x, y], i) => { const n = from + i, l = peersAt(n); if (!l.length) return ''; const p = l[0], right = sides[i] > 0, more = p.n - 1 - (n === game.s.best && Member.email ? 1 : 0), gap = peerGap(mk, n === game.s.stage, sides[i], game.isBossStage(n)), side = ((right ? 896 - x : x) / 8.96).toFixed(2);
-    return `<button class="peer ${right ? '' : 'l'}" data-node="${n}" style="top:${(y / 11.52).toFixed(2)}%;${right ? 'left' : 'right'}:calc(${(100 - side).toFixed(2)}% + ${gap}px);max-width:min(130px,calc(${side}% - ${gap + 4}px))" aria-label="${esc(p.name)} เลเวล ${p.lv} ถึงด่าน ${stg(n)}${more > 0 ? ` และอีก ${more} คน` : ''}"><span class="pface"><span class="ppic">${portrait(p.icon, p.form)}</span><small>Lv.${p.lv}</small></span><b>${esc(p.name)}</b>${more > 0 ? `<em>+${more}</em>` : ''}</button>`; }).join('');
+  const from = c * CH + 1, road = ROAD[game.biome(from).id], me = game.s.stage - from, mk = teamMark(road, me), rest = (p, n) => p.n - 1 - (n === game.s.best && Member.email ? 1 : 0);
+  const spots = peerSpots(road, i => { const p = peersAt(from + i)[0]; return p ? Math.min(130, 46 + [...p.name].length * 7.5 + (rest(p, from + i) > 0 ? 24 : 0)) : 0; }, me);
+  return road.map(([x, y], i) => { const n = from + i, q = spots[i]; if (!q) return ''; const p = peersAt(n)[0], right = q.dir > 0, more = rest(p, n), gap = peerGap(mk, n === game.s.stage, q.dir, game.isBossStage(n)), side = ((right ? 896 - x : x) / 8.96).toFixed(2);
+    return `<button class="peer ${right ? '' : 'l'} ${q.tiny ? 'tiny' : ''}" data-node="${n}" style="top:calc(${(y / 11.52).toFixed(2)}% + ${q.dy}px);${right ? 'left' : 'right'}:calc(${(100 - side).toFixed(2)}% + ${gap}px);max-width:min(130px,calc(${side}% - ${gap + 4}px))" aria-label="${esc(p.name)} เลเวล ${p.lv} ถึงด่าน ${stg(n)}${more > 0 ? ` และอีก ${more} คน` : ''}"><span class="pface"><span class="ppic">${portrait(p.icon, p.form)}</span><small>Lv.${p.lv}</small></span>${q.tiny ? '' : `<b>${esc(p.name)}</b>${more > 0 ? `<em>+${more}</em>` : ''}`}</button>`; }).join('');
 }
 // แถวผู้เล่น: แตะเพื่อดูทีม  rows = แถวที่วาดในหน้าต่างล่าสุด, rowsBack = วาดหน้าต่างเดิมเมื่อกดกลับ
 let rows = [], rowsBack = null;
