@@ -955,3 +955,5 @@ html[lang=en] .lineup .hname{font-size:10px;letter-spacing:-.3px;padding:0 2px;m
 @media (max-width:345px){.mhit>b{font-size:10px;letter-spacing:-.3px}.tedit .picks .plv{gap:0;font-size:10.5px;letter-spacing:-.4px}[data-aprize]{font-size:12.5px;letter-spacing:-.02em}.srvc .sn{font-size:17px}}
 /* แผนที่ด่านเต็มหน้า (ผู้ใช้กำหนด 2027-01-01): สูงตามที่ว่าง ยืดภาพได้ไม่เกิน 1.33 เท่า */
 .scroll:has(>.cland){container-type:size;padding:2px 0 4px}.scroll>.cland{aspect-ratio:auto;margin:0 2px;height:clamp(128.6cqw,100cqh - 2px,171cqw)}
+/* ไอเทมโค้ดในประกาศ */
+.news .nycode{margin:8px auto;padding:8px 10px;max-width:280px;border:2px dashed #a8741c;border-radius:8px;background:#fff6d6;color:#5a2a86;font-size:22px;font-weight:700;letter-spacing:1px;text-align:center;user-select:all;-webkit-user-select:all}.nycode+.pzs{display:grid;align-items:start;grid-template-columns:repeat(4,1fr);gap:4px;max-width:380px;margin-inline:auto}.news .nygo{display:flex;justify-content:center;margin:8px 0}.nygo .btn{min-width:200px}

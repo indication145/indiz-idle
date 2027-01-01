@@ -1448,6 +1448,11 @@ const x4News = () => {
     <table class="nlv"><thead><tr><th>ชนิด</th><th>ผล</th><th>Lv.1-${R.lv.length}</th></tr></thead><tbody>${Object.keys(X4).map(k => `<tr><td><b class="nb">${X4[k].name}</b></td><td>${X4[k].text}</td><td><span class="nb">${p1(X4[k].v[0])} - ${p1(X4[k].v[R.lv.length - 1])}</span></td></tr>`).join('')}</tbody></table>
     <p class="note">โอกาสได้ ${R.lv.map((p, i) => `Lv.${i + 1} ${p}%`).join(' ')} รูนที่มีอยู่แล้วไม่เปลี่ยน ดูตารางนี้ได้อีกที่ปุ่มชุดในคลังรูน</p>`;
 };
+// ประกาศเลข 44: ไอเทมโค้ดปีใหม่ (ผู้ใช้ให้เขียน 2027-01-01) ของจริงอยู่ที่ตาราง codes ของเซิร์ฟเวอร์นั้น แก้ที่หน้าแอดมินต้องแก้ตรงนี้ด้วย
+const NYC = { code: 'NEWYEAR2027', srv: 2, end: Date.parse('2027-01-31T23:59:00+07:00'), prize: { gems: 2027, ticket: 10, key: { rune: 5, mat: 5 } } };
+const codeNews = () => { const on = now() < NYC.end, here = Member.srv.id === NYC.srv;
+  return `<h3 class="shead">สวัสดีปีใหม่ 2027 แจกไอเทมโค้ด</h3><p>ขอบคุณที่ร่วมผจญภัยด้วยกัน ขอให้ปีใหม่นี้สุ่มได้แต่ตัวที่อยากได้ กรอกโค้ดนี้รับของขวัญได้เลย</p><p class="nycode">${NYC.code}</p>${prizeBox(NYC.prize)}
+  ${on && here && codeBtn() ? '<div class="nygo"><button class="btn gold" data-act="codeNY">ใช้โค้ดนี้เลย</button></div>' : ''}<ul><li>ใช้ได้ที่ <b>${DATA.servers.find(s => s.id === NYC.srv).name}</b> บัญชีละ 1 ครั้ง</li><li>${on ? 'ใช้ได้ถึง <b>31 ม.ค. 2027 เวลา 23:59 น.</b>' : 'โค้ดนี้หมดเวลาแล้ว'}</li><li>หรือกรอกเองที่ <b>ตั้งค่า</b> แล้วกด <b>กรอกไอเทมโค้ด</b></li><li>ของเข้ากล่องจดหมาย อย่าลืมกดรับภายใน 30 วัน</li></ul>`; };
 const mileNews = () => `<h3 class="shead">ภารกิจใหม่ของตู้เรทอัพ</h3><p>สุ่มในตู้เรทอัพให้ครบ รับฮีโร่ตัวเด่นของตู้นั้นแน่นอน</p><table class="nlv"><thead><tr><th>สุ่มตู้นั้นครบ</th><th>ได้ตัวเด่น</th></tr></thead><tbody>${DATA.mile.map(([n, v]) => `<tr><td>${n} ครั้ง</td><td><b>${v} ตัว</b></td></tr>`).join('')}</tbody></table>
   <ul>${Object.values(DATA.banners).filter(b => b.up).map(b => `<li>ตู้ <b>${b.name}</b> แจก${H[b.up].name}</li>`).join('')}<li>นับแยกแต่ละตู้ รับได้ขั้นละครั้ง ใช้เพชร ตั๋ว หรือสุ่มฟรีก็นับ</li><li>ทุกคนเริ่มนับจาก 0 หลังอัปเดตนี้ ตู้รวมไม่มีภารกิจนี้</li></ul>`;
 const pityNews = () => `<h3 class="shead">ปรับการันตี SSR</h3><ul><li>การันตี SSR เปลี่ยนจาก 20 ครั้ง เป็น <b>${DATA.pull.ssr} ครั้ง</b> ทุกตู้</li><li>จำนวนที่สุ่มสะสมไว้ยังนับต่อ ตอนนี้เหลืออีก <b>${game.ssrLeft()} ครั้ง</b> จะได้ SSR แน่นอน</li><li>อัตรา SSR ${p4(DATA.pull.rates.SSR)} ราคาอัญเชิญ และการันตีฮีโร่ใหม่ภายใน ${DATA.pull.pity} ครั้ง เหมือนเดิม</li></ul>`;
@@ -1470,8 +1475,10 @@ function newsShow() {
   const oldM = new Set(Object.values(DG).flatMap(d => d.mons)), newM = DATA.biomes.map(b => b.mons.filter(m => !oldM.has(m))); // มอนสเตอร์ใหม่ = ตัวที่ดันเจี้ยนไม่ได้ใช้
   const foeNew = DATA.biomes.map((b, i) => { const el = DATA.monEl[b.mid], win = Object.keys(EL).find(k => EL[k].beats === el); return `<div class="nz"><img src="assets/map_boss_${b.mid}.png" alt=""><div><b>${b.midName}</b><span>ด่าน ${stg(i * CH + DATA.bossEvery)} ${b.name}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div><span class="nms">${newM[i].map(m => `<i style="background-image:url(assets/m_${m}.png)" role="img" aria-label="${DATA.monsters[m]}"></i>`).join('')}</span></div>`; }).join('');
   const ST = DATA.stun, stunner = Object.keys(H).filter(i => H[i].skills.ult.stun).map(i => { const u = H[i].skills.ult; return `<div class="nz"><img src="${skImg(i, 'ult')}" alt=""><div><small>${H[i].name}</small><b>${u.name}</b><span>มึน${u.do.includes('stunFront') ? 'ตัวหน้าสุด' : 'ทุกตัว'} ${u.stun} วินาที อเวค ${u.awake.stun} วินาที</span></div></div>`; }).join('');
-  show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 31 ธ.ค. 2026</p>
-    ${mileNews()}
+  show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 1 ม.ค. 2027</p>
+    ${codeNews()}
+    <details ${game.s.news < 43 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ภารกิจใหม่ของตู้เรทอัพ</summary>
+    ${mileNews()}</details>
     <details ${game.s.news < 42 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ปรับการันตี SSR</summary>
     ${pityNews()}</details>
     <details ${game.s.news < 41 ? 'open' : ''}><summary>ประกาศก่อนหน้า: รูนแถว 4</summary>
@@ -1899,6 +1906,7 @@ const raidUI = RaidUI({ $, ico, show, open, sheet, toast, portrait, facePic, rim
 let armed = 0, speedTip = false; // speedTip = บอกเรื่อง x3 ไปแล้ว (ครั้งเดียวต่อการเปิดเกม)
 const ACT = {
   code() { codeShow(); },
+  codeNY() { codeShow(); if ($('icode')) $('icode').value = NYC.code; },
   home() { homeShow(); },
   friends() { friendShow(); },
   copyCode() { const t = friends && friends.code, ok = () => { $('frNote').textContent = 'คัดลอกแล้ว ส่งให้เพื่อนได้เลย'; }, no = () => { $('frNote').textContent = 'คัดลอกไม่ได้ จดรหัสแล้วส่งให้เพื่อนแทน'; }; if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, no); else no(); },
