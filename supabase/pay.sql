@@ -6,6 +6,7 @@ create table if not exists indiz.pay_orders (
   id uuid primary key default gen_random_uuid(), srv int not null, email text not null, item text not null, satang int not null check (satang > 0),
   live boolean not null, state text not null default 'pending' check (state in ('pending', 'paid', 'done', 'dead')), session text,
   created timestamptz not null default now(), checked timestamptz not null default '-infinity', paid timestamptz);
+alter table indiz.pay_orders add column if not exists gone boolean not null default false; -- true = แพ็กของรอบก่อนล้างเซฟที่ไม่คืน (wipe.sql) ไม่นับว่าซื้อแล้ว จึงซื้อใหม่ได้
 create index if not exists pay_orders_who on indiz.pay_orders (email, srv, live, state);
 alter table indiz.pay_orders enable row level security;
 -- ใครซื้อด้วยคีย์ทดสอบได้ (ไม่ตัดเงินจริงแต่ได้ของจริง จึงห้ามเปิดให้ทุกคน)
@@ -31,7 +32,7 @@ declare who text := indiz.pay_who($1, $2); n uuid;
 begin
   perform indiz.limit_hits('pay:' || who, 10);
   if not $5 and not exists (select 1 from indiz.pay_testers t where t.email = who) then perform indiz.bad(403, 'ร้านค้ายังไม่เปิดขาย'); end if;
-  if $6 and exists (select 1 from indiz.pay_orders o where o.email = who and o.srv = $1 and o.item = $3 and o.live = $5 and o.state in ('paid', 'done')) then perform indiz.bad(409, 'ซื้อแพ็กนี้ไปแล้ว'); end if;
+  if $6 and exists (select 1 from indiz.pay_orders o where o.email = who and o.srv = $1 and o.item = $3 and o.live = $5 and not o.gone and o.state in ('paid', 'done')) then perform indiz.bad(409, 'ซื้อแพ็กนี้ไปแล้ว'); end if;
   insert into indiz.pay_orders (srv, email, item, satang, live) values ($1, who, $3, $4, $5) returning id into n; return n;
 end $$;
 create or replace function public.indiz_pay_session(id uuid, session text) returns void language sql security definer set search_path = '' as $$
@@ -70,4 +71,4 @@ notify pgrst, 'reload schema';
 -- ---------- ชดเชยหลังล้างเซฟจบ CBT ----------
 -- ห้ามล้างตาราง indiz.pay_orders  สรุปยอดเงินจริงที่ของเข้าแล้วหรือจ่ายแล้ว แยกตามเซิร์ฟเวอร์และบัญชี (หักรายการที่คืนเงินใน Stripe เอง):
 --   select srv, email, sum(satang) / 100.0 as baht, string_agg(item, ', ' order by paid) as items from indiz.pay_orders where live and state in ('paid', 'done') group by srv, email order by baht desc;
--- คืนแพ็กเดิมให้เองใน wipe.sql (wipe_run)  แพ็กซื้อครั้งเดียวยังนับว่าซื้อแล้ว จึงซื้อซ้ำไม่ได้
+-- คืนแพ็กเดิมให้เองใน wipe.sql (wipe_run)  แพ็กซื้อครั้งเดียวที่คืนให้ยังนับว่าซื้อแล้ว จึงซื้อซ้ำไม่ได้  แพ็กเฮลิออสไม่คืน (gone = true) จึงซื้อใหม่ได้

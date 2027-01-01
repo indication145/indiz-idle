@@ -42,7 +42,7 @@ begin
     rolls := null; if book then execute format($q$with r as (select * from %1$I.rolls x where x.email = $1 and x.n > coalesce((select max(y.n) from %1$I.rolls y where y.email = $1 and y.kind = 'new'), 0))
       select jsonb_build_object('n', (select coalesce(sum(indiz.num(r.arg->'n')), 0) from r where r.kind = 'pull'), 'ids', (select coalesce(jsonb_object_agg(q.id, q.c), '{}'::jsonb) from (select e.id, count(*) as c from r, jsonb_array_elements_text(r.out->'ids') e(id) where r.kind = 'pull' group by e.id) q))$q$, s) into rolls using m.email; end if;
     o := o || (one || jsonb_build_object('rolls', rolls, 'email', m.email, 'name', left(coalesce(m.save->>'name', ''), 16), 'best', m.best, 'created', m.created, 'seen', m.seen, 'days', m.days, 'hidden', m.hidden, 'banned', m.banned, 'ai', m.email like '%@ai.indiz', 'mail', mail, 'back', back,
-      'buy', (select coalesce(jsonb_agg(jsonb_build_object('at', coalesce(p.paid, p.created), 'item', p.item)), '[]'::jsonb) from indiz.pay_orders p where p.email = m.email and p.srv = $1 and p.state in ('paid', 'done')),
+      'buy', (select coalesce(jsonb_agg(jsonb_build_object('at', coalesce(p.paid, p.created), 'item', p.item)), '[]'::jsonb) from indiz.pay_orders p where p.email = m.email and p.srv = $1 and not p.gone and p.state in ('paid', 'done')),
       'ok', (select jsonb_build_object('keys', g.keys, 'note', g.note, 'by', g.by, 'at', g.at) from indiz.guard_ok g where g.srv = $1 and g.email = m.email)));
   end loop;
   return jsonb_build_object('list', o, 'now', now());

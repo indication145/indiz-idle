@@ -11,9 +11,11 @@
 -- ของขอบคุณตามจำนวนวันที่เล่นจริง (ผู้ใช้กำหนด 2027-01-01): ทุกคนที่มีเซฟ 3,000 เพชร ตั๋ว 10 ใบ  ครบ 7 วันเพิ่มกล่องสุ่ม SSR 1 กล่อง
 create or replace function indiz.wipe_gift(days int) returns jsonb language sql immutable set search_path = '' as $$
   select jsonb_build_object('add', '{"gems": 3000, "ticket": 10}'::jsonb || case when $1 >= 7 then '{"box.ssr": 1}'::jsonb else '{}'::jsonb end) $$;
+-- แพ็กที่ไม่คืน (ผู้ใช้กำหนด 2027-01-01: แพ็กเฮลิออส)  ไม่นับว่าซื้อแล้ว รอบใหม่จึงซื้อได้อีก
+create or replace function indiz.wipe_keep(item text) returns boolean language sql immutable set search_path = '' as $$ select $1 in ('helios1', 'helios2') $$;
 -- รายการที่คืนแพ็ก: จ่ายแล้วและเกมรับไปแล้ว  เงินจริงเท่านั้น ยกเว้นเซิร์ฟเวอร์ที่ร้านอยู่ในโหมดทดสอบ (ไว้ซ้อม)
 create or replace function indiz.wipe_orders(srv int) returns setof indiz.pay_orders language sql stable set search_path = '' as $$
-  select o.* from indiz.pay_orders o where o.srv = $1 and o.state = 'done' and (o.live or coalesce((select b.test from indiz.pay_box b where b.srv = $1), false)) $$;
+  select o.* from indiz.pay_orders o where o.srv = $1 and o.state = 'done' and not indiz.wipe_keep(o.item) and (o.live or coalesce((select b.test from indiz.pay_box b where b.srv = $1), false)) $$;
 create or replace function indiz.wipe_era(s text) returns int language plpgsql stable set search_path = '' as $$
 declare n int; begin execute format('select %I.era()', s) into n; return n; end $$;
 
@@ -27,6 +29,7 @@ begin
   execute format($q$select jsonb_build_object('players', count(*) filter (where not ai and not ban), 'seven', count(*) filter (where not ai and not ban and days >= 7), 'banned', count(*) filter (where not ai and ban), 'ai', count(*) filter (where ai))
     from (select m.days, m.email like '%%@ai.indiz' as ai, m.banned is not null as ban from %I.members m where m.save is not null) x$q$, s) into r;
   return r || jsonb_build_object('srv', $1, 'era', e, 'next', e + 1, 'stop', stop, 'packs', (select coalesce(jsonb_object_agg(q.item, q.n), '{}'::jsonb) from (select o.item, count(*) as n from indiz.wipe_orders($1) o group by o.item) q),
+    'not_returned', (select coalesce(jsonb_object_agg(q.item, q.n), '{}'::jsonb) from (select o.item, count(*) as n from indiz.pay_orders o where o.srv = $1 and o.state = 'done' and not o.gone and indiz.wipe_keep(o.item) group by o.item) q),
     'unsent', (select count(*) from indiz.pay_orders o where o.srv = $1 and o.state = 'paid'), 'nobody', (select count(*) from indiz.wipe_orders($1) o where not indiz.wipe_has(s, o.email)));
 end $$;
 create or replace function indiz.wipe_has(s text, who text) returns boolean language plpgsql stable set search_path = '' as $$
@@ -66,6 +69,7 @@ begin
     using 'ขอบคุณที่ช่วยทดสอบเกมตลอดช่วง CBT ของขวัญนี้สำหรับเริ่มต้นรอบใหม่ ขอให้สนุกนะ', 'wipe:' || $2; get diagnostics gifts = row_count;
   -- 7) คืนแพ็กเดิม: เปลี่ยนรายการกลับเป็นจ่ายแล้วรอรับ เกมส่งของด้วยเลขรายการเดิม จึงได้ครั้งเดียวต่อรายการ
   update indiz.pay_orders o set state = 'paid' where o.id in (select w.id from indiz.wipe_orders($1) w); get diagnostics packs = row_count;
+  update indiz.pay_orders o set gone = true where o.srv = $1 and o.state = 'done' and not o.gone and indiz.wipe_keep(o.item);
   execute format('insert into %I.audit (who, act, data) values (''sql'', ''wipe'', $1)', s) using look || jsonb_build_object('gifts', gifts, 'returned', packs, 'copy', c);
   return look || jsonb_build_object('era', $2, 'gifts', gifts, 'returned', packs, 'copy', c);
 end $$;
@@ -112,6 +116,7 @@ begin
   execute format('delete from %I.mail x where x.by = $1', s) using 'wipe:' || e; execute format('insert into %1$I.mail overriding system value select c.* from %2$I.mail c', s, c); -- เลขจดหมายต้องเดิม เพราะเซฟจำเลขที่รับแล้ว
   execute format('update %1$I.codes x set off = c.off from %2$I.codes c where c.code = x.code', s, c); execute format('update %I.ai set ran = null', s);
   update indiz.pay_orders o set state = 'done' where o.state = 'paid' and o.id in (select w.id from indiz.wipe_back(c) w(id));
+  execute format('update indiz.pay_orders o set gone = false from %I.pay_orders c where c.id = o.id and not c.gone and o.gone', c);
   execute format('insert into indiz.guard_ok select c.* from %I.guard_ok c on conflict on constraint guard_ok_pkey do nothing', c);
   execute format('insert into %I.audit (who, act, data) values (''sql'', ''wipe_undo'', $1)', s) using jsonb_build_object('copy', c, 'members', n);
   return jsonb_build_object('era', e, 'members', n, 'copy', c);
@@ -119,4 +124,4 @@ end $$;
 create or replace function indiz.wipe_back(c text) returns table (id uuid) language plpgsql stable set search_path = '' as $$
 begin return query execute format('select o.id from %I.pay_orders o where o.state = ''done''', c); end $$;
 
-revoke all on function indiz.wipe_gift(int), indiz.wipe_orders(int), indiz.wipe_era(text), indiz.wipe_look(int), indiz.wipe_has(text, text), indiz.wipe_run(int, int), indiz.wipe_check(int), indiz.wipe_undo(int), indiz.wipe_back(text) from public, anon, authenticated, service_role;
+revoke all on function indiz.wipe_gift(int), indiz.wipe_keep(text), indiz.wipe_orders(int), indiz.wipe_era(text), indiz.wipe_look(int), indiz.wipe_has(text, text), indiz.wipe_run(int, int), indiz.wipe_check(int), indiz.wipe_undo(int), indiz.wipe_back(text) from public, anon, authenticated, service_role;

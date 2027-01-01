@@ -1671,9 +1671,9 @@ function account() {
 const giftText = o => 'รับของวันนี้: ' + [o.gems && `เพชร ${o.gems}`, o.ticket && `ตั๋ว ${o.ticket} ใบ`].filter(Boolean).join(' + ');
 const giftPack = () => DATA.shop.find(p => p.id === DATA.cbt.pack);
 const giftList = () => `<div class="bigsum"><i class="gem" style="width:28px;height:28px"></i> ${DATA.cbt.gems.toLocaleString('en-US')}</div><p style="margin:0;text-align:center"><b>+ ${giftPack().name} ${giftPack().days} วัน ฟรี</b> (รวมเพชร ${giftPack().gems} ในแพ็ก)</p>`;
-// ซื้อด้วยเงินจริงช่วง CBT: ต้องบอกก่อนจ่ายว่าเซฟจะถูกล้างและชดเชยตามยอดที่เติม (ผู้ใช้กำหนด 2026-12-27)
+// ซื้อด้วยเงินจริงช่วง CBT: ต้องบอกก่อนจ่ายว่าเซฟจะถูกล้าง แพ็กไหนคืนและแพ็กไหนไม่คืน (ผู้ใช้กำหนด 2027-01-01: แพ็กเฮลิออสไม่คืน ต้องตรงกับ wipe_keep ใน supabase/wipe.sql)
 const TERMS = '<p class="note terms">ขายโดย Indiz Soft ผู้พัฒนาเกม ของใช้ได้เฉพาะในเกมนี้ <a href="terms.html" target="_blank" rel="noopener">เงื่อนไขการซื้อและคืนเงิน</a></p>';
-const paidWipe = () => DATA.cbt && DATA.cbt.wipe && Pay.mode === 'live' && !Pay.sandbox ? `<p class="warnt"><b>ตอนนี้เป็นช่วง CBT</b> จบแล้วเซฟทุกคนจะถูกล้าง รวมถึงของที่ซื้อ ทีมงานจะชดเชยตามยอดเงินที่เติม ให้บัญชีเดิมหลังล้างเซฟ แจ้งวันล่วงหน้าอย่างน้อย ${DATA.cbt.wipe} วัน</p>` : '';
+const paidWipe = p => DATA.cbt && DATA.cbt.wipe && Pay.mode === 'live' && !Pay.sandbox ? `<p class="warnt"><b>ตอนนี้เป็นช่วง CBT</b> จบแล้วเซฟทุกคนจะถูกล้าง รวมถึงของที่ซื้อ ${p && p.star ? '<b>แพ็กนี้ไม่คืนหลังล้างเซฟ</b>' : 'แพ็กที่ซื้อจะคืนให้บัญชีเดิมหลังล้างเซฟ ยกเว้นแพ็กเฮลิออสที่ไม่คืน'} แจ้งวันล่วงหน้าอย่างน้อย ${DATA.cbt.wipe} วัน</p>` : '';
 const giftShow = () => { SND.gift(); show('ของขวัญ CBT', `<p style="margin:0;text-align:center">ขอบคุณที่ร่วมทดสอบ ได้รับแล้ว</p>${giftList()}${wipeNote()}<p class="note">กดรับเพชรรายวันของพรีเมียมได้ที่ร้านค้า</p>${OK('รับทราบ')}`); };
 const inApp = () => /\bLine\/|FBAN|FBAV|Instagram/.test(navigator.userAgent); // Google ไม่ให้ล็อกอินในเบราว์เซอร์ของแอปแชต
 // ตัวกล่องเข้าบัญชี ใช้ทั้งหน้าต่างสมาชิกในเกมและขั้นเข้าสู่ระบบก่อนเข้าเกม  [ปุ่มหรือช่องกรอก, หมายเหตุ]
@@ -1830,7 +1830,7 @@ Member.onMail = mail => {
 // ซื้อของ: ยืนยันราคา -> เก็บเงินผ่าน pay.js -> ให้ของ
 const WAY = { qr: ['qr', 'gold', 'จ่ายด้วยพร้อมเพย์'], card: ['card', 'blue', 'จ่ายด้วยบัตร'], slip: ['qr', 'gold', 'สแกนจ่ายและแนบสลิป'] }; // [ไอคอน, สีปุ่ม, ข้อความ] ช่องทางที่ขึ้นมาจาก Pay.ways ของเซิร์ฟเวอร์
 const payBtns = p => Pay.mode === 'test' ? `<button class="btn gold" data-pay="${p.id}">ยืนยัน (ทดสอบ)</button>` : Pay.ways.filter(w => Object.hasOwn(WAY, w)).map(w => `<button class="btn ${WAY[w][1]}" data-pay="${p.id}" data-way="${w}">${ico(WAY[w][0])}${WAY[w][2]}</button>`).join('');
-const confirmBuy = p => show('ยืนยันการซื้อ', `<p style="margin:0;text-align:center">${p.name}</p><div class="bigsum">฿${p.baht}</div>${p.star ? packBox(p) : ''}${p.days ? `<p class="note">ใช้ได้ ${p.days} วัน ไม่ต่ออายุหรือตัดเงินเอง</p>` : ''}${Pay.mode === 'test' ? '<p class="note">โหมดทดสอบ: ไม่ตัดเงินจริง</p>' : Pay.slip ? '<p class="note">สแกน QR โอนเงิน แล้วแนบรูปสลิปในหน้าถัดไป ทีมงานตรวจยอดเอง ของเข้าหลังตรวจแล้ว ไม่ได้เข้าทันที</p>' : '<p class="note">จะพาไปหน้าจ่ายเงิน จ่ายแล้วกลับมาที่เกมเอง ของเข้าทันทีที่ยอดเข้า</p>'}${paidWipe()}${TERMS}<div class="go ways">${payBtns(p)}<button class="btn quiet" data-close>ยกเลิก</button></div>`);
+const confirmBuy = p => show('ยืนยันการซื้อ', `<p style="margin:0;text-align:center">${p.name}</p><div class="bigsum">฿${p.baht}</div>${p.star ? packBox(p) : ''}${p.days ? `<p class="note">ใช้ได้ ${p.days} วัน ไม่ต่ออายุหรือตัดเงินเอง</p>` : ''}${Pay.mode === 'test' ? '<p class="note">โหมดทดสอบ: ไม่ตัดเงินจริง</p>' : Pay.slip ? '<p class="note">สแกน QR โอนเงิน แล้วแนบรูปสลิปในหน้าถัดไป ทีมงานตรวจยอดเอง ของเข้าหลังตรวจแล้ว ไม่ได้เข้าทันที</p>' : '<p class="note">จะพาไปหน้าจ่ายเงิน จ่ายแล้วกลับมาที่เกมเอง ของเข้าทันทีที่ยอดเข้า</p>'}${paidWipe(p)}${TERMS}<div class="go ways">${payBtns(p)}<button class="btn quiet" data-close>ยกเลิก</button></div>`);
 let paying = false;
 const fail = m => show('ซื้อไม่สำเร็จ', `<p style="margin:0">${m}</p>${OK('ปิด')}`);
 async function pay(id, way = 'qr') {

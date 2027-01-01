@@ -50,7 +50,7 @@ begin
   select * into x from indiz.pay_box b where b.srv = $1; select * into p from indiz.pay_items i where i.id = $3;
   if p.id is null then perform indiz.bad(400, 'ไม่มีสินค้านี้'); end if;
   if not coalesce(x.open and (x.qr is not null or x.pp <> ''), false) or (x.test and not exists (select 1 from indiz.pay_testers t where t.email = who)) then perform indiz.bad(503, 'ร้านค้ายังไม่เปิดขาย'); end if;
-  if p.once and exists (select 1 from indiz.pay_orders o where o.email = who and o.srv = $1 and o.item = $3 and o.live = not x.test and o.state in ('paid', 'done')) then perform indiz.bad(409, 'ซื้อแพ็กนี้ไปแล้ว'); end if;
+  if p.once and exists (select 1 from indiz.pay_orders o where o.email = who and o.srv = $1 and o.item = $3 and o.live = not x.test and not o.gone and o.state in ('paid', 'done')) then perform indiz.bad(409, 'ซื้อแพ็กนี้ไปแล้ว'); end if;
   return who;
 end $$;
 
@@ -150,7 +150,7 @@ begin
     perform pg_advisory_xact_lock(hashtext('slip:' || o.srv || o.email)); -- สองรายการของแพ็กซื้อครั้งเดียว อนุมัติพร้อมกันไม่ได้
     perform pg_advisory_xact_lock(hashtext('slipref:' || s.ref)) from indiz.pay_slips s where s.id = o.id and s.ref <> ''; -- เงินก้อนเดียวอนุมัติได้รายการเดียว
     if indiz.slip_twin(o.id, true) > 0 then perform indiz.bad(409, 'เลขรายการโอนนี้อนุมัติไปแล้วในรายการอื่น'); end if;
-    if exists (select 1 from indiz.pay_items i where i.id = o.item and i.once) and exists (select 1 from indiz.pay_orders x where x.email = o.email and x.srv = o.srv and x.item = o.item and x.live = o.live and x.state in ('paid', 'done')) then perform indiz.bad(409, 'ผู้เล่นได้แพ็กซื้อครั้งเดียวนี้ไปแล้ว ถ้าโอนซ้ำให้คืนเงิน'); end if;
+    if exists (select 1 from indiz.pay_items i where i.id = o.item and i.once) and exists (select 1 from indiz.pay_orders x where x.email = o.email and x.srv = o.srv and x.item = o.item and x.live = o.live and not x.gone and x.state in ('paid', 'done')) then perform indiz.bad(409, 'ผู้เล่นได้แพ็กซื้อครั้งเดียวนี้ไปแล้ว ถ้าโอนซ้ำให้คืนเงิน'); end if;
   end if;
   update indiz.pay_orders x set state = case when $2 then 'paid' else 'dead' end, paid = case when $2 then now() end where x.id = o.id;
   update indiz.pay_slips s set why = case when $2 then null else w end, by = a, done = now() where s.id = o.id;
