@@ -350,7 +350,7 @@ const PANEL = {
       <div class="gems">${gems.map((p, i) => `<div class="pack"><i class="gem" style="width:${34 + i * 9}px;height:${34 + i * 9}px"></i><b>${fmt(p.gems)}</b><span>${p.name}</span>${buy(p)}</div>`).join('')}</div>${TERMS}`); },
   // แผนที่ทั้งบท: หมุดวาดด้วย nodesHtml แตะหมุดดูข้อมูลด่าน
   map: () => { const s = game.s, top = chapOf(s.best); page = Math.max(0, Math.min(page, top)); const from = page * CH + 1, b = game.biome(from), done = Math.max(0, Math.min(CH, s.best - from));
-    return sheet('แผนที่', `<div class="cland" style="background-image:url(assets/map_${b.id}.webp)">${foes(b)}<div class="chud"><div class="cttl"><b>บทที่ ${page + 1} ${b.name}</b><small>ผ่านแล้ว ${done}/${CH} ด่าน</small></div><div class="carr"><button class="arrow" data-page="${page - 1}" aria-label="บทก่อนหน้า" ${page ? '' : 'disabled'}>${ico('prev')}</button><button class="arrow" data-page="${page + 1}" aria-label="บทถัดไป" ${page < top ? '' : 'disabled'}>${ico('next')}</button></div></div>${nodesHtml(page)}${peersHtml(page)}${page === chapOf(s.stage) ? `<div class="mk" style="${nodeAt(ROAD[b.id][(s.stage - 1) % CH])}" aria-hidden="true"><span class="mkPic">${portrait(s.team[0] || iconId())}</span><b>${stg(s.stage)}</b></div>` : ''}</div>`, mapSeg()); },
+    return sheet('แผนที่', `<div class="cland" style="background-image:url(assets/map_${b.id}.webp)">${foes(b)}<div class="chud"><div class="cttl"><b>บทที่ ${page + 1} ${b.name}</b><small>ผ่านแล้ว ${done}/${CH} ด่าน</small></div><div class="carr"><button class="arrow" data-page="${page - 1}" aria-label="บทก่อนหน้า" ${page ? '' : 'disabled'}>${ico('prev')}</button><button class="arrow" data-page="${page + 1}" aria-label="บทถัดไป" ${page < top ? '' : 'disabled'}>${ico('next')}</button></div></div>${nodesHtml(page)}${peersHtml(page)}${page === chapOf(s.stage) ? `<div class="mk ${teamMark(ROAD[b.id], (s.stage - 1) % CH)[0]}${s.stage % 5 ? '' : ' mb'}" style="${nodeAt(ROAD[b.id][(s.stage - 1) % CH])}" aria-hidden="true"><span class="mkPic">${portrait(s.team[0] || iconId())}</span><b>${stg(s.stage)}</b></div>` : ''}</div>`, mapSeg()); },
   gacha: () => { const o = game.odds(), B = DATA.banners, cur = B[game.s.banner], up = cur.up, l = ssrIn(game.s.banner), other = l.find(id => id !== up); if (!bgReady++) setTimeout(() => { for (const id in B) if (B[id].up) new Image().src = gachaBg(B[id]); }, 600);
     return `<div class="summon"${up ? ` style="background-image:url(${gachaBg(cur)})"` : ''}><div class="sky"></div><div class="head"><div class="plaque"><h2>${cur.name}</h2></div></div>${homeX}<button class="orb rate" data-act="rates" aria-label="ดูอัตราสุ่ม">${ico('info')}</button>
     <div class="gtabs" role="group" aria-label="เลือกตู้">${Object.keys(B).map(id => `<button data-banner="${id}" aria-pressed="${id === game.s.banner}" aria-label="ตู้${B[id].name}${B[id].up ? ` ${H[B[id].up].name} เรท ${B[id].mul} เท่า` : ' รวมทุกองค์'}">${B[id].up ? portrait(B[id].up, '') : ico('summon')}<em>${B[id].up ? 'เรท x' + B[id].mul : 'ตู้รวม'}</em></button>`).join('')}</div>
@@ -394,10 +394,17 @@ const ROAD = {
   olympus: [[650, 1085], [470, 985], [320, 920], [250, 830], [370, 740], [520, 660], [620, 570], [560, 460], [390, 395], [450, 225]] };
 const CH = DATA.perBiome, chapOf = n => Math.floor((n - 1) / CH), stg = Core.stageName;
 const nodeAt = ([x, y]) => `left:${(x / 8.96).toFixed(2)}%;top:${(y / 11.52).toFixed(2)}%`;
+// รูปทีมบนหมุดที่ยืน: ปกติอยู่เหนือหมุด ถ้าบังหมุดอื่นให้ไปยืนข้างขวา (mr) หรือซ้าย (ml) แล้วย่อลง  คืน [คลาส, กรอบ] หน่วยเดียวกับ ROAD คิดที่จอกว้าง 320 (1 พิกเซลจอ = PX)
+const PX = 896 / 306, MKS = ['', 'mr', 'ml'];
+function teamMark(road, me) {
+  if (!road[me]) return null; const [x, y] = road[me], g = me % 5 === 4 ? 45 : 34, px = (a, b, c, d) => [x + a * PX, y + b * PX, x + c * PX, y + d * PX], hit = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  const pin = road.map(([x, y], i) => i % 5 === 4 ? [x - 21 * PX, y - 35 * PX, x + 21 * PX, y + 7 * PX] : [x - 10 * PX, y - 21 * PX, x + 10 * PX, y + 6 * PX]), l = [px(-27, -53, 27, 7), px(g - 21, -31, g + 21, 21), px(-g - 21, -31, 21 - g, 21)];
+  const bad = l.map((b, k) => pin.reduce((a, p, i) => a + (i === me ? 0 : hit(b, p) / ((p[2] - p[0]) * (p[3] - p[1]))), 0) + (b[0] < 0 || b[2] > 896 ? 9 : 0)), k = bad[0] < .05 ? 0 : bad.indexOf(Math.min(...bad)); return [MKS[k], l[k]];
+}
 // ป้ายเลขด่านของหมุด: ปกติอยู่ใต้หมุด ถ้าทับหมุดอื่นหรือรูปทีมให้ย้ายไปข้างขวา (sr) หรือซ้าย (sl)  หน่วยเดียวกับ ROAD คิดที่จอกว้าง 320
 function nodeTags(road, me) { // me = ลำดับหมุดที่ทีมยืน  คืน [คลาส, กรอบป้าย]
-  const hit = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), used = [];
-  const pin = road.map(([x, y], i) => i === me ? [x - 78, y - 160, x + 78, y + 70] : i % 5 === 4 ? [x - 70, y - 125, x + 70, y + 28] : [x - 32, y - 78, x + 32, y + 10]);
+  const hit = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), mk = teamMark(road, me), used = mk ? [mk[1]] : [];
+  const pin = road.map(([x, y], i) => i % 5 === 4 ? [x - 70, y - 125, x + 70, y + 28] : [x - 32, y - 78, x + 32, y + 10]);
   return road.map(([x, y], i) => { if (i === me) return ['', pin[i]]; const under = ['', [x - 61, y + 19, x + 61, y + 67]];
     const l = i % 5 === 4 ? [under] : [under, ['sr', [x + 36, y - 50, x + 159, y - 2]], ['sl', [x - 159, y - 50, x - 36, y - 2]]];
     const bad = b => used.concat(pin.filter((_, k) => k !== i)).reduce((a, o) => a + hit(b, o), 0) + (b[0] < 0 || b[2] > 896 ? 1e5 : 0);
@@ -430,17 +437,19 @@ async function getPeers(c) { // c = บท, null = อันดับด่า�
 }
 const peersAt = n => ((peers[Member.email + ':' + chapOf(n)] || {}).list || []).filter(p => p.best === n && !p.me);
 async function loadPeers(c) { const was = (peers[Member.email + ':' + c] || {}).at, l = await getPeers(c); if (l && tab === 'map' && page === c && (peers[Member.email + ':' + c] || {}).at !== was) redraw(); }
+// ป้ายผู้เล่นห่างหมุดกี่พิกเซล: ฝั่งที่รูปทีมเรายืนอยู่ต้องเลยรูปออกไป
+const peerGap = (mk, mine, dir, boss) => { const pin = boss ? 26 : 20; if (!mine || !mk) return pin; return !mk[0] ? 32 : mk[0] === (dir > 0 ? 'mr' : 'ml') ? pin + 44 : pin; };
 // เลือกฝั่งซ้ายหรือขวาของหมุดให้ป้ายผู้เล่น: ฝั่งที่ทับหมุดกับป้ายอื่นน้อยและมีที่พอ (หน่วยเป็นพิกเซลของภาพแผนที่ 896x1152)
 function peerSides(road, on, me) { // me = ลำดับหมุดที่ทีมเรายืน (รูปใหญ่กว่าหมุด)
-  const hit = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), box = road.map(([x, y], i) => i === me ? [x - 78, y - 90, x + 78, y + 65] : [x - 45, y - 70, x + 45, y + 45]), used = nodeTags(road, me).map(t => t[1]);
-  return road.map(([x, y], i) => { if (!on(i)) return 0;
-    const [l, r] = [[Math.max(0, x - 320), y - 56, x - 55, y + 36], [x + 55, y - 56, Math.min(896, x + 320), y + 36]].map(b => ({ b, bad: (265 - (b[2] - b[0])) * 60 + box.concat(used).reduce((a, o) => a + hit(b, o), 0) }));
+  const hit = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), mk = teamMark(road, me), box = road.map(([x, y]) => [x - 45, y - 70, x + 45, y + 45]).concat(mk ? [mk[1]] : []), used = nodeTags(road, me).map(t => t[1]);
+  return road.map(([x, y], i) => { if (!on(i)) return 0; const [gl, gr] = [-1, 1].map(d => peerGap(mk, i === me, d, i % 5 === 4) * PX - 5);
+    const [l, r] = [[Math.max(0, x - gl - 265), y - 56, x - gl, y + 36], [x + gr, y - 56, Math.min(896, x + gr + 265), y + 36]].map(b => ({ b, bad: (265 - (b[2] - b[0])) * 60 + box.concat(used).reduce((a, o) => a + hit(b, o), 0) }));
     used.push((r.bad <= l.bad ? r : l).b); return r.bad <= l.bad ? 1 : -1; });
 }
 // ป้ายผู้เล่นข้างหมุด: คนที่เล่นล่าสุด 1 คนต่อด่าน ที่เหลือเป็น +จำนวน
 function peersHtml(c) {
-  const from = c * CH + 1, road = ROAD[game.biome(from).id], sides = peerSides(road, i => peersAt(from + i).length, game.s.stage - from);
-  return road.map(([x, y], i) => { const n = from + i, l = peersAt(n); if (!l.length) return ''; const p = l[0], right = sides[i] > 0, more = p.n - 1 - (n === game.s.best && Member.email ? 1 : 0), gap = n === game.s.stage ? 32 : game.isBossStage(n) ? 26 : 20, side = ((right ? 896 - x : x) / 8.96).toFixed(2);
+  const from = c * CH + 1, road = ROAD[game.biome(from).id], me = game.s.stage - from, mk = teamMark(road, me), sides = peerSides(road, i => peersAt(from + i).length, me);
+  return road.map(([x, y], i) => { const n = from + i, l = peersAt(n); if (!l.length) return ''; const p = l[0], right = sides[i] > 0, more = p.n - 1 - (n === game.s.best && Member.email ? 1 : 0), gap = peerGap(mk, n === game.s.stage, sides[i], game.isBossStage(n)), side = ((right ? 896 - x : x) / 8.96).toFixed(2);
     return `<button class="peer ${right ? '' : 'l'}" data-node="${n}" style="top:${(y / 11.52).toFixed(2)}%;${right ? 'left' : 'right'}:calc(${(100 - side).toFixed(2)}% + ${gap}px);max-width:min(130px,calc(${side}% - ${gap + 4}px))" aria-label="${esc(p.name)} เลเวล ${p.lv} ถึงด่าน ${stg(n)}${more > 0 ? ` และอีก ${more} คน` : ''}"><span class="pface"><span class="ppic">${portrait(p.icon, p.form)}</span><small>Lv.${p.lv}</small></span><b>${esc(p.name)}</b>${more > 0 ? `<em>+${more}</em>` : ''}</button>`; }).join('');
 }
 // แถวผู้เล่น: แตะเพื่อดูทีม  rows = แถวที่วาดในหน้าต่างล่าสุด, rowsBack = วาดหน้าต่างเดิมเมื่อกดกลับ

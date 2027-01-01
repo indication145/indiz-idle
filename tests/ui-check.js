@@ -10,6 +10,10 @@ const hid = ids[0], T = t => `openTab('${t}')`, HP = i => `hid='${hid}';openTab(
 // [ชื่อหน้า, คำสั่งเปิด, แท็บที่ต้องอยู่ก่อน]
 // สถิติการต่อสู้: ใส่ตัวเลขยาวให้เลย ไม่งั้นรอบเพิ่งเริ่มเป็น 0 หมดแล้วมองไม่เห็นว่าล้น
 const DPS = (k, more = '', old = '') => `{const m=structuredClone(game.meter);m.t=131;m.tap=1.61e10;m.boss=1.33e10;m.bossT=31;m.gate=m.gate||game.bossGate();m.gate.dps=2.6e8;Object.values(m.who).forEach((w,i)=>Object.assign(w,{out:[2.23e9,9.82e10,3.5e9,4.8e8,1e9][i],in:[5.7e10,1.2e9,1e9,7.2e8,1e8][i],block:3.1e9,heal:[2.6e9,3.9e8,7.5e8,2.2e9,1e8][i],leech:[2.6e9,3.9e8,7.5e8,2.2e8,0][i]}));${more || 'game.meter=m;'}dpsShow(${old});dpsTab("${k}")}`;
+// ผลอารีน่า: กำหนดผลเอง (ไม่แตะเซฟ) แล้วสู้กับคู่ซ้อมและกดข้าม ให้เห็นทั้งชนะและแพ้พร้อมเลขยาว
+const FIGHT = o => `document.querySelector('#panel [data-foe]').click();{const pts=game.s.arena.pts,coin=game.s.arena.coin;Object.assign(game.s.arena,{pts:2345,coin:12345});game.arenaDone=()=>(${o});arenaUI.act.arenaGo();delete game.arenaDone;arenaUI.act.arenaSkip();Object.assign(game.s.arena,{pts,coin})}`;
+// แผนที่ที่ทีมยืนด่าน n มีป้ายผู้เล่นอื่นบางหมุดรวมหมุดที่ยืน (เข้าบัญชีแล้ว) ตัวตรวจคืนด่านเดิมให้ก่อนเปิดหน้าถัดไป
+const MAP = n => `{window.ST=game.s.stage;game.s.stage=${n};const c=chapOf(${n});peers[Member.email+':'+c]={at:Date.now(),list:[...Array(10)].map((_,i)=>({...MP[i%9],best:c*CH+1+i,n:i+2})).filter(p=>(p.best-${n})%3===0)};openTab('map');toPage(c)}`;
 const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha','shop','tower','arena','raid','dgall','dungeon','mats','golds','runes'].map(t=>[t,T(t)]),
 ['hero_info',HP(0)],
   ['hero_rune',HP(1)],
@@ -90,7 +94,15 @@ const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha
   ['tale','tale(1)'],
   ['pull','doPull(10)'],
   ['dgfight',`dlg.close();openTab('battle');game.enterDungeon(Object.keys(DATA.dungeons)[0],1,0)`],
-  ['afight','dlg.close();arenaUI.act.arenaGo()']];
+  ['afight','dlg.close();arenaUI.act.arenaGo()','arena'],
+  ['awin',FIGHT('{win:true,delta:24,gems:200,coin:150,first:game.prize(DATA.arena.win1)}'),'arena'],
+  ['alose',FIGHT('{win:false,delta:-18,gems:100,coin:50}'),'arena'],
+  ['apal',`{const old=Member.friend;Member.friend=async()=>({foe:ArenaCore.snapOf({...game.s,name:'ผู้เล่นชื่อยาวมากๆ'},game.s.team)});arenaUI.palDuel('ABCD2345','Kana').then(()=>{Member.friend=old;arenaUI.act.arenaGo();arenaUI.act.arenaSkip()})}`],
+  ['aweek',`game.arenaBox();game.arenaWon={tier:DATA.arena.tiers.at(-1).name,gems:5000,coin:12345};arenaUI.weekly()`],
+  ['rfight','raidUI.act.raidPrep();raidUI.act.raidGo()','raid'],
+  ['rdone','raidUI.act.raidPrep();raidUI.act.raidGo();raidUI.act.raidSkip()','raid'],
+  ['rweek',`game.raidBox();game.raidWon={gems:2500,ticket:3,mat:{soul:120},gold:8.4e14};raidUI.weekly()`],
+  ...[3,15,24,33,46,55,63].map(n=>['map_'+n,MAP(n)])];
 // ขนาดจอ: ตั้งปกติ เล็ก เล็กสุด, นอน 2 ขนาด, อังกฤษจอเล็กทั้งตั้งและนอน
 const V = { P: [390, 844, 'th'], s: [360, 640, 'th'], x: [320, 568, 'th'], L: [844, 340, 'th'], N: [667, 375, 'th'], se: [360, 640, 'en'], Ne: [667, 375, 'en'] };
 const measure=()=>{ // ในหน้าเกม
@@ -151,9 +163,9 @@ async function main() {
     await p.evaluate(s => EV(`window.MP=${s}.map(o=>({...cleanPeer(o),code:o.code}));Member.friend=async()=>({code:'ABCD2345',friends:MP.slice(0,3),asks:MP.slice(3,5),sent:MP.slice(5,6),more:MP.slice(6)});Member.map=async()=>MP`), peers);
     const who = on => p.evaluate(on => EV(`Object.defineProperties(Member,{email:{get:()=>'${on ? 't@t.t' : ''}',configurable:true},google:{get:()=>true,configurable:true}})`), on);
     for (const [k, s, tab] of PAGES.filter((_, i) => i % part === no)) { if (pick && !pick.includes(k)) continue; now = k; let bad = 0;
-      try { await p.evaluate(() => { for (let i = 0; i < 9 && EV('dlg.open'); i++) EV('dlg.close()'); }); if (tab) { await p.evaluate(t => EV(`openTab('${t}')`), tab); await p.waitForTimeout(300); } await who(/^(friend|help|rank)$/.test(k)); await p.evaluate(s => { const r = EV(s); if (r && r.then) r.catch(() => {}); }, s); }
+      try { await p.evaluate(() => { for (let i = 0; i < 9 && EV('dlg.open'); i++) EV('dlg.close()'); if (window.ST) { EV('game.s.stage=ST'); window.ST = 0; } }); if (tab) { await p.evaluate(t => EV(`openTab('${t}')`), tab); await p.waitForTimeout(300); } await who(/^(friend|help|rank|map_\d+)$/.test(k)); await p.evaluate(s => { const r = EV(s); if (r && r.then) r.catch(() => {}); }, s); }
       catch (e) { bad = 1; put({ k, err: e.message.split('\n')[0] }); }
-      await p.waitForTimeout(/fight|pull|starShow/.test(k) ? 1800 : 300); if (!bad) await run(k); await who(false); }
+      await p.waitForTimeout(/fight|pull|starShow|apal/.test(k) ? 1800 : 300); if (!bad) await run(k); await who(false); }
     await c.close(); };
   await Promise.all([0, 1, 2, 3].map(async () => { while (left.length) await one(left.shift()); })); await b.close(); srv.close();
   const bad = judge(shots), l = Object.entries(bad).sort((a, b) => a[0] < b[0] ? -1 : 1); for (const [k, ex] of l) console.log(`${k}  (${ex.length})\n    ${ex.slice(0, 3).join('\n    ')}`);
@@ -161,5 +173,5 @@ async function main() {
 }
 // ฟังก์ชันที่เปิดหน้าต่างแต่ไม่ได้เรียกตรงใน PAGES: เข้าผ่านหน้าไหน หรือทำไมไม่ต้องตรวจ
 const SKIP = { mileTap: 'กล่องแบบเดียวกับ swapShow ต้องสุ่มครบก่อน', kicked: 'ข้อความสั้น', joined: 'เลือกเซฟ ต้องมีบัญชีจริง', wakeUp: 'หน้าเดียวกับ greet', mailAll: 'ข้อความจากทีมงาน', pay: 'มีหน้าจ่ายค้าง ข้อความสั้น', slipSend: 'ข้อความสั้น', beat: 'เปิดซ้ำแท็บอื่น ข้อความสั้น', loginShow: 'ตรวจแล้วเป็นหน้า login', swapShow: 'ของชดเชยครั้งเดียว',
-  prep: 'aprep rprep', palDuel: 'หน้าเดียวกับ aprep', result: 'ต้องสู้จบก่อน', shop: 'ashop', defend: 'adef', help: 'ahelp rhelp', prize: 'rprize', prizeShow: 'aprize', rankShow: 'arank rrank', go: 'afight', weekly: 'สรุปท้ายสัปดาห์' };
+  prep: 'aprep rprep', palDuel: 'aprep apal', result: 'awin alose apal rdone', shop: 'ashop', defend: 'adef', help: 'ahelp rhelp', prize: 'rprize', prizeShow: 'aprize', rankShow: 'arank rrank', go: 'afight', weekly: 'aweek rweek' };
 module.exports = { PAGES, SKIP }; if (require.main === module) main();

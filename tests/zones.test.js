@@ -35,3 +35,12 @@ test('แถบภาพมอนสเตอร์และบอสกลา�
   for (const [f, id, c] of [...Object.keys(DATA.monsters).map(m => ['m_' + m, m, 96]), ...DATA.biomes.map(b => ['b_' + b.mid, b.mid, 208])]) { const m = mon[id]; assert.ok(m && DATA.monEl[id], id); assert.equal(wide(f + '.png'), c * Math.max(m.idle[0], m.attack[0]), id); assert.ok(m.attack[2] < m.attack[0]); }
 });
 test('ฉากทุกฉากมีช่วงฟ้าโล่งสำหรับจอแนวนอน (SKY_CLEAR)', () => { const m = require('fs').readFileSync(__dirname + '/../game/scene.js', 'utf8').match(/const SKY_CLEAR = \{([^}]+)\}/)[1]; for (const b of require('../game/core.js').DATA.biomes) for (const c of b.scenes) { const id = c.id || c; require('assert').ok(new RegExp('\\b' + id + ': -?\\d+').test(m), String(id)); } });
+test('รูปทีมบนแผนที่ไม่บังหมุดด่านอื่นและไม่หลุดขอบภาพ', () => {
+  const s = src('ui.js'), cut = (a, b) => s.slice(s.indexOf(a), s.indexOf(b)), { ROAD, teamMark, PX } = Function(cut('const ROAD', 'const CH =') + cut('const PX', '// ป้ายเลขด่านของหมุด') + 'return { ROAD, teamMark, PX }')();
+  for (const [id, road] of Object.entries(ROAD)) road.forEach((_, me) => {
+    const [, b] = teamMark(road, me); assert.ok(b[0] >= 0 && b[2] <= 896, `${id} ${me + 1}`);
+    road.forEach(([x, y], i) => { if (i === me) return; const p = i % 5 === 4 ? [x - 21 * PX, y - 35 * PX, x + 21 * PX, y + 7 * PX] : [x - 10 * PX, y - 21 * PX, x + 10 * PX, y + 6 * PX];
+      const on = Math.max(0, Math.min(b[2], p[2]) - Math.max(b[0], p[0])) * Math.max(0, Math.min(b[3], p[3]) - Math.max(b[1], p[1])) / ((p[2] - p[0]) * (p[3] - p[1])); assert.ok(on < .45, `${id} ทีมที่ ${me + 1} บังหมุด ${i + 1} ${Math.round(on * 100)}%`); });
+  });
+  assert.equal(teamMark(ROAD.day, -3), null);
+});
