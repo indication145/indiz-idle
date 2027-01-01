@@ -1905,7 +1905,7 @@ function thanks(l) {
 // รับของที่จ่ายแล้วจากเซิร์ฟเวอร์: ให้ของ -> บันทึก -> ค่อยแจ้งว่ารับแล้ว ถ้าหลุดกลางทาง รอบหน้าได้ของต่อโดยไม่ซ้ำ
 let collecting = false;
 async function collect(tries = 1) {
-  const me = () => Pay.account ? Pay.who() : game.s.shop.player, player = me(); if (collecting || !player || Pay.mode !== 'live' && !Pay.owed) return; collecting = true; // เว็บจริง: ของผูกกับบัญชี เปิดเครื่องไหนก็ได้รับ
+  const me = () => Pay.account ? Pay.who() : game.s.shop.player, player = me(); if (collecting || !player || game.noHero() /* เกมใหม่: อัญเชิญคนแรก (SSR แน่นอน) ก่อน ไม่งั้นแพ็กที่มีฮีโร่ทำให้สิทธิ์นี้หาย แล้วตัวตั้งเวลารับให้เอง */ || Pay.mode !== 'live' && !Pay.owed) return; collecting = true; // เว็บจริง: ของผูกกับบัญชี เปิดเครื่องไหนก็ได้รับ
   try {
     for (let i = 0; i < tries; i++) {
       if (i) await new Promise(r => setTimeout(r, 3000));

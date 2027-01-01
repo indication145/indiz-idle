@@ -61,7 +61,7 @@ begin
   select * into x from indiz.pay_box b where b.srv = $1;
   if coalesce($2, '') <> '' then
     begin who := indiz.pay_who($1, $2); exception when others then who := null; end;
-    select count(*) into n from indiz.pay_orders o where o.email = who and o.srv = $1 and o.session = 'slip' and o.state in ('pending', 'paid');
+    select count(*) into n from indiz.pay_orders o where o.email = who and o.srv = $1 and (o.session = 'slip' and o.state = 'pending' or o.state = 'paid'); -- paid นับทุกช่องทาง: แพ็กที่คืนหลังล้างเซฟอาจเคยจ่ายผ่าน Stripe
   end if;
   return jsonb_build_object('use', coalesce(x.open and (x.qr is not null or x.pp <> ''), false), 'test', coalesce(x.test, false), 'waiting', n,
     'on', coalesce(x.open and (x.qr is not null or x.pp <> '') and (not x.test or exists (select 1 from indiz.pay_testers t where t.email = who)), false));
@@ -96,13 +96,13 @@ declare who text := indiz.pay_who($1, $2);
 begin
   perform indiz.limit_hits('sliplist:' || who, 300);
   return jsonb_build_object(
-    'orders', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'item', o.item) order by o.created), '[]'::jsonb) from indiz.pay_orders o where o.email = who and o.srv = $1 and o.session = 'slip' and o.state = 'paid'),
+    'orders', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'item', o.item) order by o.created), '[]'::jsonb) from indiz.pay_orders o where o.email = who and o.srv = $1 and o.state = 'paid'),
     'pending', (select count(*) from indiz.pay_orders o where o.email = who and o.srv = $1 and o.session = 'slip' and o.state = 'pending'),
     'slips', (select coalesce(jsonb_agg(to_jsonb(t) order by t.at desc), '[]'::jsonb) from (select o.id, o.item, o.satang / 100 as baht, o.state, o.created as at, s.why from indiz.pay_orders o join indiz.pay_slips s on s.id = o.id where o.email = who and o.srv = $1 order by o.created desc limit 5) t));
 end $$;
 create or replace function public.indiz_slip_ack(srv int, token text, ids uuid[]) returns void language plpgsql security definer set search_path = '' as $$
 declare who text := indiz.pay_who($1, $2);
-begin update indiz.pay_orders o set state = 'done' where o.id = any($3) and o.email = who and o.srv = $1 and o.session = 'slip' and o.state = 'paid'; end $$;
+begin update indiz.pay_orders o set state = 'done' where o.id = any($3) and o.email = who and o.srv = $1 and o.state = 'paid'; end $$;
 
 -- ---------- หน้าแอดมินเรียก (ชื่อ indiz_admin_* ทุกเซิร์ฟเวอร์ ส่ง srv มาด้วย)
 create or replace function indiz.slip_audit(srv int, who text, act text, email text, data jsonb) returns void language plpgsql set search_path = '' as $$

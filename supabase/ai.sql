@@ -33,8 +33,10 @@ create or replace function public.indiz_ai_put(key text, who text, save jsonb) r
 declare s jsonb := $3; n text;
 begin
   perform indiz.ai_check($1); select x.name into n from indiz.ai x where x.email = $2; if n is null then perform indiz.bad(404, 'ไม่ใช่ผู้เล่น AI'); end if;
+  -- ล้างเซฟทั้งเซิร์ฟเวอร์ระหว่างที่รอบนี้ยังเล่นอยู่ (wipe.sql ตั้ง ran ว่าง): เซฟนี้เป็นของรอบก่อน ไม่เก็บ  ล็อกแถวก่อนเช็กเสมอ
+  perform 1 from indiz.members m where m.email = $2 for no key update; if exists (select 1 from indiz.ai x where x.email = $2 and x.ran is null) then perform indiz.bad(410, 'เซฟนี้เป็นของรอบก่อน ใช้ต่อไม่ได้'); end if;
   if jsonb_typeof(s) is distinct from 'object' or s->>'v' is distinct from '1' or jsonb_typeof(s->'heroes') is distinct from 'object' or coalesce(s->>'best', '') !~ '^[1-9][0-9]{0,5}$' or length(s::text) > 300000 then perform indiz.bad(400, 'เซฟไม่ถูกต้อง'); end if;
-  s := jsonb_set(s, '{name}', to_jsonb(n)); perform indiz.daily($2);
+  s := s || jsonb_build_object('name', n, 'era', indiz.era()); perform indiz.daily($2);
   update indiz.members m set save = s, best = (s->>'best')::int, seen = now() where m.email = $2;
   if jsonb_typeof(s->'mail') = 'array' then update indiz.mail x set done = now() where x.email = $2 and x.done is null and s->'mail' @> to_jsonb(x.id); end if;
   return '{"ok": true}'::jsonb;

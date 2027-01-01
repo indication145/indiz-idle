@@ -70,4 +70,4 @@ notify pgrst, 'reload schema';
 -- ---------- ชดเชยหลังล้างเซฟจบ CBT ----------
 -- ห้ามล้างตาราง indiz.pay_orders  สรุปยอดเงินจริงที่ของเข้าแล้วหรือจ่ายแล้ว แยกตามเซิร์ฟเวอร์และบัญชี (หักรายการที่คืนเงินใน Stripe เอง):
 --   select srv, email, sum(satang) / 100.0 as baht, string_agg(item, ', ' order by paid) as items from indiz.pay_orders where live and state in ('paid', 'done') group by srv, email order by baht desc;
--- แพ็กซื้อครั้งเดียว (starter) นับจากตารางนี้ คนที่ซื้อช่วง CBT จะซื้อซ้ำหลังล้างเซฟไม่ได้ ตกลงกับผู้ใช้ก่อนว่าจะให้ซื้อใหม่ไหม
+-- คืนแพ็กเดิมให้เองใน wipe.sql (wipe_run)  แพ็กซื้อครั้งเดียวยังนับว่าซื้อแล้ว จึงซื้อซ้ำไม่ได้
