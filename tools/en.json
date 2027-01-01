@@ -962,7 +962,7 @@
 "รางวัลที่ยังไม่ได้รับ": "Unclaimed rewards",
 "ใหม่ บอสโลก {0}": "New: World Boss {0}",
 "ผู้เล่นทุกคนช่วยกันลดเลือดบอสตัวเดียวกัน ตีได้<b>วันละ {0} ครั้ง</b> ครั้งละ {1} วินาที": "All players share one boss HP bar. Attack <b>{0} times a day</b>, {1} seconds each",
-"เปิดเมื่อผ่านด่าน {0} เข้าได้ที่ปุ่มบอสโลกในหน้าผจญภัยหรือหน้าแผนที่": "Unlocks after stage {0}. Enter from the World Boss button on the Adventure or Map screen",
+"เปิดเมื่อผ่านด่าน {0} เข้าได้ที่ปุ่มบอสโลกในหน้าผจญภัย": "Unlocks after stage {0}. Enter from the World Boss button on the Adventure screen",
 "ทุกคนเลเวลเท่ากัน ไม่นับสมบัติ วัดที่ดาว รูน และการจัดทีม": "Everyone has the same level. Relics don't count; stars, runes and team setup decide",
 "แต่ละสัปดาห์มี 1 ธาตุที่ตีบอสแรงขึ้น {0}": "Each week one element deals {0} more damage to the boss",
 "เริ่มใหม่ทุกคืนวันอาทิตย์ {0}:00 น.": "Restarts every Sunday at {0}:00 (Thai time)",

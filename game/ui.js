@@ -233,6 +233,7 @@ function starBox(id) {
     <div class="${resetBtn(id) ? 'two' : ''}">${resetBtn(id)}<button class="btn gold" data-star="open">อัพดาว</button></div></div>`;
 }
 const DTYPE = { dungeon: 'rune', mats: 'mat', golds: 'gold' }, DNAME = { tower: 'หอคอย', rune: 'ดันเจี้ยนรูน', mat: 'ดันเจี้ยนวัตถุดิบ', gold: 'ดันเจี้ยนทอง', soul: 'ดันเจี้ยนพิเศษ' }, keyIco = t => ico('key_' + t), keyCost = t => t === 'gold' ? 'ใช้ 1 ครั้ง' : keyIco(t) + '1';
+// แถบสลับดันเจี้ยน หอคอย บอสโลก อารีน่า: หน้าแผนที่ด่านไม่มีแถบนี้ (ผู้ใช้ให้เอาออก 2027-01-01) เข้าจากปุ่มข้างซ้ายของสนามรบ ยกเว้นจอเตี้ยที่ไม่มีปุ่มนั้น (ribFit)
 const mapSeg = () => `<div class="mtab" role="group" aria-label="ประเภทแผนที่">${[['map', 'ด่าน', 'map'], ['dgall', 'ดันเจี้ยน', 'key'], ['tower', 'หอคอย', 'tower'], ['raid', 'บอสโลก', 'raid'], ['arena', 'อารีน่า', 'arena']].map(([t, n, i]) => `<button data-tab="${t}" aria-pressed="${tab === t || t === 'dgall' && !!DTYPE[tab]}" id="seg-${t}">${ico(i)}<b>${n}</b><i></i></button>`).join('')}</div>`;
 // ดันเจี้ยน 3 แบบรวมในแท็บเดียว: ปุ่มกรอง ทั้งหมด (dgall) รูน (dungeon) วัตถุดิบ (mats) ทอง (golds) มีจำนวนรอบที่เหลือบนปุ่ม
 const dgFil = () => `<div class="dgfil" role="group" aria-label="เลือกประเภทดันเจี้ยน">${[['dgall', 'ทั้งหมด'], ['dungeon', 'รูน'], ['mats', 'วัตถุดิบ'], ['golds', 'ทอง']].map(([t, n]) => `<button data-tab="${t}" aria-pressed="${tab === t}"${DTYPE[t] ? ` id="seg-${t}"` : ''}><b>${n}</b>${DTYPE[t] ? `<small>${keyIco(DTYPE[t])}<span id="fk-${DTYPE[t]}"></span></small>` : `<small>${Object.keys(DG).length} แห่ง</small>`}</button>`).join('')}</div>`;
@@ -350,7 +351,7 @@ const PANEL = {
       <div class="gems">${gems.map((p, i) => `<div class="pack"><i class="gem" style="width:${34 + i * 9}px;height:${34 + i * 9}px"></i><b>${fmt(p.gems)}</b><span>${p.name}</span>${buy(p)}</div>`).join('')}</div>${TERMS}`); },
   // แผนที่ทั้งบท: หมุดวาดด้วย nodesHtml แตะหมุดดูข้อมูลด่าน
   map: () => { const s = game.s, top = chapOf(s.best); page = Math.max(0, Math.min(page, top)); const from = page * CH + 1, b = game.biome(from), done = Math.max(0, Math.min(CH, s.best - from));
-    return sheet('แผนที่', `<div class="cland" style="background-image:url(assets/map_${b.id}.webp)">${foes(b)}<div class="chud"><div class="cttl"><b>บทที่ ${page + 1} ${b.name}</b><small>ผ่านแล้ว ${done}/${CH} ด่าน</small></div><div class="carr"><button class="arrow" data-page="${page - 1}" aria-label="บทก่อนหน้า" ${page ? '' : 'disabled'}>${ico('prev')}</button><button class="arrow" data-page="${page + 1}" aria-label="บทถัดไป" ${page < top ? '' : 'disabled'}>${ico('next')}</button></div></div>${nodesHtml(page)}${peersHtml(page)}${page === chapOf(s.stage) ? `<div class="mk ${teamMark(ROAD[b.id], (s.stage - 1) % CH)[0]}${s.stage % 5 ? '' : ' mb'}" style="${nodeAt(ROAD[b.id][(s.stage - 1) % CH])}" aria-hidden="true"><span class="mkPic">${portrait(s.team[0] || iconId())}</span><b>${stg(s.stage)}</b></div>` : ''}</div>`, mapSeg()); },
+    return sheet('แผนที่', `<div class="cland" style="background-image:url(assets/map_${b.id}.webp)">${foes(b)}<div class="chud"><div class="cttl"><b>บทที่ ${page + 1} ${b.name}</b><small>ผ่านแล้ว ${done}/${CH} ด่าน</small></div><div class="carr"><button class="arrow" data-page="${page - 1}" aria-label="บทก่อนหน้า" ${page ? '' : 'disabled'}>${ico('prev')}</button><button class="arrow" data-page="${page + 1}" aria-label="บทถัดไป" ${page < top ? '' : 'disabled'}>${ico('next')}</button></div></div>${nodesHtml(page)}${peersHtml(page)}${page === chapOf(s.stage) ? `<div class="mk ${teamMark(ROAD[b.id], (s.stage - 1) % CH)[0]}${s.stage % 5 ? '' : ' mb'}" style="${nodeAt(ROAD[b.id][(s.stage - 1) % CH])}" aria-hidden="true"><span class="mkPic">${portrait(s.team[0] || iconId())}</span><b>${stg(s.stage)}</b></div>` : ''}</div>`, ribFit ? '' : mapSeg()); },
   gacha: () => { const o = game.odds(), B = DATA.banners, cur = B[game.s.banner], up = cur.up, l = ssrIn(game.s.banner), other = l.find(id => id !== up); if (!bgReady++) setTimeout(() => { for (const id in B) if (B[id].up) new Image().src = gachaBg(B[id]); }, 600);
     return `<div class="summon"${up ? ` style="background-image:url(${gachaBg(cur)})"` : ''}><div class="sky"></div><div class="head"><div class="plaque"><h2>${cur.name}</h2></div></div>${homeX}<button class="orb rate" data-act="rates" aria-label="ดูอัตราสุ่ม">${ico('info')}</button>
     <div class="gtabs" role="group" aria-label="เลือกตู้">${Object.keys(B).map(id => `<button data-banner="${id}" aria-pressed="${id === game.s.banner}" aria-label="ตู้${B[id].name}${B[id].up ? ` ${H[B[id].up].name} เรท ${B[id].mul} เท่า` : ' รวมทุกองค์'}">${B[id].up ? portrait(B[id].up, '') : ico('summon')}<em>${B[id].up ? 'เรท x' + B[id].mul : 'ตู้รวม'}</em></button>`).join('')}</div>
@@ -565,15 +566,16 @@ const unscroll = () => { if (!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.
 for (const e of ['resize', 'orientationchange']) addEventListener(e, () => { for (const t of [0, 300, 1000]) setTimeout(unscroll, t); });
 const wide = (w, h, tall = 360) => { const z = Math.max(w / 960, Math.min(w / 540, h / tall)); // tall = ความสูงฉากที่อยากเห็น มาก = กล้องไกล
   return [Math.max(0, Math.ceil(h / z) - 270), Math.ceil(w / z), z]; };
+let ribFit = true; // จอเตี้ยมากไม่มีป้ายปุ่มข้างสนามรบ หน้าแผนที่จึงยังต้องมีแถบสลับไปดันเจี้ยน หอคอย บอสโลก อารีน่า
 // ปรับ canvas ให้เต็มสนามรบ ส่วนที่สูงเกินฉากเดิมจะเป็นท้องฟ้า
 function fit() {
   const f = $('field'), w = f.clientWidth, h = f.clientHeight; if (!w || !h) return; $('firstPack').classList.toggle('up', w >= 480); view.land = land.matches;
   if (land.matches) {
-    const [top, W, z] = wide(w, h); $('battle').className = game.dg ? 'norib' : ''; view.resize(top, W); view.hud = 270 - h / z + 66 / z - 10; // แถบบอสอยู่ใต้ป้ายชื่อด่าน
+    const [top, W, z] = wide(w, h); ribFit = true; $('battle').className = game.dg ? 'norib' : ''; view.resize(top, W); view.hud = 270 - h / z + 66 / z - 10; // แถบบอสอยู่ใต้ป้ายชื่อด่าน
     $('cv').style.width = W * z + 'px'; $('cv').style.height = (270 + top) * z + 'px'; f.style.setProperty('--px', z + 'px'); return;
   }
   // ป้ายปุ่มสองข้าง (.rib) ซ่อนในดันเจี้ยนและจอเตี้ย
-  const rib = !game.dg && h - w * 212 / 480 >= 170; $('battle').classList.toggle('norib', !rib);
+  ribFit = h - w * 212 / 480 >= 170; const rib = !game.dg && ribFit; $('battle').classList.toggle('norib', !rib);
   const cw = Math.min(w, h * 480 / 330), top = Math.max(60, Math.min(420, Math.ceil(h / cw * 480) - 270));
   view.hud = rib ? Math.max(0, (160 - h) / (cw / 480) + 262) : 0; // แถบบอสอยู่ใต้ปุ่มลุยด่านเสมอ
   view.resize(top); $('cv').style.width = cw + 'px'; $('cv').style.height = cw / 480 * (270 + top) + 'px'; f.style.setProperty('--px', cw / 480 + 'px');
@@ -641,11 +643,11 @@ function refresh() {
   $('openQuest').classList.toggle('dot', game.canCheck(today()) || game.festReady() || Object.values(game.deeds(today())).some(Boolean)); const mn = game.mails().length; $('openMail').classList.toggle('dot', mn > 0); $('openMail').setAttribute('aria-label', mn ? `กล่องจดหมาย ${mn} ฉบับ` : 'กล่องจดหมาย');
   questTick(); runeTick(); if ($('lvg')) html('lvg', sgBox(hid));
   const soulOn = game.dungeonOpen() && game.soulList().some(id => game.soulLeft(id) > 0), full = t => game.dungeonOpen() && (t === 'gold' ? game.keys(t) > 0 : game.keys(t) >= game.keyMax(t));
-  $('t-map').classList.toggle('dot', soulOn || full('rune') || full('mat') || full('gold')); $('ribGold').classList.toggle('dot', full('gold')); $('ribRank').hidden = !(Member.open || Member.email); { const ask = !!friends && friendWho === Member.email && friends.asks.length > 0; $('ribPal').classList.toggle('dot', ask); if ($('ribPal').hidden === !!Member.google) { $('ribPal').hidden = !Member.google; fit(); } } $('ribRune').classList.toggle('dot', full('rune')); $('ribMat').classList.toggle('dot', full('mat'));
+  $('ribGold').classList.toggle('dot', full('gold')); $('ribRank').hidden = !(Member.open || Member.email); { const ask = !!friends && friendWho === Member.email && friends.asks.length > 0; $('ribPal').classList.toggle('dot', ask); if ($('ribPal').hidden === !!Member.google) { $('ribPal').hidden = !Member.google; fit(); } } $('ribRune').classList.toggle('dot', soulOn || full('rune')); $('ribMat').classList.toggle('dot', full('mat'));
   for (const [t, k] of Object.entries(DTYPE)) { const b = $('seg-' + t); if (b) b.classList.toggle('dot', full(k)); set('fk-' + k, `${game.keys(k)}/${game.keyMax(k)}`); }
   if ($('seg-dgall')) $('seg-dgall').classList.toggle('dot', soulOn || full('rune') || full('mat') || full('gold'));
   if (DTYPE[tab]) { const k = DTYPE[tab], wait = game.keyWait(k); set('keyN', `${game.keys(k)}/${game.keyMax(k)}`); set('keyT', wait ? `เต็มใน ${wait >= 3600 ? `${Math.floor(wait / 3600)}:${String(Math.floor(wait % 3600 / 60)).padStart(2, '0')} ชม.` : Math.ceil(wait / 60) + ' นาที'}` : 'เต็มแล้ว'); }
-  arenaUI.weekly(); const ar = game.arenaOpen() && game.arenaLeft() >= DATA.arena.cap; if (tab === 'arena') arenaUI.tick(); $('ribArena').classList.toggle('dot', ar); raidUI.weekly(); const rd = game.raidOpen() && (game.raidLeft() > 0 || game.raidReady() > 0); $('ribRaid').classList.toggle('dot', rd); $('ribTog').classList.toggle('dot', ar || rd || full('rune') || full('mat') || full('gold')); if ($('seg-arena')) $('seg-arena').classList.toggle('dot', ar); if ($('seg-raid')) $('seg-raid').classList.toggle('dot', rd);
+  arenaUI.weekly(); const ar = game.arenaOpen() && game.arenaLeft() >= DATA.arena.cap; if (tab === 'arena') arenaUI.tick(); $('ribArena').classList.toggle('dot', ar); raidUI.weekly(); const rd = game.raidOpen() && (game.raidLeft() > 0 || game.raidReady() > 0); $('ribRaid').classList.toggle('dot', rd); $('ribTog').classList.toggle('dot', soulOn || ar || rd || full('rune') || full('mat') || full('gold')); if ($('seg-arena')) $('seg-arena').classList.toggle('dot', ar); if ($('seg-raid')) $('seg-raid').classList.toggle('dot', rd);
   drawGuide();
   $('t-gacha').classList.toggle('dot', !!game.canPull(1, today()) || game.mileReady());
   $('firstPack').hidden = Pay.mode === 'off' || !DATA.shop.some(p => p.star && game.canBuy(p.id)); // ไอคอนแพ็กเฮลิออส: มีแพ็กที่ซื้อได้ตอนนี้เท่านั้นจึงขึ้น
@@ -1527,7 +1529,7 @@ function newsShow() {
     <table class="nlv"><thead><tr><th>ได้จาก</th><th>เดิม</th><th>ใหม่</th></tr></thead><tbody><tr><td><b>ดันเจี้ยนทอง</b></td><td>100%</td><td>40%</td></tr><tr><td><b>หอคอย ชั้นที่แจกทอง</b></td><td>100%</td><td>30%</td></tr><tr><td><b>แลกทองในร้านอารีน่า</b></td><td>2 ชั่วโมง<br>สัปดาห์ละ 7 ครั้ง</td><td>${DATA.arena.shop.gold.min} นาที<br>สัปดาห์ละ ${DATA.arena.shop.gold.max} ครั้ง</td></tr></tbody></table>
     <p>ทองที่มีอยู่ในกระเป๋าไม่หาย</p></details>
     <details ${game.s.news < 25 ? 'open' : ''}><summary>ประกาศก่อนหน้า: รางวัลอัพดาวและภารกิจ</summary>
-    <h3 class="shead">${SOUL.s_circe.name}${game.soulAt('s_circe').open ? 'เปิดแล้ว' : ''}</h3><p>${game.soulAt('s_circe').open ? `${soulEnd('s_circe')} เข้าได้ที่หน้าแผนที่ แท็บดันเจี้ยน ` : ''}บอส${H.circe.name}<b>เก่งขึ้นกว่าเดิมมาก</b> ควรพาฮีโร่ตามข้อมูลบุกยึดไปให้ครบ แพ้ไม่เสียรอบ</p>
+    <h3 class="shead">${SOUL.s_circe.name}${game.soulAt('s_circe').open ? 'เปิดแล้ว' : ''}</h3><p>${game.soulAt('s_circe').open ? `${soulEnd('s_circe')} เข้าได้จากปุ่มดันรูนในหน้าผจญภัย แล้วเลือกทั้งหมด ` : ''}บอส${H.circe.name}<b>เก่งขึ้นกว่าเดิมมาก</b> ควรพาฮีโร่ตามข้อมูลบุกยึดไปให้ครบ แพ้ไม่เสียรอบ</p>
     <h3 class="shead">อัพดาวฮีโร่ รับเพชร</h3><p>ฮีโร่แต่ละตัวถึงดาวนี้ครั้งแรก รับที่ภารกิจ แท็บท้าทาย ตัวที่ถึงแล้วรับย้อนหลังได้</p>
     <table class="nlv"><tbody>${DATA.starGift.map(g => `<tr><td><b>ดาว${sgName(g)}</b></td><td><i class="gem"></i> ${g.gems.toLocaleString('en')}</td></tr>`).join('')}</tbody></table>
     <p>รางวัลนี้ใช้แทนรางวัลเลเวลฮีโร่ เพชรเลเวลที่ถึงแล้วแต่ยังไม่ได้กดรับ เข้ากระเป๋าให้แล้ว</p>
@@ -1537,7 +1539,7 @@ function newsShow() {
     <details ${game.s.news < 24 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ${DNAME.soul} ${SOUL.s_circe.name}</summary>
     <h3 class="shead">${DNAME.soul} ${SOUL.s_circe.name}</h3><div class="dgb">${soulBan('s_circe')}</div>
     <p>ชนะ${H.circe.name}แล้วรับฮีโร่${H.circe.name} ${rar('circe')} ชนะครั้งแรกได้แน่นอน หลังจากนั้นโอกาส ${pct(SO.rate)} ต่อครั้ง และได้แน่นอนทุก ${SO.pity} ครั้งที่ชนะ</p>
-    <ul><li>ระดับ${SO.name} ชนะได้วันละ ${SO.daily} ครั้ง เปิด ${SO.days} วัน แพ้ไม่เสียรอบ</li><li>พาฮีโร่ตาม<b>ข้อมูลบุกยึด</b>ไปด้วย ทีมจะแรงขึ้นมาก</li>${game.soulAt('s_circe').start ? '<li>เข้าได้ที่หน้าแผนที่ แท็บดันเจี้ยน</li>' : '<li>เซิร์ฟเวอร์นี้ยังไม่เปิด จะแจ้งวันเปิดอีกครั้ง</li>'}</ul>
+    <ul><li>ระดับ${SO.name} ชนะได้วันละ ${SO.daily} ครั้ง เปิด ${SO.days} วัน แพ้ไม่เสียรอบ</li><li>พาฮีโร่ตาม<b>ข้อมูลบุกยึด</b>ไปด้วย ทีมจะแรงขึ้นมาก</li>${game.soulAt('s_circe').start ? '<li>เข้าได้จากปุ่มดันรูนในหน้าผจญภัย แล้วเลือกทั้งหมด</li>' : '<li>เซิร์ฟเวอร์นี้ยังไม่เปิด จะแจ้งวันเปิดอีกครั้ง</li>'}</ul>
     <p class="warnt"><b>อัตราที่เปลี่ยน:</b> ${H.circe.name}ไม่ออกจากตู้อัญเชิญทุกตู้แล้ว และตู้เรทอัพ${H.circe.name}ปิดแล้ว SSR รวมยัง ${DATA.pull.rates.SSR}% เท่าเดิม ตู้รวมจึงเหลือ ${SSRS.length} องค์ องค์ละ ${p4(oddR[SSRS[0]])} ${H.circe.name}ที่มีอยู่แล้วไม่หาย</p></details>
     <details ${game.s.news < 23 ? 'open' : ''}><summary>ประกาศก่อนหน้า: บอสและมอนสเตอร์ใหม่</summary>
     <h3 class="shead">บอสใหม่ ${DATA.biomes.length} ตัว มอนสเตอร์ใหม่ ${newM.flat().length} ตัว</h3><p>ด่านที่ ${DATA.bossEvery} ของทุกบทมีบอสกลางบทเฝ้าอยู่ ส่วนบอสเดิมรออยู่ท้ายบท</p>${foeNew}
@@ -1633,7 +1635,7 @@ function newsShow() {
     <details ${game.s.news < 4 ? 'open' : ''}><summary>ประกาศก่อนหน้า: หอคอยและเช็คอินรายวัน</summary>
     <h3 class="shead">หอคอยโอลิมปัส ${T.max} ชั้น</h3><p>ขึ้นทีละชั้น รับรางวัลชั้นละครั้ง ไม่ใช้กุญแจ แพ้แล้วลองใหม่ได้เรื่อยๆ บางชั้นมีกติกาว่าต้องพาใครไป</p>
     <div class="nz">${foeFace(duel)}<div><b>ชั้นที่ลงท้ายด้วย ${T.duel.on.join(' และ ')}</b><span>สู้กับทีมฮีโร่ 4 องค์ ตั้งแต่ N ถึง SSR</span><small>แต่ละองค์ใช้อัลติของตัวเอง ยิ่งสูงยิ่งเจอระดับหายาก</small></div></div>
-    <p>${game.dungeonOpen() ? 'เข้าได้ที่หน้าแผนที่ แท็บหอคอย' : `เปิดเมื่อผ่านด่าน ${stg(DATA.dungeon.need)}`}</p>
+    <p>${game.dungeonOpen() ? 'เข้าได้จากปุ่มหอคอยในหน้าผจญภัย' : `เปิดเมื่อผ่านด่าน ${stg(DATA.dungeon.need)}`}</p>
     <h3 class="shead">เช็คอินรายวัน</h3><p>เข้าเกมวันละครั้งรับของฟรี ${C.length} วันต่อรอบ ขาดวันไหนไม่ต้องเริ่มใหม่ ครบแล้ววนรอบใหม่ วันสุดท้ายได้${prizes(last).map(([, n, t]) => `${t} ${n}`).join(' และ')} เปิดดูได้ที่ปุ่มภารกิจ</p>
     <h3 class="shead">บอสดันเจี้ยนตัวใหญ่ขึ้น</h3><p>บอสในดันรูน วัตถุดิบ และทองตัวใหญ่ขึ้นทุกตัว พลังและเลือดเท่าเดิม</p></details>
     <details ${game.s.news < 3 ? 'open' : ''}><summary>ประกาศก่อนหน้า: สกิลอเวคโฉมใหม่และจอแนวนอน</summary>

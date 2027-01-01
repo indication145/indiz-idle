@@ -89,7 +89,7 @@ dialog:has(.chk),dialog:has(.quests){width:min(780px,calc(100vw - 16px - var(--s
 .sheet .bag{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}
 .bag.many{grid-template-columns:repeat(10,minmax(0,1fr))}
 /* แผนที่ */
-.cland{max-width:640px;margin-inline:auto}.cttl{top:4px;margin-top:4px}
+.scroll>.cland{max-width:640px;margin-inline:auto;height:auto;aspect-ratio:896/1152}.cttl{top:4px;margin-top:4px}
 /* อารีน่า */
 .scroll:has(>.ahead){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-content:start}.scroll:has(>.ahead)>*{grid-column:1/-1;margin:0}
 .scroll>.ahead{grid-column:span 3!important}.scroll>.asea{grid-column:span 3!important}.scroll>.abtns{gap:5px}.scroll>.abtns .plain{flex-direction:row;gap:5px;min-height:38px;padding:2px}.scroll>.afoe{grid-column:span 2!important;padding:7px 8px}
