@@ -2011,6 +2011,20 @@ const canCopy = e => e.target.closest && e.target.closest('input,textarea,a[href
 for (const k of ['contextmenu', 'dragstart']) document.addEventListener(k, e => { if (!canCopy(e)) e.preventDefault(); });
 
 // ห้ามซูมหน้าเกมด้วยสองนิ้ว  iPhone ไม่ฟังค่าใน viewport จึงต้องกันที่นี่ด้วย เลื่อนด้วยนิ้วเดียวได้ตามเดิม
+// ปัดนิ้วในหน้าฮีโร่ (ผู้ใช้ให้เพิ่ม 2027-01-01): ปัดที่รูป = ฮีโร่ตัวถัดไป/ก่อนหน้า ปัดที่กรอบล่าง = ข้อมูล > รูน > อัพดาว  กดปุ่มเดิมให้ ไม่มีทางลัดแยก
+let sw = null;
+$('panel').addEventListener('touchstart', e => {
+  const t = e.touches[0], box = tab === 'hero' && e.touches.length === 1 && !dlg.open && e.target.closest('.stand,.sheetd'); sw = null; if (!box || e.target.closest('[data-up]') || t.clientX < 16 || t.clientX > innerWidth - 16) return; // ชิดขอบจอ = ท่าย้อนหน้าของเบราว์เซอร์
+  for (let q = e.target; q && q !== box; q = q.parentElement) if (q.scrollWidth > q.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(q).overflowX) && !q.matches('.sub')) return;
+  sw = { x: t.clientX, y: t.clientY, at: e.timeStamp, pic: box.matches('.stand') };
+}, { passive: true });
+$('panel').addEventListener('touchcancel', () => { sw = null; });
+$('panel').addEventListener('touchend', e => {
+  const s = sw, t = e.changedTouches[0]; sw = null; if (!s || rd && rd.on || tab !== 'hero' || e.touches.length) return;
+  const dx = t.clientX - s.x, dy = t.clientY - s.y, go = dx < 0 ? 1 : -1; if (Math.abs(dx) < 45 || Math.abs(dx) < 1.5 * Math.abs(dy) || e.timeStamp - s.at > 800) return;
+  const subs = [...document.querySelectorAll('#subnav [data-sub]')].filter(b => !b.hidden && !b.disabled), b = s.pic ? document.querySelector(`.stand [data-step="${go}"]`) : subs[subs.findIndex(b => b.dataset.sub === sub) + go];
+  if (!b) return; if (e.cancelable) e.preventDefault(); b.click(); const box = document.querySelector(s.pic ? '.hpage .stand' : '.hpage .sub'); if (box) { box.classList.remove('swr', 'swl'); void box.offsetWidth; box.classList.add(go > 0 ? 'swl' : 'swr'); }
+}, { passive: false });
 document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
 for (const k of ['gesturestart', 'gesturechange']) document.addEventListener(k, e => e.preventDefault(), { passive: false });
 
