@@ -28,6 +28,7 @@
 })();
 </script>
 <script src="lang.js"></script>
+<script src="load.js"></script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="land.css" media="(max-height:540px) and (orientation:landscape)">
 </head>
@@ -104,6 +105,7 @@
   <div class="logo"><h2><img src="assets/logo.webp" width="900" height="598" alt="Indiz Idle"></h2><p>วีรชนแห่งอินดิซ</p></div>
   <button id="clang" type="button" aria-label="Language / ภาษา"><span lang="th">TH</span><span lang="en">EN</span></button>
   <button id="cmus" class="volb" aria-label="เพลง" aria-pressed="true" hidden><svg class="ico"><use href="#i-song"/></svg></button>
+  <div id="load" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><p><span id="loadT"></span><b id="loadN">0%</b></p><div class="lbar"><i id="loadB"></i></div><small id="loadS"></small></div>
   <button id="start" disabled><span id="startText">กำลังโหลด...</span></button>
   <div id="legal"><a href="terms.html">เงื่อนไขการซื้อและคืนเงิน</a><a href="privacy.html">ความเป็นส่วนตัว</a></div>
 </div>

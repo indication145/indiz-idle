@@ -14,7 +14,8 @@ for (const h of Object.keys(DATA.heroes)) names.push(`sk_${h}_passive_red`);
 for (const k in DATA.elves) names.push('h_elf_' + k);
 for (const h in DATA.ur) { late.push(...['', '_purple', '_red'].map(f => 'h_' + h + f), ...['normal', 'passive', 'ult', 'passive_red'].map(s => `sk_${h}_${s}`)); } // ฮีโร่ UR ไม่ให้หน้าเข้าเกมรอ
 const img = {};
-const ready = Promise.all(names.map(n => new Promise(r => { const i = img[n] = new Image(); i.onload = i.onerror = () => r(); i.src = `assets/${n}.png`; })));
+let got = 0; // ภาพที่โหลดเสร็จแล้ว บอกหลอดโหลดหน้าเข้าเกม (load.js)
+const ready = Promise.all(names.map(n => new Promise(r => { const i = img[n] = new Image(); i.onload = i.onerror = () => { got++; if (window.Boot) Boot.pics(got / names.length); r(); }; i.src = `assets/${n}.png`; })));
 for (const n of late) (img[n] = new Image()).src = `assets/${n}.png`;
 // ภาพเอฟเฟกต์อัลติ (sprites/fx/make_fx.py) โหลดตามหลัง ไม่ให้หน้าเข้าเกมรอนาน
 const FX = 'cerberus hellgate soulhand axe axe_s dragon dragon_s dragon_back bear sun sunblade lavaspike lavadragon tidelance whirl icespout forgehammer slab sunsigil stararrow shadowwolf wing moonpool hammer arrow scythe saber bow meteor lava hippocampus moon stag treant flower shark brazier lyre owl golem moonwing ram wolf phoenix slash wave flame vine blossom bomb burst claws sword_s trident_s hammer_s arrow_s scythe_s saber_s bow_s anchor anchor_s whale astrolabe astrolabe_s star star_s meteor_s moonwing_s ram_s lyre_s sun_s flower_s nscythe scales chain orb judge moonblade spiritstag tideshield tideshield_s pelionspear pelionspear_s wavehorse fireeagle titanshield titanshield_s grimoire grimoire_s drakehead runepage vineleopard chalice chalice_s grapes skytitan eclipseglobe starglobe'.split(' ');
