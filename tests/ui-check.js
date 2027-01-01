@@ -120,7 +120,7 @@ const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha
   ['rweek',`game.raidBox();game.raidWon={gems:2500,ticket:3,mat:{soul:120},gold:8.4e14};raidUI.weekly()`],
   ...[3,15,24,33,46,55,63].map(n=>['map_'+n,MAP(n)])];
 // ขนาดจอ: ตั้งปกติ เล็ก เล็กสุด, นอน 2 ขนาด, อังกฤษจอเล็กทั้งตั้งและนอน
-const V = { P: [390, 844, 'th'], s: [360, 640, 'th'], x: [320, 568, 'th'], L: [844, 340, 'th'], N: [667, 375, 'th'], se: [360, 640, 'en'], Ne: [667, 375, 'en'] };
+const V = { P: [390, 844, 'th'], s: [360, 640, 'th'], x: [320, 568, 'th'], L: [844, 340, 'th'], N: [667, 375, 'th'], i: [402, 714, 'th'], se: [360, 640, 'en'], Ne: [667, 375, 'en'] };
 const measure=()=>{ // ในหน้าเกม
  const W=innerWidth,Hh=innerHeight,top=document.querySelector('dialog[open]')||[document.querySelector('#cover')].find(e=>e&&e.checkVisibility())||document.body,out={tap:[],txt:[],cover:[]};
  const fix=[...top.querySelectorAll('.go,.sinfo,.thead,.x,.plaque')].filter(e=>/sticky|fixed/.test(getComputedStyle(e).position)||top.matches('dialog')&&!e.closest('.paper')).map(e=>[e,e.getBoundingClientRect()]),under=(e,c)=>fix.some(([f,q])=>!f.contains(e)&&c.b>q.top-26&&c.t<q.bottom+4&&c.r>q.left&&c.l<q.right);
@@ -135,7 +135,7 @@ const measure=()=>{ // ในหน้าเกม
  const st=document.createElement('style');st.textContent='*{pointer-events:auto!important}';document.head.append(st);
  const w=document.createTreeWalker(top,NodeFilter.SHOW_TEXT);let n,nid=0;while(n=w.nextNode()){nid++;const t=n.nodeValue.trim();if(!t)continue;const e=n.parentElement;if(/STYLE|SCRIPT|TITLE|OPTION/.test(e.tagName)||!vis(e))continue;const g=document.createRange();g.selectNodeContents(n);for(const r of g.getClientRects()){if(r.width<3)continue;const c=clip(n,r);if(!c||under(e,c)||c.b-c.t<r.height*.6)continue;const x=(c.l+c.r)/2,y=(c.t+c.b)/2,h=document.elementFromPoint(x,y);if(!h||!(h===e||e.contains(h)||h.contains(e)))continue;const cs=getComputedStyle(e);let btn=e.closest('button,.btn,.tile'),bo=0;if(btn&&!/^inline$/.test(getComputedStyle(btn).display)){const q=btn.getBoundingClientRect();bo=Math.max(q.left-r.left,r.right-q.right,q.top-r.top-3,r.bottom-q.bottom-3)}
    out.txt.push({id:nid,p:path(e),t:t.slice(0,40),fs:parseFloat(cs.fontSize),fw:+cs.fontWeight,col:cs.webkitTextFillColor||cs.color,sh:cs.textShadow!=='none'||parseFloat(cs.webkitTextStrokeWidth)>0,dis:!!e.closest(':disabled'),bgc:cs.webkitBackgroundClip==='text',cut:Math.round(Math.max(c.l-r.left,r.right-c.r)),ell:cs.textOverflow==='ellipsis'&&e.scrollWidth>e.clientWidth+1,bo:Math.round(bo),r:[r.left,r.top,r.right,r.bottom],c:[c.l,c.t,c.r,c.b]})}}
- st.remove();out.sx=document.documentElement.scrollWidth>W;return out};
+ const mn=document.querySelector('main'),mb=mn&&mn.getBoundingClientRect().bottom;out.low=[...document.querySelectorAll('#panel .scroll')].filter(e=>e.checkVisibility()&&e.getBoundingClientRect().bottom>mb+2).map(e=>path(e)+' '+Math.round(e.getBoundingClientRect().bottom-mb)+'px');st.remove();out.sx=document.documentElement.scrollWidth>W;return out};
 
 // เจอแล้วตั้งใจให้เป็นแบบนั้น: [ชนิด, ข้อความที่อยู่ในรายงาน]
 const OK = [['ล้นปุ่ม', 'span.tag'], ['ล้นปุ่ม', '.orb.big'], ['สีจาง', '.lv'], ['สีจาง', 'div.none>div.tile']]; // ป้ายแบนเนอร์ยื่นออก ชื่อใต้ปุ่มกลม เลขเลเวลมีขอบดำ ช่องว่างในทีม
@@ -150,6 +150,7 @@ const ratios = async ([u, l]) => { const im = new Image(); im.src = 'data:image/
 function judge(shots) {
   const bad = {}, add = (kind, at, ex) => { const k = `${kind} | ${at}`; if (!OK.some(([a, b]) => a === kind && k.includes(b))) (bad[k] = bad[k] || []).push(ex); }, end = p => p.split('>').slice(-2).join('>');
   for (const s of shots) { const w = `${s.v}:${s.k}`; if (s.err) { add('หน้าพัง', s.k || '-', `${w} ${s.err}`); continue; }
+    for (const t of s.low || []) add('ล้นใต้เมนูล่าง', s.k, `${w} ${t}`);
     if (s.sx) add('หน้าเลื่อนข้างได้', s.k, w);
     if (!s.i) for (const t of s.tap.filter(t => t.r[2] < 28 || t.r[3] < 28 || t.w < 24 || t.h < 24 && t.r[1] + t.r[3] < V[s.v][1] * .8)) add('ปุ่มเล็ก', end(t.p), `${w} ${t.w}x${t.h} «${t.t}»`);
     for (const t of s.cover) add('ปุ่มถูกบัง', `${end(t.p)} ใต้ ${end(t.by)}`, `${w} «${t.t}»`);
