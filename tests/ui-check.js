@@ -1,7 +1,7 @@
 // ตัวตรวจหน้าจอ: เปิดทุกหน้าของเกมในเบราว์เซอร์จริงหลายขนาดจอ 2 ภาษา แล้วหาปุ่มทับกัน ข้อความล้น ทับ จาง ปุ่มเล็ก และหน้าพัง
 // ใช้: node tests/ui-check.js [หน้า,หน้า|all] [จอ,จอ|all] [โฟลเดอร์ภาพ]   เช่น  node tests/ui-check.js quest_day,tower
 // หน้าใหม่ใส่ใน PAGES (tests/screens.test.js เตือนถ้าลืม)  ต้องมี Playwright จึงไม่อยู่ในเทสต์ตอนขึ้นเว็บ
-const fs = require('fs'), path = require('path'), http = require('http'), os = require('os'), { Game, DATA, newSave } = require('../game/core.js'), ROOT = path.join(__dirname, '../game') + '/';
+const fs = require('fs'), path = require('path'), http = require('http'), os = require('os'), { Game, DATA, newSave } = require('../game/core.js'), ROOT = path.join(__dirname, '../game') + path.sep;
 const ids=Object.keys(DATA.heroes),H={};ids.forEach((i,k)=>H[i]={lv:[200,870,35][k%3],star:[4,8,12,1,3][k%5],dup:k%4*3});const g=new Game({...newSave(),eco:2,stage:236,best:236,heroes:H,team:ids.slice(0,4),name:'ผู้เล่นทดสอบ',news:DATA.news,guide:99});const ks=Object.keys(DATA.runes.sets);
 for(let i=0;i<150;i++){const r=g.newRune(4+i%3,ks[i%ks.length]);r.lv=i%3===2?15:i%2?9:0;if(i%30===5)g.giveRow4(r);g.s.runes.list.push(r)}g.autoEquip(ids[0]);g.autoEquip(ids[1]);
 Object.assign(g.s,{gold:8.4e14,gems:123456,ticket:37,tower:44});for(const k in g.s.mats||{})g.s.mats[k]=4321;
