@@ -733,7 +733,7 @@ dialog.full #dlgBody{flex:1}
 .dgfil .dot::after{top:-4px;right:-3px}
 .dgs+.ghead{margin-top:14px}
 /* แท็บหน้าแผนที่ (mapSeg): กรอบจาก sprites/ui/make_tabs.py <i> คืออัญมณีชี้ลงของแท็บที่เปิดอยู่ */
-.mtab{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:2px 0 11px}
+.mtab{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:2px 0 11px}
 .mtab button{position:relative;isolation:isolate;display:grid;justify-items:center;align-content:center;min-height:60px;padding:2px 4px 3px;line-height:1.2;color:#d3c8ee;text-shadow:0 1px 0 #1a0d22,0 0 4px #1a0d22;transition:filter .15s}
 .mtab button::before{content:"";position:absolute;inset:0;z-index:-1;border:15px solid;border-image:url(assets/ui_tab_off.svg) 22 fill/15px}
 .mtab .ico{width:28px;height:28px;filter:drop-shadow(0 2px 1px #0008)}.mtab b{font-size:clamp(12px,3.5vw,14px);white-space:nowrap}
