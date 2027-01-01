@@ -29,7 +29,7 @@ create or replace function indiz.guard_pick(s jsonb, every int, full_ boolean) r
 
 -- คนที่เล่นใน 30 วันล่าสุด  เซฟที่รูปแบบพังจนอ่านไม่ได้ส่งกลับเป็น broken ไม่ให้ล้มทั้งรายการ
 create or replace function public.indiz_admin_guard(srv int, every int default 3) returns jsonb language plpgsql stable security definer set search_path = '' as $$
-declare a text := indiz.admin(); s text := indiz.guard_schema($1); m record; o jsonb := '[]'::jsonb; one jsonb; old jsonb; mail jsonb; back jsonb; step int := greatest(1, coalesce($2, 3));
+declare a text := indiz.admin(); s text := indiz.guard_schema($1); book boolean := to_regclass(s || '.rolls') is not null; rolls jsonb; m record; o jsonb := '[]'::jsonb; one jsonb; old jsonb; mail jsonb; back jsonb; step int := greatest(1, coalesce($2, 3));
 begin
   for m in execute format($q$select m.email, m.save, m.best, m.created, m.seen, m.days, m.hidden, m.banned from %I.members m where m.save is not null and m.seen > now() - interval '30 days' order by m.seen desc limit 500$q$, s) loop
     begin
@@ -38,7 +38,10 @@ begin
     exception when others then one := '{"broken": true}'::jsonb; end;
     execute format($q$select coalesce(jsonb_agg(jsonb_build_object('at', x.done, 'ops', x.ops) order by x.id), '[]'::jsonb) from %I.mail x where x.email = $1 and x.done is not null and x.ops <> '{}'::jsonb$q$, s) into mail using m.email;
     execute format($q$select coalesce(jsonb_agg(x.at order by x.id), '[]'::jsonb) from %I.audit x where x.email = $1 and x.act = 'restore'$q$, s) into back using m.email;
-    o := o || (one || jsonb_build_object('email', m.email, 'name', left(coalesce(m.save->>'name', ''), 16), 'best', m.best, 'created', m.created, 'seen', m.seen, 'days', m.days, 'hidden', m.hidden, 'banned', m.banned, 'ai', m.email like '%@ai.indiz', 'mail', mail, 'back', back,
+    -- ผลสุ่มจริงจากสมุด (gacha.sql) ตั้งแต่เริ่มเกมครั้งล่าสุด: n = สุ่มกี่ครั้ง, ids = ได้ตัวไหนกี่ตัว (รวมกล่องและภารกิจตู้)
+    rolls := null; if book then execute format($q$with r as (select * from %1$I.rolls x where x.email = $1 and x.n > coalesce((select max(y.n) from %1$I.rolls y where y.email = $1 and y.kind = 'new'), 0))
+      select jsonb_build_object('n', (select coalesce(sum(indiz.num(r.arg->'n')), 0) from r where r.kind = 'pull'), 'ids', (select coalesce(jsonb_object_agg(q.id, q.c), '{}'::jsonb) from (select e.id, count(*) as c from r, jsonb_array_elements_text(r.out->'ids') e(id) where r.kind = 'pull' group by e.id) q))$q$, s) into rolls using m.email; end if;
+    o := o || (one || jsonb_build_object('rolls', rolls, 'email', m.email, 'name', left(coalesce(m.save->>'name', ''), 16), 'best', m.best, 'created', m.created, 'seen', m.seen, 'days', m.days, 'hidden', m.hidden, 'banned', m.banned, 'ai', m.email like '%@ai.indiz', 'mail', mail, 'back', back,
       'buy', (select coalesce(jsonb_agg(jsonb_build_object('at', coalesce(p.paid, p.created), 'item', p.item)), '[]'::jsonb) from indiz.pay_orders p where p.email = m.email and p.srv = $1 and p.state in ('paid', 'done')),
       'ok', (select jsonb_build_object('keys', g.keys, 'note', g.note, 'by', g.by, 'at', g.at) from indiz.guard_ok g where g.srv = $1 and g.email = m.email)));
   end loop;

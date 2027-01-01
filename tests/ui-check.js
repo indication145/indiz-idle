@@ -90,7 +90,7 @@ const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha
   ['bulk', 'runeBulk()'], ['slotPick', `hid='${hid}';slotList(0,'red')`], ['boxPick', `boxPick('artemis')`], ['thanks', `thanks([{ id: 'x', gems: 3000, gold: 0, days: 30 }])`], ['greet', 'greet(30000, { gold: 5e9, sec: 28800, cap: 28800, mul: 2 })'],
   ['slip', `slipShow(DATA.shop.find(p => !p.off), { pp: '0812345678', name: 'Test', baht: 149, test: true })`], ['fail', `fail('ต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง')`], ['loot', `lootShow({ id: Object.keys(DATA.dungeons)[0], f: 2, runes: game.s.runes.list.slice(0, 5), first: true })`],
   ['arank', 'arenaUI.act.arenaRank()'], ['rrank', 'raidUI.act.raidRank()'],
-  ['starShow',`hid=dupReady()[0]||hid;starUp()`],
+  ['starShow',`hid=game.owned().find(id=>{const c=game.starCost(id);return c&&!c.mat&&game.starReady(id)})||hid;starUp()`],
   ['tale','tale(1)'],
   ['pull','doPull(10)'],
   ['dgfight',`dlg.close();openTab('battle');game.enterDungeon(Object.keys(DATA.dungeons)[0],1,0)`],

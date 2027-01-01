@@ -21,6 +21,8 @@ test('เข้าบัญชีแล้วมีสองเซฟ: บัญ
   const at = o => ({ name: 'a', pulls: 50, kills: 500, best: 100, tower: 20, heroes: {}, shop: { receipts: [] }, ...o });
   A.equal(run(at(), at({ name: 'b', pulls: 5, kills: 40, best: 12, tower: 0 })), 'cloud'); for (const k of ['pulls', 'kills', 'best', 'tower']) A.equal(run(at(), at({ name: 'b', [k]: 9999 })), 'ask', k);
   A.equal(run(at(), at({ kills: 600 })), 'ask'); A.equal(run(null, at()), ''); A.equal(run(at(), at({ name: 'b', best: 1, pulls: 0 })), 'cloud');
+  // บัญชีที่เคยสุ่มบนเซิร์ฟเวอร์แล้ว (roll) เซิร์ฟเวอร์ไม่รับเซฟอื่นมาแทน: ใช้เซฟในบัญชี ของเครื่องที่ไกลกว่าพักไว้
+  A.equal(run(at({ roll: 3 }), at({ name: 'b', pulls: 9999 })), 'k-aside,cloud'); A.equal(run(at({ roll: 3 }), at({ name: 'b', pulls: 1 })), 'cloud');
   // เซฟที่เคยอยู่ในบัญชี: ยึดเซฟในบัญชีเสมอ ห้ามถาม (กันย้อนมาสุ่มกาชาใหม่) ของเครื่องที่ไกลกว่าพักไว้
   for (const l of [{ acc: true }, { shop: { receipts: ['cbt-gift'] } }]) { A.equal(run(at(), at(l)), 'cloud'); for (const k of ['pulls', 'kills', 'best', 'tower']) { A.equal(run(at(), at({ ...l, [k]: 9999 })), 'k-aside,cloud'); A.equal(run(at(), at({ ...l, name: 'b', [k]: 9999 })), 'k-aside,cloud'); } A.equal(run(null, at(l)), 'k-aside,new'); }
 });

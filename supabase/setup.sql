@@ -39,6 +39,9 @@ alter table indiz.shout add column if not exists star int not null default 0;   
 alter table indiz.members add column if not exists red int not null default 0;         -- ดาวแดงสูงสุดที่นับไปแล้ว (0, 10, 15) ประกาศได้ขั้นละครั้งต่อบัญชี
 alter table indiz.shout enable row level security;
 create table if not exists indiz.hits (k text primary key, n int not null, until timestamptz not null);
+-- สวิตช์ของระบบ: roll = กาชาบนเซิร์ฟเวอร์ 0 1 2 (ความหมายอยู่ใน gacha.sql)
+create table if not exists indiz.conf (k text primary key, v int not null);
+alter table indiz.conf enable row level security;
 alter table indiz.members enable row level security;
 alter table indiz.backups enable row level security;
 alter table indiz.hits enable row level security;
@@ -87,7 +90,7 @@ end $$;
 
 -- ---------- ฟังก์ชันที่เว็บเรียกได้
 -- now = เวลาเซิร์ฟเวอร์ (มิลลิวินาที) เกมใช้แทนนาฬิกาเครื่อง
-create or replace function public.indiz_config() returns jsonb language sql stable set search_path = '' as $$ select jsonb_build_object('open', true, 'now', floor(extract(epoch from now()) * 1000)) $$;
+create or replace function public.indiz_config() returns jsonb language sql stable security definer set search_path = '' as $$ select jsonb_build_object('open', true, 'roll', coalesce((select c.v from indiz.conf c where c.k = 'roll'), 0), 'now', floor(extract(epoch from now()) * 1000)) $$;
 
 -- เลิกใช้การเข้าด้วยอีเมลเปล่า: ลบฟังก์ชันเก่าและให้ทุกคนเข้าใหม่ (ทำครั้งเดียว รันซ้ำไม่หลุดอีก)
 do $$ begin if to_regprocedure('public.indiz_join(text)') is not null then update indiz.members set token = null; drop function public.indiz_join(text); end if; end $$;
@@ -129,20 +132,21 @@ end $$;
 
 -- ตรวจแค่โครงสร้างกับขนาด  ค่าข้างในเกมล้างด้วย Core.cleanSave ก่อนใช้เสมอ
 create or replace function public.indiz_save(token text, save jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare u indiz.members := indiz.auth($1); s jsonb := $2; b int; mine bigint;
+declare u indiz.members := indiz.auth($1); s jsonb := $2; b int; mine bigint; lv int := coalesce((select c.v from indiz.conf c where c.k = 'roll'), 0);
 begin
   perform indiz.limit_hits('save:' || u.email, 200);
   if jsonb_typeof(s) is distinct from 'object' or s->>'v' is distinct from '1' or jsonb_typeof(s->'heroes') is distinct from 'object' or s->'heroes' = '{}'::jsonb
     or coalesce(s->>'best', '') !~ '^[1-9][0-9]{0,5}$' then perform indiz.bad(400, 'เซฟไม่ถูกต้อง'); end if;
   if length(s::text) > 300000 then perform indiz.bad(413, 'ข้อมูลใหญ่เกินไป'); end if;
   b := (s->>'best')::int;
+  if lv > 0 then execute 'select indiz.roll_check($1, $2)' using u.email, s; end if; -- เซฟที่ขาดผลสุ่มหรือสุ่มเกินสมุด ไม่เก็บ
   s := jsonb_set(s, '{shop}', case when jsonb_typeof(s->'shop') = 'object' then s->'shop' else '{}'::jsonb end || '{"player": ""}'::jsonb); -- รหัสรับของต้องไม่ถูกเก็บ
   perform indiz.daily(u.email);
   if b < u.best then perform indiz.backup(u.email); end if; -- เริ่มใหม่หรือใช้เซฟที่ด้อยกว่า: เก็บของเดิมไว้ก่อน
   mine := indiz.red_star(u, s); -- ประกาศดาวแดงของตัวเองที่เพิ่งได้ ส่งกลับให้เจ้าตัวเห็นครั้งนี้ครั้งเดียว (me)
   update indiz.members m set save = s, best = b, seen = now() where m.email = u.email;
   if jsonb_typeof(s->'mail') = 'array' then update indiz.mail x set done = now() where x.email = u.email and x.done is null and s->'mail' @> to_jsonb(x.id); end if;
-  return jsonb_build_object('ok', true, 'now', floor(extract(epoch from now()) * 1000), 'mail', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'ops', q.ops, 'note', q.note, 'title', q.title, 'kind', q.kind, 'at', q.at, 'until', q.until) order by q.id), '[]'::jsonb)
+  return jsonb_build_object('ok', true, 'roll', lv, 'now', floor(extract(epoch from now()) * 1000), 'mail', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'ops', q.ops, 'note', q.note, 'title', q.title, 'kind', q.kind, 'at', q.at, 'until', q.until) order by q.id), '[]'::jsonb)
     from (select * from indiz.mail x where x.email = u.email and x.done is null and (x.until is null or x.until > now()) order by (x.kind = 'fix' or x.ops ? 'set') desc, x.id limit 50) q),
     'shout', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'name', q.name, 'heroes', q.heroes, 'star', q.star, 'me', q.me) order by q.id), '[]'::jsonb)
     from (select x.id, x.heroes, x.star, x.email = u.email as me, left(coalesce(m.save->>'name', ''), 16) as name from indiz.shout x join indiz.members m on m.email = x.email

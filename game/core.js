@@ -713,6 +713,7 @@ const newSave = () => ({
   news: DATA.news, // เลขประกาศล่าสุดที่อ่านแล้ว (ผู้เล่นใหม่ไม่ต้องเห็นประกาศเก่า)
   mile: {}, // ภารกิจของตู้เรทอัพ: { ตู้: { n: สุ่มตู้นี้ไปกี่ครั้ง, got: รับไปแล้วกี่ขั้น } }
   acc: false, // เคยส่งขึ้นบัญชีแล้ว = ตัวจริงอยู่ในบัญชี เข้าบัญชีครั้งหน้ายึดเซฟในบัญชี (joined ใน ui.js) กันย้อนเซฟมาสุ่มใหม่
+  roll: 0, // ใส่ผลสุ่มจากสมุดบนเซิร์ฟเวอร์ถึงแถวไหนแล้ว (supabase/gacha.sql) 0 = ยังไม่เคยสุ่มบนเซิร์ฟเวอร์
   name: '', guide: 0, // ชื่อผู้เล่น และจำนวนภารกิจเริ่มต้นที่รับรางวัลแล้ว
   rate: 0, last: 0, auto: true, speed: 1, sound: true, kills: 0,
   eco: 2, // รุ่นของตัวเลขสมดุล (2 = เลิกโตแบบคูณทบ 2026-12-27) เซฟรุ่นเก่าแปลงด้วย toEco
@@ -748,6 +749,11 @@ function cleanAlly(o) {
   if (!o || typeof o !== 'object' || !palCode(o.who) || typeof o.id !== 'string' || !Object.hasOwn(DATA.heroes, o.id) || DATA.heroes[o.id].elf) return null;
   const int = (v, max) => Math.min(max, Math.max(1, Math.floor(+v) || 1)); return { who: o.who, name: cleanName(o.name), id: o.id, lv: int(o.lv, 1e5), star: int(o.star, DATA.maxStar) };
 }
+// ภารกิจของตู้เรทอัพจากภายนอก: เหลือเฉพาะตู้ที่มีอยู่ รับได้ไม่เกินขั้นที่ครบ
+function cleanMile(j) {
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, int = (v, max) => typeof v === 'number' && Number.isFinite(v) ? Math.floor(Math.min(max, Math.max(0, v))) : 0;
+  return Object.fromEntries(Object.keys(obj(j)).filter(b => Object.hasOwn(DATA.banners, b) && DATA.banners[b].up).map(b => { const q = obj(j[b]), n = int(q.n, 1e9); return [b, { n, got: int(q.got, DATA.mile.filter(m => m[0] <= n).length) }]; }));
+}
 function cleanSave(j) {
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, arr = v => Array.isArray(v) ? v : [], has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
   const num = (v, d = 0, min = 0, max = Number.MAX_VALUE) => typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d, int = (...a) => Math.floor(num(...a));
@@ -760,7 +766,7 @@ function cleanSave(j) {
   for (const k of ['gold', 'rate', 'last']) s[k] = num(j[k], s[k]);
   for (const k of ['gems', 'ticket', 'pity', 'pulls', 'ssr', 'kills']) s[k] = int(j[k], s[k], 0, 1e12);
   for (const k of ['stage', 'best', 'lvGem']) s[k] = int(j[k], 1, 1, 1e6); s.stage = Math.min(s.stage, s.best);
-  s.acc = j.acc === true; s.mile = Object.fromEntries(Object.keys(obj(j.mile)).filter(b => has(DATA.banners, b) && DATA.banners[b].up).map(b => { const q = obj(j.mile[b]), n = int(q.n, 0, 0, 1e9); return [b, { n, got: int(q.got, 0, 0, DATA.mile.filter(m => m[0] <= n).length) }]; }));
+  s.acc = j.acc === true; s.mile = cleanMile(j.mile); s.roll = int(j.roll, 0, 0, 1e9);
   for (const k of ['push', 'auto', 'sound']) if (typeof j[k] === 'boolean') s[k] = j[k];
   s.mail = [...new Set(arr(j.mail).filter(n => Number.isSafeInteger(n) && n > 0))].slice(-200);
   s.book = [...new Set(arr(j.book).filter(k => hero(k) && !DATA.heroes[k].elf))];
@@ -1720,6 +1726,16 @@ class Game {
     this.syncUnits(); this.runeChanged(); // คนใหม่เข้าทีมแล้วโบนัสทีมอาจเปลี่ยน
     return out;
   }
+  // ใส่ผลสุ่ม 1 แถวจากสมุดบนเซิร์ฟเวอร์ (supabase/gacha.sql) ลงเซฟ ผลยึดเซิร์ฟเวอร์เสมอ  ต้องเรียงตามเลข ใส่ซ้ำไม่ได้  คืนผลแบบเดียวกับ pull openBox claimMile หรือ null ถ้าใส่ไม่ได้
+  applyRoll(w) {
+    const s = this.s, o = w && w.out || {}, a = w && w.arg || {}, ids = o.ids || [], n0 = v => Math.max(0, Math.floor(+v) || 0);
+    if (!w || !(w.kind === 'new' ? w.n > s.roll : w.n === s.roll + 1) || !Array.isArray(ids) || !ids.every(id => typeof id === 'string' && Object.hasOwn(DATA.heroes, id))) return null;
+    const get = id => { const h = s.heroes[id]; if (!h) { this.addHero(id); return { t: 'hero', id, isNew: true, star: 1 }; } h.dup = (h.dup || 0) + 1; return { t: 'hero', id, star: h.star, dup: h.dup }; };
+    if (w.kind === 'pull') { s.ticket = Math.max(0, s.ticket - n0(o.ticket)); s.gems = Math.max(0, s.gems - n0(o.gems)); if (o.how === 'free') s.freeDay = o.day; this.count('pull', ids.length); }
+    else if (w.kind === 'box') s.boxes.ssr = Math.max(0, (s.boxes.ssr || 0) - 1);
+    const got = ids.map(get), st = w.st || {}; for (const k of ['pulls', 'pity', 'ssr']) s[k] = n0(st[k]); s.mile = cleanMile(st.mile); s.roll = w.n; this.syncUnits(); this.runeChanged();
+    return w.kind === 'pull' ? got : w.kind === 'box' ? { id: ids[0], isNew: !!got[0].isNew } : w.kind === 'mile' ? { id: ids[0], n: ids.length, isNew: got.some(x => x.isNew) } : {};
+  }
   // ภารกิจของตู้เรทอัพ: ready = ขั้นที่ครบแล้วแต่ยังไม่รับ
   mileOf(b) { const q = this.s.mile[b] || { n: 0, got: 0 }; return { n: q.n, got: q.got, ready: DATA.mile.filter(m => m[0] <= q.n).length - q.got }; }
   mileReady() { return Object.keys(DATA.banners).some(b => DATA.banners[b].up && this.mileOf(b).ready > 0); }
@@ -1960,6 +1976,6 @@ function fmt(n) {
 }
 
 // clock = เวลาที่ใช้คิดของรายวัน กุญแจ พรีเมียม  หน้าเกมเปลี่ยนเป็นเวลาเซิร์ฟเวอร์ (Member.clock) ห้ามเรียก Date.now() ตรงๆ ในระบบเกม
-const api = { clock: () => Date.now(), server: 1 /* เซิร์ฟเวอร์ที่เล่นอยู่ (ui.js ตั้งให้) */, soulOnly, soulGear, cleanAlly, palCode, grow, costTo, skillUps, skillAt, towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, weekWait, arenaSoft, arenaDelta, raidEl, raidPrize };
+const api = { clock: () => Date.now(), server: 1 /* เซิร์ฟเวอร์ที่เล่นอยู่ (ui.js ตั้งให้) */, cleanMile, soulOnly, soulGear, cleanAlly, palCode, grow, costTo, skillUps, skillAt, towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, weekWait, arenaSoft, arenaDelta, raidEl, raidPrize };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : globalThis);

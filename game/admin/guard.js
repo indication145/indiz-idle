@@ -50,7 +50,9 @@ function limit(a, b, d, g, first) {
   o.runes = ((d * KEYS + D.keyCap + fest(x => obj(x.key).rune) + w * A.shop.keys.max * A.shop.keys.n + g.keys) * D.runeN * 2 + w * A.shop.rune.max + run(d, x => x.rune && (x.runeN || 1)) + towerSum(p.tower, b.tower, x => x.rune && (x.runeN || 1)) + g.runes) * 1.5; // x2 = โชคดีทุกรอบ, x1.5 = แปลงรูนได้เม็ดใหม่
   const pulls = a ? Math.max(0, b.pulls - a.pulls) : b.pulls, r = DATA.pull.rates.SSR / 100 + 1 / 20 * .7; // รวมการันตี SSR เดิมทุก 20 ครั้ง (ก่อน 2026-12-31 ตอนนี้ 30) ใช้ค่าเดิม ไม่งั้นคนที่สุ่มไว้ก่อนโดนเตือน
   const mile = sum(DATA.mile, m => m[1]), more = pulls * Math.max(...DATA.mile.map((m, i) => sum(DATA.mile.slice(0, i + 1), x => x[1]) / m[0])) + (a ? mile * Object.values(DATA.banners).filter(x => x.up).length : 0); // ภารกิจของตู้เรทอัพ คิดจากจำนวนสุ่ม ตู้ที่ปิดไปแล้วจึงยังนับ  รายวัน = ของที่ค้างรับด้วย
-  o.ssr = more + r * pulls + RULE.luck * Math.sqrt(r * pulls) + 3 + run(d, x => x.hero === 'SSR' ? 1 : 0) + fest(x => x.hero === 'SSR' ? 1 : 0) + DATA.swaps.length + Math.min(d, DATA.souls.days + 1) * DATA.souls.daily + (a ? a.guess + a.boxes : 0) + g.ssr;
+  // สุ่มบนเซิร์ฟเวอร์แล้ว (supabase/gacha.sql): ใช้จำนวน SSR ที่ออกจริงในสมุด ส่วนที่สุ่มในเครื่องก่อนหน้านั้นยังใช้ค่าเฉลี่ยบวกโชค  รายวันยังใช้แบบเดิมเพราะสมุดรวมทั้งช่วง
+  const bk = !a && b.rolls, free = bk ? Math.max(0, pulls - n0(bk.n)) : pulls, luck = r * free + RULE.luck * Math.sqrt(r * free) + (bk ? sum(Object.entries(obj(bk.ids)).filter(([id]) => Object.hasOwn(H, id) && H[id].rare === 'SSR'), x => x[1]) : 0);
+  o.ssr = more + luck + 3 + run(d, x => x.hero === 'SSR' ? 1 : 0) + fest(x => x.hero === 'SSR' ? 1 : 0) + DATA.swaps.length + Math.min(d, DATA.souls.days + 1) * DATA.souls.daily + (a ? a.guess + a.boxes : 0) + g.ssr;
   o.body = more + pulls + (d * KEYS + D.keyCap + g.keyMat) * Math.max(...D.floors.map((_, i) => D.heroN(i + 1))) * 2 + run(d, x => (x.card || 0) + (x.hero ? 1 : 0)) + fest(x => (x.card || 0) + (x.hero ? 1 : 0)) + DATA.swaps.length + Math.min(d, DATA.souls.days + 1) * DATA.souls.daily + 20 + (a ? a.guess * 2 + a.boxes + a.blur * 60 : 0) + g.body;
   o.soul = (d * KEYS + D.keyCap + g.keyMat) * D.soul(D.floors.length) * 2 + w * (A.shop.soul.max * A.shop.soul.n + sum(raid, x => x.soul)) + run(d, x => obj(x.mat).soul) + fest(x => obj(x.mat).soul) + towerSum(p.tower, b.tower, x => obj(x.mat).soul) + b.ssr * DATA.melt.SSR + pulls * r * DATA.melt.SSR + (a ? a.blur * 6000 : 0) + g.soul;
   o.kills = d * 86400 * RULE.kill + g.kills; o.best = farMax(p.best, d, g) - (a ? p.best : 0);
@@ -66,7 +68,8 @@ function check(row, now = Date.now()) {
   const f = {}, add = (key, hard, v, max, at) => { const r = max > 0 ? v / max : 1 + v; if (!f[key] || r > f[key].r) f[key] = { key, hard, v, max, r, at: at || '' }; };
   if (row.broken || !row.s) add('broken', true, 1, 0);
   else {
-    const made = ms(row.created), end = Math.min(now, ms(row.seen) || now), cur = total(row.s), days = t => Math.max(0, t) / 864e5 + 2, s = row.s, rn = obj(s.runes);
+    const made = ms(row.created), end = Math.min(now, ms(row.seen) || now), cur = total(row.rolls ? { ...row.s, pulls: Math.max(n0(row.s.pulls), n0(row.rolls.n)) } : row.s), days = t => Math.max(0, t) / 864e5 + 2, s = row.s, rn = obj(s.runes);
+    cur.rolls = row.rolls || null; // จำนวนสุ่มและผลจริงจากสมุดการสุ่ม
     const all = given(row, 0, Infinity), far = limit(null, cur, days(end - made), all, 660 + (DATA.cbt ? DATA.cbt.gems : 0) + worth(DATA.shop.find(p => p.id === 'premium')) + (made < OLD_GIFT.before ? OLD_GIFT.gems : 0));
     const over = (b, max, free, at, base) => { for (const k in max) { const v = b[k] - (base ? base[k] : 0); if (free.has(k) || k === 'gold' && !(n0(s.eco) >= 2)) continue; if (v > max[k] * RULE.slack) add(k, v > max[k] * 2, v, max[k], at); } };
     over(cur, far, all.free);

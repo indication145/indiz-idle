@@ -42,6 +42,9 @@ alter table indiz2.shout add column if not exists star int not null default 0;  
 alter table indiz2.members add column if not exists red int not null default 0;         -- ดาวแดงสูงสุดที่นับไปแล้ว (0, 10, 15) ประกาศได้ขั้นละครั้งต่อบัญชี
 alter table indiz2.shout enable row level security;
 create table if not exists indiz2.hits (k text primary key, n int not null, until timestamptz not null);
+-- สวิตช์ของระบบ: roll = กาชาบนเซิร์ฟเวอร์ 0 1 2 (ความหมายอยู่ใน gacha.sql)
+create table if not exists indiz2.conf (k text primary key, v int not null);
+alter table indiz2.conf enable row level security;
 alter table indiz2.members enable row level security;
 alter table indiz2.backups enable row level security;
 alter table indiz2.hits enable row level security;
@@ -90,7 +93,7 @@ end $$;
 
 -- ---------- ฟังก์ชันที่เว็บเรียกได้
 -- now = เวลาเซิร์ฟเวอร์ (มิลลิวินาที) เกมใช้แทนนาฬิกาเครื่อง
-create or replace function public.indiz2_config() returns jsonb language sql stable set search_path = '' as $$ select jsonb_build_object('open', true, 'now', floor(extract(epoch from now()) * 1000)) $$;
+create or replace function public.indiz2_config() returns jsonb language sql stable security definer set search_path = '' as $$ select jsonb_build_object('open', true, 'roll', coalesce((select c.v from indiz2.conf c where c.k = 'roll'), 0), 'now', floor(extract(epoch from now()) * 1000)) $$;
 
 -- เลิกใช้การเข้าด้วยอีเมลเปล่า: ลบฟังก์ชันเก่าและให้ทุกคนเข้าใหม่ (ทำครั้งเดียว รันซ้ำไม่หลุดอีก)
 do $$ begin if to_regprocedure('public.indiz2_join(text)') is not null then update indiz2.members set token = null; drop function public.indiz2_join(text); end if; end $$;
@@ -132,20 +135,21 @@ end $$;
 
 -- ตรวจแค่โครงสร้างกับขนาด  ค่าข้างในเกมล้างด้วย Core.cleanSave ก่อนใช้เสมอ
 create or replace function public.indiz2_save(token text, save jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare u indiz2.members := indiz2.auth($1); s jsonb := $2; b int; mine bigint;
+declare u indiz2.members := indiz2.auth($1); s jsonb := $2; b int; mine bigint; lv int := coalesce((select c.v from indiz2.conf c where c.k = 'roll'), 0);
 begin
   perform indiz2.limit_hits('save:' || u.email, 200);
   if jsonb_typeof(s) is distinct from 'object' or s->>'v' is distinct from '1' or jsonb_typeof(s->'heroes') is distinct from 'object' or s->'heroes' = '{}'::jsonb
     or coalesce(s->>'best', '') !~ '^[1-9][0-9]{0,5}$' then perform indiz2.bad(400, 'เซฟไม่ถูกต้อง'); end if;
   if length(s::text) > 300000 then perform indiz2.bad(413, 'ข้อมูลใหญ่เกินไป'); end if;
   b := (s->>'best')::int;
+  if lv > 0 then execute 'select indiz2.roll_check($1, $2)' using u.email, s; end if; -- เซฟที่ขาดผลสุ่มหรือสุ่มเกินสมุด ไม่เก็บ
   s := jsonb_set(s, '{shop}', case when jsonb_typeof(s->'shop') = 'object' then s->'shop' else '{}'::jsonb end || '{"player": ""}'::jsonb); -- รหัสรับของต้องไม่ถูกเก็บ
   perform indiz2.daily(u.email);
   if b < u.best then perform indiz2.backup(u.email); end if; -- เริ่มใหม่หรือใช้เซฟที่ด้อยกว่า: เก็บของเดิมไว้ก่อน
   mine := indiz2.red_star(u, s); -- ประกาศดาวแดงของตัวเองที่เพิ่งได้ ส่งกลับให้เจ้าตัวเห็นครั้งนี้ครั้งเดียว (me)
   update indiz2.members m set save = s, best = b, seen = now() where m.email = u.email;
   if jsonb_typeof(s->'mail') = 'array' then update indiz2.mail x set done = now() where x.email = u.email and x.done is null and s->'mail' @> to_jsonb(x.id); end if;
-  return jsonb_build_object('ok', true, 'now', floor(extract(epoch from now()) * 1000), 'mail', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'ops', q.ops, 'note', q.note, 'title', q.title, 'kind', q.kind, 'at', q.at, 'until', q.until) order by q.id), '[]'::jsonb)
+  return jsonb_build_object('ok', true, 'roll', lv, 'now', floor(extract(epoch from now()) * 1000), 'mail', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'ops', q.ops, 'note', q.note, 'title', q.title, 'kind', q.kind, 'at', q.at, 'until', q.until) order by q.id), '[]'::jsonb)
     from (select * from indiz2.mail x where x.email = u.email and x.done is null and (x.until is null or x.until > now()) order by (x.kind = 'fix' or x.ops ? 'set') desc, x.id limit 50) q),
     'shout', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'name', q.name, 'heroes', q.heroes, 'star', q.star, 'me', q.me) order by q.id), '[]'::jsonb)
     from (select x.id, x.heroes, x.star, x.email = u.email as me, left(coalesce(m.save->>'name', ''), 16) as name from indiz2.shout x join indiz2.members m on m.email = x.email
@@ -790,4 +794,95 @@ do $$ declare f regprocedure; begin
   end loop; end $$;
 revoke all on function public.indiz2_code(text, text) from public, anon, authenticated;
 grant execute on function public.indiz2_code(text, text) to anon;
+notify pgrst, 'reload schema';
+
+-- ==================== gacha.sql
+-- กาชาบนเซิร์ฟเวอร์ (ผู้ใช้ให้ทำ 2027-01-01 แผนอยู่ใน ROADMAP.md หัวข้อ 20)  รันหลัง setup.sql admin.sql (รันซ้ำได้)
+-- สมุดการสุ่ม: ทุกครั้งที่สุ่ม เซิร์ฟเวอร์เขียน 1 แถว  เซฟจำว่าใส่ผลถึงแถวไหนแล้วที่ save.roll  เซฟที่ตามหลังสมุดไม่ถูกเก็บ (409) เกมต้องมาเอาแถวที่ขาดไปใส่ก่อน จึงย้อนเซฟมาสุ่มใหม่ไม่ได้
+-- การสุ่มคิดที่ Edge Function `gacha` (supabase/functions/gacha/) ซึ่งเรียก _roll_open แล้ว _roll_end ด้วย service_role เท่านั้น ห้ามเปิดให้ anon
+-- สวิตช์ (ไม่ต้องขึ้นเว็บ):  insert into indiz2.conf values ('roll', 1) on conflict (k) do update set v = excluded.v;
+--   0 = ปิด สุ่มในเครื่องแบบเดิม   1 = เซิร์ฟเวอร์สุ่ม แต่ยังรับเซฟจากเกมรุ่นเก่าที่สุ่มในเครื่อง   2 = บังคับ จำนวนสุ่มในเซฟเกินสมุดแล้วหลุดจากบัญชี เข้าใหม่ได้เซฟในบัญชี
+-- เคยเปิดแล้วปิดกลับเป็น 0: คนที่สุ่มระหว่างปิดจะมีจำนวนสุ่มเกินสมุด ก่อนเปิดใหม่ต้องรัน  select indiz2.roll_sync();
+create table if not exists indiz2.rolls (
+  email text not null references indiz2.members on delete cascade, n int not null, key uuid not null, kind text not null check (kind in ('pull', 'box', 'mile', 'new')),
+  arg jsonb not null default '{}', out jsonb not null default '{}', st jsonb not null, at timestamptz not null default now(), primary key (email, n), unique (email, key));
+-- สถานะที่เซิร์ฟเวอร์ถือเอง: st = { pulls, pity, ssr, mile, free: วันที่ใช้สุ่มฟรีล่าสุด, have: ฮีโร่ที่เคยมี }  ตัวนับการันตีห้ามอ่านจากเซฟ
+create table if not exists indiz2.roll_state (email text primary key references indiz2.members on delete cascade, seq int not null default 0, st jsonb not null);
+alter table indiz2.rolls enable row level security;
+alter table indiz2.roll_state enable row level security;
+
+create or replace function indiz2.roll_of(s jsonb) returns jsonb language sql immutable set search_path = '' as $$
+  select jsonb_build_object('pulls', indiz2.num(s->'pulls'), 'pity', indiz2.num(s->'pity'), 'ssr', indiz2.num(s->'ssr'), 'mile', case when jsonb_typeof(s->'mile') = 'object' then s->'mile' else '{}'::jsonb end, 'free', left(coalesce(s->>'freeDay', ''), 10), 'have', '[]'::jsonb) $$;
+-- สถานะของผู้เล่น (ล็อกแถว) ยังไม่มี = เริ่มจากเซฟที่อยู่ในบัญชี ตัวนับการันตีจึงไม่หาย
+create or replace function indiz2.roll_row(who text) returns indiz2.roll_state language plpgsql set search_path = '' as $$
+declare r indiz2.roll_state;
+begin
+  insert into indiz2.roll_state (email, st) select m.email, indiz2.roll_of(m.save) from indiz2.members m where m.email = who on conflict do nothing;
+  select * into r from indiz2.roll_state x where x.email = who for update; return r;
+end $$;
+create or replace function indiz2.roll_json(r indiz2.rolls) returns jsonb language sql immutable set search_path = '' as $$
+  select jsonb_build_object('n', r.n, 'kind', r.kind, 'arg', r.arg, 'out', r.out, 'st', r.st - 'have', 'at', floor(extract(epoch from r.at) * 1000)) $$;
+
+-- เรียกจาก indiz2_save ก่อนเก็บเซฟ เมื่อเปิดสวิตช์
+create or replace function indiz2.roll_check(who text, s jsonb) returns void language plpgsql set search_path = '' as $$
+declare r indiz2.roll_state := indiz2.roll_row(who); k numeric := indiz2.num(s->'roll'); more boolean; first boolean; lv int;
+begin
+  if k < r.seq then perform indiz2.bad(409, 'มีผลอัญเชิญที่ยังไม่เข้าเซฟ'); end if;
+  select m.save is null into first from indiz2.members m where m.email = who; select c.v into lv from indiz2.conf c where c.k = 'roll';
+  if r.seq = 0 and k = 0 and (first or lv = 1) then update indiz2.roll_state x set st = indiz2.roll_of(s) || jsonb_build_object('have', r.st->'have') where x.email = who; return; end if; -- ยังไม่เคยสุ่มบนเซิร์ฟเวอร์: เดินตามเซฟ
+  if k > r.seq or indiz2.num(s->'pulls') > indiz2.num(r.st->'pulls') then perform indiz2.bad(401, 'เซฟนี้ไม่ตรงกับบัญชี'); end if;
+end $$;
+-- ตั้งสถานะใหม่จากเซฟในบัญชี ใช้หลังปิดสวิตช์ไประยะหนึ่ง  แถวในสมุดไม่หาย
+create or replace function indiz2.roll_sync() returns int language plpgsql set search_path = '' as $$
+declare n int; begin
+  update indiz2.roll_state x set st = indiz2.roll_of(m.save) || jsonb_build_object('have', x.st->'have') from indiz2.members m where m.email = x.email and m.save is not null and indiz2.num(m.save->'pulls') > indiz2.num(x.st->'pulls'); get diagnostics n = row_count; return n; end $$;
+
+-- ---------- เรียกจาก Edge Function
+-- key = รหัสที่เกมสุ่มมา 1 ครั้งต่อการกด ส่งซ้ำได้ผลเดิม ไม่เสียเพชรซ้ำ
+create or replace function public.indiz2_roll_open(token text, key uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz2.members := indiz2.auth($1); r indiz2.roll_state; w indiz2.rolls;
+begin
+  perform indiz2.limit_hits('roll:' || u.email, 300); if $2 is null then perform indiz2.bad(400, 'ข้อมูลไม่ถูกต้อง'); end if;
+  select * into w from indiz2.rolls x where x.email = u.email and x.key = $2; if w.n is not null then return jsonb_build_object('done', indiz2.roll_json(w)); end if;
+  if coalesce((select c.v from indiz2.conf c where c.k = 'roll'), 0) = 0 then perform indiz2.bad(409, 'ระบบอัญเชิญปิดปรับปรุงชั่วคราว'); end if;
+  r := indiz2.roll_row(u.email); return jsonb_build_object('seq', r.seq, 'st', r.st, 'save', u.save, 'now', floor(extract(epoch from now()) * 1000));
+end $$;
+create or replace function public.indiz2_roll_end(token text, key uuid, seq int, kind text, arg jsonb, out_ jsonb, st jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz2.members := indiz2.auth($1); r indiz2.roll_state; w indiz2.rolls;
+begin
+  r := indiz2.roll_row(u.email); select * into w from indiz2.rolls x where x.email = u.email and x.key = $2; if w.n is not null then return indiz2.roll_json(w); end if;
+  if r.seq <> $3 then perform indiz2.bad(409, 'กำลังอัญเชิญอยู่ ลองใหม่อีกครั้ง'); end if;
+  insert into indiz2.rolls (email, n, key, kind, arg, out, st) values (u.email, r.seq + 1, $2, $4, $5, $6, $7) returning * into w;
+  update indiz2.roll_state x set seq = w.n, st = $7 where x.email = u.email; return indiz2.roll_json(w);
+end $$;
+
+-- ---------- เรียกจากเกม
+-- แถวหลังเลข after  เคยเริ่มเกมใหม่แล้ว = เริ่มจากแถวนั้น ของก่อนหน้าไม่ตามมา
+create or replace function public.indiz2_rolls(token text, after int) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz2.members := indiz2.auth($1); f int;
+begin
+  perform indiz2.limit_hits('rolls:' || u.email, 60); select greatest(coalesce($2, 0), coalesce(max(x.n), 0) - 1) into f from indiz2.rolls x where x.email = u.email and x.kind = 'new';
+  return jsonb_build_object('list', (select coalesce(jsonb_agg(indiz2.roll_json(q) order by q.n), '[]'::jsonb) from (select * from indiz2.rolls x where x.email = u.email and x.n > f order by x.n limit 300) q));
+end $$;
+-- เริ่มเกมใหม่: เก็บเซฟเดิมเป็นเซฟสำรอง ตัวนับเริ่มจากศูนย์  เซฟเก่าส่งกลับมาไม่ได้เพราะจำนวนสุ่มเกินสมุด
+create or replace function public.indiz2_roll_new(token text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare u indiz2.members := indiz2.auth($1); r indiz2.roll_state;
+begin
+  perform indiz2.limit_hits('rollnew:' || u.email, 10); if coalesce((select c.v from indiz2.conf c where c.k = 'roll'), 0) = 0 then return '{"n": 0}'::jsonb; end if;
+  r := indiz2.roll_row(u.email); perform indiz2.backup(u.email);
+  insert into indiz2.rolls (email, n, key, kind, st) values (u.email, r.seq + 1, gen_random_uuid(), 'new', indiz2.roll_of('{}'::jsonb));
+  update indiz2.roll_state x set seq = r.seq + 1, st = indiz2.roll_of('{}'::jsonb) where x.email = u.email; update indiz2.members m set save = null, best = 0 where m.email = u.email;
+  return jsonb_build_object('n', r.seq + 1);
+end $$;
+
+-- ---------- หน้าแอดมิน: ประวัติการสุ่ม 200 ครั้งล่าสุด
+create or replace function public.indiz2_admin_rolls(email text) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare a text := indiz2.admin();
+begin return jsonb_build_object('list', (select coalesce(jsonb_agg(jsonb_build_object('n', q.n, 'kind', q.kind, 'arg', q.arg, 'out', q.out, 'st', q.st - 'have' - 'mile', 'at', q.at) order by q.n desc), '[]'::jsonb) from (select * from indiz2.rolls x where x.email = $1 order by x.n desc limit 200) q)); end $$;
+
+revoke all on all functions in schema indiz2 from public;
+revoke all on function public.indiz2_roll_open(text, uuid), public.indiz2_roll_end(text, uuid, int, text, jsonb, jsonb, jsonb), public.indiz2_rolls(text, int), public.indiz2_roll_new(text), public.indiz2_admin_rolls(text) from public, anon, authenticated;
+grant execute on function public.indiz2_roll_open(text, uuid), public.indiz2_roll_end(text, uuid, int, text, jsonb, jsonb, jsonb) to service_role;
+grant execute on function public.indiz2_rolls(text, int), public.indiz2_roll_new(text) to anon;
+grant execute on function public.indiz2_admin_rolls(text) to authenticated;
 notify pgrst, 'reload schema';

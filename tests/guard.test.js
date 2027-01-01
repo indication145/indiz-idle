@@ -47,3 +47,7 @@ test('หน้าแอดมินโหลดครบ และไม่ม�
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), h = read('game/admin/index.html'), q = read('supabase/guard.sql'), s = read('game/admin/admin.js'); A.ok(h.indexOf('src="guard.js"') < h.indexOf('src="admin.js"') && h.includes('data-tab="guard"')); A.ok(!/style=/.test(s));
   A.ok(!/update %I\.members|banned =/.test(q)); for (const f of q.split('create or replace function public.').slice(1)) A.match(f, /declare a text := indiz\.admin\(\)/); for (const k of Object.keys(G.TEXT)) A.match(k, /^[a-z]{2,12}$/);
 });
+test('มีสมุดการสุ่มแล้ว: SSR ที่ไม่อยู่ในสมุดโดนจับแม้ยังไม่เกินเพดานโชค และลดเลขจำนวนสุ่มในเซฟหลอกไม่ได้', () => {
+  const s = snaps[DAYS - 1], one = (ids, n = s.pulls) => ({ rolls: { n, ids } }), none = { old: [] }; A.deepEqual(keys(row(s, one({ suriyan: 200 }))), []); A.ok(keys(bad(x => { x.gems += 9e7; }, one({ suriyan: 200 }))).includes('gems'), 'มีสมุดแล้วเพดานเพชรยังทำงาน'); A.ok(!keys(row(s, none)).includes('ssr'));
+  const rest = G.total(pick(s)).ssr, few = bad(x => { x.heroes.suriyan.dup += 30; }, { ...none, ...one({ suriyan: 5 }) }); A.ok(rest > 0 && keys(few).includes('ssr')); const low = bad(x => { x.pulls = 1; x.gems += 1e5; }, { ...none, ...one({ suriyan: 200 }) }); A.ok(keys(low).includes('gems') || G.total({ ...low.s, pulls: s.pulls }).gems > G.total(low.s).gems);
+});

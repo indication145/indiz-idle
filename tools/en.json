@@ -1848,7 +1848,6 @@
 "ตั๋ว {0} ใบ": "{0} tickets",
 "ตั๋วหรือเพชรไม่พอ": "Not enough tickets or gems",
 "อัญเชิญอีก {0} ครั้ง{1}": "Summon {0} more{1}",
-"อัพดาวจากตัวซ้ำ ({0} ตัว)": "Star up with duplicates ({0})",
 "ยินดีด้วย!": "Congratulations!",
 "กำลังอัญเชิญ แตะเพื่อเร่ง": "Summoning. Tap to speed up",
 "แตะเพื่อเร่ง": "Tap to speed up",
@@ -2377,5 +2376,11 @@
 "รอบนี้ไม่มีโล่กันดาเมจ": "No damage blocked by shields",
 "สีอ่อน = ดูดเลือดคืนตัวเอง เลือดเต็มแล้วไม่นับ": "Light = lifesteal. Full HP isn't counted",
 "ต้องทำ <b>{0}</b>/วิ": "needs <b>{0}</b>/s",
-"ตีบอสได้ <b>{0}</b>/วิ": "vs boss <b>{0}</b>/s"
+"ตีบอสได้ <b>{0}</b>/วิ": "vs boss <b>{0}</b>/s",
+  "ผลอัญเชิญครั้งก่อนเข้าเซฟแล้ว": "Your previous summon has been added to your save",
+  "กำลังอัญเชิญ...": "Summoning...",
+  "ต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง ถ้าอัญเชิญไปแล้ว ผลจะเข้าให้เอง": "Cannot reach the server. Try again. If the summon went through, the heroes will be added automatically",
+  "ลองใหม่อีกครั้ง": "Please try again",
+  "เกมมีเวอร์ชันใหม่ โหลดหน้าใหม่แล้วผลอัญเชิญจะเข้าให้เอง": "A new version is out. Reload the page and your summon will be added automatically",
+  "ต่อเซิร์ฟเวอร์ไม่ได้ ยังไม่ได้เริ่มใหม่ ลองอีกครั้ง": "Cannot reach the server. Your game was not reset. Try again"
 }

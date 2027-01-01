@@ -25,7 +25,7 @@ async function supabase(name, body, keepalive, jwt) {
 // เวลาของเซิร์ฟเวอร์: มากับทุกคำตอบที่มี now แล้วเดินต่อด้วย performance.now() ปรับนาฬิกาเครื่องจึงไม่มีผล
 const strict = !!SB || !!BASE; let t0 = 0, p0 = 0, loose = !strict;
 function setTime(v) { if (!(v > 1.7e12 && v < 1e14)) return; const first = !t0; t0 = v; p0 = performance.now(); if (first && Member.onClock) Member.onClock(); }
-async function call(...a) { const j = await send(...a); if (j) setTime(j.now); return j; }
+async function call(...a) { const j = await send(...a); if (j) { setTime(j.now); if (Number.isInteger(j.roll)) Member.rolls = j.roll; } return j; }
 async function send(name, body, keepalive, jwt) {
   if (SB) return supabase(name, body, keepalive, jwt);
   if (srv.id !== 1) throw new Error('เซิร์ฟเวอร์ Node มีเซิร์ฟเวอร์เดียว'); // ห้ามปนกับข้อมูลของเซิร์ฟเวอร์ 1
@@ -63,6 +63,7 @@ const Member = window.Member = {
   get timed() { return !!t0 || loose; },
   clock() { return t0 ? t0 + performance.now() - p0 : loose ? Date.now() : Member.floor || Date.now(); },
   async time() { try { await call('config'); } catch (e) { /* ลองใหม่รอบหน้า */ } },
+  rolls: 0, onRolls: null, // rolls = สวิตช์กาชาบนเซิร์ฟเวอร์ 0 1 2 (supabase/gacha.sql), onRolls(เซฟ, แถว) = ใส่ผลสุ่มที่ขาดลงเซฟ คืน true ถ้าใส่ได้
   open: false, hold: false, savedAt: 0, onMail: null, onShout: null, banned: '', // hold = กำลังเลือกเซฟ ห้ามบันทึกทับ
   get email() { return me && me.token ? me.email : ''; },
   google: !!SB, coming: !!SB && !!from, goGoogle, back: null, // back = ผลที่เพิ่งกลับมาจาก Google รอให้หน้าเกมหยิบไปใช้  coming = กำลังแลกสิทธิ์หลังกลับมาจาก Google
@@ -70,14 +71,16 @@ const Member = window.Member = {
   join: email => call('join', { email }), // -> { email, token, isNew, save }  เฉพาะเซิร์ฟเวอร์ Node
   use(r) { keep({ email: r.email, token: r.token }); }, // เลือกเซฟแล้วจึงถือว่าเข้าบัญชี ไม่งั้นเซฟเครื่องนี้จะทับเซฟในบัญชี
   // คืน false = บัญชีถูกใช้ที่เครื่องอื่นแล้ว หรือถูกระงับ (เหตุผลอยู่ใน Member.banned)
-  async save(s, leaving) {
+  async save(s, leaving, left = 3) {
     if (!me || !me.token || Member.hold || !Object.keys(s.heroes).length) return true; // เซฟที่ยังไม่มีฮีโร่ เซิร์ฟเวอร์ไม่รับ รอส่งหลังอัญเชิญครั้งแรก
     const token = me.token, body = { token, save: pack(s) };
     // เบราว์เซอร์จำกัดคำขอตอนปิดหน้าไว้ที่ 64KB
     try { const r = await call('save', body, !!leaving && JSON.stringify(body).length < 6e4); Member.savedAt = Date.now(); if (!leaving && !Member.hold && me && me.token === token && Array.isArray(r.mail) && Member.onMail) Member.onMail(r.mail); if (!leaving && Array.isArray(r.shout) && Member.onShout) Member.onShout(r.shout); }
-    catch (e) { if ((e.code === 401 || e.code === 403) && me && me.token === token) { keep(null); Member.banned = e.code === 403 ? e.message : ''; return false; } }
+    catch (e) { if ((e.code === 401 || e.code === 403) && me && me.token === token) { keep(null); Member.banned = e.code === 403 ? e.message : ''; return false; } if (e.code === 409 && !leaving && left && await Member.catchUp(s)) return Member.save(s, false, left - 1); }
     return true;
   },
+  // เซฟตามหลังสมุดการสุ่ม (เช่นเน็ตหลุดหลังสุ่ม): ดึงแถวที่ขาดมาใส่
+  async catchUp(s) { if (!me || !me.token || !SB || !Member.onRolls) return false; try { const r = await call('rolls', { token: me.token, after: s.roll }); return Array.isArray(r.list) && Member.onRolls(s, r.list); } catch (e) { return false; } },
   // ผู้เล่นบนแผนที่ของบท page (null = อันดับรวม) ไม่ได้เข้าบัญชีหรือดึงไม่ได้ = null
   async map(page) { if (!me || !me.token) return null; try { const r = await call('map', { token: me.token, page }); return Array.isArray(r.list) ? r.list : null; } catch (e) { return null; } },
   // บอกเซิร์ฟเวอร์ว่าได้ SSR หลายตัวในครั้งเดียว ต้องส่งเซฟหลังสุ่มก่อน (Supabase เท่านั้น ส่งไม่ได้ก็ไม่เป็นไร)
@@ -88,10 +91,14 @@ const Member = window.Member = {
   async arena(name, body, sys = 'arena') { if (!me || !me.token) return null; try { return await call(sys + (name ? '_' + name : ''), { token: me.token, ...body }); } catch (e) { return e.code && e.code !== 401 && e.code !== 403 && SB ? { error: e.message } : null; } },
   // สู้อารีน่า: เซิร์ฟเวอร์อ่านทีมจากเซฟบนบัญชีแล้วคิดผลเอง (supabase/functions/arena/) จึงต้องส่งเซฟก่อน  body.key เดิมส่งซ้ำได้ ไม่เสียสิทธิ์ซ้ำ  null = ต่อไม่ได้ { error } = เซิร์ฟเวอร์ไม่ให้สู้
   get judged() { return !!(me && me.token && SB); }, // true = ผลอารีน่าและดาเมจบอสโลกต้องมาจากเซิร์ฟเวอร์เท่านั้น
-  async duel(body) {
+  duel: body => Member.edge('arena', body),
+  // กาชา (supabase/functions/gacha/): body = { key, kind, n, banner } -> { row } หรือ { behind }  กติกาคำตอบเหมือน duel  เริ่มเกมใหม่ = เลขแถวล่าสุดของสมุด หรือ null ถ้าต่อไม่ได้
+  roll: body => Member.edge('gacha', body.save ? { ...body, save: pack(body.save) } : body),
+  async fresh() { try { const r = await call('roll_new', { token: me.token }); return Number.isInteger(r.n) ? r.n : null; } catch (e) { return null; } },
+  async edge(fn, body) {
     if (!me || !me.token || !SB) return null;
     try {
-      const r = await fetch(SB + '/functions/v1/arena', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json', apikey: SB_KEY }, body: JSON.stringify({ ...body, db: srv.db, token: me.token }) }), j = await r.json();
+      const r = await fetch(SB + '/functions/v1/' + fn, { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json', apikey: SB_KEY }, body: JSON.stringify({ ...body, db: srv.db, token: me.token }) }), j = await r.json();
       return r.ok ? j : r.status < 500 && j.error ? { error: said(j.error) } : null;
     } catch (e) { return null; }
   },
