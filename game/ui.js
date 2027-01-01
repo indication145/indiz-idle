@@ -46,7 +46,7 @@ function coverTap() { logOff = !logOff; try { localStorage.setItem(LOGKEY, logOf
 const musKeep = () => { try { localStorage.setItem(MUSKEY, mus); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } };
 function bgmPick() {
   if (!SNDON.music || !game.s.sound || !mus || document.hidden || halted) return ''; if (!started) return logOff ? '' : 'login';
-  if (raidUI.on) return 'special'; if (arenaUI.on) return 'boss'; if (game.dg) return game.dg.id === 'tower' ? 'tower' : SOUL[game.dg.id] ? 'special' : 'boss';
+  if (raidUI.on) return 'special'; if (arenaUI.on) return 'boss'; if (game.dg) return game.dg.id === 'tower' ? 'tower' : game.dg.id === 'maze' ? game.place().calm ? 'special' : 'boss' : SOUL[game.dg.id] ? 'special' : 'boss';
   if (tab !== 'battle') return 'menu'; return game.isBossStage() && game.wave >= DATA.wavesPerStage - 1 ? 'boss' : FIELD[game.biome().id] || '';
 }
 const bgm = () => { try { Sound.song(bgmPick()); } catch (e) { /* เพลงพลาดต้องไม่ทำให้เกมหยุด */ } };
@@ -243,9 +243,9 @@ function starBox(id) {
     <p class="needs">${c.mat ? `<span class="${c.have < c.n ? 'low' : ''}">${matIco(c.mat)}${fmt(c.have)}/${fmt(c.n)}</span><b>+</b>` : ''}<span class="${game.feedHave(id) < c.slot ? 'low' : ''}">${ico('hero')}${c.mat ? 'ตัวละคร' : 'ตัวซ้ำ'} ${game.feedHave(id)}/${c.slot}</span>${c.mat && c.own ? `<span class="${h.dup < c.own ? 'low' : ''}">(ตัวซ้ำ ${h.dup || 0}/${c.own})</span>` : ''}</p>
     <div class="${resetBtn(id) ? 'two' : ''}">${resetBtn(id)}<button class="btn gold" data-star="open">อัพดาว</button></div></div>`;
 }
-const DTYPE = { dungeon: 'rune', mats: 'mat', golds: 'gold' }, DNAME = { tower: 'หอคอย', rune: 'ดันเจี้ยนรูน', mat: 'ดันเจี้ยนวัตถุดิบ', gold: 'ดันเจี้ยนทอง', soul: 'ดันเจี้ยนพิเศษ' }, keyIco = t => ico('key_' + t), keyCost = t => t === 'gold' ? 'ใช้ 1 ครั้ง' : keyIco(t) + '1';
+const DTYPE = { dungeon: 'rune', mats: 'mat', golds: 'gold' }, DNAME = { tower: 'หอคอย', maze: 'เขาวงกต', rune: 'ดันเจี้ยนรูน', mat: 'ดันเจี้ยนวัตถุดิบ', gold: 'ดันเจี้ยนทอง', soul: 'ดันเจี้ยนพิเศษ' }, keyIco = t => ico('key_' + t), keyCost = t => t === 'gold' ? 'ใช้ 1 ครั้ง' : keyIco(t) + '1';
 // แถบสลับดันเจี้ยน หอคอย บอสโลก อารีน่า: หน้าแผนที่ด่านไม่มีแถบนี้ (ผู้ใช้ให้เอาออก 2027-01-01) เข้าจากปุ่มข้างซ้ายของสนามรบ ยกเว้นจอเตี้ยที่ไม่มีปุ่มนั้น (ribFit)
-const mapSeg = () => `<div class="mtab" role="group" aria-label="ดันเจี้ยน หอคอย บอสโลก อารีน่า">${[['dgall', 'ดันเจี้ยน', 'key'], ['tower', 'หอคอย', 'tower'], ['raid', 'บอสโลก', 'raid'], ['arena', 'อารีน่า', 'arena']].map(([t, n, i]) => `<button data-tab="${t}" aria-pressed="${tab === t || t === 'dgall' && !!DTYPE[tab]}" id="seg-${t}">${ico(i)}<b>${n}</b><i></i></button>`).join('')}</div>`;
+const mapSeg = () => `<div class="mtab${game.mazeOpen() ? ' five' : ''}" role="group" aria-label="ดันเจี้ยน หอคอย บอสโลก อารีน่า">${[['dgall', 'ดันเจี้ยน', 'key'], ['tower', 'หอคอย', 'tower'], ['raid', 'บอสโลก', 'raid'], ['arena', 'อารีน่า', 'arena'], ...(game.mazeOpen() ? [['maze', 'เขาวงกต', 'maze']] : [])].map(([t, n, i]) => `<button data-tab="${t}" aria-pressed="${tab === t || t === 'dgall' && !!DTYPE[tab]}" id="seg-${t}">${ico(i)}<b>${n}</b><i></i></button>`).join('')}</div>`;
 // ดันเจี้ยน 3 แบบรวมในแท็บเดียว: ปุ่มกรอง ทั้งหมด (dgall) รูน (dungeon) วัตถุดิบ (mats) ทอง (golds) มีจำนวนรอบที่เหลือบนปุ่ม
 const dgFil = () => `<div class="dgfil" role="group" aria-label="เลือกประเภทดันเจี้ยน">${[['dgall', 'ทั้งหมด'], ['dungeon', 'รูน'], ['mats', 'วัตถุดิบ'], ['golds', 'ทอง']].map(([t, n]) => `<button data-tab="${t}" aria-pressed="${tab === t}"${DTYPE[t] ? ` id="seg-${t}"` : ''}><b>${n}</b>${DTYPE[t] ? `<small>${keyIco(DTYPE[t])}<span id="fk-${DTYPE[t]}"></span></small>` : `<small>${Object.keys(DG).length} แห่ง</small>`}</button>`).join('')}</div>`;
 const dgList = type => `<div class="dgs">${Object.keys(DG).filter(id => game.dgType(id) === type).map(dgZone).join('')}</div>`;
@@ -340,6 +340,7 @@ const PANEL = {
   tower: () => sheet('หอคอย', game.dungeonOpen() ? towerPage() : dgLock('หอคอย'), mapSeg()),
   arena: () => arenaUI.panel(),
   raid: () => raidUI.panel(),
+  maze: () => mazeUI.panel(),
   dgall: dgAll,
   dungeon: () => dgPanel('rune', '', 'ชนะบอสได้รูนและหินเสริมรูน', `<button class="orb help" data-act="runeDg" aria-label="ดูรางวัลดันเจี้ยนรูน">${ico('info')}</button><button class="plain mini" data-tab="runes">${ico('runebag')}คลังรูน</button>`),
   mats: () => dgPanel('mat', `<div class="matbar">${Object.keys(DATA.mats).map(k => `<span>${matIco(k)}<b>${fmt(game.mat(k))}</b><small>${DATA.mats[k]}</small></span>`).join('')}</div>`, `ดันธาตุได้ตัวละคร N R SR ของธาตุนั้น ใส่ช่องอัพดาว หรือย่อยเป็นหินธาตุสำหรับดาวม่วง ${DG.m_soul.name}ได้หินอเวคสำหรับดาวแดง<br>`, `<button class="orb help" data-act="matDgInfo" aria-label="ดูรางวัลดันเจี้ยนวัตถุดิบ">${ico('info')}</button><button class="plain mini" data-act="melt">${ico('melt')}ย่อยเป็นหินธาตุ</button>`),
@@ -381,7 +382,7 @@ async function mileTap(i) {
 }
 function openTab(t) {
   if (game.noHero() && t !== 'gacha' && t !== 'shop') { if (tab === 'gacha' && !dlg.open) toast('อัญเชิญฮีโร่คนแรกก่อน'); t = 'gacha'; } // ยังไม่มีฮีโร่: อยู่ที่ตู้กาชาจนกว่าจะอัญเชิญ
-  tab = t; peek = null; if (t !== 'runes') { bagM = bagL = false; bagT.clear(); } const nav = { hero: 'heroes', dgall: 'battle', dungeon: 'battle', mats: 'battle', golds: 'battle', runes: 'battle', arena: 'battle', tower: 'battle', raid: 'battle' }[t] || t; if (t === 'arena') arenaUI.load(); if (t === 'raid') raidUI.load();
+  tab = t; peek = null; if (t !== 'runes') { bagM = bagL = false; bagT.clear(); } const nav = { hero: 'heroes', dgall: 'battle', dungeon: 'battle', mats: 'battle', golds: 'battle', runes: 'battle', arena: 'battle', tower: 'battle', raid: 'battle', maze: 'battle' }[t] || t; if (t === 'arena') arenaUI.load(); if (t === 'raid') raidUI.load();
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === nav));
   $('nav').hidden = t === 'hero'; $('subnav').hidden = t !== 'hero'; $('battle').hidden = t !== 'battle'; $('panel').hidden = t === 'battle';
   $('panel').setAttribute('aria-labelledby', 't-' + nav); $('panel').innerHTML = ''; if (t === 'map') toPage(chapOf(game.s.stage)); else redraw(); if (t === 'battle') fit();
@@ -550,13 +551,13 @@ function dpsDraw() {
   const part = { o: 'part', i: 'hurt', h: 'cure' }[dpsK], raw = { o: 'out', i: 'in', h: 'heal' }[dpsK], top = Math.max(1e-9, ...o.rows.map(r => r[raw])), box = dlg.querySelector('.dps'); box.dataset.k = dpsK;
   for (const [k] of DPST) box.querySelector(`[data-act=dps_${k}]`).setAttribute('aria-pressed', k === dpsK);
   const pb = dlg.querySelector('[data-act=dpsPrev]'); pb.disabled = !game.meterOld;
-  set('dpsAt', m.dg ? m.dg.id === 'tower' ? 'หอคอยชั้น ' + m.dg.f : `${dgOf(m.dg.id).name} ${dgLv(m.dg.id, m.dg.f)}` : 'ด่าน ' + stg(m.st));
+  set('dpsAt', m.dg ? m.dg.id === 'tower' ? 'หอคอยชั้น ' + m.dg.f : m.dg.id === 'maze' ? `เขาวงกต ${DATA.maze.floors[m.dg.f - 1].name}` : `${dgOf(m.dg.id).name} ${dgLv(m.dg.id, m.dg.f)}` : 'ด่าน ' + stg(m.st));
   set('dpsEnd', `สู้ ${Math.floor(o.t)} วินาที${m.end ? m.end === 'win' ? ' · ชนะ' : ' · แพ้' : m === game.meter ? '' : ' · ออกก่อนจบ'}`); set('dpsSo', fmt(o.dps) + '/วิ'); set('dpsSi', fmt(o.hurt) + '/วิ'); set('dpsSh', fmt(o.hps) + '/วิ');
   for (const r of o.rows) { bar('db-' + r.id, r[raw] / top); bar('dv-' + r.id, dpsK === 'h' ? r.leech / top : 0); html('dt-' + r.id, `<span>${fmt(r[raw] / t)}/วิ</span> <b>${Math.round(r[part] * 100)}%</b>`); }
   if (dpsK === 'i') { const v = o.rows.reduce((a, r) => a + r.block, 0); return html('dpsGate', v >= 1 ? `<span>โล่กันไว้ทั้งทีม <b>${fmt(v / t)}</b>/วิ</span>` : 'รอบนี้ไม่มีโล่กันดาเมจ'); }
   if (dpsK === 'h') return html('dpsGate', 'สีอ่อน = ดูดเลือดคืนตัวเอง เลือดเต็มแล้วไม่นับ');
   const have = o.bossDps || o.dps, ok = have >= g.dps; // เคยสู้บอสในรอบนี้แล้วใช้ค่าตอนตีบอสจริง
-  html('dpsGate', `<span>${m.dg ? m.dg.id === 'tower' ? 'ศัตรูชั้นนี้' : 'บอสดันเจี้ยนนี้' : 'บอส ' + stg(g.st)} ${g.time < Infinity ? `ต้องทำ <b>${fmt(g.dps)}</b>/วิ` : 'สู้ได้ไม่จำกัดเวลา'}</span>${o.bossDps ? `<span>ตีบอสได้ <b>${fmt(have)}</b>/วิ</span>` : ''}${o.t < 2 || g.time === Infinity ? '' : `<em class="${ok ? 'ok' : 'no'}">${ok ? 'พอ' : 'ยังไม่พอ'}</em>`}${o.tap ? `<span>แตะช่วยตี ${fmt(o.tap)}/วิ</span>` : ''}`);
+  html('dpsGate', `<span>${m.dg ? m.dg.id === 'tower' ? 'ศัตรูชั้นนี้' : m.dg.id === 'maze' ? 'ศัตรูห้องนี้' : 'บอสดันเจี้ยนนี้' : 'บอส ' + stg(g.st)} ${g.time < Infinity ? `ต้องทำ <b>${fmt(g.dps)}</b>/วิ` : 'สู้ได้ไม่จำกัดเวลา'}</span>${o.bossDps ? `<span>ตีบอสได้ <b>${fmt(have)}</b>/วิ</span>` : ''}${o.t < 2 || g.time === Infinity ? '' : `<em class="${ok ? 'ok' : 'no'}">${ok ? 'พอ' : 'ยังไม่พอ'}</em>`}${o.tap ? `<span>แตะช่วยตี ${fmt(o.tap)}/วิ</span>` : ''}`);
 }
 // แตะหมุด: ดูศัตรูและรางวัลก่อนไป
 function nodeInfo(n) {
@@ -598,7 +599,7 @@ new ResizeObserver(fit).observe($('field')); land.addEventListener('change', () 
 
 // แถบคลื่นใต้ชื่อด่าน: ผ่านแล้ว = ถูกทอง กำลังสู้ = ดาบไขว้ ยังไม่ถึง = ตัวเลข คลื่นบอส = หน้าบอส  เส้นเชื่อมเต็มขึ้นตามเลือดศัตรูที่ลดไป
 function drawWaves() {
-  const solo = !!game.dg && game.dg.id === 'tower', N = solo ? 1 : DATA.wavesPerStage, w = solo ? 0 : Math.min(game.wave, N - 1), b = game.isBossStage() ? game.biome() : null;
+  const mz = !!game.dg && game.dg.id === 'maze', solo = !!game.dg && game.dg.id === 'tower' || mz && !game.place().calm, N = solo ? 1 : mz ? 2 : DATA.wavesPerStage, w = solo ? 0 : Math.min(game.wave - (mz ? 1 : 0), N - 1), b = game.isBossStage() ? game.biome() : null;
   html('waves', Array.from({ length: N }, (_, i) => { const boss = b && i === N - 1;
     return `${i ? `<s><u ${i - 1 === w ? 'id="wvBar"' : ''} class="${i <= w ? 'full' : ''}"></u></s>` : ''}<i class="${i < w ? 'done' : i === w ? 'now' : ''} ${boss ? 'boss' : ''}">${boss && !b.heroes ? `<img src="assets/map_boss_${b.boss}.png" alt="">` : i < w ? '<b></b>' : i === w || boss ? ico('battle') : i + 1}</i>`; }).join(''));
   const e = $('waves'), t = solo ? 'สู้บอสทันที' : `คลื่นที่ ${w + 1} จาก ${N}${b ? ' มีบอส' : ''}`; if (e.getAttribute('aria-label') !== t) e.setAttribute('aria-label', t);
@@ -638,15 +639,15 @@ function drawExp() {
 function refresh() {
   const s = game.s; if (drawn !== s.team.join()) drawSkills(); set('gold', fmt(s.gold)); set('gems', fmt(s.gems)); set('pow', fmt(game.power())); html('avatarPic', portrait(iconId()) + vfr(game.frame())); $('avatar').classList.toggle('framed', !!game.frame()); drawExp();
   const dg = game.dg; if (dgSeen !== !!dg) { dgSeen = !!dg; fit(); }
-  set('stageName', dg ? dg.id === 'tower' ? 'ชั้น ' + dg.f : game.place().name : 'ด่าน ' + stg(s.stage)); set('biome', dg ? dg.id === 'tower' ? game.place().bossName : `${DNAME[game.dgType(dg.id)]} ${dgLv(dg.id, dg.f)}` : Core.sceneOf(s.stage).name);
+  set('stageName', dg ? dg.id === 'tower' ? 'ชั้น ' + dg.f : dg.id === 'maze' ? 'ห้องที่ ' + (dg.row + 1) : game.place().name : 'ด่าน ' + stg(s.stage)); set('biome', dg ? dg.id === 'tower' || dg.id === 'maze' ? game.place().bossName : `${DNAME[game.dgType(dg.id)]} ${dgLv(dg.id, dg.f)}` : Core.sceneOf(s.stage).name);
   drawWaves();
   $('prev').disabled = !!dg || s.stage <= 1; $('next').disabled = !!dg || s.stage >= s.best;
   $('auto').setAttribute('aria-pressed', s.auto); set('autoText', s.auto ? 'ออโต้ เปิด' : 'ออโต้ ปิด'); $('speed').setAttribute('aria-pressed', game.pace() > 1); $('speed').classList.toggle('x3', game.pace() > 2); set('speedText', 'เร็ว x' + game.pace());
   // ข้อความบนปุ่มบอกสถานะตอนนี้ บรรทัดล่างบอกว่าแตะแล้วเกิดอะไร
-  set('pushText', dg ? dg.id === 'tower' ? 'ออกจากหอคอย' : 'ออกจากดัน' : s.push ? 'กำลังลุยด่าน' : 'วนด่านเดิม'); set('pushSub', dg ? '' : s.push ? 'แตะเพื่อหยุด' : 'แตะเพื่อลุยต่อ'); const pc = dg ? 'leave' : s.push ? 'on' : 'off'; if (!$('push').classList.contains(pc)) $('push').className = pc;
+  set('pushText', dg ? dg.id === 'tower' ? 'ออกจากหอคอย' : dg.id === 'maze' ? 'ออกจากห้อง' : 'ออกจากดัน' : s.push ? 'กำลังลุยด่าน' : 'วนด่านเดิม'); set('pushSub', dg ? '' : s.push ? 'แตะเพื่อหยุด' : 'แตะเพื่อลุยต่อ'); const pc = dg ? 'leave' : s.push ? 'on' : 'off'; if (!$('push').classList.contains(pc)) $('push').className = pc;
   set('rate', fmt(s.rate || game.killGold() / 3)); set('dpsN', fmt(game.meterSum(game.meter.t < 3 && game.meterOld || game.meter).dps)); dpsDraw();
   const left = (DATA.bossEvery - s.stage % DATA.bossEvery) % DATA.bossEvery;
-  html('goal', dg && dg.id === 'tower' ? `ชนะแล้วรับ <span class="pr">${prizeRow(game.prize(game.place().prize))}</span>` : dg && SOUL[dg.id] ? `ชนะแล้วมีโอกาสได้${H[SOUL[dg.id].hero].name}` : dg ? `ชนะบอสรับ${DG[dg.id].gold ? 'ทอง' : DG[dg.id].mat ? dropName(dg.id) : 'รูน'}` : s.stage < s.best ? 'ผ่านด่านนี้แล้ว' : goalRow(s.stage, left));
+  html('goal', dg && dg.id === 'maze' ? 'เลือดที่เหลือติดตัวไปห้องต่อไป' : dg && dg.id === 'tower' ? `ชนะแล้วรับ <span class="pr">${prizeRow(game.prize(game.place().prize))}</span>` : dg && SOUL[dg.id] ? `ชนะแล้วมีโอกาสได้${H[SOUL[dg.id].hero].name}` : dg ? `ชนะบอสรับ${DG[dg.id].gold ? 'ทอง' : DG[dg.id].mat ? dropName(dg.id) : 'รูน'}` : s.stage < s.best ? 'ผ่านด่านนี้แล้ว' : goalRow(s.stage, left));
   const ids = Object.keys(s.heroes);
   $('openShop').classList.toggle('dot', game.canDaily(calDay()));
   $('openQuest').classList.toggle('dot', game.canCheck(today()) || game.festReady() || Object.values(game.deeds(today())).some(Boolean)); const mn = game.mails().length; $('openMail').classList.toggle('dot', mn > 0); $('openMail').setAttribute('aria-label', mn ? `กล่องจดหมาย ${mn} ฉบับ` : 'กล่องจดหมาย');
@@ -656,7 +657,7 @@ function refresh() {
   for (const [t, k] of Object.entries(DTYPE)) { const b = $('seg-' + t); if (b) b.classList.toggle('dot', full(k)); set('fk-' + k, `${game.keys(k)}/${game.keyMax(k)}`); }
   if ($('seg-dgall')) $('seg-dgall').classList.toggle('dot', soulOn || full('rune') || full('mat') || full('gold'));
   if (DTYPE[tab]) { const k = DTYPE[tab], wait = game.keyWait(k); set('keyN', `${game.keys(k)}/${game.keyMax(k)}`); set('keyT', wait ? `เต็มใน ${wait >= 3600 ? `${Math.floor(wait / 3600)}:${String(Math.floor(wait % 3600 / 60)).padStart(2, '0')} ชม.` : Math.ceil(wait / 60) + ' นาที'}` : 'เต็มแล้ว'); }
-  arenaUI.weekly(); const ar = game.arenaOpen() && game.arenaLeft() >= DATA.arena.cap; if (tab === 'arena') arenaUI.tick(); $('ribArena').classList.toggle('dot', ar); raidUI.weekly(); const rd = game.raidOpen() && (game.raidLeft() > 0 || game.raidReady() > 0); $('ribRaid').classList.toggle('dot', rd); $('ribTog').classList.toggle('dot', soulOn || ar || rd || full('rune') || full('mat') || full('gold')); if ($('seg-arena')) $('seg-arena').classList.toggle('dot', ar); if ($('seg-raid')) $('seg-raid').classList.toggle('dot', rd);
+  arenaUI.weekly(); const ar = game.arenaOpen() && game.arenaLeft() >= DATA.arena.cap; if (tab === 'arena') arenaUI.tick(); $('ribArena').classList.toggle('dot', ar); raidUI.weekly(); const rd = game.raidOpen() && (game.raidLeft() > 0 || game.raidReady() > 0); $('ribRaid').classList.toggle('dot', rd); if ($('ribMaze').hidden === game.mazeOpen()) { $('ribMaze').hidden = !game.mazeOpen(); fit(); } $('ribTog').classList.toggle('dot', soulOn || ar || rd || full('rune') || full('mat') || full('gold')); if ($('seg-arena')) $('seg-arena').classList.toggle('dot', ar); if ($('seg-raid')) $('seg-raid').classList.toggle('dot', rd);
   drawGuide();
   $('t-gacha').classList.toggle('dot', !!game.canPull(1, today()) || game.mileReady());
   $('firstPack').hidden = Pay.mode === 'off' || !DATA.shop.some(p => p.star && game.canBuy(p.id)); // ไอคอนแพ็กเฮลิออส: มีแพ็กที่ซื้อได้ตอนนี้เท่านั้นจึงขึ้น
@@ -1928,6 +1929,8 @@ const swap = s => { game = new Game(s); due = null; owed = 0; view.g = game; sto
 const arenaUI = ArenaUI({ $, ico, show, open, sheet, toast, portrait, facePic, rim, elem, stars, esc, SND, dlg, OK, formOf, runeGot, cleanPeer, peerList, peerAt, mapSeg, prizeRow, store, redraw, sync, land, wide, game: () => game, tab: () => tab, get NONAME() { return NONAME; } });
 // บอสโลก: หน้าจอทั้งหมดอยู่ใน raid_ui.js
 const raidUI = RaidUI({ $, ico, show, open, sheet, toast, portrait, facePic, rim, elem, stars, esc, SND, dlg, OK, formOf, cleanPeer, peerList, peerAt, mapSeg, store, redraw, refresh, sync, after, land, wide, prizes, prizeBox, elk, game: () => game, tab: () => tab });
+// เขาวงกต: หน้าจอทั้งหมดอยู่ใน maze_ui.js
+const mazeUI = MazeUI({ $, ico, show, sheet, toast, portrait, rim, elem, stars, elk, dlg, store, redraw, openTab, mapSeg, stg, byPower, twice, game: () => game, tab: () => tab });
 let armed = 0, speedTip = false; // speedTip = บอกเรื่อง x3 ไปแล้ว (ครั้งเดียวต่อการเปิดเกม)
 const ACT = {
   code() { codeShow(); },
@@ -2001,7 +2004,7 @@ addEventListener('click', e => { if (!mute && !e.defaultPrevented && e.target.cl
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
   if (d.tab) openTab(d.tab);
-  else if (arenaUI.click(d) || raidUI.click(d)) return;
+  else if (arenaUI.click(d) || raidUI.click(d) || mazeUI.click(d, b)) return;
   else if (d.go) { dlg.close(); openTab(d.go); if (d.mat && tab === 'mats' && game.dungeonOpen()) dgInfo(matDg(d.mat)[0]); } // หินไม่พอ: เปิดดันของธาตุนั้นเลย
   else if (d.sub) { sub = d.sub; if (peek !== null) setPeek(null); showSub(); document.querySelector('.sub').scrollTop = 0; }
   else if ('peek' in d) setPeek(d.peek);
@@ -2136,6 +2139,7 @@ function events(quiet) {
     if (!quiet) { if (tab === 'battle') { view.event(e); if (e.type === 'skill') cutin(e); } SND[e.type] && SND[e.type](e); }
     if (e.type === 'first') { const n = e.st % DATA.perBiome ? 0 : game.clearTicket(e.st / DATA.perBiome), pk = Pay.mode !== 'off' && DATA.shop.find(p => p.need === e.st && game.canBuy(p.id)); toast(`ผ่านด่าน ${stg(e.st)} ได้ <span><i class="gem"></i> ${e.gems}</span>${n ? ` และ <span>${ico('ticket')} ตั๋วสุ่ม ${n} ใบ</span><br><small>กดรับตั๋วที่ปุ่มภารกิจ แท็บท้าทาย</small>` : ''}${pk ? `<br><small>${pk.name}เปิดแล้ว แตะไอคอนเติมครั้งแรกในสนามรบ</small>` : ''}`, 0, n || pk ? 3400 : 1900); }
     if (e.type === 'plevel') { toast(`เลเวลผู้เล่นเพิ่มเป็น ${e.lv} ได้เพชร ${e.gems}`); }
+    if (e.type === 'maze') mazeUI.back(e, quiet);
     if (e.type === 'loot') { if (!quiet) SND.win(); store(); if (e.soul) sync(); /* ส่งเซฟทันทีเหมือนอัญเชิญ กันย้อนมาสุ่มใหม่ */ if (tab === 'battle' && !dlg.open) lootShow(e); else if (e.id === 'tower') { toast(`ผ่านหอคอยชั้น ${e.f} แล้ว`); if (tab === 'tower') redraw(); } else if (e.soul) { toast(e.hero ? `ชนะแล้ว ได้รับ ${H[e.hero.id].name}!` : `ชนะแล้ว ได้${DATA.mats[e.mat]} ${e.n}`); if (tab === 'dgall') redraw(); } else { toast(`ชนะ${DG[e.id].name} ได้${e.gold ? 'ทอง ' + fmt(e.gold) : e.heroes ? `ตัวละคร ${e.heroes.length} ตัว` : e.mat ? `${DATA.mats[e.mat]} ${e.n}` : `รูน ${e.runes.length} เม็ด`}`); if (DTYPE[tab] || tab === 'dgall' || tab === 'runes') redraw(); } }
   }
   game.ev.length = 0;

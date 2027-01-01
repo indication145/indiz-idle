@@ -9,7 +9,7 @@ function openers(src) { // ui.js ดูเฉพาะฟังก์ชัน�
   return [...out];
 }
 test('ทุกหน้าต่างอยู่ในตัวตรวจหน้าจอ', () => {
-  for (const f of ['ui.js', 'arena_ui.js', 'raid_ui.js']) { const miss = openers(read(f)).filter(n => !SKIP[n] && !new RegExp(`\\b${n}\\(`).test(cmds));
+  for (const f of ['ui.js', 'arena_ui.js', 'raid_ui.js', 'maze_ui.js']) { const miss = openers(read(f)).filter(n => !SKIP[n] && !new RegExp(`\\b${n}\\(`).test(cmds));
     assert.deepEqual(miss, [], `${f}: หน้าใหม่ยังไม่อยู่ใน PAGES ของ tests/ui-check.js ใส่แล้วรัน node tests/ui-check.js <หน้า>`); }
 });
 test('ทุกแท็บเมนูอยู่ในตัวตรวจหน้าจอ', () => {

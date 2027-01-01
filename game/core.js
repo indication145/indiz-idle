@@ -373,6 +373,35 @@ const DATA = {
       rare: [{ from: 1, l: ['N', 'R'], star: 2 }, { from: 21, l: ['N', 'R', 'SR'], star: 5 }, { from: 41, l: ['R', 'SR', 'SSR'], star: 8 }, { from: 61, l: ['SR', 'SSR'], star: 11 }, { from: 81, l: ['SSR'], star: 15 }] },
     prize: f => [{ gold: 300 }, { stone: 5 * (30 + f) }, { seal: 100 }, { gold: 300 }, { gems: 100 }, { rune: f < 30 ? 4 : f < 60 ? 5 : 6, runeN: 5 }, { gold: 300 }, { stone: 5 * (30 + f) }, { seal: 100 }, f % 20 ? { gems: 300, soul: 150 } : { ticket: 5, soul: 150 }][(f - 1) % 10], // runeN = รูนกี่เม็ด
   },
+  // เขาวงกตรายสัปดาห์ (ผู้ใช้อนุมัติกติกา 2027-01-01 ROADMAP หัวข้อ 22)  on = เซิร์ฟเวอร์ที่เปิดให้เข้า  trial = รุ่นทดลอง 1 ชั้น: ไม่นับสิทธิ์ ไม่แจกรางวัล
+  // squad = พาไปได้กี่ตัว min = อย่างน้อย  runs = รอบต่อสัปดาห์  rows = ห้องต่อชั้น (ห้องสุดท้ายบอส) cols = ทางเดินกี่แถว
+  // lv = ความยากเป็นกี่เท่าของด่านไกลสุดที่ผ่านตอนเริ่มรอบ (ใช้เลขด่านตายตัวแล้วจำลองได้แต่ง่ายไปกับเป็นไปไม่ได้ เพราะพลังแต่ละสัปดาห์ห่างกันมาก) grow = ยากขึ้นต่อห้อง  foe = [ชีวิต, โจมตี] คูณศัตรูแต่ละแบบของห้อง (ปรับด้วย node tests/maze-balance.js)
+  maze: {
+    name: 'เขาวงกตไดดาลัส', on: [1], trial: true, need: 30, squad: 8, min: 4, runs: 3, rows: 6, cols: 3,
+    floors: [{ name: 'ง่าย', lv: .7 }, { name: 'ปกติ', lv: .88 }, { name: 'ยาก', lv: 1.02 }, { name: 'ฝันร้าย', lv: 1.07 }], grow: .04,
+    foe: { fight: [2, 7], elite: [1.5, 7], boss: [2, 7] }, time: { fight: 75, boss: 60 }, mend: .35, // time = วินาทีต่อห้อง หมดเวลา = ทีมที่ลงล้มทั้งชุด  mend = คำสาปเขาวงกต ฟื้นเลือดตอนสู้ได้ผลเท่านี้ (ไม่งั้นมีหมอคนเดียวเลือดเต็มตลอด ไม่ต้องสลับตัว)
+    coin: { fight: 20, elite: 35, chest: 45, pass: 10, statue: 30, curse: 60 }, // pass = ไม่รับพร
+    spring: { heal: .4, rise: .6 }, shop: { boon: 35, potion: 25, rise: 45, heal: .3, back: .5 }, quiz: { blood: .2, pray: .2, bet: 20, win: 60, curse: .5 },
+    // พรจากเทพ: v = ค่าที่ระดับ 1 2 3 (ได้ซ้ำ = ระดับเพิ่ม) พรหายากได้ทีเดียว 2 ระดับ  stat = บวกเข้าค่ารูนของทั้งทีม  ชนิดอื่นทำงานใน core.js ผ่าน game.mz
+    boons: {
+      bolt:  { god: 'ซุส', name: 'สายฟ้าลงทัณฑ์', icon: 'cls_hybrid', v: [1, 1.7, 2.5], text: v => `คริแล้วฟ้าผ่าศัตรูอีกตัว ${v} ของพลังโจมตี` },
+      crit:  { god: 'ซุส', name: 'เนตรอัสนี', icon: 's-ruin', stat: 'crit', v: [.15, .25, .35], text: v => `โอกาสคริ +${v}` },
+      wall:  { god: 'โพไซดอน', name: 'กำแพงคลื่น', icon: 's-protect', v: [.2, .32, .45], text: v => `เริ่มห้องพร้อมโล่ ${v} ของชีวิต` },
+      tide:  { god: 'โพไซดอน', name: 'กระแสเมตตา', icon: 'water', stat: 'care', v: [.4, .7, 1], text: v => `แรงรักษาและโล่ +${v}` },
+      rage:  { god: 'อาเรส', name: 'เลือดนักรบ', icon: 's-rage', v: [.6, 1, 1.5], text: v => `ยิ่งเลือดน้อยยิ่งตีแรง สูงสุด +${v}` },
+      drain: { god: 'อาเรส', name: 'กระหายศึก', icon: 's-life', stat: 'regen', v: [.03, .05, .08], text: v => `โจมตีแล้วฟื้นชีวิต ${v}` },
+      guard: { god: 'อาธีน่า', name: 'โล่อีจิส', icon: 'def', stat: 'def', v: [.25, .45, .65], text: v => `ป้องกัน +${v}` },
+      riposte: { god: 'อาธีน่า', name: 'กลศึกสวนกลับ', icon: 's-revenge', stat: 'counter', v: [.25, .4, .6], text: v => `โอกาสสวนกลับ +${v}` },
+      dawn:  { god: 'อพอลโล', name: 'แสงรุ่งอรุณ', icon: 'fire', v: [.12, .2, .28], text: v => `ชนะแต่ละห้อง ฟื้นเลือดทั้งทีม ${v}` },
+      haste: { god: 'เฮอร์มีส', name: 'รองเท้ามีปีก', icon: 's-speed', stat: 'aspd', v: [.2, .35, .5], text: v => `ความเร็วโจมตี +${v}` },
+      swift: { god: 'เฮอร์มีส', name: 'ข่าวด่วนสวรรค์', icon: 'time', stat: 'charge', v: [.3, .55, .8], text: v => `เริ่มห้อง คูลดาวน์อัลติลดลง ${v}` },
+      hunt:  { god: 'อาร์เทมิส', name: 'ตรานักล่า', icon: 's-assault', stat: 'boss', v: [.3, .5, .75], text: v => `ดาเมจใส่บอส +${v}` },
+      forge: { god: 'เฮเฟสตัส', name: 'คมเตาหลอม', icon: 'atk', stat: 'atk', v: [.2, .35, .5], text: v => `พลังโจมตี +${v}` },
+      feast: { god: 'ดีมิเทอร์', name: 'เก็บเกี่ยว', icon: 'wood', v: [.03, .05, .08], text: v => `ศัตรูล้ม 1 ตัว ทีมฟื้นเลือด ${v}` },
+      rise:  { god: 'ฮาเดส', name: 'ยังไม่ถึงคราว', icon: 's-agility', v: [.3, .5, .7], text: v => `ห้องละครั้ง คนที่จะล้มรอดด้วยชีวิต ${v}` },
+      charm: { god: 'อโฟรไดที', name: 'มนตร์เสน่ห์', icon: 'hp', v: [.15, .25, .35], text: v => `ศัตรูโจมตีเบาลง ${v}` },
+    },
+  },
   // ภารกิจเริ่มต้น: ทำทีละข้อตามลำดับ รับเพชรครั้งเดียวต่อเซฟ  ความคืบหน้าอ่านจากเซฟที่ guideNow  tab = หน้าที่พาไป  ห้ามสลับหรือแทรกกลางหลังเปิดจริง (เซฟเก็บแค่ว่ารับไปกี่ข้อ)
   guide: [
     { id: 'pull',  text: 'เปิดตู้กาชาครั้งแรก',      n: 1,  gems: 300,  tab: 'gacha',   hint: 'ครั้งแรกได้ SSR แน่นอน' },
@@ -697,6 +726,7 @@ const newSave = () => ({
   matKeys: { keys: DATA.dungeon.keyCap, keyT: 0 }, // กุญแจดันเจี้ยนวัตถุดิบ (ของดันเจี้ยนรูนอยู่ใน runes)
   checkin: { day: '', n: 0, r: DATA.checkin.length }, // เช็คอิน: วันที่รับล่าสุด รับมาแล้วทั้งหมดกี่ครั้ง และรอบละกี่วัน
   tower: 0, // ชั้นสูงสุดของหอคอยที่ผ่านแล้ว
+  maze: { week: '', n: 0, best: {}, run: null }, // เขาวงกต: n = สัปดาห์นี้เข้าไปกี่รอบ, best = { ระดับ: ห้องไกลสุดของสัปดาห์ }, run = รอบที่ค้างอยู่ (mazeStart)
   ticket: 0, // ตั๋วสุ่ม 1 ใบ = อัญเชิญ 1 ครั้ง ใช้ได้ทุกตู้ เรทและการันตีเหมือนใช้เพชร
   goldRun: { day: '', n: 0, x: 0 }, // ดันเจี้ยนทอง: วันนี้ใช้สิทธิ์ไปแล้วกี่ครั้ง x = กุญแจแจก ใช้หลังสิทธิ์ของวันหมด ข้ามวันไม่หาย
   soul: { id: '', start: '', day: '', n: 0, win: 0, miss: 0, help: [] }, // ดันเจี้ยนพิเศษ: help = รหัสเพื่อนที่ยืมฮีโร่แล้วชนะวันนี้, ตู้และวันเปิดที่กำลังนับ, n = วันนี้ชนะไปแล้ว, win = ชนะทั้งหมดของตู้, miss = ชนะติดกันที่ยังไม่ได้ฮีโร่
@@ -755,6 +785,16 @@ function cleanMile(j) {
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, int = (v, max) => typeof v === 'number' && Number.isFinite(v) ? Math.floor(Math.min(max, Math.max(0, v))) : 0;
   return Object.fromEntries(Object.keys(obj(j)).filter(b => Object.hasOwn(DATA.banners, b) && DATA.banners[b].up).map(b => { const q = obj(j[b]), n = int(q.n, 1e9); return [b, { n, got: int(q.got, DATA.mile.filter(m => m[0] <= n).length) }]; }));
 }
+// เขาวงกต: รอบที่ค้างอยู่ใช้ได้เฉพาะที่ทีมยังมีครบและทางเดินถูกต้อง ไม่งั้นทิ้งรอบ
+function cleanMaze(j, heroes) {
+  const M = DATA.maze, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, arr = v => Array.isArray(v) ? v : [], num = (v, max) => typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(0, v)) : 0, int = (v, max) => Math.floor(num(v, max)), day = v => typeof v === 'string' && /^[\d-]{1,10}$/.test(v) ? v : '';
+  const o = { week: day(obj(j).week), n: int(obj(j).n, 1e4), best: {}, run: null }, r = obj(obj(j).run); for (let f = 1; f <= M.floors.length; f++) { const v = int(obj(obj(j).best)[f], M.rows); if (v) o.best[f] = v; }
+  const squad = [...new Set(arr(r.squad))].filter(id => typeof id === 'string' && Object.hasOwn(heroes, id)).slice(0, M.squad), path = arr(r.path).map(c => int(c, M.cols - 1)).slice(0, M.rows), f = int(r.f, M.floors.length); if (!f || !day(r.week) || squad.length < M.min || squad.length !== arr(r.squad).length) return o;
+  const open = ['', 'fight', 'boon', 'rare', 'spring', 'chest', 'shop', 'quiz'].includes(r.open) ? r.open : ''; if (open && !path.length) return o;
+  o.run = { week: r.week, no: int(r.no, 1e4), f, lv: Math.max(1, int(r.lv, 1e6)), squad, team: arr(r.team).filter(id => squad.includes(id)).slice(0, DATA.slots.length), path, open, coin: int(r.coin, 1e4), turn: int(r.turn, 1e3), buy: [...new Set(arr(r.buy).map(k => int(k, 9)))], end: ['win', 'lose'].includes(r.end) ? r.end : '',
+    hp: Object.fromEntries(squad.map(id => [id, typeof obj(r.hp)[id] === 'number' ? num(r.hp[id], 1) : 1])), sk: Object.fromEntries(squad.map(id => [id, num(obj(r.sk)[id], 1)])), boons: Object.fromEntries(Object.keys(obj(r.boons)).filter(k => Object.hasOwn(M.boons, k)).map(k => [k, int(r.boons[k], 3)]).filter(q => q[1])) };
+  return o;
+}
 function cleanSave(j) {
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, arr = v => Array.isArray(v) ? v : [], has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
   const num = (v, d = 0, min = 0, max = Number.MAX_VALUE) => typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d, int = (...a) => Math.floor(num(...a));
@@ -787,7 +827,7 @@ function cleanSave(j) {
   const mk = obj(j.matKeys); s.matKeys = { keys: int(mk.keys, DATA.dungeon.keyCap, 0, DATA.dungeon.keyHold), keyT: num(mk.keyT) }; // เกิน keyCap ได้ (เซฟเดิมและของแจก) แต่ไม่เติมเพิ่มจนกว่าจะใช้ไป
   const gr = obj(j.goldRun); s.goldRun = { day: day(gr.day), n: int(gr.n, 0, 0, DATA.dungeon.goldDaily + DATA.plus.gold), x: int(gr.x, 0, 0, 99) };
   const so = obj(j.soul); s.soul = { id: has(SOUL, so.id) ? so.id : '', start: day(so.start), day: day(so.day), n: int(so.n, 0, 0, DATA.souls.daily), win: int(so.win, 0, 0, 1e4), miss: int(so.miss, 0, 0, DATA.souls.pity - 1), help: [...new Set(arr(so.help).filter(palCode))].slice(0, DATA.souls.daily) };
-  const ci = obj(j.checkin); s.checkin = oldCheck({ day: day(ci.day), n: int(ci.n, 0, 0, 1e6), r: int(ci.r) }); s.tower = int(j.tower, 0, 0, DATA.tower.max);
+  const ci = obj(j.checkin); s.checkin = oldCheck({ day: day(ci.day), n: int(ci.n, 0, 0, 1e6), r: int(ci.r) }); s.tower = int(j.tower, 0, 0, DATA.tower.max); s.maze = cleanMaze(j.maze, heroes);
   const ar = obj(j.arena); s.arena = { day: day(ar.day), n: int(ar.n, 0, 0, DATA.arena.cap), at: num(ar.at), week: day(ar.week), pts: int(ar.pts, DATA.arena.pts, DATA.arena.floor, 1e5), win: int(ar.win, 0, 0, 1e6), lose: int(ar.lose, 0, 0, 1e6), coin: int(ar.coin, 0, 0, 1e9),
     def: [...new Set(arr(ar.def).filter(k => has(heroes, k)))].slice(0, DATA.slots.length), buy: pick(ar.buy, DATA.arena.shop, v => int(v, 0, 0, 99)), log: arr(ar.log).filter(Array.isArray).slice(0, 10).map(l => [cleanName(l[0]), l[1] === true, int(l[2], 0, -999, 999)]),
     top: int(ar.top, 0, 0, 1e5), first: int(ar.first, 0, 0, DATA.arena.tiers.length), won: day(ar.won) };
@@ -1136,13 +1176,13 @@ class Game {
     return r.ssr !== undefined ? ids.filter(topRare).length <= r.ssr : ids.filter(id => r.el ? H[id].kind === r.el : H[id].cls === r.cls).length >= 2;
   }
   // ข้อมูลของที่ที่กำลังสู้ (ดันเจี้ยนหรือชั้นของหอคอย)
-  place(dg = this.dg) { return dg.id === 'tower' ? towerFloor(dg.f) : SOUL[dg.id] || DATA.dungeons[dg.id]; }
-  level() { return !this.dg ? this.s.stage : this.dg.id === 'tower' ? this.place().lv : SOUL[this.dg.id] ? DATA.souls.lv : DATA.dungeon.floors[this.dg.f - 1].lv; }
+  place(dg = this.dg) { return dg.id === 'maze' ? this.mazeRoom(dg) : dg.id === 'tower' ? towerFloor(dg.f) : SOUL[dg.id] || DATA.dungeons[dg.id]; }
+  level() { return !this.dg ? this.s.stage : this.dg.id === 'tower' || this.dg.id === 'maze' ? this.place().lv : SOUL[this.dg.id] ? DATA.souls.lv : DATA.dungeon.floors[this.dg.f - 1].lv; }
   sceneStage() { return this.dg ? this.place().scene : this.s.stage; }
   biome(st) { if (st === undefined) { if (this.dg) return this.place(); st = this.s.stage; } return ((st - 1) % DATA.perBiome < DATA.bossEvery ? HALF : DATA.biomes)[Math.floor((st - 1) / DATA.perBiome) % DATA.biomes.length]; }
-  isBossStage(st) { if (st === undefined) { if (this.dg) return true; st = this.s.stage; } return st % DATA.bossEvery === 0; }
+  isBossStage(st) { if (st === undefined) { if (this.dg) return !this.place().calm; st = this.s.stage; } return st % DATA.bossEvery === 0; }
   goldMul() { return (1 + this.relic('purse') + (this.premium() ? DATA.premium.gold : 0)) * this.relicMul('hourglass'); }
-  killGold(st = this.dg && this.dg.id === 'tower' ? Math.min(this.level(), this.s.best) : this.level()) { return DATA.gold * grow(DATA.goldGrow, st - 1) * this.goldMul(); }
+  killGold(st = this.dg && (this.dg.id === 'tower' || this.dg.id === 'maze') ? Math.min(this.level(), this.s.best) : this.level()) { return DATA.gold * grow(DATA.goldGrow, st - 1) * this.goldMul(); }
 
   // ---------- ทีมลงสนาม  s.team เรียงจากหน้าสุดไปหลังสุด ผู้เล่นจัดลำดับเองได้
   // lineUp = ลำดับแนะนำ: สายป้องกัน > ตีใกล้ > ตีไกล
@@ -1182,12 +1222,14 @@ class Game {
     this.units.sort((a, b) => this.s.team.indexOf(a.id) - this.s.team.indexOf(b.id));
   }
   startStage(st, quiet, dg = null) {
-    this.ally = dg && dg.ally || null; const own = this.s.teams[dg ? dg.team : this.s.teamNo], t = this.ally ? [...own, this.ally.id] : own; if (t !== this.s.team) { this.s.team = t; this.syncUnits(); } // เข้าออกดันเจี้ยนสลับทีมให้เอง
+    const mz = dg && dg.id === 'maze', was = this.dg && this.dg.id === 'maze'; if (was && !mz) { if (!this.mazeDone) this.mazeKeep(); this.emit('maze', { win: this.mazeWon }); } if (mz || was) { this.mz = mz ? this.mazeBoons() : null; this.rb = {}; }
+    this.ally = dg && dg.ally || null; const own = mz ? dg.squad : this.s.teams[dg ? dg.team : this.s.teamNo], t = this.ally ? [...own, this.ally.id] : own; if (t !== this.s.team) { this.s.team = t; this.syncUnits(); } // เข้าออกดันเจี้ยนสลับทีมให้เอง
     this.meterNew(st, dg);
     this.dg = dg; this.s.stage = st; this.wave = 0; this.mons = []; this.shots = []; this.jobs = [];
     this.stageT = 0; this.stageGold = 0; this.boss = null; this.duel = false;
     for (const u of this.units) { u.max = this.stat(u.id).hp; u.hp = u.max; this.clearFx(u); if (u.dead) { u.dead = false; u.x = -60; } }
     if (dg && dg.id === 'tower') { this.wave = DATA.wavesPerStage - 1; this.units.forEach((u, i) => { u.sk = Math.min(u.sk, DATA.tower.ready + i * .7); }); } // หอคอยเข้าฉากบอสทันที อัลติเกือบพร้อมทุกคน
+    if (mz) this.mazeEnter(dg);
     for (const u of this.units) { const v = this.runeStat(u.id).charge; if (v) u.sk = Math.max(0, u.sk - this.stat(u.id).cd * v); } // รูนแถว 4 ร่ายไว
     this.phase = 'run'; this.phaseT = 1.5;
     this.meter.gate = this.bossGate();
@@ -1203,7 +1245,7 @@ class Game {
   // เติมเลือดให้ w แล้วจดให้คนรักษา by  leech = ดูดเลือดคืนตัวเองตอนตี (อารีน่าใช้ meter ของแต่ละฝั่งด้วย)
   // แรงรักษาและโล่ของ by: บุกยึด + รูนของตัวเอง + รูนแถว 4 เมตตาของทุกคนในทีม
   careOf(by) { return 1 + this.raidSum('care') + (by ? this.runeStat(by).care + this.s.team.reduce((a, id) => a + this.runeStat(id).mercy, 0) : 0); }
-  mend(w, v, by, leech) { if (!leech) v *= this.careOf(by); const was = w.hp; w.hp = Math.min(w.max, w.hp + v); const got = w.hp - was; if (by && got > 0 && this.meter) { this.meterAdd(by, 'heal', got); if (leech) this.meterAdd(by, 'leech', got); } }
+  mend(w, v, by, leech) { if (!leech) v *= this.careOf(by); if (this.mz) v *= DATA.maze.mend; const was = w.hp; w.hp = Math.min(w.max, w.hp + v); const got = w.hp - was; if (by && got > 0 && this.meter) { this.meterAdd(by, 'heal', got); if (leech) this.meterAdd(by, 'leech', got); } }
   // รวมผลให้หน้าจอ: dps = ดาเมจต่อวินาที, hurt = รับต่อวินาที, bossDps = เฉพาะช่วงสู้บอส (0 = ยังไม่ได้สู้บอสนานพอ)
   meterSum(m = this.meter) {
     const t = Math.max(1, m.t), l = Object.entries(m.who), sum = k => l.reduce((a, [, w]) => a + w[k], 0), out = sum('out') + m.tap, took = sum('in'), cure = sum('heal');
@@ -1213,11 +1255,11 @@ class Game {
   // บอสของด่านนี้ หรือด่านบอสถัดไป: เลือดรวม เวลา และดาเมจต่อวินาทีที่ต้องทำให้ทัน (ยังไม่คิดธาตุ)
   bossGate() {
     const st = this.dg ? this.level() : Math.ceil(this.s.stage / DATA.bossEvery) * DATA.bossEvery, b = this.dg ? this.biome() : this.biome(st), D = duelOf(b);
-    const n = b.heroes ? b.heroes.reduce((a, id) => a + D.hp * D.hpBy[DATA.heroes[id].cls] * gearHp(gearOf(b, id)), 0) : 1, hp = this.foe(st).hp * DATA.bossHp * n, time = b.heroes ? D.time : DATA.bossTime;
+    const n = b.heroes ? b.heroes.reduce((a, id) => a + D.hp * D.hpBy[DATA.heroes[id].cls] * gearHp(gearOf(b, id)), 0) : 1, hp = this.foe(st).hp * DATA.bossHp * n, time = b.heroes ? D.time : this.mz ? DATA.maze.time.boss : DATA.bossTime;
     return { st, hp, time, dps: hp / time };
   }
   // ชีวิตและพลังโจมตีของมอนสเตอร์ธรรมดาที่เลขด่านนี้
-  foe(st) { const [h, a] = this.dg ? [0, 0] : DATA.stageGrow, up = (g, x) => grow([g[0], g[1] + x], st - 1); return { hp: DATA.monHp * up(DATA.monHpGrow, h), atk: DATA.monAtk * up(DATA.monAtkGrow, a) }; }
+  foe(st) { const [h, a] = this.dg ? [0, 0] : DATA.stageGrow, up = (g, x) => grow([g[0], g[1] + x], st - 1); const z = this.dg && this.place().foe || [1, 1]; return { hp: DATA.monHp * up(DATA.monHpGrow, h) * z[0], atk: DATA.monAtk * up(DATA.monAtkGrow, a) * z[1] }; }
   spawn() {
     const st = this.level(), b = this.biome(), last = this.wave === DATA.wavesPerStage - 1;
     const { hp, atk } = this.foe(st);
@@ -1229,7 +1271,7 @@ class Game {
       this.emit('boss', { name: b.bossName, duel: true });
     } else if (last && this.isBossStage()) {
       this.boss = { kind: b.boss, boss: true, x: 620, tx: 372, y: 4, hp: hp * DATA.bossHp, max: hp * DATA.bossHp, atk: atk * DATA.bossAtk, cd: 2, every: 2.3, hurt: 0, t: 0, act: 0 };
-      this.boss.el = DATA.monEl[b.boss]; this.mons.push(this.boss); this.bossT = DATA.bossTime;
+      this.boss.el = DATA.monEl[b.boss]; this.mons.push(this.boss); this.bossT = this.mz ? DATA.maze.time.boss : DATA.bossTime;
       this.emit('boss', { name: b.bossName });
     } else {
       const n = 2 + (st > 2 ? 1 : 0) - (this.wave === 0 && st > 2 && this.rnd() < .4 ? 1 : 0);
@@ -1256,7 +1298,7 @@ class Game {
       m.hp = 0; m.die = .45; this.s.kills++; this.count('kill'); if (m.boss) this.count('boss'); this.levelGems();
       const g = this.killGold() * (m.boss ? DATA.bossGold : 1);
       this.s.gold += g; this.stageGold = (this.stageGold || 0) + g;
-      this.emit('kill', { x: m.x, y: m.y, g, boss: m.boss });
+      this.emit('kill', { x: m.x, y: m.y, g, boss: m.boss }); if (this.mz && this.mz.feast) for (const w of this.up()) w.hp = Math.min(w.max, w.hp + w.max * this.mz.feast);
     }
   }
   // ฮีโร่ตี: รวมโอกาสคริ ความแรงคริ และแรงใส่บอสจากรูน
@@ -1264,6 +1306,7 @@ class Game {
     if (!m || m.hp <= 0) return false;
     const r = this.runeStat(id), crit = this.rnd() < (o.chance || 0) + r.crit + this.bondSum().crit, el = DATA.heroes[id].kind;
     this.hit(m, dmg * this.sideUp(id) * (m.boss || m.lord ? 1 + r.boss : 1) * elemMul(el, m.el), { by: id, mark: o.mark, kind: o.kind, adv: versus(el, m.el), crit, critMul: (o.critMul || 2) + r.cdmg }); if (o.mark && m.gear && m.hp > 0 && !(m.stunT > 0) && this.rnd() < m.gear.counter) { const u = this.up().find(w => w.id === id); if (u) { this.emit('proc', { x: u.x, y: u.y, text: 'โดนสวนกลับ!' }); this.wound(u, m, m.atk, true); } }
+    if (crit && this.mz && this.mz.bolt && !(this.time < this.boltT)) { const l = this.alive().filter(w => w !== m), w = l[Math.floor(this.rnd() * l.length)] || (m.hp > 0 ? m : null); if (w) { this.boltT = this.time + .25; this.emit('proc', { x: w.x, y: w.y, text: 'ฟ้าผ่า!' }); this.hit(w, this.stat(id).atk * this.mz.bolt, { by: id, kind: 'tap' }); } } // พรซุส เว้นอย่างน้อย .25 วินาที
     return crit;
   }
   sideUp(id) { const r = this.runeStat(id); return 1 + (DATA.heroes[id].melee ? r.melee : r.range); } // รูนแถว 4 คมดาบ (ตีใกล้) ศรแม่น (ตีไกล) คูณดาเมจทุกแบบของตัวนั้น
@@ -1273,7 +1316,7 @@ class Game {
   times(q, fn) { for (let i = 0; i < (q.n || 1); i++) this.later((q.at || .5) + i * (q.gap || .12), fn); }
   hitOpt(u, q) { return { kind: DATA.heroes[u.id].kind, chance: q.chance, critMul: q.critMul }; }
   up() { return this.units.filter(u => !u.dead); }
-  atk(u) { return this.stat(u.id).atk * (u.buffT > 0 ? 1 + u.buff : 1) * (this.dg && u.weakT > 0 ? 1 - u.weak : 1); }
+  atk(u) { return this.stat(u.id).atk * (u.buffT > 0 ? 1 + u.buff : 1) * (this.dg && u.weakT > 0 ? 1 - u.weak : 1) * (this.mz && this.mz.rage ? 1 + this.mz.rage * (1 - u.hp / u.max) : 1); }
   heal(w, part, by, leech) { const h = w.max * part; this.mend(w, h, by, leech); this.emit('heal', { x: w.x, y: w.y, v: h }); }
   // รักษาคนที่เจ็บหนักสุด (เต็มทุกคนแล้ว = ไม่ทำอะไร)
   healLow(part, by) { const l = this.up().filter(w => w.hp < w.max).sort((a, b) => a.hp / a.max - b.hp / b.max)[0]; if (l) this.heal(l, part, by); return !!l; }
@@ -1382,6 +1425,7 @@ class Game {
   fight(dt) {
     this.meter.t += dt; if (this.boss || this.duel) this.meter.bossT += dt;
     if (this.boss || this.duel) { this.bossT -= dt; if (this.bossT <= 0 && (this.duel ? this.alive().length : this.boss.hp > 0)) return this.fail(this.duel ? 'หมดเวลาประลอง' : 'หมดเวลาสู้บอส'); }
+    if (this.mz && !this.boss && this.meter.t > DATA.maze.time.fight) return this.fail('หมดเวลาในห้องนี้');
     if (this.duel) this.foeUlts(dt);
     const front = this.nearest();
     if (!front) {
@@ -1403,11 +1447,12 @@ class Game {
   wound(u, m, atk, ult) {
         if (m.buffT > 0) atk *= 1 + m.buff; if (m.crit && this.rnd() < m.crit) atk *= 2 + m.cdmg; if (this.dg && u.vulnT > 0) atk *= 1 + u.vuln;
         const r = this.runeStat(u.id), ps = this.sk(u.id, 'passive'), low = ps.lowAt && u.hp / u.max < ps.lowAt ? 1 - ps.lowGuard : 1;
-        const el = DATA.heroes[u.id].kind, g = this.guard() * (1 - this.bondSum().guard) * elemMul(m.el, el) / (1 + r.def) * (1 - r.tough) * low * (m.weakT > 0 ? 1 - m.weak : 1), dmg = atk * g * (.9 + this.rnd() * .2), block = Math.min(u.shield || 0, dmg);
+        const el = DATA.heroes[u.id].kind, g = this.guard() * (1 - this.bondSum().guard) * elemMul(m.el, el) / (1 + r.def) * (1 - r.tough) * low * (m.weakT > 0 ? 1 - m.weak : 1) * (1 - (this.mz && this.mz.charm || 0)), dmg = atk * g * (.9 + this.rnd() * .2), block = Math.min(u.shield || 0, dmg);
         this.meterAdd(u.id, 'in', dmg); this.meterAdd(u.id, 'block', block);
         if (block) u.shield -= block;
         u.hp -= dmg - block; u.hurt = .18;
         if (block >= dmg) this.emit('block', { x: u.x, y: u.y, v: block }); else this.emit('ouch', { x: u.x, y: u.y, v: block ? dmg - block : atk * g, guard: this.guard() < 1 || low < 1, adv: versus(m.el, el) });
+        if (u.hp <= 0 && this.mz && this.mz.rise && !this.mz.used) { this.mz.used = true; u.hp = u.max * this.mz.rise; this.emit('proc', { x: u.x, y: u.y, text: 'ยังไม่ถึงคราว!' }); } // พรฮาเดส ห้องละครั้ง
         if (u.hp <= 0) { u.hp = 0; u.dead = true; u.act = null; u.moving = false; this.emit('down', { x: u.x, y: u.y, id: u.id }); }
         if (u.dead || ult) return;
         if (r.counter && this.rnd() < r.counter) { this.emit('proc', { x: u.x, y: u.y, text: 'สวนกลับ!' }); this.strike(u.id, m, this.stat(u.id).atk, { kind: 'tap' }); }
@@ -1465,7 +1510,7 @@ class Game {
   }
   fail(why) {
     this.meter.end = 'fail'; this.phase = 'fail'; this.phaseT = 1.6; this.jobs = []; this.shots = [];
-    this.emit('fail', { why, dg: this.dg });
+    this.emit('fail', { why, dg: this.dg }); if (this.dg && this.dg.id === 'maze') this.mazeLost();
     if (this.dg) { this.boss = null; return; } // แพ้ดันเจี้ยน: ไม่เสียกุญแจ กลับไปด่านเดิม
     if (this.s.stage > 1) { this.s.stage--; }
     this.s.push = false; this.boss = null;
@@ -1473,7 +1518,7 @@ class Game {
   nextWave() {
     if (this.duel) this.count('boss');
     this.mons = []; this.wave++; this.boss = null; this.duel = false;
-    for (const u of this.units) if (!u.dead) u.hp = Math.min(u.max, u.hp + u.max * .12);
+    if (!this.mz) for (const u of this.units) if (!u.dead) u.hp = Math.min(u.max, u.hp + u.max * .12); // เขาวงกตเลือดไม่ฟื้นเอง
     if (this.wave < DATA.wavesPerStage) { this.phase = 'run'; this.phaseT = 1.1; return; }
     this.meter.end = 'win';
     if (this.dg) { const { id, f } = this.dg; this.winDungeon(id, f); this.startStage(this.s.stage, true); return; }
@@ -1491,7 +1536,7 @@ class Game {
   setPush(on) { this.s.push = on; if (on && this.s.stage < this.s.best) this.startStage(this.s.stage + 1); }
 
   // ---------- ดันเจี้ยน (รูน วัตถุดิบ และทอง)
-  dgType(id) { if (id === 'tower') return 'tower'; if (SOUL[id]) return 'soul'; const d = DATA.dungeons[id]; return d.gold ? 'gold' : d.mat ? 'mat' : 'rune'; }
+  dgType(id) { if (id === 'tower' || id === 'maze') return id; if (SOUL[id]) return 'soul'; const d = DATA.dungeons[id]; return d.gold ? 'gold' : d.mat ? 'mat' : 'rune'; }
   goldDrop(f) { return Math.ceil(this.killGold(this.s.best) * DATA.dungeon.goldKills(f)); }
   // สิทธิ์ดันเจี้ยนทองที่เหลือวันนี้ เริ่มใหม่ตอน resetHour
   goldBox(now = api.clock()) { const { day } = arenaDay(now); if (this.s.goldRun.day !== day) this.s.goldRun = { day, n: 0, x: this.s.goldRun.x || 0 }; return this.s.goldRun; }
@@ -1543,6 +1588,7 @@ class Game {
   // เก็บของทันทีจากชั้นที่เคยผ่านแล้ว
   sweep(id, f) { return id !== 'tower' && !SOUL[id] && this.canEnter(id, f) && f <= (this.s.runes.floor[id] || 0) ? this.loot(id, f, false) : null; }
   winDungeon(id, f) {
+    if (id === 'maze') return this.mazeWin();
     if (id === 'tower') { if (f === this.towerNext()) { this.s.tower = f; this.s.used.tower = this.s.team.slice(); this.emit('loot', { id, f, first: true, prize: this.gain(towerFloor(f).prize) }); } return; }
     if (SOUL[id]) return this.emit('loot', this.soulWin(id));
     const s = this.s.runes, first = f > (s.floor[id] || 0); if (first) s.floor[id] = f;
@@ -1587,7 +1633,7 @@ class Game {
   runeSets(hid, l = this.worn(hid)) { const n = {}; l.forEach(r => { n[r.set] = (n[r.set] || 0) + 1; }); return Object.keys(n).map(id => ({ id, n: n[id], on: Math.floor(n[id] / DATA.runes.sets[id].n) })); }
   runeStat(hid) {
     if (this.isAlly(hid)) return this.runeSum([]);
-    return this.rb[hid] || (this.rb[hid] = this.runeSum(this.worn(hid)));
+    return this.rb[hid] || (this.rb[hid] = this.mazeStat(hid, this.runeSum(this.worn(hid))));
   }
   runeSum(l) {
     const o = {}, X = DATA.runes.row4.kinds; for (const k of Object.keys(DATA.runes.stats)) o[k] = 0; for (const k in X) o[X[k].stat] = 0;
@@ -1882,6 +1928,78 @@ class Game {
   canDaily(today, now) { const o = this.dailyGift(today, now); return o.gems + o.ticket > 0; }
   claimDaily(today, now) { const o = this.dailyGift(today, now), w = this.s.shop; if (!(o.gems + o.ticket)) return null; if (o.gems) w.day = today; if (o.ticket) w.plusDay = today; this.s.gems += o.gems; this.s.ticket += o.ticket; return o; }
 
+  // ---------- เขาวงกต  รอบที่กำลังเล่น = s.maze.run  { week, no, f ระดับ, squad ที่พาไป, team ชุดล่าสุดที่ลง, path ช่องที่เดินแล้ว (เลขทางเดินของแต่ละแถว), open ห้องที่ยังทำไม่เสร็จ, coin, turn ลำดับการสุ่ม, buy ของที่ซื้อแล้ว, end, hp sk สัดส่วนเลือดและคูลดาวน์, boons ระดับพร }
+  // ผังมาจากสัปดาห์ พรและเหตุการณ์มาจากสัปดาห์ + เลขรอบ ปิดเกมเปิดใหม่ได้ตัวเลือกเดิม
+  mazeOpen() { return DATA.maze.on.includes(api.server); }
+  mazeReady() { return this.mazeOpen() && this.s.best > DATA.maze.need; }
+  mazeBox(now = api.clock()) { const m = this.s.maze, { week } = arenaDay(now); if (m.week !== week) Object.assign(m, { week, n: 0, best: {} }); return m; } // รอบที่ค้างข้ามสัปดาห์เล่นต่อจนจบได้
+  mazeLeft(now) { return DATA.maze.trial ? Infinity : Math.max(0, DATA.maze.runs - this.mazeBox(now).n); }
+  mazeStart(f, ids, now) {
+    const M = DATA.maze, m = this.mazeBox(now), l = [...new Set(ids)]; if (!this.mazeReady() || m.run || !M.floors[f - 1] || this.mazeLeft(now) < 1 || l.length < M.min || l.length > M.squad || l.some(id => !this.s.heroes[id])) return false;
+    m.n++; const all = v => Object.fromEntries(l.map(id => [id, v])); m.run = { week: m.week, no: m.n, f, lv: this.mazeLv(f), squad: l, team: [], path: [], open: '', coin: 0, turn: 0, buy: [], end: '', hp: all(1), sk: all(.4), boons: {} }; return true;
+  }
+  mazeLv(f) { return Math.round((this.s.best - 1) * DATA.maze.floors[f - 1].lv); } // ความยากของระดับ f เทียบเท่าด่านไหน
+  mazeRnd(k) { const r = this.s.maze.run; return seedRnd(`${r.week}:${r.no}:${r.f}:${r.turn}:${k}`); }
+  mazeMap() { return mazeMap(this.s.maze.run ? this.s.maze.run.week : this.mazeBox().week); }
+  // ทางที่เดินต่อได้ (เลขช่องในแถวถัดไป)
+  mazeNext() { const r = this.s.maze.run; if (!r || r.end || r.open) return []; const row = this.mazeMap()[r.path.length], at = r.path[r.path.length - 1]; return !row ? [] : row.map((q, i) => i).filter(i => !r.path.length || row.length === 1 || Math.abs(i - at) <= 1); }
+  mazeUp() { const r = this.s.maze.run; return r.squad.filter(id => r.hp[id] > 0); } // คนที่ยังไม่ล้ม
+  mazeRoom({ lv, row, col, week }) {
+    const M = DATA.maze, q = mazeMap(week)[row][col], b = DATA.biomes[q.b], boss = q.t === 'boss', mid = q.t === 'elite';
+    return { name: M.name, t: q.t, calm: q.t === 'fight', lv: Math.round(lv * (1 + M.grow * row)), foe: M.foe[q.t], scene: q.b * DATA.perBiome + 1 + row, mons: b.mons, boss: mid ? b.mid : b.boss, bossName: q.t === 'fight' ? 'ห้องสู้' : mid ? b.midName : b.bossName };
+  }
+  // ทีมแนะนำของห้อง: ชุดเดิมที่ยังไหวก่อน แล้วเติมตัวที่เลือดเหลือและแรงสุด
+  mazeTeam() { const r = this.s.maze.run, up = this.mazeUp(), old = r.team.filter(id => up.includes(id)), v = Object.fromEntries(up.map(id => [id, this.power([id]) * r.hp[id]])); return this.lineUp([...old, ...up.filter(id => !old.includes(id)).sort((a, b) => v[b] - v[a])].slice(0, DATA.slots.length)); }
+  // เดินเข้าห้อง col ของแถวถัดไป  ห้องสู้ต้องเรียก mazeFight ต่อ
+  mazeGo(col) { const r = this.s.maze.run; if (this.dg || !this.mazeNext().includes(col)) return false; const t = this.mazeMap()[r.path.length][col].t; r.path.push(col); r.turn++; r.buy = []; r.open = t === 'elite' || t === 'boss' ? 'fight' : t; return true; }
+  mazeHere() { const r = this.s.maze.run, row = r.path.length - 1; return row < 0 ? null : { f: r.f, lv: r.lv, row, col: r.path[row], week: r.week }; }
+  mazeFight(ids) {
+    const r = this.s.maze.run, up = r && this.mazeUp(), l = [...new Set(ids)]; if (!r || this.dg || r.open !== 'fight' || !l.length || l.length > DATA.slots.length || l.some(id => !up.includes(id))) return false;
+    r.team = l.slice(); this.startStage(this.s.stage, true, { id: 'maze', ...this.mazeHere(), squad: l }); return true;
+  }
+  mazeBoons() { const o = {}, b = this.s.maze.run.boons; for (const k in b) o[k] = DATA.maze.boons[k].v[b[k] - 1]; return o; } // ค่าพรที่มีผลตอนนี้ { ชนิด: ค่า }
+  mazeStat(hid, o) { if (this.mz && this.s.maze.run && this.s.maze.run.squad.includes(hid)) for (const k in this.mz) { const s = DATA.maze.boons[k].stat; if (s) o[s] += this.mz[k]; } return o; }
+  mazeEnter(dg) {
+    const r = this.s.maze.run, solo = !this.place().calm; this.mazeWon = this.mazeDone = false; this.wave = solo ? DATA.wavesPerStage - 1 : 1; this.boltT = 0;
+    for (const u of this.units) { u.max = this.stat(u.id).hp; u.hp = u.max * r.hp[u.id]; u.sk = this.stat(u.id).cd * r.sk[u.id]; if (this.mz.wall) this.shield(u, this.mz.wall); }
+  }
+  // จดเลือดและคูลดาวน์ของทีมที่ลงสนามกลับเข้ารอบ
+  mazeKeep() { const r = this.s.maze.run; if (r) for (const u of this.units) if (u.id in r.hp) { r.hp[u.id] = u.dead ? 0 : Math.min(1, u.hp / u.max); r.sk[u.id] = Math.min(1, u.sk / this.stat(u.id).cd); } }
+  mazeWin() {
+    const r = this.s.maze.run; this.mazeKeep(); this.mazeWon = this.mazeDone = true; if (!r) return; const t = this.place().t, M = DATA.maze, n = r.path.length;
+    const m = this.mazeBox(); if (n > (m.best[r.f] || 0)) m.best[r.f] = n; r.coin += M.coin[t] || 0; if (this.mz.dawn) this.mazeHeal(this.mz.dawn);
+    if (t === 'boss') { r.open = ''; r.end = 'win'; } else { r.open = t === 'elite' ? 'rare' : 'boon'; r.turn++; }
+  }
+  mazeLost() { const r = this.s.maze.run; if (!r) return; this.mazeKeep(); this.mazeDone = true; for (const u of this.units) if (u.id in r.hp) r.hp[u.id] = 0; if (!this.mazeUp().length) { r.open = ''; r.end = 'lose'; } }
+  mazeHeal(v) { const r = this.s.maze.run; for (const id of this.mazeUp()) r.hp[id] = Math.min(1, r.hp[id] + v); }
+  // พร 3 แบบให้เลือก  ห้องเดิมได้ชุดเดิมเสมอ  คืน [{ k, lv ระดับหลังรับ, was }]
+  mazeOffer(rare = this.s.maze.run.open === 'rare') {
+    const r = this.s.maze.run, rnd = this.mazeRnd('boon'), l = Object.keys(DATA.maze.boons).filter(k => (r.boons[k] || 0) < 3), o = []; while (o.length < 3 && l.length) o.push(l.splice(Math.floor(rnd() * l.length), 1)[0]);
+    return o.map(k => ({ k, was: r.boons[k] || 0, lv: Math.min(3, (r.boons[k] || 0) + (rare ? 2 : 1)) }));
+  }
+  mazePick(i) { const r = this.s.maze.run; if (!r || this.dg || !['boon', 'rare'].includes(r.open)) return null; const o = i < 0 ? null : this.mazeOffer()[i]; if (i >= 0 && !o) return null; if (o) r.boons[o.k] = o.lv; else r.coin += DATA.maze.coin.pass; r.open = ''; return o || { coin: DATA.maze.coin.pass }; }
+  mazeQuiz() { return ['altar', 'dice', 'statue', 'curse'][Math.floor(this.mazeRnd('quiz')() * 4)]; }
+  mazeTop() { const r = this.s.maze.run; return this.mazeUp().sort((a, b) => r.hp[b] - r.hp[a] || this.power([b]) - this.power([a]))[0]; } // คนที่เลือดเหลือมากสุด
+  // ทำอะไรในห้องที่ไม่ต้องสู้  คืน { text สิ่งที่เกิด } หรือ null ถ้าทำไม่ได้  id = ฮีโร่ที่จะชุบ
+  mazeDo(k, id) {
+    const r = this.s.maze.run, M = DATA.maze, S = M.shop, Q = M.quiz, C = M.coin; if (!r || this.dg || !r.open) return null; const t = r.open, quiz = t === 'quiz' && this.mazeQuiz(), done = text => { r.open = ''; return { text }; }, rare = text => { r.open = 'rare'; r.turn++; return { text }; }, pay = n => r.coin >= n && (r.coin -= n, true), fallen = id && r.hp[id] === 0;
+    if (k === 'leave') return t === 'shop' || quiz ? done('เดินต่อ') : null;
+    if (t === 'spring') { if (k === 'heal') { this.mazeHeal(M.spring.heal); return done('ทั้งทีมฟื้นเลือดแล้ว'); } if (k === 'rise' && fallen) { r.hp[id] = M.spring.rise; return done(`${DATA.heroes[id].name}ฟื้นแล้ว`); } return null; }
+    if (t === 'chest') { if (k === 'coin') { r.coin += C.chest; return done(`ได้เหรียญ ${C.chest}`); } if (k === 'boon') { r.open = 'boon'; r.turn++; return { text: 'เลือกพรได้ 1 อย่าง' }; } return null; }
+    if (t === 'shop') {
+      if (/^b[0-2]$/.test(k)) { const i = +k[1], o = r.buy.includes(i) ? null : this.mazeShop()[i]; if (!o || !pay(S.boon)) return null; r.boons[o.k] = Math.min(3, (r.boons[o.k] || 0) + 1); r.buy.push(i); return { text: `ได้พร${M.boons[o.k].name}` }; }
+      if (k === 'potion' && !r.buy.includes(3) && pay(S.potion)) { this.mazeHeal(S.heal); r.buy.push(3); return { text: 'ทั้งทีมฟื้นเลือดแล้ว' }; }
+      if (k === 'rise' && fallen && !r.buy.includes(4) && pay(S.rise)) { r.hp[id] = S.back; r.buy.push(4); return { text: `${DATA.heroes[id].name}ฟื้นแล้ว` }; } return null;
+    }
+    if (quiz === 'altar' && k === 'yes') { for (const h of this.mazeUp()) r.hp[h] = Math.max(.05, r.hp[h] - Q.blood); return rare('เทพรับเลือดแล้ว เลือกพรหายากได้ 1 อย่าง'); }
+    if (quiz === 'dice' && k === 'yes' && pay(Q.bet)) { const win = this.mazeRnd('dice')() < .5; if (win) r.coin += Q.win; return done(win ? `โชคดี! ได้เหรียญ ${Q.win}` : 'แพ้พนัน เสียเหรียญไปแล้ว'); }
+    if (quiz === 'statue') { if (k === 'yes') { this.mazeHeal(Q.pray); return done('ทั้งทีมฟื้นเลือดแล้ว'); } if (k === 'no') { r.coin += C.statue; return done(`ได้เหรียญ ${C.statue}`); } }
+    if (quiz === 'curse' && k === 'yes') { const h = this.mazeTop(); r.hp[h] *= 1 - Q.curse; r.coin += C.curse; return done(`ได้เหรียญ ${C.curse} ${DATA.heroes[h].name}เสียเลือดครึ่งหนึ่ง`); }
+    return null;
+  }
+  // พร 3 อย่างในร้าน คงเดิมระหว่างอยู่ในร้าน (ไม่ขึ้นกับพรที่เพิ่งซื้อ) ชิ้นที่เต็มระดับแล้ว = null
+  mazeShop() { const r = this.s.maze.run, rnd = this.mazeRnd('shop'), l = Object.keys(DATA.maze.boons), o = []; while (o.length < 3) o.push(l.splice(Math.floor(rnd() * l.length), 1)[0]); return o.map(k => (r.boons[k] || 0) < 3 ? { k, was: r.boons[k] || 0, lv: (r.boons[k] || 0) + 1 } : null); }
+  mazeQuit() { if (this.dg && this.dg.id === 'maze') return false; this.s.maze.run = null; return true; } // ปิดหน้าสรุป หรือยอมแพ้
   // ---------- บอสโลก (สิทธิ์ ดาเมจ รางวัล) วันและสัปดาห์เดียวกับอารีน่า
   raidOpen() { return this.s.best > DATA.raid.need; }
   // ขึ้นสัปดาห์ใหม่: รางวัลที่ถึงแล้วแต่ยังไม่กดรับ ให้เองเลย -> อยู่ใน this.raidWon จนกว่าหน้าจอจะหยิบไปแสดง
@@ -1957,6 +2075,15 @@ class Game {
 
 // วันและวันจันทร์ของสัปดาห์ตามเวลาไทย โดยขึ้นวันใหม่ตอน DATA.resetHour (ตรงกับ indiz.arena_now ใน supabase/arena.sql แก้แล้วต้องแก้ทั้งสองที่) ใช้กับดันเจี้ยน อารีน่า ภารกิจ เช็คอิน และสุ่มฟรี
 function arenaDay(now) { const d = new Date(now + (31 - DATA.resetHour) * 36e5), f = x => x.toISOString().slice(0, 10); return { day: f(d), week: f(new Date(+d - (d.getUTCDay() + 6) % 7 * 864e5)) }; }
+// เขาวงกต: สุ่มจากข้อความ (ข้อความเดิมได้ผลเดิมทุกเครื่อง)
+function seedRnd(t) { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = h + 0x6D2B79F5 | 0; let x = Math.imul(h ^ h >>> 15, 1 | h); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
+// ผังของสัปดาห์: แถวละ 3 ห้อง { t ชนิด, b ศัตรูจากบทไหน } แถวสุดท้ายบอสห้องเดียว  เดินได้เฉพาะช่องตรงหน้าและเยื้องข้าง 1 ช่อง
+const mazeBox = {};
+function mazeMap(week) {
+  if (mazeBox[week]) return mazeBox[week]; const rnd = seedRnd('map:' + week), one = l => l[Math.floor(rnd() * l.length)], mix = l => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }, B = DATA.biomes.length;
+  const rows = [['fight', 'fight', 'fight'], ['fight', 'fight', one(['chest', 'quiz'])], ['fight', 'elite', one(['shop', 'quiz', 'chest'])], ['fight', 'elite', one(['spring', 'quiz'])], ['spring', 'shop', one(['elite', 'fight'])]];
+  return mazeBox[week] = [...rows.map(l => { const bs = mix(Array.from({ length: B }, (_, i) => i)); return mix(l).map((t, i) => ({ t, b: bs[i] })); }), [{ t: 'boss', b: B - 1 }]]; // บอส = มิโนทอร์ เจ้าเขาวงกต
+}
 const weekWait = now => { const d = (now + (31 - DATA.resetHour) * 36e5 - 3456e5) % 6048e5; return Math.ceil((6048e5 - d) / 1000); }; // อีกกี่วินาทีจบสัปดาห์ (1 ม.ค. 1970 = พฤหัส วันจันทร์แรกคือวันที่ 5)
 const resetWait = now => Math.ceil((864e5 - (now + (31 - DATA.resetHour) * 36e5) % 864e5) / 1000); // อีกกี่วินาทีถึงเวลาเติมรอบ
 const arenaTier = pts => DATA.arena.tiers.filter(t => pts >= t.from).pop();
@@ -1977,6 +2104,6 @@ function fmt(n) {
 }
 
 // clock = เวลาที่ใช้คิดของรายวัน กุญแจ พรีเมียม  หน้าเกมเปลี่ยนเป็นเวลาเซิร์ฟเวอร์ (Member.clock) ห้ามเรียก Date.now() ตรงๆ ในระบบเกม
-const api = { clock: () => Date.now(), server: 1 /* เซิร์ฟเวอร์ที่เล่นอยู่ (ui.js ตั้งให้) */, cleanMile, soulOnly, soulGear, cleanAlly, palCode, grow, costTo, skillUps, skillAt, towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, weekWait, arenaSoft, arenaDelta, raidEl, raidPrize };
+const api = { clock: () => Date.now(), server: 1 /* เซิร์ฟเวอร์ที่เล่นอยู่ (ui.js ตั้งให้) */, cleanMile, cleanMaze, mazeMap, soulOnly, soulGear, cleanAlly, palCode, grow, costTo, skillUps, skillAt, towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, weekWait, arenaSoft, arenaDelta, raidEl, raidPrize };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : globalThis);

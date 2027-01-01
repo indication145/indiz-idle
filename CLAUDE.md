@@ -247,6 +247,14 @@
 - หน้าจอ `towerPage` `towerInfo` `towerWon` ใน `ui.js` (หน้าผ่านชั้นสลับทีมและจัดทีมของชั้นถัดไปได้เลย ผู้ใช้ให้เพิ่ม 2026-12-28) หน้าบอส `map_boss_<บอส>.png` ต้องมีครบทุกบอส (ตาราง `FACE` และ `RAW` ใน `make_maps.py`)
 - เพิ่มเพชรหรือหินอเวคในสองระบบนี้ต้องรัน `node tests/red.js` และ `node tests/gems.js` (ปิดเทียบด้วย `CHECK=0 TOWER=0`) ทดสอบ: `node --test tests/tower.test.js`
 
+## เขาวงกตรายสัปดาห์ (รุ่นทดลอง 1 ชั้น)
+- ผู้ใช้อนุมัติกติกา 2027-01-01 (`ROADMAP.md` หัวข้อ 22) ให้ทำแบบเล่นได้ 1 ชั้นก่อน: ตัวเลขทั้งหมดอยู่ใน `DATA.maze` ระบบคือ `game.maze*` ใน `core.js` หน้าจอ `game/maze_ui.js` (`MazeUI` ปุ่มใช้ `data-mz="คำสั่ง:ค่า"`) เซฟ `s.maze` ล้างด้วย `cleanMaze`
+- **เปิดเฉพาะเซิร์ฟเวอร์ใน `DATA.maze.on` (ตอนนี้ 1 = ทดสอบ) ห้ามเปิด CBT โดยไม่ถาม** `trial: true` = ไม่จำกัดรอบ ยังไม่มีรางวัล ก่อนแจกรางวัลจริงต้องเพิ่มใน `limit()` ของ `guard.js` รัน `tests/red.js` `tests/gems.js` และจำกัดสัปดาห์ละ `runs` รอบ
+- ผังมาจากสัปดาห์ (`mazeMap`) พรกับเหตุการณ์มาจาก `mazeRnd` (สัปดาห์ เลขรอบ ลำดับ) ปิดเกมเปิดใหม่ได้ชุดเดิม **ห้ามใช้ `Math.random`** ระหว่างสู้ `game.dg = { id: 'maze', f, lv, row, col, week, squad }` ทีมมาจาก `dg.squad` ไม่ใช่ทีมที่จัดไว้ เลือดจดกลับด้วย `mazeKeep` โค้ดที่อ่าน `game.dg.id` ต้องรองรับ `'maze'` ด้วย
+- พร: มี `stat` = บวกเข้าค่ารูนของคนในรอบ (`mazeStat`) ไม่มี `stat` = ทำงานผ่าน `game.mz.<ชนิด>` ใน `core.js` พรใหม่ใส่ใน `boons` และต้องมีผลตามเทสต์
+- ความยากเป็นสัดส่วนของด่านไกลสุดตอนเริ่มรอบ (`floors[].lv`) เพราะเลขด่านตายตัวทำให้ง่ายไปหรือเป็นไปไม่ได้ จำลอง: `node tests/maze-balance.js [รอบ]` (ลอง `NOBOON=1` `LV=` `FOE=`) ทดสอบ: `node --test tests/maze.test.js`
+- ภาพ NovelAI: แบนเนอร์ `art/novelai/banner_maze.png` พื้นแผนที่ `art/novelai/maze_floor.png` (ย่อ 624x912 เป็น `maze_floor.webp`) ไอคอน `py sprites/ui/make_maze.py`
+
 ## อารีน่า
 - สู้กับทีมที่ผู้เล่นอื่นตั้งรับไว้ (ไม่ใช่สู้สด) สะสมสิทธิ์ได้ 10 ครั้ง คืนชั่วโมงละ 1 ไม่ขึ้นกับ 23:00 (ผู้ใช้กำหนด 2026-12-28 `cap` `every` ใน `DATA.arena` ต้องตรงกับ `arena_row` ใน `arena.sql` ทดสอบ `supabase/arena-regen.test.js`): ระบบสู้ `game/arena.js` (`Side` ต่อจาก `Game` ฝั่งละตัว อีกฝั่งมองผ่าน `mirror`), หน้าจอ `game/arena_ui.js` (`ArenaUI` เรียกจาก `ui.js`), สิทธิ์ คะแนน เหรียญ ร้าน อยู่ใน `core.js` (`arenaBox` `arenaDone` `arenaBuy`) ตัวเลขอยู่ใน `DATA.arena` เซฟอยู่ใน `s.arena`
 - ทุกคนเลเวลเท่ากัน ไม่นับสมบัติ ผลขึ้นกับทีมและ `seed` เท่านั้น จึงคิดผลและบันทึกก่อนแล้วค่อยเล่นภาพ ห้ามใช้ `Math.random` ใน `arena.js` อัลติออกทีละคน (`ultGap`)

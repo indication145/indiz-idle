@@ -5,7 +5,7 @@
 // คีย์: ข้อความไทยหนึ่งช่วง (แบ่งที่แท็ก HTML ที่ไม่ใช่ตัวหนาหรือไอคอน) {0} {1} = ค่าที่เกมเติมให้ ในคำแปลสลับที่ได้แต่ต้องครบ
 const fs = require('fs'), path = require('path'), acorn = require('./acorn.js');
 const G = path.join(__dirname, '../game'), OUT = path.join(G, 'en'), DICT = path.join(__dirname, 'en.json');
-const FILES = ['core', 'scene', 'view', 'summon', 'qr', 'pay', 'member', 'arena', 'arena_ui', 'raid', 'raid_ui', 'ui']; // ไฟล์ที่มีข้อความให้ผู้เล่นเห็น
+const FILES = ['core', 'scene', 'view', 'summon', 'qr', 'pay', 'member', 'arena', 'arena_ui', 'raid', 'raid_ui', 'maze_ui', 'ui']; // ไฟล์ที่มีข้อความให้ผู้เล่นเห็น
 const TH = /[\u0e01-\u0e5b]/, INLINE = /^<\/?(b|i|em|u|s|strong|a)(?=[\s>])/i;
 const OLD = 41; // ประกาศเก่าก่อนเลขนี้ไม่ใส่ในชุดอังกฤษ (ยกเว้นเรื่องล้างเซฟ ซึ่งผู้เล่นทุกคนต้องเห็น)
 const has = s => TH.test(s.replace(/฿/g, ''));
