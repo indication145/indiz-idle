@@ -9,21 +9,31 @@ function page(store, { href = HOME, sb = true, fail } = {}) {
   vm.runInNewContext(SRC, ctx); return { M: ctx.window.Member, calls, w };
 }
 const SAVE = { heroes: { circe: {} }, shop: {} };
-test('ผู้เล่นเดิมอยู่เซิร์ฟเวอร์ 1 คีย์เดิม เซฟและบัญชีไม่หาย', async () => {
-  const p = page({ 'indiz-idle-member': '{"email":"a@b.c","token":"old"}' }); await p.M.ready; A.equal(p.M.srv.id, 1); A.equal(p.M.picked, false); A.equal(p.M.email, 'a@b.c'); A.equal(p.M.slot('indiz-idle-save'), 'indiz-idle-save');
+test('ผู้เล่นทั่วไปเห็นเฉพาะ CBT: ไม่ว่าเคยอยู่เซิร์ฟเวอร์ทดสอบ พิมพ์เลือกเอง หรือกลับจาก Google', async () => {
+  const dev = Core.DATA.servers.filter(s => s.dev); A.deepEqual(dev.map(s => s.id), [1]);
+  for (const s of [{}, { 'indiz-idle-server': '1', 'indiz-idle-member': '{"email":"a@b.c","token":"old"}', 'indiz-idle-save': '{}' }, { 'indiz-idle-dev': '0' }]) {
+    const old = JSON.stringify(s), p = page(s); await p.M.ready; A.equal(p.M.srv.id, 2); A.deepEqual([...p.M.servers].map(x => x.id), [2]); A.equal(p.M.email, ''); A.equal(p.M.setServer(1), false); A.ok(p.calls.every(c => c[0].includes('/rpc/indiz2_'))); A.equal(JSON.stringify(s), old); }
+  const g = { 'indiz-idle-google': '{"v":"x","s":1}' }, b = page(g, { href: HOME + '?code=abc' }); await b.M.ready; A.equal(b.M.srv.id, 2); A.ok(!b.calls.some(c => c[0].includes('/rpc/indiz_')));
+});
+test('ทีมงานเปิดด้วย ?dev=1 เครื่องนั้นเห็นทั้งสอง เริ่มที่ CBT และ ?dev=0 ซ่อนกลับ', () => {
+  const s = {}, p = page(s, { href: HOME + '?dev=1' }); A.deepEqual([...p.M.servers].map(x => x.id), [1, 2]); A.equal(p.M.srv.id, 2); A.equal(p.M.setServer(1), true); A.equal(page(s).M.srv.id, 1);
+  const q = page(s, { href: HOME + '?dev=0' }); A.equal(q.M.srv.id, 2); A.equal(q.M.servers.length, 1); A.equal(page(s).M.servers.length, 1);
+});
+test('เครื่องทีมงานอยู่เซิร์ฟเวอร์ทดสอบต่อด้วยคีย์เดิม เซฟและบัญชีไม่หาย', async () => {
+  const p = page({ 'indiz-idle-dev': '1', 'indiz-idle-server': '1', 'indiz-idle-member': '{"email":"a@b.c","token":"old"}' }); await p.M.ready; A.equal(p.M.srv.id, 1); A.equal(p.M.email, 'a@b.c'); A.equal(p.M.slot('indiz-idle-save'), 'indiz-idle-save');
   await p.M.save(SAVE); A.ok(p.calls.length > 1 && p.calls.every(c => c[0].includes('/rpc/indiz_')));
 });
 test('เซิร์ฟเวอร์ 2 ไม่เห็นบัญชีของเซิร์ฟเวอร์ 1 และเรียกเฉพาะ indiz2_', async () => {
-  const s = { 'indiz-idle-member': '{"email":"a@b.c","token":"old"}' }; A.equal(page(s).M.setServer(2), true); const p = page(s); await p.M.ready; A.equal(p.M.srv.id, 2); A.equal(p.M.email, ''); A.equal(p.M.slot('indiz-idle-save'), 'indiz-idle-save-2'); A.equal(p.M.slot('indiz-idle-save', 1), 'indiz-idle-save');
+  const s = { 'indiz-idle-dev': '1', 'indiz-idle-member': '{"email":"a@b.c","token":"old"}' }; A.equal(page(s).M.setServer(2), true); const p = page(s); await p.M.ready; A.equal(p.M.srv.id, 2); A.equal(p.M.email, ''); A.equal(p.M.slot('indiz-idle-save'), 'indiz-idle-save-2'); A.equal(p.M.slot('indiz-idle-save', 1), 'indiz-idle-save');
   p.M.use({ email: 'a@b.c', token: 'new' }); await p.M.save(SAVE); await p.M.map(0); await p.M.arena('', {}); await p.M.raid('', {}); await p.M.shout(['circe', 'circe']); A.equal(p.calls.length, 6); A.ok(p.calls.every(c => c[0].includes('/rpc/indiz2_')));
   A.match(s['indiz-idle-member'], /old/); A.match(s['indiz-idle-member-2'], /new/); await p.M.leave(); A.match(s['indiz-idle-member'], /old/); A.equal(page(s).M.setServer(1), true); A.equal(page(s).M.email, 'a@b.c');
 });
 test('กลับจาก Google เข้าเซิร์ฟเวอร์ที่กดเข้า แม้อีกแท็บเปลี่ยนไปแล้ว', async () => {
-  const s = { 'indiz-idle-server': '2' }; await page(s).M.goGoogle(); s['indiz-idle-server'] = '1';
+  const s = { 'indiz-idle-dev': '1', 'indiz-idle-server': '2' }; await page(s).M.goGoogle(); s['indiz-idle-server'] = '1';
   const p = page(s, { href: HOME + '?code=abc' }); await p.M.ready; A.equal(p.M.srv.id, 2); A.ok(p.calls.some(c => c[0].endsWith('/rpc/indiz2_login'))); A.ok(!p.calls.some(c => c[0].includes('/rpc/indiz_'))); A.equal(s['indiz-idle-server'], '2');
 });
 test('ค่าที่จำไว้ผิด บันทึกไม่ได้ และเซิร์ฟเวอร์ Node', async () => {
-  for (const v of ['9', 'x', '', 'null']) A.equal(page({ 'indiz-idle-server': v }).M.srv.id, 1); A.equal(page({}).M.setServer(9), false); A.equal(page({}, { fail: true }).M.setServer(2), false);
+  for (const v of ['9', 'x', '', 'null']) A.equal(page({ 'indiz-idle-dev': '1', 'indiz-idle-server': v }).M.srv.id, 2); A.equal(page({}).M.setServer(9), false); A.equal(page({}, { fail: true }).M.setServer(2), false);
   const n = page({ 'indiz-idle-server': '2' }, { sb: false }); await n.M.ready; A.equal(n.M.servers.length, 1); A.equal(n.calls.length, 0); // ห้ามปนกับบัญชีของเซิร์ฟเวอร์ 1
 });
 test('server2.sql ตรงกับไฟล์ต้นทาง และไม่แตะข้อมูลเซิร์ฟเวอร์ 1', () => {

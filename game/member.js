@@ -7,10 +7,13 @@ const meta = n => (document.querySelector(`meta[name="${n}"]`) || {}).content ||
 const local = !location.protocol.startsWith('http') || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname), SB = local ? '' : meta('indiz-supabase').replace(/\/+$/, ''), SB_KEY = meta('indiz-supabase-key');
 // เซิร์ฟเวอร์ที่เลือก: จำใน SKEY เปลี่ยนแล้วโหลดหน้าใหม่  ข้อมูลในเครื่องแยกด้วยเลขท้ายคีย์ (เซิร์ฟเวอร์ 1 ใช้คีย์เดิม เซฟเก่าจึงอยู่ครบ)
 const SKEY = 'indiz-idle-server', GKEY = 'indiz-idle-google', SERVERS = Core.DATA.servers, stored = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-const known = v => SERVERS.find(s => s.id === +v), part = (k, id) => id === 1 ? k : `${k}-${id}`;
+// เซิร์ฟเวอร์ทดสอบ (dev) ซ่อนจากผู้เล่น: ทีมงานเปิดลิงก์เกมต่อท้าย ?dev=1 ครั้งเดียวแล้วเครื่องนั้นเห็นตลอด ?dev=0 = ซ่อนกลับ  เห็นแล้วก็ยังเข้าบัญชีไม่ได้ถ้าไม่อยู่ในรายชื่อ (supabase/dev.sql)
+const DKEY = 'indiz-idle-dev'; { const u = new URL(location.href), d = u.searchParams.get('dev'); if (d !== null) { try { d === '1' ? localStorage.setItem(DKEY, '1') : localStorage.removeItem(DKEY); } catch (e) { /* จำไม่ได้ */ } u.searchParams.delete('dev'); try { history.replaceState(null, '', u); } catch (e) { /* เปิดจากไฟล์ */ } } }
+const SHOWN = !SB ? SERVERS : stored(DKEY) === '1' ? SERVERS : SERVERS.filter(s => !s.dev), FIRST = SB && SHOWN.find(s => !s.dev) || SERVERS[0];
+const known = v => SHOWN.find(s => s.id === +v), part = (k, id) => id === 1 ? k : `${k}-${id}`;
 // กลับมาจาก Google ต้องเข้าเซิร์ฟเวอร์ที่กดเข้า แม้อีกแท็บเปลี่ยนไปแล้ว
 const asked = () => { const q = new URL(location.href).searchParams; if (!q.has('code') && !q.has('error')) return null; try { return known(JSON.parse(stored(GKEY)).s); } catch (e) { return null; } };
-const from = asked(), srv = (() => { const a = from, v = a || known(stored(SKEY)); if (a) try { localStorage.setItem(SKEY, a.id); } catch (e) { /* ใช้ได้เฉพาะรอบนี้ */ } return v || SERVERS[0]; })(), KEY = part('indiz-idle-member', srv.id);
+const from = asked(), srv = (() => { const a = from, v = a || known(stored(SKEY)); if (a) try { localStorage.setItem(SKEY, a.id); } catch (e) { /* ใช้ได้เฉพาะรอบนี้ */ } return v || FIRST; })(), KEY = part('indiz-idle-member', srv.id);
 const web = !!SB || !!BASE || location.protocol.startsWith('http');
 const said = t => window.Lang ? Lang.err(t) : t; // ข้อความจากเซิร์ฟเวอร์เป็นไทย แปลให้ตรงภาษาที่เลือก
 async function supabase(name, body, keepalive, jwt) {
@@ -55,7 +58,7 @@ const pack = s => Object.assign({}, s, { shop: Object.assign({}, s.shop, { playe
 const Member = window.Member = {
   strict, floor: 0, onClock: null, // strict = เว็บจริงที่มีเซิร์ฟเวอร์, floor = เวลาที่ใช้ระหว่างยังไม่รู้เวลาเซิร์ฟเวอร์ (เวลาในเซฟ) ของรายวันจึงยังไม่ขึ้นวันใหม่
   // servers = รายชื่อให้เลือก (เว็บที่ใช้เซิร์ฟเวอร์ Node มีเซิร์ฟเวอร์เดียว), picked = เคยเลือกแล้ว, slot(คีย์, เซิร์ฟเวอร์) = ชื่อคีย์ในเครื่องของเซิร์ฟเวอร์นั้น
-  srv, servers: SB || local ? SERVERS : SERVERS.slice(0, 1), picked: !!known(stored(SKEY)), slot: (k, id = srv.id) => part(k, id),
+  srv, servers: SB || local ? SHOWN : SERVERS.slice(0, 1), picked: !!known(stored(SKEY)), slot: (k, id = srv.id) => part(k, id),
   setServer(id) { if (!known(id)) return false; try { localStorage.setItem(SKEY, id); } catch (e) { return false; } return true; },
   get timed() { return !!t0 || loose; },
   clock() { return t0 ? t0 + performance.now() - p0 : loose ? Date.now() : Member.floor || Date.now(); },

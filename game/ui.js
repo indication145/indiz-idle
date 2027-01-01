@@ -1588,7 +1588,7 @@ function newsShow() {
     <h3 class="shead">ค่าตีบวกรูนใหม่</h3>
     <table class="nlv"><thead><tr><th>ตีบวก</th><th>5 ดาว</th><th>6 ดาว</th><th>6 ดาวเหมาะเมื่อถึง</th></tr></thead><tbody>${[[6, 17], [9, 25], [15, 45]].map(([n, ch]) => `<tr><td><b>+${n}</b></td><td>${cost(5, n)}</td><td>${cost(6, n)}</td><td>ราวบทที่ ${ch}</td></tr>`).join('')}</tbody></table>
     <ul><li>สุ่มออปชันใหม่ต่อครั้ง 5 ดาว ทอง ${fmt(roll(5).gold)} 6 ดาว ทอง ${fmt(roll(6).gold)}</li><li>หินเสริมรูนและโอกาสสำเร็จเท่าเดิม</li></ul>
-    <h3 class="shead">เปิด${DATA.servers[1].name}</h3><ul><li>เลือกเซิร์ฟเวอร์ได้ที่หน้าเข้าเกมหรือในตั้งค่า</li><li>เริ่มใหม่พร้อมกันทุกคน แยกเซฟ เพชร อันดับ อารีน่า และบอสโลก</li><li>ใช้บัญชี Google เดิมได้ สลับกลับมาเซิร์ฟเวอร์เดิมได้ตลอด แต่ย้ายของข้ามกันไม่ได้</li></ul></details>
+    <h3 class="shead">เปิด${DATA.servers[1].name}</h3><ul><li>เริ่มใหม่พร้อมกันทุกคน แยกเซฟ เพชร อันดับ อารีน่า และบอสโลก</li></ul></details>
     <details ${game.s.news < 17 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ฮีโร่ใหม่ ${duo.length} องค์ แพนและโพรทูสเป็น SR</summary>
     <h3 class="shead">ฮีโร่ใหม่ ${duo.length} องค์</h3>${intros(duo)}
     <ul><li>ออกได้ทุกตู้ ตู้รวม ${duo.map(i => `${H[i].name} ${p4(oddR[i])}`).join(' ')}</li><li>ตัวซ้ำใช้ช่วยอัพดาวฮีโร่ธาตุน้ำและธาตุจันทร์ได้</li><li>ได้ครั้งแรกรับเพชรที่สมุดฮีโร่</li></ul>
@@ -2128,7 +2128,7 @@ const paidBack = new URLSearchParams(location.search).has('paid'); // กลั�
 viewReady.then(() => { $('startText').textContent = 'แตะเพื่อเริ่มเกม'; $('start').disabled = false; $('start').focus({ focusVisible: false }); if (paidBack && srvOk && old && !game.noHero()) start(); if (Update.back && srvOk && old && !game.noHero()) start(); });
 // ---------- ก่อนเข้าเกม (ผู้ใช้กำหนด 2026-12-31): แตะเริ่ม > เลือกเซิร์ฟเวอร์ > กล่องเข้าสู่ระบบ > เข้าเกม  ห้ามมีปุ่มเล่นต่อที่ข้ามสองขั้นนี้บนหน้าเข้าเกม
 // เปลี่ยนเซิร์ฟเวอร์แล้วโหลดหน้าใหม่ เพราะเซฟ บัญชี และผู้เล่นอื่นเป็นคนละชุด  STEPKEY = โหลดเสร็จแล้วไปขั้นเข้าสู่ระบบต่อเลย
-const manySrv = Member.servers.length > 1, STEPKEY = 'indiz-idle-step', SRVBG = { 1: 'hbg_selene', 2: 'hbg_suriyan' }; let srvOk = !manySrv || Member.picked || !!old || !!Member.email, srvAt = 0, guest = false; // คนใหม่ต้องเลือกเองก่อน คนที่มีเซฟเดิมอยู่เซิร์ฟเวอร์ 1 ต่อ  guest = เลือกเล่นแบบไม่เข้าบัญชีแล้ว ไม่ต้องถามซ้ำ
+const manySrv = Member.servers.length > 1, STEPKEY = 'indiz-idle-step', SRVBG = { 1: 'hbg_selene', 2: 'hbg_suriyan' }; let srvOk = !manySrv || Member.picked || !!old || !!Member.email, srvAt = 0, guest = false; // คนใหม่ต้องเลือกเองก่อน ผู้เล่นทั่วไปเห็นเซิร์ฟเวอร์เดียว (CBT) จึงข้ามขั้นเลือก  guest = เลือกเล่นแบบไม่เข้าบัญชีแล้ว ไม่ต้องถามซ้ำ
 $('cmus').onclick = coverTap; coverMus(); $('clang').onclick = () => langSet(Lang.id === 'en' ? 'th' : 'en');
 const enter = () => started ? 0 : manySrv ? srvShow() : loginShow();
 viewReady.then(() => {
@@ -2158,7 +2158,7 @@ async function setSrv(id) {
 let ready = false; Member.ready.then(() => { ready = true; });
 function loginShow(msg = '', email = '') {
   const who = saveWho(old), acc = Member.email, wait = !acc && !ready, [a, n] = authBox(msg, email), go = t => `<button class="btn ${t ? 'quiet' : 'gold'}" data-act="enterGo">${t || 'เข้าเกม'}</button>`;
-  show('เข้าสู่ระบบ', `<div class="logb"><div>${manySrv ? `<div class="row lsrv"><b>${esc(Member.srv.name)}</b><button class="plain mini" data-act="srvBack">เปลี่ยน</button></div>` : ''}
+  show('เข้าสู่ระบบ', `<div class="logb"><div>${manySrv ? `<div class="row lsrv"><b>${esc(Member.srv.name)}</b><button class="plain mini" data-act="srvBack">เปลี่ยน</button></div>` : Member.google ? `<div class="row lsrv"><b>${esc(Member.srv.name)}</b></div>` : ''}
     ${who || acc ? `<div class="lacc">${who || '<b>ยังไม่มีเซฟในเครื่องนี้</b>'}<p>${acc ? `บัญชี <b>${esc(acc)}</b>` : 'เซฟในเครื่องนี้'}</p></div>` : ''}${!acc && Member.open ? giftBox() : ''}</div><div>
     ${wait ? '<p class="note" role="status">กำลังต่อเซิร์ฟเวอร์...</p>' : acc ? go() + '<button class="btn quiet" data-act="otherAcc">ใช้บัญชีอื่น</button>' : Member.open ? `${a}<p class="lor">หรือ</p>${go('เล่นแบบไม่เข้าบัญชี')}${wipeNote()}${n}` : go() + '<p class="note">ตอนนี้เล่นด้วยเซฟในเครื่องนี้</p>'}</div></div>`);
   if (wait) Member.ready.then(() => { if (!started && dlg.open && dlg.querySelector('.logb') && !Member.back) loginShow(msg, email); });

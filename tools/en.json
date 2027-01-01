@@ -1,6 +1,6 @@
 {
-"เซิร์ฟเวอร์ 1 (TEST)": "Server 1 (TEST)",
-"เซิร์ฟเวอร์ 2 (CBT)": "Server 2 (CBT)",
+"เซิร์ฟเวอร์ทดสอบ (DEV)": "Test Server (DEV)",
+"เซิร์ฟเวอร์ CBT": "CBT Server",
 "มีโอกาส 15% ตีซ้ำทันที": "15% chance to strike again at once",
 "ศัตรูที่โดนตีโจมตีเบาลง 10% นาน 3 วินาที": "Enemies hit deal 10% less damage for 3s",
 "โอกาสคริติคอลเพิ่ม 10%": "Critical chance +10%",

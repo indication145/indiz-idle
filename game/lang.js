@@ -15,6 +15,7 @@ var c = get(), id = c === 'th' || c === 'en' ? c : guess(here());
 var ERR = {
   'คู่นี้สู้ไม่ได้แล้ว เลือกคู่ใหม่': 'This opponent is no longer available. Choose another',
   'ซื้อแพ็กนี้ไปแล้ว': 'You already bought this pack',
+  'เซิร์ฟเวอร์นี้สำหรับทีมงานทดสอบเท่านั้น': 'This server is for the test team only',
   'ต้องเข้าด้วยบัญชี Google': 'Please sign in with a Google account',
   'ทีมนี้ยังไม่มีฮีโร่': 'This team has no heroes yet',
   'นี่คือรหัสของคุณเอง': 'This is your own code',
