@@ -5,7 +5,7 @@
 const DATA = {
   // เซิร์ฟเวอร์เกม: ข้อมูลแยกขาดจากกัน (ตาราง schema <db> ฟังก์ชัน <db>_* ใน Supabase เดียวกัน)  id ผูกกับเซฟในเครื่อง ห้ามเปลี่ยนหรือสลับ  เพิ่มเซิร์ฟเวอร์ต่อท้ายเท่านั้น
   // dev = เซิร์ฟเวอร์ทดสอบ ผู้เล่นทั่วไปไม่เห็น (ผู้ใช้กำหนด 2027-01-01) ทีมงานเปิดด้วย ?dev=1  ตัวกันจริงคือรายชื่อใน supabase/dev.sql
-  servers: [{ id: 1, db: 'indiz', name: 'เซิร์ฟเวอร์ทดสอบ (DEV)', dev: true }, { id: 2, db: 'indiz2', name: 'เซิร์ฟเวอร์ CBT' }],
+  servers: [{ id: 1, db: 'indiz', name: 'เซิร์ฟเวอร์ทดสอบ', dev: true }, { id: 2, db: 'indiz2', name: 'เซิร์ฟเวอร์ CBT' }],
   // สกิลอัลติประกอบจาก do: รายชื่อผลใน EFFECT (อยู่ใต้ DATA) ค่าของแต่ละผลเขียนไว้ในสกิลตรงๆ วิธีเขียนทั้งหมดดูที่ EFFECT และ PASSIVE
   // kind = สีเอฟเฟกต์ (fire water moon leaf), shot = วินาทีที่กระสุนบินถึงเป้า (ตัวตีไกล), look = ภาพเอฟเฟกต์ใน view.js (slash wave meteor rain vines bloom dance firework song eclipse quake moonbeam claw inferno starbow dawn serpent axes anchor starfall)
   // rare = ความหายาก (N R SR SSR) มีผลกับอัตราออกของกาชาเท่านั้น
