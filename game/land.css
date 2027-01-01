@@ -74,7 +74,8 @@ main{grid-area:2/2}
 /* ฮีโร่ */
 .grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px 14px;padding:4px 6px}
 /* สมบัติ */
-.scroll:has(>.item){display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px;align-content:start}.scroll>.item{margin:0;min-height:84px}.scroll:has(>.item)>.note{grid-column:1/-1;margin:0}
+#panel .sheet>.paper:has(.rlc){grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}.side:has(.rlc){padding:30px 6px 2px 2px;margin:0 -4px 0 0}.rlc{grid-template-columns:repeat(4,minmax(0,clamp(40px,15.5vh,84px)));padding:8px 8px 13px;gap:11px 12px}.rlt{margin:0;gap:4px}.rlt>div{padding:2px 1px}.rlt .ico,.rlt .coin{width:14px;height:14px}.rlt small{font-size:11px}.rlt b{font-size:14px;line-height:1.2}@media (max-width:760px){.rlc{gap:11px 9px;padding-inline:6px}#panel .rld .rla{width:76px}#panel .rld{column-gap:10px;padding-inline:10px}#panel .rli h3{font-size:16px}#panel .rli p{font-size:12.5px}#panel .rli .rlv{font-size:15.5px}.rlt{gap:3px}.rlt .ico,.rlt .coin{width:12px;height:12px}.rlt small{gap:2px;font-size:11px}.rlt b{font-size:13.5px}html[lang=en] .rlt .ico,html[lang=en] .rlt .coin{display:none}html[lang=en] .rlt small{font-size:10.5px;letter-spacing:-.03em}}
+.sheet:has(.rlc) .scroll{margin:0;padding:0 40px 2px 0}
 /* ดันเจี้ยน */
 .side .dgfil{flex:none;grid-template-columns:1fr 1fr;gap:5px;margin:0}.side .dgfil button{min-height:40px}.side .dgfil b{font-size:13px}.side .dgfil .dot::after{right:-2px}@media (max-height:360px){.side .dgfil~.row .keys{display:none}}@media (max-height:400px){.side .dgfil button{min-height:36px;padding-block:0}}
 .dgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:16px}.dgs>.dgb{margin:12px 0 8px}.dgs>.dgb:only-child{grid-column:1/-1;max-width:520px}
@@ -242,7 +243,7 @@ dialog:has(.sets){width:min(680px,calc(100vw - 16px - var(--sl) - var(--sr)))}.s
 /* ทีมของผู้เล่น: ทีมอยู่ซ้าย รูนอยู่ขวา */
 dialog:has(.pteam){width:min(760px,calc(100vw - 16px - var(--sl) - var(--sr)))}.pteam{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 22px;align-items:start}.pteam .afaces{margin-top:4px}#look h4{margin-top:0}.pteam:has(#look:empty){grid-template-columns:minmax(0,370px);justify-content:center}
 /* ภาษาอังกฤษ: คำยาวกว่าไทย ย่อเฉพาะที่ล้น */
-html[lang=en] .item h3{font-size:13px}html[lang=en] .side .mtab b{font-size:10px}html[lang=en] .side .ofil,html[lang=en] .side .plain{font-size:11px;letter-spacing:-.02em}html[lang=en] .side .seg:not(.qseg) button,html[lang=en] dialog .side .seg button{font-size:12px;letter-spacing:-.02em}html[lang=en] .altar p{font-size:12.5px;line-height:1.35}html[lang=en] dialog .seg button{font-size:12px;letter-spacing:-.03em}html[lang=en] .rset{font-size:11px;gap:4px;padding-right:5px}@media(max-width:760px){html[lang=en] .rset .pips{display:none}}
+html[lang=en] .side .mtab b{font-size:10px}html[lang=en] .side .ofil,html[lang=en] .side .plain{font-size:11px;letter-spacing:-.02em}html[lang=en] .side .seg:not(.qseg) button,html[lang=en] dialog .side .seg button{font-size:12px;letter-spacing:-.02em}html[lang=en] .altar p{font-size:12.5px;line-height:1.35}html[lang=en] dialog .seg button{font-size:12px;letter-spacing:-.03em}html[lang=en] .rset{font-size:11px;gap:4px;padding-right:5px}@media(max-width:760px){html[lang=en] .rset .pips{display:none}}
 
 /* หน้าภารกิจ: แถบอีเวนต์ เช็คชื่อ แท็บ ปุ่มท้าย แถวละอย่าง ไม่ทับกัน */
 #dlgBody>.paper:has(>.quests){grid-template-rows:auto auto auto minmax(0,1fr)}.paper:has(>.quests)>.go{grid-row:4}.quests>.seg{grid-row:3}.qlist{grid-row:1/5}

@@ -160,17 +160,28 @@ function coolers() {
 
 // ---------- หน้าเมนู
 let tab = 'battle', qty = 1, hid = 'suriyan', sub = 'stat', page = 0; // page = บทที่เปิดดูในหน้าแผนที่
-const heroQty = () => qty === 'max' ? 10 : qty; // หน้าฮีโร่มีแค่ x1 x10 (ผู้ใช้ให้เปลี่ยนปุ่มสูงสุดเป็นปุ่ม i 2026-12-28) ปุ่มสูงสุดเหลือที่หน้าสมบัติ
-const need = id => Math.min(heroQty(), game.lvRoom(id) || 1); // ไม่เกินเพดานเลเวล
+const need = id => Math.min(qty, game.lvRoom(id) || 1); // ไม่เกินเพดานเลเวล
 let heroNo = null; // ทีมที่กำลังดูในหน้าฮีโร่ (null = ทีมที่ลงด่านอยู่)
 const seeNo = () => heroNo ?? game.s.teamNo, inTeams = id => game.s.teams.map((t, i) => t.includes(id) ? i : -1).filter(i => i >= 0);
 let line = ''; // สายที่กรองอยู่ในหน้าฮีโร่ ('' = ทั้งหมด)
 let openSeen = {};
-const relicNeed = id => qty === 'max' ? Math.min(game.relicLeft(id), Math.max(1, game.relicBuy(id))) : Math.min(qty, game.relicLeft(id));
+// หน้าสมบัติ (ผู้ใช้ให้ออกแบบใหม่ 2027-01-01): ตู้โชว์ 8 ช่อง แตะเลือกแล้วอัปในแผงใหญ่ ไม่มีปุ่ม x1 x10 สูงสุด กดปุ่มอัปค้าง = อัปรัว
+let relSel = '';
+const relPick = () => R[relSel] ? relSel : relSel = Object.keys(R).find(id => game.relicOpen(id) && game.relicLeft(id)) || Object.keys(R)[0];
+const relVal = (r, l) => { const m = r.mul && Math.pow(r.mul, l); return !m ? '+' + pct(l * r.per) : 'x' + (m < 100 ? m.toFixed(2) : fmt(m)); };
+const relSum = () => { const up = m => m < 10 ? '+' + pct(m - 1) : 'x' + fmt(m), c = game.relicMul('crown'); return [['โจมตี', up((1 + game.relic('sword')) * game.relicMul('fang') * c)], ['ชีวิต', up((1 + game.relic('lotus')) * game.relicMul('phoenix') * c)], ['คูลดาวน์', (game.relic('bell') ? '-' : '') + pct(game.relic('bell'))], ['ทอง', up((1 + game.relic('purse')) * game.relicMul('hourglass'))]]; };
+const RELSUM = [['atk', ['sword', 'fang', 'crown']], ['hp', ['lotus', 'phoenix', 'crown']], ['time', ['bell']], ['gold', ['purse', 'hourglass']]]; // กรอบสเตตัสรวม: ไอคอน และสมบัติที่มีผล (ช่องสว่างเมื่อเลือกชิ้นนั้น)
+const relCab = () => `<div class="rlc" role="group" aria-label="เลือกสมบัติ">${Object.entries(R).map(([id, r]) => { const open = game.relicOpen(id); return `<button class="rls${open ? '' : ' lock'}" data-rl="${id}" id="rs-${id}" aria-pressed="${id === relPick()}" aria-label="${r.name}"><img src="assets/relic_${id}.png" alt="">${open ? '' : ico('lock')}<b id="rn-${id}">${open ? '' : 'Lv.' + r.need}</b></button>`; }).join('')}</div><div class="rlt" id="rlt"></div>`;
+// เอฟเฟกต์ในแผงล่าง: สีและชนิดละอองของแต่ละชิ้น  rise = ลอยขึ้น, fall = ร่วง, twk = วิบวับอยู่กับที่ (รูปละออง .rlp.<ชนิด> ใน style.css)
+const RELFX = { sword: ['#6ff2ee', 'spark', 'twk'], lotus: ['#ff9fce', 'petal', 'fall'], bell: ['#5fe3c8', 'spark', 'rise'], purse: ['#ffd257', 'coinp', 'rise'], fang: ['#ff7a3c', 'ember', 'rise'], phoenix: ['#ffae3d', 'ember', 'rise'], hourglass: ['#7fa4ff', 'spark', 'twk'], crown: ['#cf8dff', 'spark', 'twk'] };
+const relArt = (id, open) => { const [, kind, go] = RELFX[id], img = `assets/relicbig_${id}.webp`, bits = [...Array(14)].map((_, i) => `<i style="--x:${(i * 37 + 9) % 100}%;--y:${(i * 53 + 21) % 88}%;--s:${.6 + i * 7 % 10 / 12};--d:${-(i * 1.7 % 5).toFixed(1)}s;--t:${(3 + i * 3 % 7 / 3).toFixed(1)}s"></i>`).join('');
+  return `<div class="rla" id="rla">${open ? '<i class="rlr"></i>' : ''}<span class="rlm"><img src="${img}" alt="">${open ? `<i class="rlx" style="-webkit-mask-image:url(${img});mask-image:url(${img})"></i>` : ''}</span>${open ? `<span class="rlp ${kind} ${go}">${bits}</span>` : ico('lock')}</div>`; };
+const relBox = () => { const id = relPick(), r = R[id], open = game.relicOpen(id);
+  return `<div class="rld${open ? '' : ' lock'}" style="--c:${RELFX[id][0]}">${relArt(id, open)}<div class="rli"><h3>${r.name}</h3><p>${r.text}${r.mul ? ' <i>คูณทบทุกเลเวล</i>' : ''}</p>${open ? '<p class="rlv" id="rv"></p>' : `<p class="rln">ปลดล็อกเมื่อมีฮีโร่ถึงเลเวล ${r.need}</p>`}</div><div class="rlb" style="--n:${open ? r.max : 10}"><span><i id="rb"></i></span><b id="rbt"></b></div>${open ? `<div class="rlg"><button class="btn gold" data-relic="${id}" id="rup"></button><small id="rhint"></small></div>` : ''}</div>`; };
+const relicBtn = id => { if (!game.relicUp(id, 1)) return false; uiSnd('level'); store(); refresh(); if (View.level && !matchMedia('(prefers-reduced-motion:reduce)').matches) $('rla')?.animate([{ filter: 'brightness(2.2)', scale: 1.1 }, { filter: 'none', scale: 1 }], 260); return true; };
 const homeX = `<button class="orb x" data-tab="battle" aria-label="ปิด กลับหน้าผจญภัย">${ico('close')}</button>`; // ปุ่มปิดของทุกหน้าเมนู
 const sheet = (title, body, bar = '') => `<div class="sheet"><div class="plaque"><h2>${title}</h2></div>${homeX}<div class="paper">${bar && `<div class="side">${bar}</div>`}<div class="scroll">${body}</div></div></div>`;
-const qtyBar = () => `<div class="row"><span>เพิ่มครั้งละ</span><div class="seg" role="group" aria-label="จำนวนเลเวลต่อครั้ง">${[1, 10, 'max'].map(q => `<button data-qty="${q}" aria-pressed="${q === qty}">${q === 'max' ? 'สูงสุด' : 'x' + q}</button>`).join('')}</div></div>`;
-const qtySeg = () => `<div class="seg qseg"><span role="group" aria-label="จำนวนเลเวลต่อครั้ง">${[1, 10].map(q => `<button data-qty="${q}" aria-pressed="${q === heroQty()}">x${q}</button>`).join('')}</span><button data-act="bondInfo" aria-label="ธาตุ โบนัสทีม และเลเวลสูงสุด">${ico('info')}</button></div>`;
+const qtySeg = () => `<div class="seg qseg"><span role="group" aria-label="จำนวนเลเวลต่อครั้ง">${[1, 10].map(q => `<button data-qty="${q}" aria-pressed="${q === qty}">x${q}</button>`).join('')}</span><button data-act="bondInfo" aria-label="ธาตุ โบนัสทีม และเลเวลสูงสุด">${ico('info')}</button></div>`;
 // ท่าทั้ง 3 ในแท็บข้อมูล
 const skRows = id => H[id].elf ? `<div class="skrow"><img src="${skImg(id, 'normal')}" alt=""><div><small>${KINDS.normal}</small><b>${H[id].skills.normal.name}</b><p>${H[id].skills.normal.text}</p></div></div>` : Object.keys(KINDS).map(k => { const s = H[id].skills[k], on = game.awake(id); return `<div class="skrow"><img src="${skImg(id, k)}" alt=""><div><small>${KINDS[k]}</small><b>${on ? s.awake.name : s.name}</b><p>${s.text}</p><p class="aw ${on ? 'on' : ''}">${skAw(id, k)}</p>${skUps(id, k)}</div></div>`; }).join('');
 const elfNote = id => `<p class="skt"><b>ภูตธาตุ</b> มีแค่โจมตีปกติ อัพดาวและย่อยไม่ได้ ได้จากการรีเซ็ตดาวฮีโร่ มีไว้ใส่ช่องอัพดาวม่วงและแดงของฮีโร่${H[id].element} ตอนนี้มี <b>${fmt(game.s.cards[H[id].kind] || 0)} ตัว</b> ใช้หมดแล้วตัวที่ลงสนามไม่หาย</p>`;
@@ -338,9 +349,7 @@ const PANEL = {
       `<div class="seg wide" role="group" aria-label="เลือกดูรูน">${[['hero', 'ฮีโร่', wear.length], ['', 'ทั้งหมด', n('')], ['red', 'แดง', n('red')], ['blue', 'น้ำเงิน', n('blue')], ['green', 'เขียว', n('green')]].map(([k, t, q]) => `<button data-bag="${k}" aria-pressed="${k === c}" ${k === 'hero' && !q ? 'disabled' : ''}>${t} <small>${q}</small></button>`).join('')}</div><div class="row"><span class="keys">${ico('stone')}<b>${fmt(game.s.runes.stone)}</b> <small>คลัง ${game.bagN()}/${RU.bag}</small></span><span class="minis"><button class="plain mini" data-act="setInfo" aria-label="ดูโบนัสชุดรูน">${ico('info')}ชุด</button><button class="plain mini" data-act="runeBulk">แยก/แปลง</button><button class="plain mini" data-tab="dungeon">ดันเจี้ยน</button></span></div>`); },
   heroes: () => sheet('ฮีโร่', heroGrid(), `<div class="seg wide lines" role="group" aria-label="กรองตามสาย">${[['', 'ทั้งหมด'], ...Object.entries(DATA.classes).map(([k, c]) => [k, c.name])].map(([k, n]) => `<button data-line="${k}" aria-pressed="${k === line}">${k ? ico(CLS[k]) : ''}${n}</button>`).join('')}</div><div class="row hbar"><span class="minis"><button class="plain mini" data-act="melt">${ico('melt')}ย่อย</button></span>${qtySeg()}</div>`),
   hero: () => `<div class="hpage ${ELEM[hid]}"><div class="stand">${standPic(hid, peek ?? game.form(hid))}${peekTag(hid)}<div class="head"><div class="plaque">${elem(hid)}<h2>${H[hid].name}</h2></div><span>${rar(hid)}${stars(game.s.heroes[hid].star)}<b id="lv-${hid}"></b></span></div>${Object.keys(game.s.heroes).length > 1 ? `<button class="arrow" data-step="-1" aria-label="ฮีโร่ก่อนหน้า">${ico('prev')}</button><button class="arrow" data-step="1" aria-label="ฮีโร่ถัดไป">${ico('next')}</button>` : ''}</div><div class="sheetd"><div class="sub">${SUB[sub](hid)}</div><button class="btn gold" data-up="${hid}" id="up-${hid}"></button></div></div>`,
-  relics: () => sheet('สมบัติ', Object.entries(R).map(([id, r]) => { const lv = game.s.relics[id] || 0;
-    if (!game.relicOpen(id)) return `<div class="item locked"><div class="rel off"><img class="tile" src="assets/relic_${id}.png" alt="">${ico('lock')}</div><div><h3>${r.name}</h3><p>${r.text}</p><p class="need">ปลดล็อกเมื่อมีฮีโร่ถึงเลเวล ${r.need}</p><div class="bar"><i id="rl-${id}"></i></div></div></div>`;
-    return `<div class="item"><div class="rel ${lv ? '' : 'off'}"><img class="tile" src="assets/relic_${id}.png" alt=""><b>Lv.${lv}${r.max ? '/' + r.max : ''}</b></div><div><h3>${r.name}</h3><p>${r.text}</p><p class="lvl" id="rv-${id}"></p></div><button class="btn gold" data-relic="${id}" id="rup-${id}"></button></div>`; }).join('') + `<p class="note">สมบัติเป็นพาสซีฟของทั้งทีม ทำงานตลอดเวลา อัปเลเวลด้วยทอง ชิ้นที่ขึ้นเป็น x จะคูณทบทุกเลเวล</p>`, qtyBar()),
+  relics: () => sheet('สมบัติ', relBox(), relCab()),
   shop: () => { slipLook(); const w = game.s.shop, P = DATA.premium, prem = game.premium(), off = Pay.mode === 'off';
     const buy = buyBtn, one = id => DATA.shop.find(p => p.id === id), month = one('premium'), plus = one('plus'), gems = DATA.shop.filter(p => /^gem/.test(p.id)), isPlus = game.plus();
     return sheet('ร้านค้า', `${off ? '<p class="shopnote">ร้านค้ายังไม่เปิดขาย</p>' : Pay.mode === 'test' ? '<p class="shopnote">โหมดทดสอบ: กดซื้อได้ แต่ไม่ตัดเงินจริง</p>' : `<p class="shopnote">${Pay.sandbox ? 'โหมดทดสอบระบบจ่ายเงิน: ไม่ตัดเงินจริง' : Pay.slip ? 'สแกน QR โอนเงินแล้วแนบสลิป ของเข้าเมื่อทีมงานตรวจแล้ว' : Pay.ways.includes('card') ? 'จ่ายด้วยพร้อมเพย์หรือบัตร' : 'จ่ายด้วยพร้อมเพย์ สแกน QR ได้ทุกแอปธนาคาร'}</p>${paidWipe()}`}<div id="slips">${slipRows()}</div>
@@ -667,12 +676,12 @@ function refresh() {
   const open = Object.keys(R).filter(id => game.relicOpen(id)), fresh = openSeen.g === game ? open.filter(id => !openSeen.l.includes(id)) : [];
   openSeen = { g: game, l: open };
   if (fresh.length) { toast(`ปลดล็อกสมบัติใหม่: ${fresh.map(id => R[id].name).join(', ')}`); if (tab === 'relics') redraw(); }
-  if (tab === 'relics') for (const [id, r] of Object.entries(R)) {
-    if (!game.relicOpen(id)) { const i = $('rl-' + id); if (i) i.style.width = Math.min(100, game.topLv() / r.need * 100) + '%'; continue; }
-    const lv = s.relics[id] || 0, n = relicNeed(id), c = game.relicCost(id, n), b = $('rup-' + id);
-    const v = l => { const m = r.mul && Math.pow(r.mul, l); return !m ? '+' + pct(l * r.per) : 'x' + (m < 100 ? m.toFixed(2) : fmt(m)); };
-    html('rv-' + id, `${v(lv)}${n ? ` → <b>${v(lv + n)}</b>` : ''}`);
-    html('rup-' + id, n ? `เพิ่ม ${n}<small><i class="coin"></i> ${fmt(c)}</small>` : 'เต็มแล้ว'); b.disabled = !n || c > s.gold;
+  if (tab === 'relics' && $('rlt')) {
+    for (const id in R) { if (!game.relicOpen(id)) continue; const left = game.relicLeft(id); html('rn-' + id, left ? `Lv.${s.relics[id] || 0}` : 'เต็ม'); $('rs-' + id).classList.toggle('max', !left); $('rs-' + id).classList.toggle('can', !!left && game.relicCost(id) <= s.gold); }
+    html('rlt', relSum().map(([k, v], i) => `<div class="${RELSUM[i][0]}${RELSUM[i][1].includes(relPick()) ? ' on' : ''}${/[1-9]/.test(v) ? '' : ' nil'}"><small>${RELSUM[i][0] === 'gold' ? '<i class="coin"></i>' : ico(RELSUM[i][0])}${k}</small><b>${v}</b></div>`).join(''));
+    const id = relPick(), r = R[id], open = game.relicOpen(id), lv = open ? s.relics[id] || 0 : Math.min(game.topLv(), r.need), top = open ? r.max : r.need; $('rb').style.width = Math.min(100, lv / top * 100) + '%'; html('rbt', `${lv}/${top}`);
+    if (open) { const left = game.relicLeft(id), c = left ? game.relicCost(id) : 0, b = $('rup'); html('rv', `${relVal(r, lv)}${left ? ` <i>→</i> <b>${relVal(r, lv + 1)}</b>` : ''}`);
+      html('rup', left ? `อัปเลเวล<small><i class="coin"></i> ${fmt(c)}</small>` : 'เต็มแล้ว'); b.disabled = !left || c > s.gold; html('rhint', !left ? 'เลเวลสูงสุดแล้ว' : c > s.gold ? `ทองขาดอีก ${fmt(c - s.gold)}` : 'กดค้างเพื่ออัปรัว'); }
   }
   if (tab === 'hero') html('d-st', statRows(hid));
   if (tab === 'map' && bestSeen !== s.best * 1e6 + s.stage) { const first = !bestSeen; bestSeen = s.best * 1e6 + s.stage; if (!first) redraw(); }
@@ -1947,8 +1956,8 @@ const levelBtn = id => { if (!game.lvRoom(id)) { if (holdT) return false; if (ga
 let holdT = 0, held = false; // held = เพิ่งอัปรัวมา คลิกที่ตามมาตอนปล่อยนิ้วไม่นับ
 const holdEnd = () => { clearTimeout(holdT); holdT = 0; };
 document.addEventListener('pointerdown', e => {
-  holdEnd(); held = false; const b = e.target.closest('[data-up],[data-melth]'); if (!b || b.disabled || e.button || !e.isPrimary) return;
-  let gap = 130; const run = () => { if (!b.isConnected || b.disabled) return holdEnd(); held = true; const m = b.dataset.melth?.split(':'); if (!(m ? meltAdd(m[0], +m[1]) : levelBtn(b.dataset.up))) return holdEnd(); gap = Math.max(50, gap * .93); holdT = setTimeout(run, gap); };
+  holdEnd(); held = false; const b = e.target.closest('[data-up],[data-melth],[data-relic]'); if (!b || b.disabled || e.button || !e.isPrimary) return;
+  let gap = 130; const run = () => { if (!b.isConnected || b.disabled) return holdEnd(); held = true; const m = b.dataset.melth?.split(':'); if (!(m ? meltAdd(m[0], +m[1]) : b.dataset.relic ? relicBtn(b.dataset.relic) : levelBtn(b.dataset.up))) return holdEnd(); gap = Math.max(50, gap * .93); holdT = setTimeout(run, gap); };
   holdT = setTimeout(run, 350);
 });
 for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, holdEnd);
@@ -2028,9 +2037,10 @@ document.addEventListener('click', e => {
   else if (d.enter) { const [id, f] = d.enter.split(':'); if (bagStop(d, id)) bagAsk(id, f, 'enter'); else if (game.enterDungeon(id, +f, dgTeam(id), SOUL[id] ? palOf(id) : null)) { dlg.close(); openTab('battle'); } }
   else if (d.sweep) { const [id, f] = d.sweep.split(':'), stop = bagStop(d, id), o = stop ? null : game.sweep(id, +f); if (stop) bagAsk(id, f, 'sweep'); else if (o) { SND.gift(); after(); lootShow(o); } }
   else if (d.page) toPage(+d.page);
-  else if (d.qty) { qty = d.qty === 'max' ? 'max' : +d.qty; redraw(); }
+  else if (d.qty) { qty = +d.qty; redraw(); }
   else if (d.up) { if (held && e.detail) held = false; else levelBtn(d.up); }
-  else if (d.relic) { if (game.relicUp(d.relic, relicNeed(d.relic))) { uiSnd('level'); store(); redraw(); } }
+  else if (d.relic) { if (held && e.detail) held = false; else relicBtn(d.relic); }
+  else if (d.rl) { relSel = d.rl; redraw(); $('rs-' + d.rl)?.focus({ preventScroll: true }); }
   else if (d.buy) confirmBuy(DATA.shop.find(p => p.id === d.buy));
   else if (d.pay) pay(d.pay, d.way);
   else if (d.info) { if (b.closest('.quests,.pwr')) dlg.close(); info(d.info, e.target.closest('.upstar') ? 'form' : d.at); }
