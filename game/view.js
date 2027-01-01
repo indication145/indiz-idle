@@ -178,7 +178,7 @@ class View {
       case 'boss': this.banner = { text: e.name, sub: e.duel ? 'ขอท้าประลอง!' : 'บอสปรากฏตัว!', t: 0, c: '#ff8d7a' }; this.shake = 5; break;
       case 'stage': this.banner = { text: 'ด่าน ' + Core.stageName(e.st), sub: (s => s.name + ' · ' + s.mood.name)(Scene.info(e.st)), t: 0, c: '#ffe07a' }; break;
       case 'dungeon': if (e.id === 'tower') { const F = Core.towerFloor(e.f); this.banner = { text: 'หอคอย ชั้น ' + e.f, sub: F.bossName + ' รออยู่', t: 0, c: '#ffe07a' }; break; }
-        if (e.id === 'maze') { const p = this.g.place(); this.banner = { text: 'ห้องที่ ' + (this.g.dg.row + 1), sub: p.calm ? 'มอนสเตอร์ 2 คลื่น' : p.bossName + ' รออยู่', t: 0, c: '#8ffbe2' }; break; }
+        if (e.id === 'maze') { const p = this.g.place(); this.banner = { text: `ชั้น ${(this.g.dg.fl || 0) + 1} ห้อง ${this.g.dg.row + 1}`, sub: p.calm ? 'มอนสเตอร์ 2 คลื่น' : p.bossName + ' รออยู่', t: 0, c: '#8ffbe2' }; break; }
         if (DATA.souls.list[e.id]) { this.banner = { text: DATA.souls.list[e.id].name, sub: 'ดันเจี้ยนพิเศษ ระดับ' + DATA.souls.name, t: 0, c: '#ffb691' }; break; }
         this.banner = { text: DATA.dungeons[e.id].name, sub: (DATA.dungeons[e.id].gold ? 'ดันเจี้ยนทอง ระดับ' : DATA.dungeons[e.id].mat ? 'ดันเจี้ยนวัตถุดิบ ระดับ' : 'ดันเจี้ยนรูน ระดับ') + DATA.dungeon.floors[e.f - 1].name, t: 0, c: '#d6b4ff' }; break;
       case 'stun': this.popup(e.x, y - 104, 'มึน!', '#ffe97a', 14); break;

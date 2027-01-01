@@ -36,8 +36,18 @@ test('แพ้: คนที่ลงล้ม คนที่เหลือ�
 test('หมดเวลาในห้อง = ทีมที่ลงล้ม', () => {
   const [g, r] = go(); g.mazeGo(0); g.mazeFight(SQ.slice(0, 4)); g.foe = () => ({ hp: 1e300, atk: 0 }); g.spawn(); fight(g); assert.equal(r.hp[SQ[0]], 0);
 });
-test('ชนะบอส = จบรอบแบบชนะ', () => {
-  const [g, r] = go(1); g.foe = () => ({ hp: 1, atk: 0 }); r.path = [0, 0, 0, 0, 1]; assert.deepEqual(g.mazeNext(), [0]); g.mazeGo(0); assert.equal(r.open, 'fight'); g.mazeFight(SQ.slice(0, 4)); assert.ok(g.isBossStage()); fight(g); assert.equal(r.end, 'win'); assert.equal(g.mazeBox().best[1], M.rows);
+test('ชนะบอสประจำชั้น: เลือกพรหายาก ทีมได้พัก แล้วขึ้นชั้นถัดไปที่ผังใหม่และยากขึ้น', () => {
+  const [g, r] = go(1), m1 = g.mazeMap(), lv1 = g.mazeRoom({ ...r, row: 0, col: 0 }).lv; g.foe = () => ({ hp: 1, atk: 0 }); r.path = [0, 0, 0, 0, 1]; r.hp.pan = 0; r.hp.thetis = .2; r.boons = { bolt: 1 }; g.mazeGo(0); g.mazeFight(SQ.slice(0, 4)); fight(g);
+  assert.equal(r.end, ''); assert.equal(r.open, 'rare'); assert.equal(g.mazeBox().best[1], M.rows); assert.deepEqual(g.mazeNext(), []); const s = cleanSave(JSON.parse(JSON.stringify(g.s))); assert.deepEqual(s.maze, g.s.maze); // ปิดเกมตอนเลือกพรแล้วยังอยู่
+  const o = g.mazePick(0); assert.equal(o.up, 2); assert.equal(r.fl, 1); assert.deepEqual(r.path, []); assert.equal(r.hp.pan, M.rest.rise); assert.ok(Math.abs(r.hp.thetis - .2 - M.rest.heal) < 1e-9); assert.ok(r.coin >= M.coin.boss); assert.deepEqual(g.mazeNext(), [0, 1, 2]); assert.notDeepEqual(g.mazeMap(), m1); assert.ok(g.mazeRoom({ ...r, row: 0, col: 0 }).lv > lv1);
+  assert.deepEqual(cleanSave(JSON.parse(JSON.stringify(g.s))).maze, g.s.maze); g.mazeGo(0); assert.ok(g.mazeFight(SQ.slice(0, 4))); assert.equal(g.dg.fl, 1); fight(g); assert.equal(g.mazePick(0).up, 0); assert.equal(g.mazeBox().best[1], M.rows + 1);
+});
+test('รอบที่ค้างจากรุ่น 1 ชั้นเล่นต่อได้ บอส 3 ชั้นไม่ซ้ำกัน', () => {
+  const [g] = go(1); g.mazeGo(0); g.s.maze.run.open = ''; const j = JSON.parse(JSON.stringify(g.s)); delete j.maze.run.fl; const s = cleanSave(j); assert.equal(s.maze.run.fl, 0); assert.deepEqual(s.maze.run.path, [0]);
+  for (let i = 0; i < 60; i++) { const b = [0, 1, 2].map(f => mazeMap('2027-' + i, f)[M.rows - 1][0].b); assert.equal(new Set(b).size, 3); assert.equal(DATA.biomes[b[2]].boss, 'minotaur'); } assert.equal(M.step.length, M.tiers);
+});
+test('ชนะบอสชั้นสุดท้าย = จบรอบแบบชนะ', () => {
+  const [g, r] = go(1); g.foe = () => ({ hp: 1, atk: 0 }); r.fl = M.tiers - 1; r.path = [0, 0, 0, 0, 1]; assert.deepEqual(g.mazeNext(), [0]); g.mazeGo(0); assert.equal(r.open, 'fight'); g.mazeFight(SQ.slice(0, 4)); assert.ok(g.isBossStage()); fight(g); assert.equal(r.end, 'win'); assert.equal(g.mazeBox().best[1], M.rows * M.tiers);
 });
 test('พรทุกแบบมีผล และหมดเมื่อออกจากเขาวงกต', () => {
   const [g, r] = go(), base = { ...g.runeStat('circe') }; for (const k in M.boons) { const b = M.boons[k]; r.boons = { [k]: 3 }; g.mazeGo(0) || (r.open = 'fight'); assert.ok(g.mazeFight(['circe', 'pan'])); if (b.stat) { assert.ok(b.stat in base, k); assert.ok(Math.abs(g.runeStat('circe')[b.stat] - base[b.stat] - b.v[2]) < 1e-9, k); } else assert.equal(g.mz[k], b.v[2]); if (k === 'wall') assert.ok(g.units.every(u => u.shield > 0)); fight(g, 400); g.leaveDungeon(); assert.deepEqual(g.runeStat('circe'), base); r.end = ''; r.open = 'fight'; for (const id of SQ) r.hp[id] = 1; }
@@ -64,5 +74,5 @@ test('ความยาก: ง่ายผ่านแน่ ฝันร้�
 test('ภาพและไอคอนที่ใช้มีครบ', () => { const A = path.join(__dirname, '../game'), h = fs.readFileSync(A + '/index.html', 'utf8'); for (const f of ['dg_maze.webp', 'maze_floor.webp', 'ic_maze.png']) assert.ok(fs.existsSync(`${A}/assets/${f}`), f); for (const b of Object.values(M.boons)) assert.ok(h.includes(`id="i-${b.icon}"`), b.icon); for (const b of DATA.biomes) for (const k of [b.mid, b.boss]) assert.ok(fs.existsSync(`${A}/assets/map_boss_${k}.png`), k); });
 test('ป้ายบนสนามรบรองรับห้องเขาวงกต (เข้าห้อง แพ้)', () => {
   const vm = require('vm'), w = { Core: C, console, performance, Image: class {}, document: { createElement: () => ({ getContext: () => ({}) }) }, addEventListener() {}, Scene: class { static names = []; }, Num: {}, matchMedia: () => ({ matches: false }), setTimeout }; w.window = w; vm.createContext(w); vm.runInContext(fs.readFileSync(path.join(__dirname, '../game/view.js'), 'utf8'), w);
-  for (const p of [[], [0, 0, 0, 0, 0]]) { const [g, r] = go(); r.path = p; g.mazeGo(0); r.open = 'fight'; g.mazeFight(SQ.slice(0, 4)); const v = { g, shake: 0 }; w.View.prototype.event.call(v, { type: 'dungeon', id: 'maze', f: 1, x: 0, y: 0 }); assert.equal(v.banner.text, 'ห้องที่ ' + r.path.length); w.View.prototype.event.call(v, { type: 'fail', why: 'x', dg: g.dg, x: 0, y: 0 }); assert.ok(v.banner.sub.includes('ใช้คนที่เหลือ')); }
+  for (const p of [[], [0, 0, 0, 0, 0]]) { const [g, r] = go(); r.path = p; g.mazeGo(0); r.open = 'fight'; g.mazeFight(SQ.slice(0, 4)); const v = { g, shake: 0 }; w.View.prototype.event.call(v, { type: 'dungeon', id: 'maze', f: 1, x: 0, y: 0 }); assert.equal(v.banner.text, 'ชั้น 1 ห้อง ' + r.path.length); w.View.prototype.event.call(v, { type: 'fail', why: 'x', dg: g.dg, x: 0, y: 0 }); assert.ok(v.banner.sub.includes('ใช้คนที่เหลือ')); }
 });

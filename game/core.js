@@ -373,14 +373,15 @@ const DATA = {
       rare: [{ from: 1, l: ['N', 'R'], star: 2 }, { from: 21, l: ['N', 'R', 'SR'], star: 5 }, { from: 41, l: ['R', 'SR', 'SSR'], star: 8 }, { from: 61, l: ['SR', 'SSR'], star: 11 }, { from: 81, l: ['SSR'], star: 15 }] },
     prize: f => [{ gold: 300 }, { stone: 5 * (30 + f) }, { seal: 100 }, { gold: 300 }, { gems: 100 }, { rune: f < 30 ? 4 : f < 60 ? 5 : 6, runeN: 5 }, { gold: 300 }, { stone: 5 * (30 + f) }, { seal: 100 }, f % 20 ? { gems: 300, soul: 150 } : { ticket: 5, soul: 150 }][(f - 1) % 10], // runeN = รูนกี่เม็ด
   },
-  // เขาวงกตรายสัปดาห์ (ผู้ใช้อนุมัติกติกา 2027-01-01 ROADMAP หัวข้อ 22)  on = เซิร์ฟเวอร์ที่เปิดให้เข้า  trial = รุ่นทดลอง 1 ชั้น: ไม่นับสิทธิ์ ไม่แจกรางวัล
+  // เขาวงกตรายสัปดาห์ (ผู้ใช้อนุมัติกติกา 2027-01-01 ROADMAP หัวข้อ 22)  on = เซิร์ฟเวอร์ที่เปิดให้เข้า  trial = รุ่นทดลอง: ไม่นับสิทธิ์ ไม่แจกรางวัล
   // squad = พาไปได้กี่ตัว min = อย่างน้อย  runs = รอบต่อสัปดาห์  rows = ห้องต่อชั้น (ห้องสุดท้ายบอส) cols = ทางเดินกี่แถว
+  // tiers = กี่ชั้น step = ความยากของแต่ละชั้นเป็นกี่เท่าของชั้นแรก  rest = พักหลังล้มบอสประจำชั้น: คนที่ไหวฟื้น heal คนที่ล้มกลับมาด้วยเลือด rise  (floors คือระดับความยาก ไม่ใช่ชั้น)
   // lv = ความยากเป็นกี่เท่าของด่านไกลสุดที่ผ่านตอนเริ่มรอบ (ใช้เลขด่านตายตัวแล้วจำลองได้แต่ง่ายไปกับเป็นไปไม่ได้ เพราะพลังแต่ละสัปดาห์ห่างกันมาก) grow = ยากขึ้นต่อห้อง  foe = [ชีวิต, โจมตี] คูณศัตรูแต่ละแบบของห้อง (ปรับด้วย node tests/maze-balance.js)
   maze: {
-    name: 'เขาวงกตไดดาลัส', on: [1, 2], trial: true, need: 30, squad: 8, min: 4, runs: 3, rows: 6, cols: 3,
-    floors: [{ name: 'ง่าย', lv: .7 }, { name: 'ปกติ', lv: .88 }, { name: 'ยาก', lv: 1.02 }, { name: 'ฝันร้าย', lv: 1.07 }], grow: .04,
+    name: 'เขาวงกตไดดาลัส', on: [1, 2], trial: true, need: 30, squad: 8, min: 4, runs: 3, tiers: 3, rows: 6, cols: 3, step: [1, 1.15, 1.3], rest: { heal: .4, rise: .5 },
+    floors: [{ name: 'ง่าย', lv: .7 }, { name: 'ปกติ', lv: .86 }, { name: 'ยาก', lv: .97 }, { name: 'ฝันร้าย', lv: 1.02 }], grow: .04,
     foe: { fight: [2, 7], elite: [1.5, 7], boss: [2, 7] }, time: { fight: 75, boss: 60 }, mend: .35, // time = วินาทีต่อห้อง หมดเวลา = ทีมที่ลงล้มทั้งชุด  mend = คำสาปเขาวงกต ฟื้นเลือดตอนสู้ได้ผลเท่านี้ (ไม่งั้นมีหมอคนเดียวเลือดเต็มตลอด ไม่ต้องสลับตัว)
-    coin: { fight: 20, elite: 35, chest: 45, pass: 10, statue: 30, curse: 60 }, // pass = ไม่รับพร
+    coin: { fight: 20, elite: 35, chest: 45, pass: 10, statue: 30, curse: 60, boss: 40 }, // pass = ไม่รับพร
     spring: { heal: .4, rise: .6 }, shop: { boon: 35, potion: 25, rise: 45, heal: .3, back: .5 }, quiz: { blood: .2, pray: .2, bet: 20, win: 60, curse: .5 },
     // พรจากเทพ: v = ค่าที่ระดับ 1 2 3 (ได้ซ้ำ = ระดับเพิ่ม) พรหายากได้ทีเดียว 2 ระดับ  stat = บวกเข้าค่ารูนของทั้งทีม  ชนิดอื่นทำงานใน core.js ผ่าน game.mz
     boons: {
@@ -788,10 +789,10 @@ function cleanMile(j) {
 // เขาวงกต: รอบที่ค้างอยู่ใช้ได้เฉพาะที่ทีมยังมีครบและทางเดินถูกต้อง ไม่งั้นทิ้งรอบ
 function cleanMaze(j, heroes) {
   const M = DATA.maze, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, arr = v => Array.isArray(v) ? v : [], num = (v, max) => typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(0, v)) : 0, int = (v, max) => Math.floor(num(v, max)), day = v => typeof v === 'string' && /^[\d-]{1,10}$/.test(v) ? v : '';
-  const o = { week: day(obj(j).week), n: int(obj(j).n, 1e4), best: {}, run: null }, r = obj(obj(j).run); for (let f = 1; f <= M.floors.length; f++) { const v = int(obj(obj(j).best)[f], M.rows); if (v) o.best[f] = v; }
+  const o = { week: day(obj(j).week), n: int(obj(j).n, 1e4), best: {}, run: null }, r = obj(obj(j).run); for (let f = 1; f <= M.floors.length; f++) { const v = int(obj(obj(j).best)[f], M.rows * M.tiers); if (v) o.best[f] = v; }
   const squad = [...new Set(arr(r.squad))].filter(id => typeof id === 'string' && Object.hasOwn(heroes, id)).slice(0, M.squad), path = arr(r.path).map(c => int(c, M.cols - 1)).slice(0, M.rows), f = int(r.f, M.floors.length); if (!f || !day(r.week) || squad.length < M.min || squad.length !== arr(r.squad).length) return o;
   const open = ['', 'fight', 'boon', 'rare', 'spring', 'chest', 'shop', 'quiz'].includes(r.open) ? r.open : ''; if (open && !path.length) return o;
-  o.run = { week: r.week, no: int(r.no, 1e4), f, lv: Math.max(1, int(r.lv, 1e6)), squad, team: arr(r.team).filter(id => squad.includes(id)).slice(0, DATA.slots.length), path, open, coin: int(r.coin, 1e4), turn: int(r.turn, 1e3), buy: [...new Set(arr(r.buy).map(k => int(k, 9)))], end: ['win', 'lose'].includes(r.end) ? r.end : '',
+  o.run = { week: r.week, no: int(r.no, 1e4), f, lv: Math.max(1, int(r.lv, 1e6)), squad, team: arr(r.team).filter(id => squad.includes(id)).slice(0, DATA.slots.length), path, open, fl: int(r.fl, M.tiers - 1), coin: int(r.coin, 1e4), turn: int(r.turn, 1e3), buy: [...new Set(arr(r.buy).map(k => int(k, 9)))], end: ['win', 'lose'].includes(r.end) ? r.end : '',
     hp: Object.fromEntries(squad.map(id => [id, typeof obj(r.hp)[id] === 'number' ? num(r.hp[id], 1) : 1])), sk: Object.fromEntries(squad.map(id => [id, num(obj(r.sk)[id], 1)])), boons: Object.fromEntries(Object.keys(obj(r.boons)).filter(k => Object.hasOwn(M.boons, k)).map(k => [k, int(r.boons[k], 3)]).filter(q => q[1])) };
   return o;
 }
@@ -1928,7 +1929,7 @@ class Game {
   canDaily(today, now) { const o = this.dailyGift(today, now); return o.gems + o.ticket > 0; }
   claimDaily(today, now) { const o = this.dailyGift(today, now), w = this.s.shop; if (!(o.gems + o.ticket)) return null; if (o.gems) w.day = today; if (o.ticket) w.plusDay = today; this.s.gems += o.gems; this.s.ticket += o.ticket; return o; }
 
-  // ---------- เขาวงกต  รอบที่กำลังเล่น = s.maze.run  { week, no, f ระดับ, squad ที่พาไป, team ชุดล่าสุดที่ลง, path ช่องที่เดินแล้ว (เลขทางเดินของแต่ละแถว), open ห้องที่ยังทำไม่เสร็จ, coin, turn ลำดับการสุ่ม, buy ของที่ซื้อแล้ว, end, hp sk สัดส่วนเลือดและคูลดาวน์, boons ระดับพร }
+  // ---------- เขาวงกต  รอบที่กำลังเล่น = s.maze.run  { week, no, f ระดับ, squad ที่พาไป, team ชุดล่าสุดที่ลง, fl ชั้นที่อยู่ (0-2), path ช่องที่เดินแล้วในชั้นนี้ (เลขทางเดินของแต่ละแถว), open ห้องที่ยังทำไม่เสร็จ, coin, turn ลำดับการสุ่ม, buy ของที่ซื้อแล้ว, end, hp sk สัดส่วนเลือดและคูลดาวน์, boons ระดับพร }
   // ผังมาจากสัปดาห์ พรและเหตุการณ์มาจากสัปดาห์ + เลขรอบ ปิดเกมเปิดใหม่ได้ตัวเลือกเดิม
   mazeOpen() { return DATA.maze.on.includes(api.server); }
   mazeReady() { return this.mazeOpen() && this.s.best > DATA.maze.need; }
@@ -1936,23 +1937,24 @@ class Game {
   mazeLeft(now) { return DATA.maze.trial ? Infinity : Math.max(0, DATA.maze.runs - this.mazeBox(now).n); }
   mazeStart(f, ids, now) {
     const M = DATA.maze, m = this.mazeBox(now), l = [...new Set(ids)]; if (!this.mazeReady() || m.run || !M.floors[f - 1] || this.mazeLeft(now) < 1 || l.length < M.min || l.length > M.squad || l.some(id => !this.s.heroes[id])) return false;
-    m.n++; const all = v => Object.fromEntries(l.map(id => [id, v])); m.run = { week: m.week, no: m.n, f, lv: this.mazeLv(f), squad: l, team: [], path: [], open: '', coin: 0, turn: 0, buy: [], end: '', hp: all(1), sk: all(.4), boons: {} }; return true;
+    m.n++; const all = v => Object.fromEntries(l.map(id => [id, v])); m.run = { week: m.week, no: m.n, f, lv: this.mazeLv(f), squad: l, team: [], fl: 0, path: [], open: '', coin: 0, turn: 0, buy: [], end: '', hp: all(1), sk: all(.4), boons: {} }; return true;
   }
   mazeLv(f) { return Math.round((this.s.best - 1) * DATA.maze.floors[f - 1].lv); } // ความยากของระดับ f เทียบเท่าด่านไหน
   mazeRnd(k) { const r = this.s.maze.run; return seedRnd(`${r.week}:${r.no}:${r.f}:${r.turn}:${k}`); }
-  mazeMap() { return mazeMap(this.s.maze.run ? this.s.maze.run.week : this.mazeBox().week); }
+  mazeMap() { const r = this.s.maze.run; return r ? mazeMap(r.week, r.fl) : mazeMap(this.mazeBox().week); }
+  mazeFar() { const r = this.s.maze.run; return (r.fl || 0) * DATA.maze.rows + r.path.length; } // ห้องที่เท่าไรนับจากชั้นแรก
   // ทางที่เดินต่อได้ (เลขช่องในแถวถัดไป)
   mazeNext() { const r = this.s.maze.run; if (!r || r.end || r.open) return []; const row = this.mazeMap()[r.path.length], at = r.path[r.path.length - 1]; return !row ? [] : row.map((q, i) => i).filter(i => !r.path.length || row.length === 1 || Math.abs(i - at) <= 1); }
   mazeUp() { const r = this.s.maze.run; return r.squad.filter(id => r.hp[id] > 0); } // คนที่ยังไม่ล้ม
-  mazeRoom({ lv, row, col, week }) {
-    const M = DATA.maze, q = mazeMap(week)[row][col], b = DATA.biomes[q.b], boss = q.t === 'boss', mid = q.t === 'elite';
-    return { name: M.name, t: q.t, calm: q.t === 'fight', lv: Math.round(lv * (1 + M.grow * row)), foe: M.foe[q.t], scene: q.b * DATA.perBiome + 1 + row, mons: b.mons, boss: mid ? b.mid : b.boss, bossName: q.t === 'fight' ? 'ห้องสู้' : mid ? b.midName : b.bossName };
+  mazeRoom({ lv, row, col, week, fl = 0 }) {
+    const M = DATA.maze, q = mazeMap(week, fl)[row][col], b = DATA.biomes[q.b], boss = q.t === 'boss', mid = q.t === 'elite';
+    return { name: M.name, t: q.t, calm: q.t === 'fight', fl, last: boss && fl >= M.tiers - 1, lv: Math.round(lv * M.step[fl] * (1 + M.grow * row)), foe: M.foe[q.t], scene: q.b * DATA.perBiome + 1 + row, mons: b.mons, boss: mid ? b.mid : b.boss, bossName: q.t === 'fight' ? 'ห้องสู้' : mid ? b.midName : b.bossName };
   }
   // ทีมแนะนำของห้อง: ชุดเดิมที่ยังไหวก่อน แล้วเติมตัวที่เลือดเหลือและแรงสุด
   mazeTeam() { const r = this.s.maze.run, up = this.mazeUp(), old = r.team.filter(id => up.includes(id)), v = Object.fromEntries(up.map(id => [id, this.power([id]) * r.hp[id]])); return this.lineUp([...old, ...up.filter(id => !old.includes(id)).sort((a, b) => v[b] - v[a])].slice(0, DATA.slots.length)); }
   // เดินเข้าห้อง col ของแถวถัดไป  ห้องสู้ต้องเรียก mazeFight ต่อ
   mazeGo(col) { const r = this.s.maze.run; if (this.dg || !this.mazeNext().includes(col)) return false; const t = this.mazeMap()[r.path.length][col].t; r.path.push(col); r.turn++; r.buy = []; r.open = t === 'elite' || t === 'boss' ? 'fight' : t; return true; }
-  mazeHere() { const r = this.s.maze.run, row = r.path.length - 1; return row < 0 ? null : { f: r.f, lv: r.lv, row, col: r.path[row], week: r.week }; }
+  mazeHere() { const r = this.s.maze.run, row = r.path.length - 1; return row < 0 ? null : { f: r.f, lv: r.lv, fl: r.fl || 0, row, col: r.path[row], week: r.week }; }
   mazeFight(ids) {
     const r = this.s.maze.run, up = r && this.mazeUp(), l = [...new Set(ids)]; if (!r || this.dg || r.open !== 'fight' || !l.length || l.length > DATA.slots.length || l.some(id => !up.includes(id))) return false;
     r.team = l.slice(); this.startStage(this.s.stage, true, { id: 'maze', ...this.mazeHere(), squad: l }); return true;
@@ -1966,9 +1968,9 @@ class Game {
   // จดเลือดและคูลดาวน์ของทีมที่ลงสนามกลับเข้ารอบ
   mazeKeep() { const r = this.s.maze.run; if (r) for (const u of this.units) if (u.id in r.hp) { r.hp[u.id] = u.dead ? 0 : Math.min(1, u.hp / u.max); r.sk[u.id] = Math.min(1, u.sk / this.stat(u.id).cd); } }
   mazeWin() {
-    const r = this.s.maze.run; this.mazeKeep(); this.mazeWon = this.mazeDone = true; if (!r) return; const t = this.place().t, M = DATA.maze, n = r.path.length;
+    const r = this.s.maze.run; this.mazeKeep(); this.mazeWon = this.mazeDone = true; if (!r) return; const t = this.place().t, M = DATA.maze, n = this.mazeFar();
     const m = this.mazeBox(); if (n > (m.best[r.f] || 0)) m.best[r.f] = n; r.coin += M.coin[t] || 0; if (this.mz.dawn) this.mazeHeal(this.mz.dawn);
-    if (t === 'boss') { r.open = ''; r.end = 'win'; } else { r.open = t === 'elite' ? 'rare' : 'boon'; r.turn++; }
+    if (this.place().last) { r.open = ''; r.end = 'win'; } else { r.open = t !== 'fight' ? 'rare' : 'boon'; r.turn++; }
   }
   mazeLost() { const r = this.s.maze.run; if (!r) return; this.mazeKeep(); this.mazeDone = true; for (const u of this.units) if (u.id in r.hp) r.hp[u.id] = 0; if (!this.mazeUp().length) { r.open = ''; r.end = 'lose'; } }
   mazeHeal(v) { const r = this.s.maze.run; for (const id of this.mazeUp()) r.hp[id] = Math.min(1, r.hp[id] + v); }
@@ -1977,7 +1979,9 @@ class Game {
     const r = this.s.maze.run, rnd = this.mazeRnd('boon'), l = Object.keys(DATA.maze.boons).filter(k => (r.boons[k] || 0) < 3), o = []; while (o.length < 3 && l.length) o.push(l.splice(Math.floor(rnd() * l.length), 1)[0]);
     return o.map(k => ({ k, was: r.boons[k] || 0, lv: Math.min(3, (r.boons[k] || 0) + (rare ? 2 : 1)) }));
   }
-  mazePick(i) { const r = this.s.maze.run; if (!r || this.dg || !['boon', 'rare'].includes(r.open)) return null; const o = i < 0 ? null : this.mazeOffer()[i]; if (i >= 0 && !o) return null; if (o) r.boons[o.k] = o.lv; else r.coin += DATA.maze.coin.pass; r.open = ''; return o || { coin: DATA.maze.coin.pass }; }
+  mazePick(i) { const r = this.s.maze.run; if (!r || this.dg || !['boon', 'rare'].includes(r.open)) return null; const o = i < 0 ? null : this.mazeOffer()[i]; if (i >= 0 && !o) return null; if (o) r.boons[o.k] = o.lv; else r.coin += DATA.maze.coin.pass; r.open = ''; return { ...(o || { coin: DATA.maze.coin.pass }), up: this.mazeClimb() }; }
+  // ล้มบอสประจำชั้นและเลือกพรแล้ว: พักทีมแล้วขึ้นชั้นต่อไป  คืนเลขชั้นใหม่ หรือ 0 ถ้ายังไม่จบชั้น
+  mazeClimb() { const r = this.s.maze.run, M = DATA.maze; if (r.path.length < M.rows || (r.fl || 0) >= M.tiers - 1) return 0; for (const id of r.squad) r.hp[id] = r.hp[id] > 0 ? Math.min(1, r.hp[id] + M.rest.heal) : M.rest.rise; r.fl = (r.fl || 0) + 1; r.path = []; return r.fl + 1; }
   mazeQuiz() { return ['altar', 'dice', 'statue', 'curse'][Math.floor(this.mazeRnd('quiz')() * 4)]; }
   mazeTop() { const r = this.s.maze.run; return this.mazeUp().sort((a, b) => r.hp[b] - r.hp[a] || this.power([b]) - this.power([a]))[0]; } // คนที่เลือดเหลือมากสุด
   // ทำอะไรในห้องที่ไม่ต้องสู้  คืน { text สิ่งที่เกิด } หรือ null ถ้าทำไม่ได้  id = ฮีโร่ที่จะชุบ
@@ -2079,10 +2083,11 @@ function arenaDay(now) { const d = new Date(now + (31 - DATA.resetHour) * 36e5),
 function seedRnd(t) { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = h + 0x6D2B79F5 | 0; let x = Math.imul(h ^ h >>> 15, 1 | h); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
 // ผังของสัปดาห์: แถวละ 3 ห้อง { t ชนิด, b ศัตรูจากบทไหน } แถวสุดท้ายบอสห้องเดียว  เดินได้เฉพาะช่องตรงหน้าและเยื้องข้าง 1 ช่อง
 const mazeBox = {};
-function mazeMap(week) {
-  if (mazeBox[week]) return mazeBox[week]; const rnd = seedRnd('map:' + week), one = l => l[Math.floor(rnd() * l.length)], mix = l => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }, B = DATA.biomes.length;
+function mazeMap(week, fl = 0) {
+  const key = fl ? `${week}:${fl}` : week; if (mazeBox[key]) return mazeBox[key]; const rnd = seedRnd('map:' + key), one = l => l[Math.floor(rnd() * l.length)], mix = l => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }, B = DATA.biomes.length;
   const rows = [['fight', 'fight', 'fight'], ['fight', 'fight', one(['chest', 'quiz'])], ['fight', 'elite', one(['shop', 'quiz', 'chest'])], ['fight', 'elite', one(['spring', 'quiz'])], ['spring', 'shop', one(['elite', 'fight'])]];
-  return mazeBox[week] = [...rows.map(l => { const bs = mix(Array.from({ length: B }, (_, i) => i)); return mix(l).map((t, i) => ({ t, b: bs[i] })); }), [{ t: 'boss', b: B - 1 }]]; // บอส = มิโนทอร์ เจ้าเขาวงกต
+  const bs = Array.from({ length: B - 1 }, (_, i) => i), rb = seedRnd('boss:' + week); for (let i = bs.length - 1; i > 0; i--) { const j = Math.floor(rb() * (i + 1)); [bs[i], bs[j]] = [bs[j], bs[i]]; }
+  return mazeBox[key] = [...rows.map(l => { const bs = mix(Array.from({ length: B }, (_, i) => i)); return mix(l).map((t, i) => ({ t, b: bs[i] })); }), [{ t: 'boss', b: fl >= DATA.maze.tiers - 1 ? B - 1 : bs[fl] }]]; // ชั้นสุดท้าย = มิโนทอร์ เจ้าเขาวงกต  ชั้นอื่นสุ่มตามสัปดาห์ ไม่ซ้ำกัน
 }
 const weekWait = now => { const d = (now + (31 - DATA.resetHour) * 36e5 - 3456e5) % 6048e5; return Math.ceil((6048e5 - d) / 1000); }; // อีกกี่วินาทีจบสัปดาห์ (1 ม.ค. 1970 = พฤหัส วันจันทร์แรกคือวันที่ 5)
 const resetWait = now => Math.ceil((864e5 - (now + (31 - DATA.resetHour) * 36e5) % 864e5) / 1000); // อีกกี่วินาทีถึงเวลาเติมรอบ
