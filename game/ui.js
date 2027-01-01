@@ -724,8 +724,8 @@ function teamEdit(msg = '') {
     <div class="row"><span>${l.length}/${n} <small>ลากรูปเพื่อสลับที่</small></span>${best ? '' : '<button class="plain mini" data-act="teamSort">เรียงให้</button>'}<span class="pw">${ico('battle')}พลัง <b>${fmt(game.power(l))}</b></span></div></div>
     <div class="bonds">${bondList(l)}</div>
     <div class="row foerow"><span>${from ? 'ศัตรูในดัน' : 'ศัตรูด่านนี้'} ${foes(from ? from === 'tower' ? Core.towerFloor(+teamFrom.split(':')[1]) : dgOf(from) : DATA.biomes[Math.floor((game.s.stage - 1) / DATA.perBiome) % DATA.biomes.length])}</span></div></div>
-    <div class="tr"><div class="seg wide lines tlines" role="group" aria-label="กรองตามสาย">${[['', 'ทั้งหมด', 'hero'], ...Object.keys(DATA.classes).map(k => [k, DATA.classes[k].name, CLS[k]])].map(([k, t, i]) => `<button data-tline="${k}" aria-pressed="${tline === k}">${ico(i)}${t}</button>`).join('')}</div><div class="picks">${byPower(game.owned().filter(id => !tline || H[id].cls === tline)).map(id => `<button data-pick="${id}" aria-pressed="${l.includes(id)}"><div class="tile">${portrait(id)}${rim(id, 1)}${elem(id)}${rar(id)}${raidTag(raidOf(from, id))}</div>${tstar(id)}${H[id].name}<small class="plv">${ico(CLS[H[id].cls])}เลเวล ${game.s.heroes[id].lv}</small><small class="ppw">${ico('battle')}${fmt(game.power([id]))}</small></button>`).join('') || '<p class="note nohero">ยังไม่มีฮีโร่สายนี้</p>'}</div>
-    <p class="note">ลากรูปในทีมเพื่อสลับตำแหน่ง แตะเพื่อเอาออก คนหน้าสุดโดนตีก่อน เปลี่ยนทีมหรือตำแหน่งแล้วจะเริ่มด่านนี้ใหม่</p></div></div>
+    <div class="tr"><div class="seg wide lines tlines" role="group" aria-label="กรองตามสาย">${[['', 'ทั้งหมด', 'hero'], ...Object.keys(DATA.classes).map(k => [k, DATA.classes[k].name, CLS[k]])].map(([k, t, i]) => `<button data-tline="${k}" aria-pressed="${tline === k}">${ico(i)}${t}</button>`).join('')}</div><p class="note tdh">${matchMedia('(hover:hover)').matches ? 'ลากฮีโร่ไปวางในช่องทีมได้เลย' : 'แตะค้างแล้วลากฮีโร่ไปวางในช่องทีมได้เลย'}</p><div class="picks" id="tlist">${byPower(game.owned().filter(id => !tline || H[id].cls === tline)).map(id => `<button data-pick="${id}" aria-pressed="${l.includes(id)}"><div class="tile">${portrait(id)}${rim(id, 1)}${elem(id)}${rar(id)}${raidTag(raidOf(from, id))}</div>${tstar(id)}${H[id].name}<small class="plv">${ico(CLS[H[id].cls])}เลเวล ${game.s.heroes[id].lv}</small><small class="ppw">${ico('battle')}${fmt(game.power([id]))}</small></button>`).join('') || '<p class="note nohero">ยังไม่มีฮีโร่สายนี้</p>'}</div>
+    <p class="note">แตะฮีโร่เพื่อใส่หรือเอาออก ลากรูปในทีมเพื่อสลับตำแหน่ง วางทับคนเดิมคือเปลี่ยนตัว คนหน้าสุดโดนตีก่อน เปลี่ยนทีมหรือตำแหน่งแล้วจะเริ่มด่านนี้ใหม่</p></div></div>
     <div class="go ${from || dno === now ? '' : 'two'}">${hint ? `<p class="note" role="status"><b>${hint}</b></p>` : ''}${from ? `<button class="btn gold" data-act="teamSave" ${l.length ? '' : 'disabled'}>เลือกทีม ${dno + 1}</button>`
       : dno === now ? `<button class="btn gold" data-act="teamUse" ${dirty && l.length ? '' : 'disabled'}>${dirty || !l.length ? 'บันทึกทีม' : 'ใช้ทีมนี้อยู่'}</button>`
       : `<button class="btn blue" data-act="teamSave" ${dirty ? '' : 'disabled'}>บันทึกไว้</button><button class="btn gold" data-act="teamUse" ${l.length ? '' : 'disabled'}>ใช้ลงด่าน</button>`}</div>`);
@@ -776,6 +776,37 @@ addEventListener('pointermove', e => {
   dlg.querySelectorAll('[data-pos]').forEach((b, i) => b.classList.toggle('drop', i === drag.to && i !== drag.from));
 });
 addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) dragEnd(true); }); addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) dragEnd(false); });
+// ลากฮีโร่จากรายชื่อขึ้นไปวางในช่องทีม (ผู้ใช้ให้เพิ่ม 2027-01-01) เมาส์ลากได้เลย จอสัมผัสแตะค้างก่อน ไม่งั้นเป็นการเลื่อนรายชื่อ
+// วางทับคนเดิม = เปลี่ยนตัว  วางช่องว่าง = เพิ่ม  ตัวที่อยู่ในทีมแล้ว = ย้ายหรือสลับช่อง  วางที่อื่น = ไม่เปลี่ยนอะไร
+let td = null;
+function teamPut(id, i) {
+  const a = draft.indexOf(id), old = draft[i]; if (old === id) return; uiSnd('tap');
+  if (a >= 0) { if (old) { draft[a] = old; draft[i] = id; } else draft.push(draft.splice(a, 1)[0]); } else if (old) draft[i] = id; else draft.push(id);
+  teamDraw(); const e = dlg.querySelector(`[data-pos="${draft.indexOf(id)}"]`); if (e) e.classList.add('land'); if (a < 0 && old) toast(`${H[id].name} ลงแทน ${H[old].name}`);
+}
+function tdMove() {
+  td.gh.style.transform = `translate(${td.x - td.w / 2}px,${td.y - td.h * .65}px) scale(1.12)`; let to = -1;
+  [...dlg.querySelector('.tslots').children].forEach((b, i) => { const r = b.getBoundingClientRect(); if (td.x >= r.left - 6 && td.x <= r.right + 6 && td.y >= r.top - 20 && td.y <= r.bottom + 24) to = i; });
+  if (to !== td.to) { td.to = to; [...dlg.querySelector('.tslots').children].forEach((b, i) => b.classList.toggle('drop', i === to)); }
+}
+function tdStart() {
+  clearTimeout(td.t); if (!td.el.isConnected) { td = null; return; } const t = td.el.querySelector('.tile'), r = t.getBoundingClientRect(), g = td.gh = t.cloneNode(true); td.on = true; td.w = r.width; td.h = r.height;
+  g.classList.add('ghost'); g.style.cssText = `width:${r.width}px;height:${r.height}px`; dlg.append(g); td.el.classList.add('from'); dlg.querySelector('.tedit').classList.add('tdrag'); tdMove();
+}
+function tdDone(drop) {
+  if (!td) return; const q = td; td = null; clearTimeout(q.t); if (!q.on) return; dragged = performance.now(); q.gh.remove(); q.el.classList.remove('from'); dlg.querySelectorAll('.tdrag,.tslots .drop').forEach(e => e.classList.remove('tdrag', 'drop'));
+  if (drop && q.to >= 0 && dlg.open && q.el.isConnected) teamPut(q.id, q.to);
+}
+dlg.addEventListener('pointerdown', e => {
+  const el = e.target.closest('#tlist [data-pick]'); if (!el || !e.isPrimary || e.button) return; tdDone(false);
+  td = { el, id: el.dataset.pick, p: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mouse: e.pointerType === 'mouse', on: false, to: -1 }; if (!td.mouse) td.t = setTimeout(tdStart, 260);
+});
+addEventListener('pointermove', e => {
+  if (!td || e.pointerId !== td.p) return; td.x = e.clientX; td.y = e.clientY;
+  if (!td.on) { if (Math.hypot(td.x - td.x0, td.y - td.y0) < 8) return; if (!td.mouse) { clearTimeout(td.t); td = null; return; } tdStart(); if (!td) return; } tdMove();
+});
+addEventListener('pointerup', e => { if (td && e.pointerId === td.p) tdDone(true); }); addEventListener('pointercancel', e => { if (td && e.pointerId === td.p) tdDone(false); }); addEventListener('blur', () => tdDone(false)); dlg.addEventListener('close', () => tdDone(false));
+dlg.addEventListener('touchmove', e => { if (td && td.on && e.cancelable) e.preventDefault(); }, { passive: false }); // กำลังลากอยู่ ห้ามเลื่อนรายชื่อ
 // ลากหน้าต่างสถิติการต่อสู้ (ผู้ใช้ให้เพิ่ม 2026-12-31): จับตรงไหนก็ได้ที่ไม่ใช่ปุ่ม ไม่หลุดขอบจอ จำที่วางไว้จนกว่าจะปิดเกม  จอเล็กที่เนื้อหาต้องเลื่อน ใช้นิ้วจับที่ป้ายชื่อ
 let mv = null; const mvAt = [0, 0], inView = (v, a, b, size) => Math.max(4 - a, Math.min(size - 4 - b, v)), hasDps = () => dlg.open && !!dlg.querySelector('.dps');
 function dpsPut(r) { if (!r) { dlg.style.translate = ''; r = dlg.getBoundingClientRect(); } dlg.style.translate = `${inView(mvAt[0], r.left, r.right, innerWidth)}px ${inView(mvAt[1], r.top, r.bottom, innerHeight)}px`; }
@@ -790,7 +821,7 @@ addEventListener('pointermove', e => {
 });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (mv && e.pointerId === mv.id) { if (mv.on) dragged = performance.now(); mv = null; } });
 addEventListener('resize', () => { if (hasDps()) dpsFit(); });
-dlg.addEventListener('dragstart', e => { if (e.target.closest('[data-pos]')) e.preventDefault(); }); dlg.addEventListener('close', () => dragEnd(false));
+dlg.addEventListener('dragstart', e => { if (e.target.closest('.tedit')) e.preventDefault(); }); dlg.addEventListener('close', () => dragEnd(false));
 dlg.addEventListener('keydown', e => { const el = e.target.closest('[data-pos]'), k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!el || !k || drag) return; e.preventDefault(); const a = +el.dataset.pos, b = a + k; if (draft[b]) teamSwap(a, b); });
 const OK = t => `<button class="btn gold" data-close>${t}</button>`;
 let queue = [], closed = null; dlg.addEventListener('close', () => { queue = []; tapFx = null; Sound.hush(); const f = closed; closed = null; if (f) f(); }); // ปิดกลางคันแล้วเกมต้องเดินต่อ

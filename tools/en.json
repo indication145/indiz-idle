@@ -1422,7 +1422,6 @@
 "ใช้ลงด่าน": "Use on stage",
 "ทีมสำเร็จรูป": "Team presets",
 "ลากรูปเพื่อสลับที่": "Drag to reorder",
-"ลากรูปในทีมเพื่อสลับตำแหน่ง แตะเพื่อเอาออก คนหน้าสุดโดนตีก่อน เปลี่ยนทีมหรือตำแหน่งแล้วจะเริ่มด่านนี้ใหม่": "Drag pictures to reorder, tap to remove. The front hero gets hit first. Changing the team or order restarts this stage",
 "ธาตุและโบนัส": "Element Bonuses",
 "เลเวลสูงสุด": "Max Level",
 "เลือกข้อมูล": "Choose info",
@@ -2578,5 +2577,9 @@
   "ขึ้นชั้น {0} แล้ว ทีมได้พักฟื้นเลือด": "Now on floor {0}. Your squad rested",
   "ตอนนี้เป็นรุ่นทดลอง เล่นได้ไม่จำกัดรอบ ยังไม่มีรางวัลพิเศษ": "This is a trial. Play as many runs as you like. No special rewards yet.",
   "เลือกทางเดินเอง รับพรจากเทพ แล้วพาทีมไปโค่นมิโนทอร์ที่ชั้น {0}": "Choose your path, take boons from the gods and defeat the Minotaur on floor {0}",
-  "มี {0} ชั้น ชั้นละ {1} ห้อง ล้มบอสประจำชั้นแล้วทีมได้พักก่อนขึ้นต่อ": "{0} floors of {1} rooms. Your squad rests after each floor boss"
+  "มี {0} ชั้น ชั้นละ {1} ห้อง ล้มบอสประจำชั้นแล้วทีมได้พักก่อนขึ้นต่อ": "{0} floors of {1} rooms. Your squad rests after each floor boss",
+  "ลากฮีโร่ไปวางในช่องทีมได้เลย": "Drag a hero onto a team slot",
+  "แตะค้างแล้วลากฮีโร่ไปวางในช่องทีมได้เลย": "Hold, then drag a hero onto a team slot",
+  "แตะฮีโร่เพื่อใส่หรือเอาออก ลากรูปในทีมเพื่อสลับตำแหน่ง วางทับคนเดิมคือเปลี่ยนตัว คนหน้าสุดโดนตีก่อน เปลี่ยนทีมหรือตำแหน่งแล้วจะเริ่มด่านนี้ใหม่": "Tap a hero to add or remove. Drag team portraits to swap positions, or drop a hero on another to replace them. The front hero is hit first. Changing the team or order restarts this stage.",
+  "{0} ลงแทน {1}": "{0} replaces {1}"
 }

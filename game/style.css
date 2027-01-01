@@ -1024,3 +1024,7 @@ html.fxlow .mzm *{animation:none!important}
 /* เขาวงกตแต่ละชั้นคนละบรรยากาศ: 1 หินม่วง 2 ถ้ำน้ำเขียว 3 เตาไฟของมิโนทอร์ */
 .mzm.f1{background-image:linear-gradient(#0a6f6a80,#06304f99),url(assets/maze_floor.webp)}.mzm.f2{background-image:linear-gradient(#a01a1a8c,#4a0a1c8c),url(assets/maze_floor.webp)}
 .mzbar>b.mzfl{display:grid;justify-items:center;line-height:1.15;padding-block:2px}.mzfl small{font-size:11.5px;color:#fff;white-space:nowrap}
+/* ลากฮีโร่จากรายชื่อไปใส่ช่องทีม */
+.tdh{margin:-4px 0 10px!important;text-align:center;font-size:13px!important}#tlist [data-pick]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#tlist [data-pick] img{-webkit-user-drag:none;pointer-events:none}#tlist .from{opacity:.4}
+.tdrag .tslots>* .tile{box-shadow:0 0 0 2px #ffcf4a}.tdrag .tslots>.none .tile{opacity:1}.tdrag .tslots>.drop .tile{border-color:#fff;box-shadow:0 0 0 4px var(--ember),0 0 14px 4px #ffb04a;filter:brightness(1.15)}
+@media (prefers-reduced-motion:no-preference){html:not(.fxlow) .tslots .land .tile{animation:tland .28s ease-out}}@keyframes tland{from{scale:1.25}}
