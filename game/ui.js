@@ -1456,6 +1456,12 @@ const NYC = { code: 'NEWYEAR2027', srv: 2, end: Date.parse('2027-01-31T23:59:00+
 const codeNews = () => { const on = now() < NYC.end, here = Member.srv.id === NYC.srv;
   return `<h3 class="shead">สวัสดีปีใหม่ 2027 แจกไอเทมโค้ด</h3><p>ขอบคุณที่ร่วมผจญภัยด้วยกัน ขอให้ปีใหม่นี้สุ่มได้แต่ตัวที่อยากได้ กรอกโค้ดนี้รับของขวัญได้เลย</p><p class="nycode">${NYC.code}</p>${prizeBox(NYC.prize)}
   ${on && here && codeBtn() ? '<div class="nygo"><button class="btn gold" data-act="codeNY">ใช้โค้ดนี้เลย</button></div>' : ''}<ul><li>ใช้ได้ที่ <b>${DATA.servers.find(s => s.id === NYC.srv).name}</b> บัญชีละ 1 ครั้ง</li><li>${on ? 'ใช้ได้ถึง <b>31 ม.ค. 2027 เวลา 23:59 น.</b>' : 'โค้ดนี้หมดเวลาแล้ว'}</li><li>หรือกรอกเองที่ <b>ตั้งค่า</b> แล้วกด <b>กรอกไอเทมโค้ด</b></li><li>ของเข้ากล่องจดหมาย อย่าลืมกดรับภายใน 30 วัน</li></ul>`; };
+// ประกาศเลข 45: เขาวงกตรุ่นทดลอง (ผู้ใช้ให้เขียน 2027-01-01 ตัวเลขอ่านจาก DATA.maze)
+const mazeNews = () => { const Z = DATA.maze;
+  return `<h3 class="shead">ระบบใหม่ ${Z.name} (รุ่นทดลอง)</h3><div class="dgb mzban"><span class="ban"><span class="art" style="background-image:url(assets/dg_maze.webp)"></span><span class="ttl"><b>${Z.name}</b><small>ผังใหม่ทุกสัปดาห์</small></span></span></div>
+    <p>เลือกทางเดินเอง รับพรจากเทพ แล้วพาทีมไปโค่นมิโนทอร์ที่ห้องสุดท้าย</p>
+    ${game.mazeReady() ? '<div class="nygo"><button class="btn gold" data-act="mazeNow">ไปเขาวงกต</button></div>' : ''}<ul><li>เข้าได้เมื่อผ่าน<b>ด่าน ${stg(Z.need)}</b> กดปุ่ม <b>เขาวงกต</b> ในแถบซ้ายของสนามรบ</li><li>พาฮีโร่ไป ${Z.min}-${Z.squad} ตัว ลงสู้ห้องละ ${DATA.slots.length} ตัว <b>เลือดไม่ฟื้นข้ามห้อง</b> ต้องสลับตัวให้ดี</li><li>ชนะห้องสู้แล้วเลือกพร 1 อย่าง มีทั้งหมด ${Object.keys(Z.boons).length} แบบ ได้ซ้ำแล้วแรงขึ้น ใช้ได้เฉพาะรอบนั้น</li><li>มี ${Z.floors.length} ระดับ ความยากคิดจากด่านไกลสุดของคุณ</li><li>ออกไปทำอย่างอื่นหรือปิดเกมได้ กลับมาเล่นต่อที่เดิม</li></ul>
+    <p class="note">${Z.trial ? 'ตอนนี้เป็นรุ่นทดลอง 1 ชั้น เล่นได้ไม่จำกัดรอบ ยังไม่มีรางวัลพิเศษ ' : ''}ลองแล้วบอกทีมงานได้เลยว่าระดับไหนง่ายหรือยากไป และชอบพรไหน</p>`; };
 const mileNews = () => `<h3 class="shead">ภารกิจใหม่ของตู้เรทอัพ</h3><p>สุ่มในตู้เรทอัพให้ครบ รับฮีโร่ตัวเด่นของตู้นั้นแน่นอน</p><table class="nlv"><thead><tr><th>สุ่มตู้นั้นครบ</th><th>ได้ตัวเด่น</th></tr></thead><tbody>${DATA.mile.map(([n, v]) => `<tr><td>${n} ครั้ง</td><td><b>${v} ตัว</b></td></tr>`).join('')}</tbody></table>
   <ul>${Object.values(DATA.banners).filter(b => b.up).map(b => `<li>ตู้ <b>${b.name}</b> แจก${H[b.up].name}</li>`).join('')}<li>นับแยกแต่ละตู้ รับได้ขั้นละครั้ง ใช้เพชร ตั๋ว หรือสุ่มฟรีก็นับ</li><li>ทุกคนเริ่มนับจาก 0 หลังอัปเดตนี้ ตู้รวมไม่มีภารกิจนี้</li></ul>`;
 const pityNews = () => `<h3 class="shead">ปรับการันตี SSR</h3><ul><li>การันตี SSR เปลี่ยนจาก 20 ครั้ง เป็น <b>${DATA.pull.ssr} ครั้ง</b> ทุกตู้</li><li>จำนวนที่สุ่มสะสมไว้ยังนับต่อ ตอนนี้เหลืออีก <b>${game.ssrLeft()} ครั้ง</b> จะได้ SSR แน่นอน</li><li>อัตรา SSR ${p4(DATA.pull.rates.SSR)} ราคาอัญเชิญ และการันตีฮีโร่ใหม่ภายใน ${DATA.pull.pity} ครั้ง เหมือนเดิม</li></ul>`;
@@ -1479,7 +1485,9 @@ function newsShow() {
   const foeNew = DATA.biomes.map((b, i) => { const el = DATA.monEl[b.mid], win = Object.keys(EL).find(k => EL[k].beats === el); return `<div class="nz"><img src="assets/map_boss_${b.mid}.png" alt=""><div><b>${b.midName}</b><span>ด่าน ${stg(i * CH + DATA.bossEvery)} ${b.name}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div><span class="nms">${newM[i].map(m => `<i style="background-image:url(assets/m_${m}.png)" role="img" aria-label="${DATA.monsters[m]}"></i>`).join('')}</span></div>`; }).join('');
   const ST = DATA.stun, stunner = Object.keys(H).filter(i => H[i].skills.ult.stun).map(i => { const u = H[i].skills.ult; return `<div class="nz"><img src="${skImg(i, 'ult')}" alt=""><div><small>${H[i].name}</small><b>${u.name}</b><span>มึน${u.do.includes('stunFront') ? 'ตัวหน้าสุด' : 'ทุกตัว'} ${u.stun} วินาที อเวค ${u.awake.stun} วินาที</span></div></div>`; }).join('');
   show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 1 ม.ค. 2027</p>
-    ${codeNews()}
+    ${mazeNews()}
+    <details ${game.s.news < 44 ? 'open' : ''}><summary>ประกาศก่อนหน้า: แจกไอเทมโค้ดปีใหม่</summary>
+    ${codeNews()}</details>
     <details ${game.s.news < 43 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ภารกิจใหม่ของตู้เรทอัพ</summary>
     ${mileNews()}</details>
     <details ${game.s.news < 42 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ปรับการันตี SSR</summary>
@@ -1934,6 +1942,7 @@ const mazeUI = MazeUI({ $, ico, show, sheet, toast, portrait, rim, elem, stars, 
 let armed = 0, speedTip = false; // speedTip = บอกเรื่อง x3 ไปแล้ว (ครั้งเดียวต่อการเปิดเกม)
 const ACT = {
   code() { codeShow(); },
+  mazeNow() { dlg.close(); openTab('maze'); },
   codeNY() { codeShow(); if ($('icode')) $('icode').value = NYC.code; },
   home() { homeShow(); },
   friends() { friendShow(); },

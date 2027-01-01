@@ -2556,5 +2556,15 @@
 "ศัตรูห้องนี้": "Enemies in this room",
 "ห้องที่": "Room",
 "ออกจากห้อง": "Leave room",
-"เลือดที่เหลือติดตัวไปห้องต่อไป": "Remaining HP carries over to the next room"
+"เลือดที่เหลือติดตัวไปห้องต่อไป": "Remaining HP carries over to the next room",
+  "ไปเขาวงกต": "Enter Labyrinth",
+  "ตอนนี้เป็นรุ่นทดลอง 1 ชั้น เล่นได้ไม่จำกัดรอบ ยังไม่มีรางวัลพิเศษ": "This is a 1-floor trial. Play as many runs as you like. No special rewards yet.",
+  "ระบบใหม่ {0} (รุ่นทดลอง)": "New: {0} (Trial)",
+  "เลือกทางเดินเอง รับพรจากเทพ แล้วพาทีมไปโค่นมิโนทอร์ที่ห้องสุดท้าย": "Choose your path, collect blessings from the gods, and defeat the Minotaur in the last room",
+  "เข้าได้เมื่อผ่าน<b>ด่าน {0}</b> กดปุ่ม <b>เขาวงกต</b> ในแถบซ้ายของสนามรบ": "Opens after clearing <b>stage {0}</b>. Tap <b>Labyrinth</b> on the left side of the battlefield",
+  "พาฮีโร่ไป {0}-{1} ตัว ลงสู้ห้องละ {2} ตัว <b>เลือดไม่ฟื้นข้ามห้อง</b> ต้องสลับตัวให้ดี": "Bring {0}-{1} heroes and send {2} into each fight. <b>HP does not recover between rooms</b>, so rotate them wisely",
+  "ชนะห้องสู้แล้วเลือกพร 1 อย่าง มีทั้งหมด {0} แบบ ได้ซ้ำแล้วแรงขึ้น ใช้ได้เฉพาะรอบนั้น": "Win a fight to choose 1 blessing out of {0} kinds. Duplicates make it stronger. They last for that run only",
+  "มี {0} ระดับ ความยากคิดจากด่านไกลสุดของคุณ": "{0} difficulty levels, based on your farthest stage",
+  "{0}ลองแล้วบอกทีมงานได้เลยว่าระดับไหนง่ายหรือยากไป และชอบพรไหน": "{0}Tell us which levels feel too easy or too hard, and which blessings you like",
+  "ประกาศก่อนหน้า: แจกไอเทมโค้ดปีใหม่": "Previous news: New Year gift code"
 }
