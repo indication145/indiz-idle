@@ -72,6 +72,7 @@ const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha
   ['goldDg','goldDg()'],
   ['bagAsk',`bagAsk(Object.keys(DATA.dungeons)[0],1,'enter')`],
   ['runeGot','runeGot(game.s.runes.list[2])'],
+  ['runes_pick',`byTouch=true;bagC='red';openTab('runes');{const t=[...document.querySelectorAll('#panel .bag [data-rune]')],x=t.find(b=>game.rune(+b.dataset.rune).x&&game.rune(+b.dataset.rune).by)||t.find(b=>game.rune(+b.dataset.rune).x)||t[0];x.click()}`],
   ['runesGot','runesGot({runes:game.s.runes.list.slice(0,5),gems:300})'],
   ['dgInfo',`dgInfo(Object.keys(DATA.dungeons)[0])`],
   ['dgInfoM',`dgInfo('m_fire')`],
