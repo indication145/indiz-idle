@@ -53,6 +53,25 @@ for (const s of ['indiz', 'indiz2']) test(`${s}: สุ่มบนเซิร�
   await A.rejects(L.call('anon', s + '_save', { token: 'a@x', save: { ...old, roll: 6 } }), e => e.code === 'PT401'); const other = L.device('a@x', 'a@x', null); await other.S.Member.ready; other.s.acc = true; A.equal((await other.pull(1, 'all')).length, 1); A.equal(other.s.roll, 7); A.deepEqual(Object.keys(other.s.heroes).sort(), [...new Set((await L.book('a@x')).slice(5).flatMap(w => w.out.ids))].sort(), 'เครื่องใหม่ได้เฉพาะของหลังเริ่มใหม่');
   A.equal((await L.one(`select count(*)::int n from ${s === 'indiz' ? 'indiz2' : 'indiz'}.rolls`)).n, 0);
 });
+for (const s of ['indiz', 'indiz2']) test(`${s}: เลขรอบของเซฟ ล้างเซิร์ฟเวอร์แล้วเซฟรอบก่อนกลับมาไม่ได้`, skip, async () => {
+  const L = await lab(s, 1), a = await L.member('a@x', rich()), send = (t, v) => L.call('anon', s + '_save', { token: t, save: v }), no = e => e.code === 'PT410', uid = '00000000-0000-0000-0000-000000000009';
+  // ยังไม่เคยล้าง: เซฟเดิมที่ไม่มีเลขรอบเล่นต่อได้ตามปกติ
+  A.equal(a.S.Member.era, 0); await a.pull(); await a.S.sync(); const old = J(a.s), bare = J(old); delete bare.era; A.equal((await send('a@x', bare)).era, 0);
+  await L.db.query(`insert into ${s}.backups (email, save) values ('a@x', $1)`, [JSON.stringify(old)]);
+  // เพิ่มเลขรอบ: เซฟเก่าโดนปฏิเสธทุกแบบ ไม่หลุดจากบัญชีด้วยข้อความผิด และเกมรู้เลขรอบใหม่เอง
+  await L.db.exec(`insert into ${s}.conf values ('era', 1) on conflict (k) do update set v = excluded.v`); const keep = JSON.stringify(await L.cloud('a@x')); let hit = 0; a.S.Member.onEra = () => hit++;
+  for (const v of [old, bare, { ...old, era: -1 }, { ...old, era: 'x' }]) await A.rejects(send('a@x', v), no);
+  await a.S.sync(); A.equal(hit, 1); A.equal(a.S.Member.era, 1); A.ok(!a.log.includes('kicked')); A.equal(await a.pull(), null, 'เซฟเก่าสุ่มต่อไม่ได้'); A.equal(JSON.stringify(await L.cloud('a@x')), keep);
+  // เข้าบัญชีด้วย Google ไม่ได้เซฟรอบก่อนกลับมา  กู้เซฟสำรองรอบก่อนก็ไม่ได้
+  await L.db.exec(`insert into auth.users values ('${uid}', 'a@x'); insert into auth.identities values ('${uid}', 'google', '{"email": "a@x", "email_verified": "true"}', now()); set t.uid = '${uid}'`); const r = await L.call('authenticated', s + '_login', {}); A.equal(r.save, null); A.equal(r.era, 1);
+  const bk = (await L.one(`select id from ${s}.backups where email = 'a@x' order by id desc limit 1`)).id; A.match((await L.one(`select ${s}.restore('a@x', $1) r`, [bk])).r, /รอบก่อน/);
+  // ล้างจริง: แถว new ในสมุด เซฟว่าง  เกมใหม่ได้เลขรอบเอง สุ่มและบันทึกได้ ไม่มีของเก่าติดมา
+  await L.db.query(`insert into ${s}.rolls (email, n, key, kind, st) values ('a@x', 2, gen_random_uuid(), 'new', ${s}.roll_of('{}'))`); await L.db.query(`update ${s}.roll_state set seq = 2, st = ${s}.roll_of('{}') where email = 'a@x'`); await L.db.query(`update ${s}.members set save = null, best = 0 where email = 'a@x'`);
+  const n = L.device('a@x', r.token, null); await n.S.Member.ready; A.equal(n.s.era, -1); const f = await n.pull(1, 'all'); A.ok(SSR(f[0].id)); A.equal(n.s.era, 1); await n.S.sync(); const c = await L.cloud('a@x'); A.equal(c.era, 1); A.equal(Object.keys(c.heroes).length, 1); A.equal(c.roll, 3);
+  await A.rejects(send(r.token, old), no); A.equal(Object.keys((await L.cloud('a@x')).heroes).length, 1); A.equal((await L.call('authenticated', s + '_login', {})).save.era, 1);
+  // เกมใหม่ที่ต่อเซิร์ฟเวอร์ไม่ได้ตอนเปิด: ส่งเซฟครั้งแรกแล้วรู้เลขรอบเอง
+  const o = await L.member('o@x', null), g = rich(); g.era = -1; o.S.game = new Game(g); o.S.Member.era = null; await o.S.sync(); A.equal((await L.cloud('o@x')).era, 1); A.equal(o.s.era, 1);
+});
 test('เพชรไม่พอ กล่อง ภารกิจตู้ กดพร้อมกัน บัญชีใหม่ และสิทธิ์', skip, async () => {
   const L = await lab('indiz2', 2), up = Object.keys(DATA.banners).find(b => DATA.banners[b].up), a = await L.member('a@x', rich({ freeDay: 'x', gems: 100, boxes: { ssr: 1 }, mile: { [up]: { n: 55, got: 0 } } })), id = DATA.banners[up].up;
   A.equal(await a.pull(), null); A.ok(a.log.includes('ตั๋วหรือเพชรไม่พอ')); A.equal((await L.book('a@x')).length, 0);

@@ -25,7 +25,7 @@ async function supabase(name, body, keepalive, jwt) {
 // เวลาของเซิร์ฟเวอร์: มากับทุกคำตอบที่มี now แล้วเดินต่อด้วย performance.now() ปรับนาฬิกาเครื่องจึงไม่มีผล
 const strict = !!SB || !!BASE; let t0 = 0, p0 = 0, loose = !strict;
 function setTime(v) { if (!(v > 1.7e12 && v < 1e14)) return; const first = !t0; t0 = v; p0 = performance.now(); if (first && Member.onClock) Member.onClock(); }
-async function call(...a) { const j = await send(...a); if (j) { setTime(j.now); if (Number.isInteger(j.roll)) Member.rolls = j.roll; } return j; }
+async function call(...a) { const j = await send(...a); if (j) { setTime(j.now); if (Number.isInteger(j.roll)) Member.rolls = j.roll; if (Number.isInteger(j.era) && j.era !== Member.era) { Member.era = j.era; if (Member.onEra) Member.onEra(); } } return j; }
 async function send(name, body, keepalive, jwt) {
   if (SB) return supabase(name, body, keepalive, jwt);
   if (srv.id !== 1) throw new Error('เซิร์ฟเวอร์ Node มีเซิร์ฟเวอร์เดียว'); // ห้ามปนกับข้อมูลของเซิร์ฟเวอร์ 1
@@ -64,6 +64,8 @@ const Member = window.Member = {
   clock() { return t0 ? t0 + performance.now() - p0 : loose ? Date.now() : Member.floor || Date.now(); },
   async time() { try { await call('config'); } catch (e) { /* ลองใหม่รอบหน้า */ } },
   rolls: 0, onRolls: null, // rolls = สวิตช์กาชาบนเซิร์ฟเวอร์ 0 1 2 (supabase/gacha.sql), onRolls(เซฟ, แถว) = ใส่ผลสุ่มที่ขาดลงเซฟ คืน true ถ้าใส่ได้
+  era: null, onEra: null, // era = เลขรอบของเซฟบนเซิร์ฟเวอร์ (null = ยังไม่รู้) เพิ่มขึ้นเมื่อล้างเซฟทั้งเซิร์ฟเวอร์
+  stamp(s) { if (s.era < 0 && Member.era !== null) s.era = Member.era; return s; }, // เกมใหม่: ใส่เลขรอบปัจจุบัน
   open: false, hold: false, savedAt: 0, onMail: null, onShout: null, banned: '', // hold = กำลังเลือกเซฟ ห้ามบันทึกทับ
   get email() { return me && me.token ? me.email : ''; },
   google: !!SB, coming: !!SB && !!from, goGoogle, back: null, // back = ผลที่เพิ่งกลับมาจาก Google รอให้หน้าเกมหยิบไปใช้  coming = กำลังแลกสิทธิ์หลังกลับมาจาก Google
@@ -73,10 +75,10 @@ const Member = window.Member = {
   // คืน false = บัญชีถูกใช้ที่เครื่องอื่นแล้ว หรือถูกระงับ (เหตุผลอยู่ใน Member.banned)
   async save(s, leaving, left = 3) {
     if (!me || !me.token || Member.hold || !Object.keys(s.heroes).length) return true; // เซฟที่ยังไม่มีฮีโร่ เซิร์ฟเวอร์ไม่รับ รอส่งหลังอัญเชิญครั้งแรก
-    const token = me.token, body = { token, save: pack(s) };
+    const token = me.token, body = { token, save: pack(Member.stamp(s)) };
     // เบราว์เซอร์จำกัดคำขอตอนปิดหน้าไว้ที่ 64KB
     try { const r = await call('save', body, !!leaving && JSON.stringify(body).length < 6e4); Member.savedAt = Date.now(); if (!leaving && !Member.hold && me && me.token === token && Array.isArray(r.mail) && Member.onMail) Member.onMail(r.mail); if (!leaving && Array.isArray(r.shout) && Member.onShout) Member.onShout(r.shout); }
-    catch (e) { if ((e.code === 401 || e.code === 403) && me && me.token === token) { keep(null); Member.banned = e.code === 403 ? e.message : ''; return false; } if (e.code === 409 && !leaving && left && await Member.catchUp(s)) return Member.save(s, false, left - 1); }
+    catch (e) { if ((e.code === 401 || e.code === 403) && me && me.token === token) { keep(null); Member.banned = e.code === 403 ? e.message : ''; return false; } if (e.code === 410) { try { await call('config'); } catch (x) { return true; } if (body.save.era < 0 && !leaving && left) return Member.save(s, false, left - 1); } /* เซฟรอบก่อน: config บอกเลขรอบใหม่แล้ว onEra จัดการต่อ */ if (e.code === 409 && !leaving && left && await Member.catchUp(s)) return Member.save(s, false, left - 1); }
     return true;
   },
   // เซฟตามหลังสมุดการสุ่ม (เช่นเน็ตหลุดหลังสุ่ม): ดึงแถวที่ขาดมาใส่
@@ -93,7 +95,7 @@ const Member = window.Member = {
   get judged() { return !!(me && me.token && SB); }, // true = ผลอารีน่าและดาเมจบอสโลกต้องมาจากเซิร์ฟเวอร์เท่านั้น
   duel: body => Member.edge('arena', body),
   // กาชา (supabase/functions/gacha/): body = { key, kind, n, banner } -> { row } หรือ { behind }  กติกาคำตอบเหมือน duel  เริ่มเกมใหม่ = เลขแถวล่าสุดของสมุด หรือ null ถ้าต่อไม่ได้
-  roll: body => Member.edge('gacha', body.save ? { ...body, save: pack(body.save) } : body),
+  roll: body => Member.edge('gacha', body.save ? { ...body, save: pack(Member.stamp(body.save)) } : body),
   async fresh() { try { const r = await call('roll_new', { token: me.token }); return Number.isInteger(r.n) ? r.n : null; } catch (e) { return null; } },
   async edge(fn, body) {
     if (!me || !me.token || !SB) return null;

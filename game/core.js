@@ -713,6 +713,7 @@ const newSave = () => ({
   news: DATA.news, // เลขประกาศล่าสุดที่อ่านแล้ว (ผู้เล่นใหม่ไม่ต้องเห็นประกาศเก่า)
   mile: {}, // ภารกิจของตู้เรทอัพ: { ตู้: { n: สุ่มตู้นี้ไปกี่ครั้ง, got: รับไปแล้วกี่ขั้น } }
   acc: false, // เคยส่งขึ้นบัญชีแล้ว = ตัวจริงอยู่ในบัญชี เข้าบัญชีครั้งหน้ายึดเซฟในบัญชี (joined ใน ui.js) กันย้อนเซฟมาสุ่มใหม่
+  era: -1, // เลขรอบของเซฟ เทียบกับเซิร์ฟเวอร์ (conf era ใน supabase/setup.sql) ต่ำกว่า = เซฟก่อนล้าง ใช้ต่อไม่ได้  -1 = เกมใหม่ที่ยังไม่รู้เลขรอบ (Member.stamp ใส่ให้) เซฟที่ไม่มีช่องนี้ = 0
   roll: 0, // ใส่ผลสุ่มจากสมุดบนเซิร์ฟเวอร์ถึงแถวไหนแล้ว (supabase/gacha.sql) 0 = ยังไม่เคยสุ่มบนเซิร์ฟเวอร์
   name: '', guide: 0, // ชื่อผู้เล่น และจำนวนภารกิจเริ่มต้นที่รับรางวัลแล้ว
   rate: 0, last: 0, auto: true, speed: 1, sound: true, kills: 0,
@@ -766,7 +767,7 @@ function cleanSave(j) {
   for (const k of ['gold', 'rate', 'last']) s[k] = num(j[k], s[k]);
   for (const k of ['gems', 'ticket', 'pity', 'pulls', 'ssr', 'kills']) s[k] = int(j[k], s[k], 0, 1e12);
   for (const k of ['stage', 'best', 'lvGem']) s[k] = int(j[k], 1, 1, 1e6); s.stage = Math.min(s.stage, s.best);
-  s.acc = j.acc === true; s.mile = cleanMile(j.mile); s.roll = int(j.roll, 0, 0, 1e9);
+  s.era = int(j.era, 0, -1, 1e9); s.acc = j.acc === true; s.mile = cleanMile(j.mile); s.roll = int(j.roll, 0, 0, 1e9);
   for (const k of ['push', 'auto', 'sound']) if (typeof j[k] === 'boolean') s[k] = j[k];
   s.mail = [...new Set(arr(j.mail).filter(n => Number.isSafeInteger(n) && n > 0))].slice(-200);
   s.book = [...new Set(arr(j.book).filter(k => hero(k) && !DATA.heroes[k].elf))];
@@ -837,7 +838,7 @@ function applyOps(save, ops, now = api.clock()) {
 
 class Game {
   constructor(save, rnd) {
-    this.s = Object.assign(newSave(), save || {}); if (save && save.eco !== 2) toEco(this.s); this.s.runes.list.forEach(runeUp); if (save && save.guide === undefined) this.s.guide = oldGuide(save); if (save && save.news === undefined) this.s.news = 0; if (save && save.starGift === undefined) { this.s.gems += oldLv(save, this.s.heroes); delete this.s.lvGift; } if (save) for (const w of DATA.swaps) if (save[w.key] === undefined) this.s[w.key] = oldSwap(save, w);
+    this.s = Object.assign(newSave(), save || {}); if (save && save.era === undefined) this.s.era = 0; if (save && save.eco !== 2) toEco(this.s); this.s.runes.list.forEach(runeUp); if (save && save.guide === undefined) this.s.guide = oldGuide(save); if (save && save.news === undefined) this.s.news = 0; if (save && save.starGift === undefined) { this.s.gems += oldLv(save, this.s.heroes); delete this.s.lvGift; } if (save) for (const w of DATA.swaps) if (save[w.key] === undefined) this.s[w.key] = oldSwap(save, w);
     if (!Object.hasOwn(DATA.banners, this.s.banner)) this.s.banner = 'all'; // เซฟเก่าเลือกตู้ที่ลบไปแล้วค้างไว้: กลับไปตู้รวม ไม่งั้นหน้าอัญเชิญว่าง
     const r = this.s.runes; if (r.tiers !== DATA.dungeon.floors.length) this.s.runes = { ...r, floor: oldFloors(r), tiers: DATA.dungeon.floors.length };
     this.s.checkin = oldCheck(this.s.checkin); this.s.arena = { ...newSave().arena, ...this.s.arena };

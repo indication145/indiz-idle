@@ -12,7 +12,7 @@ let saveOk = true;
 const TABKEY = 'indiz-idle-tab'; try { localStorage.setItem(TABKEY, Date.now() + '-' + Math.random()); } catch (e) { /* บันทึกไม่ได้อยู่แล้ว */ } // บอกแท็บเก่าให้หยุด ก่อนอ่านเซฟ
 const read = (k = KEY) => { try { const j = JSON.parse(localStorage.getItem(k)); return j && j.v === 1 && j.heroes ? j : null; } catch (e) { return null; } };
 let halted = false; // เกมถูกเปิดในแท็บใหม่กว่า แท็บนี้หยุดเดินและห้ามบันทึกทับ
-const store = () => { if (halted) return; if (!owed) game.s.last = now(); try { localStorage.setItem(KEY, JSON.stringify(game.s)); } catch (e) { saveOk = false; } };
+const store = () => { if (halted) return; Member.stamp(game.s); if (!owed) game.s.last = now(); try { localStorage.setItem(KEY, JSON.stringify(game.s)); } catch (e) { saveOk = false; } };
 let old = read(); let owed = old && old.last || 0, t1 = 0; // owed = เวลาที่ออกจากเกมครั้งก่อน ยังไม่ได้คิดทองออฟไลน์ (0 = คิดแล้ว), t1 = ตอนกดเริ่ม
 Member.floor = owed;
 let game = new Game(old);
@@ -1766,7 +1766,7 @@ async function serverRoll(req) {
   const put = w => game.applyRoll(w) || rolled.get(w.n); let o;
   const go = async () => {
     const t = Member.savedAt, has = Object.keys(me.s.heroes).length > 0; if (has) { if (await Member.save(me.s) === false) return { out: true }; if (Member.savedAt === t) return null; }
-    const a = await Member.roll({ ...req, key, ...(!has && { save: me.s }) }); if (a && a.row && me === game && !(o = put(a.row)) && await Member.catchUp(me.s)) o = put(a.row); return a && a.behind ? { behind: await Member.catchUp(me.s) } : a;
+    const ask = () => Member.roll({ ...req, key, ...(!has && { save: me.s }) }); let a = await ask(); if (a && a.behind && !has && await Member.catchUp(me.s)) a = await ask(); /* บัญชีที่เพิ่งล้างเซฟ: รับเลขแถวล่าสุดก่อนแล้วสุ่มต่อเลย ไม่ต้องให้กดซ้ำ */ if (a && a.row && me === game && !(o = put(a.row)) && await Member.catchUp(me.s)) o = put(a.row); return a && a.behind ? { behind: await Member.catchUp(me.s) } : a;
   };
   try { r = await Promise.race([go(), late(25000)]); } finally { rolling = false; $('app').inert = dlg.inert = false; clearTimeout(slow); $('toast').classList.remove('on'); }
   if (me !== game) return null; if (!r) { toast('ต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง ถ้าอัญเชิญไปแล้ว ผลจะเข้าให้เอง'); return null; } if (r.out) { kicked(); return null; }
@@ -2159,7 +2159,7 @@ $('cmus').onclick = coverTap; coverMus(); $('clang').onclick = () => langSet(Lan
 const enter = () => started ? 0 : manySrv ? srvShow() : loginShow();
 viewReady.then(() => {
   if (started) return; let go = ''; try { go = sessionStorage.getItem(STEPKEY); sessionStorage.removeItem(STEPKEY); } catch (e) { /* แตะเริ่มเอง */ }
-  if (Member.coming) { $('start').disabled = true; $('startText').textContent = 'กำลังเข้าบัญชี...'; } else if (go) loginShow();
+  if (Member.coming) { $('start').disabled = true; $('startText').textContent = 'กำลังเข้าบัญชี...'; } else if (go) loginShow(go === 'era' ? ERANOTE : '');
   Member.ready.then(() => { const r = Member.back; if (started) return; $('start').disabled = false; $('startText').textContent = 'แตะเพื่อเริ่มเกม'; if (!r) return; if (r.error) { Member.back = null; loginShow(r.error); } else { if (dlg.open) dlg.close(); start(); } }); // กลับมาจาก Google: เข้าเกมต่อเลย
 });
 // ตัวละครของเซฟ v ในเครื่องนี้ (null = ไม่มี)
@@ -2182,7 +2182,18 @@ async function setSrv(id) {
 }
 // ขั้นเข้าสู่ระบบ: เข้าบัญชีไว้แล้ว = ยืนยันบัญชีแล้วเข้าเกม  ยังไม่เข้า = Google หรือเล่นแบบไม่เข้าบัญชี  ต่อเซิร์ฟเวอร์ไม่ได้ = เล่นเซฟในเครื่อง
 let ready = false; Member.ready.then(() => { ready = true; });
+// ล้างเซฟทั้งเซิร์ฟเวอร์แล้ว (เลขรอบของเซิร์ฟเวอร์สูงกว่าเซฟนี้): พักเซฟเก่าไว้ที่ -aside ออกจากบัญชี แล้วเริ่มเกมใหม่  เซิร์ฟเวอร์ก็ไม่รับเซฟเก่าอยู่แล้ว
+const ERANOTE = 'เริ่มรอบใหม่แล้ว เซฟของรอบก่อนเล่นต่อไม่ได้ เข้าบัญชีเดิมเพื่อเริ่มเกมใหม่'; let eraMsg = '';
+function eraCheck() {
+  if (halted || Member.era === null) return; const s = Member.stamp(game.s); if (s.era >= Member.era) return; const had = Object.keys(s.heroes).length > 0;
+  if (had) try { localStorage.setItem(KEY + '-aside', JSON.stringify(s)); } catch (e) { /* พักไม่ได้ก็ไม่เป็นไร */ }
+  try { localStorage.removeItem(KEY); } catch (e) { /* ไม่มีเซฟในเครื่องอยู่แล้ว */ } Member.leave();
+  if (started) { halted = true; try { sessionStorage.setItem(STEPKEY, 'era'); } catch (e) { /* แตะเริ่มใหม่เอง */ } location.reload(); return; }
+  old = null; owed = Member.floor = 0; game = new Game(null); Member.stamp(game.s); view.g = game; if (had) eraMsg = ERANOTE; if (!Member.coming && dlg.open && dlg.querySelector('.logb')) loginShow();
+}
+Member.onEra = eraCheck; eraCheck();
 function loginShow(msg = '', email = '') {
+  msg = msg || eraMsg;
   const who = saveWho(old), acc = Member.email, wait = !acc && !ready, [a, n] = authBox(msg, email), go = t => `<button class="btn ${t ? 'quiet' : 'gold'}" data-act="enterGo">${t || 'เข้าเกม'}</button>`;
   show('เข้าสู่ระบบ', `<div class="logb"><div>${manySrv ? `<div class="row lsrv"><b>${esc(Member.srv.name)}</b><button class="plain mini" data-act="srvBack">เปลี่ยน</button></div>` : Member.google ? `<div class="row lsrv"><b>${esc(Member.srv.name)}</b></div>` : ''}
     ${who || acc ? `<div class="lacc">${who || '<b>ยังไม่มีเซฟในเครื่องนี้</b>'}<p>${acc ? `บัญชี <b>${esc(acc)}</b>` : 'เซฟในเครื่องนี้'}</p></div>` : ''}${!acc && Member.open ? giftBox() : ''}</div><div>
