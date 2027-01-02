@@ -362,7 +362,7 @@ const ULT = {
   // เฮราคลีส: เงาหัวราชสีห์คำรามหลังตัว คลื่นเสียงกับใบมะกอกพุ่งแนวนอนกวาดศัตรูทั้งแถว
   lion(v, e, kind, big) {
     if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
-    const x = hitX(v), X = e.x + 46, y = GY + (e.y || 0) - 92, c = KIND[kind], go = Math.max(90, x - X + 40); v.add({ k: 'roar', n: 'lionroar_s', x: e.x + 8, y, w: 112, hit: .42, delay: .02, life: .95, kind });
+    const x = hitX(v), X = e.x + 46, y = GY + (e.y || 0) - 134, c = KIND[kind], go = Math.max(90, x - X + 40); v.add({ k: 'roar', n: 'lionroar_s', x: e.x - 4, y, w: 112, hit: .42, delay: .02, life: .95, kind });
     for (let i = 0; i < 5; i++) v.add({ k: 'howl', x: X, y, ty: GY - 42, go, r: 62, delay: .3 + i * .075, life: .36, kind });
     olives(v, X, go, .32, 16); v.add({ k: 'shock', x, y: GY + 6, r: 130, kind, delay: .5, life: .5 }); v.add({ k: 'cut', x, y: GY - 42, r: 130, h: 9, a: 0, delay: .5, life: .3, kind });
     for (let i = 0; i < 16; i++) v.add({ k: 'dot', x: x + rnd(-60, 50), y: GY - rnd(4, 70), vx: rnd(40, 240), vy: rnd(-140, 10), g: 240, delay: .5 + rnd(0, .1), life: rnd(.4, .7), c: c[i % 3], r: 2 + i % 3 });

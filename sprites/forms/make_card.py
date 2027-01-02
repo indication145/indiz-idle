@@ -1,4 +1,5 @@
 # ภาพการ์ดครึ่งตัว สำหรับฮีโร่ที่ภาพใหญ่เห็นเต็มตัว (หน้าเล็กกว่าเพื่อน): ตัดจาก heroes/covers heroes/art ได้ heroes/cards/<id>[_<form>].webp  ใช้: py sprites/forms/make_card.py
+# ใส่ id ต่อท้าย = ทำเฉพาะตัวนั้น (ไม่ใส่ = ทำใหม่ทุกตัว ช้าหลายนาที)
 # ฮีโร่ในตารางนี้ต้องอยู่ใน BUST ของ game/ui.js ด้วย  ค่า = ซ้าย บน กว้าง เป็นสัดส่วนของภาพ
 import sys
 from pathlib import Path

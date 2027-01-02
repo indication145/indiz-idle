@@ -209,7 +209,7 @@ dialog:has(.aprep){width:min(800px,calc(100vw - 16px - var(--sl) - var(--sr)))}
   .scroll>.ahead,.scroll>.asea{grid-column:1/-1!important}.scroll>.afoe{grid-column:span 3!important}
   .altar,.summon .head{--aw:250px}.altar{width:calc(250px + var(--sr))}.summon .head{right:calc(250px + var(--sr))}.gleft{left:calc((100% - 250px - var(--sr))/2)}.altar .odds{font-size:12px}.pulls{grid-template-columns:1fr}.pulls .btn{min-height:46px;gap:0;line-height:1.25}.pulls small .ico{width:18px;height:18px}
   .stand .head .stars{font-size:15px}.stand .head>span{gap:5px;padding-inline:8px;font-size:13px}
-  .dgb.head{width:27%}.dgb.head .drops{display:none}.dgb.head .dgbar{font-size:10.5px;white-space:nowrap}.dgb.head .dgbar>b{padding-left:5px}.dgb.head .tag{font-size:12px;max-width:100%;padding-right:18px}.prep .squad .picks small{display:none}.prep .squad .row{white-space:nowrap;font-size:13px}
+  .dgb.head{width:27%}.dgb.head .drops{display:none}.dgb.head .dgbar{font-size:10.5px;white-space:nowrap}.dgb.head .dgbar>b{padding-left:5px}.dgb.head .tag{font-size:12px;max-width:100%;padding-right:18px}.prep .squad .picks small{display:none}.prep .squad .row{white-space:nowrap;font-size:13px}.prep .squad .adv{font-size:10px}
 }
 @media(max-width:760px){.sheet:has(.tws) .scroll{display:block}.tws{margin-bottom:8px}.tban .ban{aspect-ratio:3.4}}
 .prep .squad:not(.enemy) .picks{margin-top:9px}.prep>.squad.enemy{grid-column:2;grid-row:auto;padding:4px 10px 8px}.prep>.squad.enemy .picks{margin-top:0}

@@ -18,6 +18,7 @@ const BAN = (id, en = 'The Queen of Silver Moon') => `{const B=structuredClone(D
 const MAP = n => `{window.ST=game.s.stage;game.s.stage=${n};const c=chapOf(${n});peers[Member.email+':'+c]={at:Date.now(),list:[...Array(10)].map((_,i)=>({...MP[i%9],best:c*CH+1+i,n:i+2})).filter(p=>(p.best-${n})%3===0)};openTab('map');toPage(c)}`;
 // เขาวงกต: สร้างรอบที่เดินไปแล้ว n ห้อง อยู่ในห้องชนิด t (ตัวตรวจเปิดจาก localhost = เซิร์ฟเวอร์ทดสอบ จึงเปิดอยู่)
 const MZ = (n, t, f, more = '') => `{const g=game;g.mazeBox().n=0;g.s.maze.run=null;g.mazeStart(3,byPower(g.owned()).slice(0,8));const r=g.s.maze.run;for(let i=0;i<${n};i++){const c=g.mazeNext();g.mazeGo(c[c.length-1]);r.open=''}r.open='${t}';r.coin=128;r.turn=3;r.boons={bolt:2,guard:1,wall:3,forge:1};r.squad.forEach((id,i)=>{r.hp[id]=[.82,.31,0,1,.5,0,.67,.09][i]});${more}openTab('maze');${f}}`;
+const SL = `DATA.souls.list.s_heracles.start={1:'2020-01-01',2:'2020-01-01'};DATA.souls.days=9999;`, HE = st => `game.s.heroes.heracles={lv:60,star:${st},dup:1};hid='heracles';`;
 const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha','shop','tower','arena','raid','maze','dgall','dungeon','mats','golds','runes'].map(t=>[t,T(t)]),
 ['gacha_theia',`{const B=structuredClone(DATA.banners);Core.setBanners([{id:'up_theia_1',name:'มารดาแห่งแสง',en:'Mother of Light',up:'theia',ssr:['theia','suriyan','selene','tharawadi','lycaon'],start:1,stop:now()+9e8},...Object.keys(B).slice(1).map(id=>({...B[id],id}))],document.documentElement.lang==='en');game.s.mile.up_theia_1={n:64,got:0};game.s.banner='up_theia_1';openTab('gacha')}`],['news_up',`{const B=structuredClone(DATA.banners);Core.setBanners([{id:'up_theia_1',name:'มารดาแห่งแสง',en:'Mother of Light',up:'theia',ssr:['theia','suriyan','selene','tharawadi','lycaon'],start:1,stop:now()+9e8},...Object.keys(B).slice(1).map(id=>({...B[id],id}))],document.documentElement.lang==='en');game.s.mile.up_theia_1={n:64,got:0};game.s.banner='up_theia_1';newsShow()}`],['gacha4',BAN('up_a')],['gachaoff',BAN('up_off')],['gachaall',BAN('all')],['hero_info',HP(0)],
   ['hero_rune',HP(1)],
@@ -87,6 +88,9 @@ const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha
   ['towerWon','towerWon({f:44,prize:{gems:500,ticket:10}})'],
   ['soul',`soulInfo('s_circe')`],
   ['raidInfo',`raidShow('s_circe')`],
+  // ดันพิเศษตัวที่สองและฮีโร่ประจำดัน (ยังไม่เปิดจริง จึงตั้งวันเปิดให้เฉพาะตอนตรวจ)
+  ['soul2',SL+`openTab('dungeon')`],['soul2_in',SL+`soulInfo('s_heracles')`],['soul2_raid',SL+`raidShow('s_heracles')`],['soul2_won',SL+`soulWon({id:'s_heracles',hero:{id:'heracles',isNew:true}})`],
+  ['skill2',`skillShow('heracles')`],['hero2',HE(2)+`openTab('hero')`],['hero2_red',HE(12)+`openTab('hero')`],['hero2_star',HE(2)+`openTab('hero');document.querySelectorAll('#subnav [data-sub]')[2].click()`],
   ['soulWon',`soulWon({id:'s_circe',hero:{id:'circe',isNew:true}})`],
   ['peer','peerList(()=>{});peerShow(MP[1])'],
   ['look','peerList(()=>{});peerShow(MP[0]);dlg.querySelector("[data-look]").click()'],

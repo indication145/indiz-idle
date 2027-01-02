@@ -94,6 +94,7 @@ test('ล้มครั้งแรกแล้วลุกเอง ด่า�
   }
   const g = arena(['heracles']), u = unit(g, 'heracles'); assert.ok(g.cast('heracles')); run(g, .6); assert.ok(g.mons.every(m => lost(m) >= g.stat('heracles').atk * 2.2 * .9)); near(u.shield / u.max, .2, .01); assert.ok(u.tauntT > 3.5);
 });
+test('ศัตรูมีโล่กันหมด ขึ้น "กันได้" ไม่ใช่เลข 0', () => { const g = arena(['suriyan']), m = g.nearest(); m.shield = 1e12; g.ev.length = 0; g.hit(m, 50, { by: 'suriyan' }); assert.deepEqual(g.ev.map(e => e.type), ['block']); assert.equal(m.hp, m.max); m.shield = 1; g.ev.length = 0; g.hit(m, 50, { by: 'suriyan' }); assert.ok(g.ev[0].type === 'dmg' && g.ev[0].v > 0); });
 test('ชุบชีวิต และออโต้รอจนจำเป็น (เซเลเน่)', () => {
   const g = arena(['selene', 'suriyan', 'chandra']), s = unit(g, 'suriyan'), c = unit(g, 'chandra'), me = unit(g, 'selene');
   assert.equal(g.wantUlt(me), false);

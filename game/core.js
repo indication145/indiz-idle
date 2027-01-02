@@ -1335,7 +1335,7 @@ class Game {
     if (o.by) this.meterAdd(o.by, 'out', dmg); else this.meter.tap += dmg; if (m.boss || m.hero) this.meter.boss += dmg;
     if (m.shield > 0) { const k = Math.min(m.shield, dmg); m.shield -= k; dmg -= k; }
     m.hp -= dmg; m.hurt = .16;
-    this.emit('dmg', { x: m.x, y: m.y, v: dmg, crit, boss: m.boss || !!m.hero, man: !!m.hero, kind: o.kind, adv: o.adv || 0, by: o.mark ? o.by : '', again: !!(o.mark && this.again) }); // by = ใครโจมตีปกติ ใช้วาดรอยอาวุธ (hit.js) อัลติไม่ใส่  again = ครั้งที่สองของตีซ้ำ (เสียง)
+    if (!dmg) this.emit('block', { x: m.x, y: m.y }); else this.emit('dmg', { x: m.x, y: m.y, v: dmg, crit, boss: m.boss || !!m.hero, man: !!m.hero, kind: o.kind, adv: o.adv || 0, by: o.mark ? o.by : '', again: !!(o.mark && this.again) }); // by = ใครโจมตีปกติ ใช้วาดรอยอาวุธ (hit.js) อัลติไม่ใส่  again = ครั้งที่สองของตีซ้ำ (เสียง)
     if (m.hp <= 0 && m.lord) this.riseUp(null, m);
     if (m.hp <= 0) {
       m.hp = 0; m.die = .45; this.s.kills++; this.count('kill'); if (m.boss) this.count('boss'); this.levelGems();

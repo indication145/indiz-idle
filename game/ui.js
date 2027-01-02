@@ -616,7 +616,8 @@ function fit() {
   // หุบเมนูขวาแล้ว: ปุ่มออโต้กับความเร็วเลื่อนขึ้นไปต่อท้ายป้ายเมนู (ผู้ใช้กำหนด 2026-12-30)
   const gap = shut ? B.querySelector('.actions button').getBoundingClientRect().top - document.querySelector('.rib.r').getBoundingClientRect().bottom - 4 : 0; if (gap) B.style.setProperty('--lift', lift + gap + 'px');
 }
-new ResizeObserver(fit).observe($('field')); land.addEventListener('change', () => { if (tab !== 'battle') redraw(); });
+new ResizeObserver(() => { const c = $('cv'), was = c.width + 'x' + c.height; fit(); if (started && tab === 'battle' && was !== c.width + 'x' + c.height) view.draw(0); }).observe($('field')); // ผ้าใบว่างเมื่อเปลี่ยนขนาด วาดซ้ำทันที ไม่งั้นฉากดับ 1 เฟรมกลางการต่อสู้
+ land.addEventListener('change', () => { if (tab !== 'battle') redraw(); });
 
 // แถบคลื่นใต้ชื่อด่าน: ผ่านแล้ว = ถูกทอง กำลังสู้ = ดาบไขว้ ยังไม่ถึง = ตัวเลข คลื่นบอส = หน้าบอส  เส้นเชื่อมเต็มขึ้นตามเลือดศัตรูที่ลดไป
 function drawWaves() {
