@@ -7,9 +7,11 @@ export const dice = () => { const a = crypto.getRandomValues(new Uint32Array(2))
 // คำตอบ: { row } = แถวในสมุด เกมเอาไปใส่ผ่าน game.applyRoll   { behind: true } = เซฟในบัญชียังใส่ผลครั้งก่อนไม่ครบ
 export async function roll({ rpc, game, rnd = dice }, b) {
   const { db, token, key, kind, n, banner } = b; if (!DB.includes(db) || typeof token !== 'string' || token.length > 200 || !UUID.test(key)) throw bad('ข้อมูลไม่ถูกต้อง');
-  const Core = await game(), D = Core.DATA, up = typeof banner === 'string' && Object.hasOwn(D.banners, banner); // โหลดเกมได้ก่อน จึงแตะฐานข้อมูล
-  if (!(kind === 'pull' ? up && (n === 1 || n === 10) : kind === 'mile' ? up : kind === 'box')) throw bad('ข้อมูลไม่ถูกต้อง');
+  const Core = await game(), D = Core.DATA, named = typeof banner === 'string' && /^(all|up_[a-z0-9_]{1,40})$/.test(banner); // โหลดเกมได้ก่อน จึงแตะฐานข้อมูล
+  if (!(kind === 'pull' ? named && (n === 1 || n === 10) : kind === 'mile' ? named : kind === 'box')) throw bad('ข้อมูลไม่ถูกต้อง');
   const q = await rpc(`${db}_roll_open`, { token, key }); if (q.done) return { row: q.done };
+  // รายการตู้ของเซิร์ฟเวอร์นี้ (ตั้งในหน้าแอดมิน)  ตั้งแต่บรรทัดนี้จนสุ่มเสร็จห้ามมี await เพราะสองเซิร์ฟเวอร์ใช้ DATA ตัวเดียวกัน
+  if (Array.isArray(q.banners)) Core.setBanners?.(q.banners); if (kind !== 'box' && !Object.hasOwn(D.banners, banner)) throw bad('ไม่พบตู้นี้ โหลดหน้าเกมใหม่');
   // บัญชีที่ยังไม่มีเซฟ (เพิ่งสมัครหรือเพิ่งเริ่มใหม่) ใช้เซฟเริ่มต้นที่เกมส่งมา ต้องยังไม่มีฮีโร่
   const s = Core.cleanSave(q.save || b.save); if (!s || !q.save && (Object.keys(s.heroes).length || q.st.pulls)) throw q.save || !q.st.pulls ? bad('เซฟไม่ถูกต้อง') : bad('บัญชีนี้มีผลอัญเชิญที่ยังไม่เข้าเซฟ โหลดหน้าเกมใหม่');
   if (s.roll !== q.seq) return { behind: true };
@@ -17,7 +19,7 @@ export async function roll({ rpc, game, rnd = dice }, b) {
   for (const id of st.have) if (Object.hasOwn(D.heroes, id) && !s.heroes[id]) s.heroes[id] = { lv: 1, star: 1, dup: 0 }; // ลบฮีโร่ออกจากเซฟแล้วขอการันตีใหม่ไม่ได้
   const g = new Core.Game(s, rnd), day = Core.arenaDay(q.now).day; let out, arg = {};
   if (kind === 'pull') {
-    g.setBanner(banner); const how = g.canPull(n, day); if (!how) throw bad('ตั๋วหรือเพชรไม่พอ');
+    g.setBanner(banner); if (g.bannerOn?.(banner, q.now) === false) throw bad('ตู้นี้ปิดแล้ว'); Core.clock = () => q.now; const how = g.canPull(n, day); if (!how) throw bad('ตั๋วหรือเพชรไม่พอ');
     const c = how === 'free' ? { ticket: 0, gems: 0 } : g.pullCost(n); out = { ids: g.pull(n, day).map(o => o.id), how, ...c, ...(how === 'free' && { day }) }; arg = { n, banner };
   } else if (kind === 'box') { const o = g.openBox('ssr'); if (!o) throw bad('ไม่มีกล่องนี้'); out = { ids: [o.id] }; }
   else { const o = g.claimMile(banner); if (!o) throw bad('ยังไม่มีรางวัลให้รับ'); out = { ids: Array(o.n).fill(o.id) }; arg = { banner }; }

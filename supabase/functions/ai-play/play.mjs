@@ -24,7 +24,7 @@ export function play(Core, { save, mail = [], name, min, now, rnd, style }) {
   if (!s().name) g.setName(name);
   if (s().last && now - s().last > 6e4) g.offline((now - s().last) / 1000);
   g.claimGift(now); s().news = DATA.news;
-  const pulls = () => { if (style) g.claimBook(); if (S.banner && !g.noHero()) g.setBanner(S.banner); if (S.hold && s().gems < S.hold && !s().ticket && g.owned().length >= 4) { if (g.canPull(1, day) === 'free') g.pull(1, day); return; } for (let i = 0; i < 400; i++) { const n = s().ticket < 10 && s().gems >= DATA.pull.cost10 && !g.noHero() ? 10 : 1; if (!g.canPull(n, day)) break; g.pull(n, day); } };
+  const pulls = () => { if (style) g.claimBook(); if (S.banner && !g.noHero()) g.setBanner(Object.keys(DATA.banners).find(b => DATA.banners[b].up === S.banner.slice(3) && g.bannerOn?.(b) !== false) || 'all'); /* ตู้ของฮีโร่ตัวนี้ปิดแล้ว = ตู้รวม */ if (S.hold && s().gems < S.hold && !s().ticket && g.owned().length >= 4) { if (g.canPull(1, day) === 'free') g.pull(1, day); return; } for (let i = 0; i < 400; i++) { const n = s().ticket < 10 && s().gems >= DATA.pull.cost10 && !g.noHero() ? 10 : 1; if (!g.canPull(n, day)) break; g.pull(n, day); } };
   const pow = id => g.power([id]) * (S.fav.includes(id) ? 1.6 : 1), strong = () => g.owned().sort((a, b) => pow(b) - pow(a));
   const main = () => g.owned().sort((a, b) => s().heroes[b].star - s().heroes[a].star || pow(b) - pow(a))[0];
   const pick = { // เลือก 4 คนลงสนามตามสไตล์ ไม่พอเติมด้วยตัวที่แรงสุด

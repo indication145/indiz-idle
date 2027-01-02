@@ -100,7 +100,20 @@ end $$;
 
 -- ---------- ฟังก์ชันที่เว็บเรียกได้
 -- now = เวลาเซิร์ฟเวอร์ (มิลลิวินาที) เกมใช้แทนนาฬิกาเครื่อง
-create or replace function public.indiz_config() returns jsonb language sql stable security definer set search_path = '' as $$ select jsonb_build_object('open', true, 'roll', coalesce((select c.v from indiz.conf c where c.k = 'roll'), 0), 'era', indiz.era(), 'now', floor(extract(epoch from now()) * 1000)) $$;
+-- ตู้เรทอัพ (ผู้ใช้ให้ทำ 2027-01-02) ตั้งจากหน้าแอดมิน แท็บตู้ (ฟังก์ชันอยู่ใน admin.sql)  ssr = SSR ที่ออกในตู้ ตัวแรกคือ up  stop ว่าง = ไม่มีวันปิด  ตู้ที่เคยเปิดแล้วห้ามลบ เพราะผู้เล่นมีภารกิจตู้ผูกกับ id
+do $$ begin
+  if to_regclass('indiz.banners') is null then
+    create table indiz.banners (id text primary key check (id ~ '^up_[a-z0-9_]{1,40}$'), name text not null, en text not null default '', up text not null, ssr text[] not null, start timestamptz not null, stop timestamptz, at timestamptz not null default now(), check (stop is null or stop >= start));
+    insert into indiz.banners (id, name, en, up, ssr, start) values ('up_artemis', 'เทพีล่าจันทร์', 'Moon Huntress', 'artemis', '{artemis,orion,selene,lycaon,suriyan}', '2026-12-27 23:00+07'), ('up_achilles', 'วีรบุรุษแห่งทรอย', 'Hero of Troy', 'achilles', '{achilles,tharawadi,suriyan,orion,selene}', '2026-12-27 23:01+07');
+  end if;
+end $$;
+alter table indiz.banners enable row level security;
+-- ที่ส่งให้เกม: ตู้ที่เปิดแล้ว (รวมที่ปิดไปแล้ว ไว้รับรางวัลภารกิจที่ค้าง) และตู้ที่จะเปิดใน 1 วัน  ตู้ที่ไกลกว่านั้นไม่ส่ง ผู้เล่นจะได้ไม่รู้ล่วงหน้า
+create or replace function indiz.banner_json(b indiz.banners) returns jsonb language sql immutable set search_path = '' as $$
+  select jsonb_build_object('id', b.id, 'name', b.name, 'en', b.en, 'up', b.up, 'ssr', to_jsonb(b.ssr), 'start', floor(extract(epoch from b.start) * 1000), 'stop', floor(extract(epoch from b.stop) * 1000)) $$;
+create or replace function indiz.banner_list() returns jsonb language sql stable set search_path = '' as $$
+  select coalesce(jsonb_agg(indiz.banner_json(b) order by b.start, b.id), '[]'::jsonb) from indiz.banners b where b.start < now() + interval '1 day' $$;
+create or replace function public.indiz_config() returns jsonb language sql stable security definer set search_path = '' as $$ select jsonb_build_object('open', true, 'roll', coalesce((select c.v from indiz.conf c where c.k = 'roll'), 0), 'era', indiz.era(), 'banners', indiz.banner_list(), 'now', floor(extract(epoch from now()) * 1000)) $$;
 
 -- เลิกใช้การเข้าด้วยอีเมลเปล่า: ลบฟังก์ชันเก่าและให้ทุกคนเข้าใหม่ (ทำครั้งเดียว รันซ้ำไม่หลุดอีก)
 do $$ begin if to_regprocedure('public.indiz_join(text)') is not null then update indiz.members set token = null; drop function public.indiz_join(text); end if; end $$;

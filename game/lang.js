@@ -19,6 +19,8 @@ var ERR = {
   'เซิร์ฟเวอร์นี้สำหรับทีมงานทดสอบเท่านั้น': 'This server is for the test team only',
   'ตั๋วหรือเพชรไม่พอ': 'Not enough tickets or gems',
   'ไม่มีกล่องนี้': 'You do not have this box',
+  'ตู้นี้ปิดแล้ว': 'This banner has ended',
+  'ไม่พบตู้นี้ โหลดหน้าเกมใหม่': 'Banner not found. Please reload the game',
   'ยังไม่มีรางวัลให้รับ': 'No reward to claim yet',
   'กำลังอัญเชิญอยู่ ลองใหม่อีกครั้ง': 'A summon is in progress. Please try again',
   'ระบบอัญเชิญปิดปรับปรุงชั่วคราว': 'Summoning is under maintenance',

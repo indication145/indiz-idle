@@ -26,7 +26,7 @@ begin
   update indiz.ai x set ran = now() from indiz.members q where x.email = $2 and q.email = x.email and q.banned is null and (x.ran is null or x.ran < now() - interval '8 minutes' and (q.save is null or indiz.ai_on(x.email, x.plays, now()))) returning x.* into a;
   if a.email is null then return null; end if;
   update indiz.members q set token = encode(sha256(convert_to(t, 'UTF8')), 'hex') where q.email = a.email returning q.* into m;
-  return jsonb_build_object('email', a.email, 'name', a.name, 'style', a.style, 'min', 10, 'now', floor(extract(epoch from now()) * 1000), 'save', m.save, 'token', t,
+  return jsonb_build_object('email', a.email, 'name', a.name, 'style', a.style, 'min', 10, 'now', floor(extract(epoch from now()) * 1000), 'save', m.save, 'token', t, 'banners', indiz.banner_list(),
     'mail', (select coalesce(jsonb_agg(to_jsonb(x) - 'email' - 'by' - 'done' order by x.id), '[]'::jsonb) from indiz.mail x where x.email = a.email and x.done is null and (x.until is null or x.until > now())));
 end $$;
 create or replace function public.indiz_ai_put(key text, who text, save jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
