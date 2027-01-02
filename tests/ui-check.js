@@ -17,6 +17,7 @@ const MAP = n => `{window.ST=game.s.stage;game.s.stage=${n};const c=chapOf(${n})
 // เขาวงกต: สร้างรอบที่เดินไปแล้ว n ห้อง อยู่ในห้องชนิด t (ตัวตรวจเปิดจาก localhost = เซิร์ฟเวอร์ทดสอบ จึงเปิดอยู่)
 const MZ = (n, t, f, more = '') => `{const g=game;g.mazeBox().n=0;g.s.maze.run=null;g.mazeStart(3,byPower(g.owned()).slice(0,8));const r=g.s.maze.run;for(let i=0;i<${n};i++){const c=g.mazeNext();g.mazeGo(c[c.length-1]);r.open=''}r.open='${t}';r.coin=128;r.turn=3;r.boons={bolt:2,guard:1,wall:3,forge:1};r.squad.forEach((id,i)=>{r.hp[id]=[.82,.31,0,1,.5,0,.67,.09][i]});${more}openTab('maze');${f}}`;
 const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha','shop','tower','arena','raid','maze','dgall','dungeon','mats','golds','runes'].map(t=>[t,T(t)]),
+['gacha_up',`game.s.banner='up_artemis';openTab('gacha')`],['gacha_theia',`game.bans={up_theia:[1,Date.now()+864e6]};game.s.banner='up_theia';game.s.mile.up_theia={n:64,got:0};openTab('gacha')`],['rates_up',`game.bans={up_theia:[1,Date.now()+864e6]};game.s.banner='up_theia';rates()`],['gacha_shut',`game.bans={up_theia:[0,0]};game.s.mile.up_theia={n:64,got:0};game.s.banner='up_theia';openTab('gacha')`],
 ['hero_info',HP(0)],
   ['hero_rune',HP(1)],
   ['hero_star',HP(2)],

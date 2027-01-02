@@ -17,6 +17,7 @@ var ERR = {
   'ซื้อแพ็กนี้ไปแล้ว': 'You already bought this pack',
   'แพ็กนี้เลิกขายแล้ว': 'This pack is no longer sold',
   'เซิร์ฟเวอร์นี้สำหรับทีมงานทดสอบเท่านั้น': 'This server is for the test team only',
+  'ตู้นี้ปิดแล้ว': 'This banner has ended',
   'ตั๋วหรือเพชรไม่พอ': 'Not enough tickets or gems',
   'ไม่มีกล่องนี้': 'You do not have this box',
   'ยังไม่มีรางวัลให้รับ': 'No reward to claim yet',

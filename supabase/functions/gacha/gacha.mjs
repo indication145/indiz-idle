@@ -15,7 +15,8 @@ export async function roll({ rpc, game, rnd = dice }, b) {
   if (s.roll !== q.seq) return { behind: true };
   const st = q.st, was = Object.keys(s.heroes); Object.assign(s, { pulls: st.pulls, pity: st.pity, ssr: st.ssr, mile: Core.cleanMile(st.mile), freeDay: st.free });
   for (const id of st.have) if (Object.hasOwn(D.heroes, id) && !s.heroes[id]) s.heroes[id] = { lv: 1, star: 1, dup: 0 }; // ลบฮีโร่ออกจากเซฟแล้วขอการันตีใหม่ไม่ได้
-  const g = new Core.Game(s, rnd), day = Core.arenaDay(q.now).day; let out, arg = {};
+  const g = new Core.Game(s, rnd), day = Core.arenaDay(q.now).day; g.bans = q.bans || null; if (kind === 'pull' && g.banOn && !g.banOn(banner, q.now)) throw bad('ตู้นี้ปิดแล้ว'); // เปิดปิดตู้จากหน้าแอดมิน (ตาราง bans)
+  let out, arg = {};
   if (kind === 'pull') {
     g.setBanner(banner); const how = g.canPull(n, day); if (!how) throw bad('ตั๋วหรือเพชรไม่พอ');
     const c = how === 'free' ? { ticket: 0, gems: 0 } : g.pullCost(n); out = { ids: g.pull(n, day).map(o => o.id), how, ...c, ...(how === 'free' && { day }) }; arg = { n, banner };

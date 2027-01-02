@@ -37,7 +37,7 @@ test('เลือกให้ (safe): ไม่ใส่ตัวซ้ำ SSR 
 });
 test('อัญเชิญได้ตัวซ้ำ: ได้เป็นตัวซ้ำเสมอทุกตัว ไม่มีเพดาน ไม่แจกเพชร', () => {
   const g = make(14), n = U.red.slot[5]; g.pullPool = () => ['suriyan']; for (let i = 1; i <= n; i++) assert.equal(g.grantHero().dup, i);
-  for (const id of Object.keys(DATA.heroes)) for (const star of [1, 15]) {
+  for (const id of [...Object.keys(DATA.heroes), ...Object.keys(DATA.soon)]) for (const star of [1, 15]) {
     const x = make(1); x.s.heroes[id] = { lv: 1, star, dup: 990 }; x.pullPool = () => [id]; const gems = x.s.gems;
     for (let i = 991; i <= 1010; i++) { const r = x.grantHero(); assert.equal(r.dup, i); assert.ok(!r.gems); } assert.equal(x.s.gems, gems); assert.equal(cleanSave(JSON.parse(JSON.stringify(x.s))).heroes[id].dup, 1010);
   }

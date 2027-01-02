@@ -5,7 +5,7 @@ const noop = () => {}, grad = { addColorStop: noop }; let last;
 const ctx = new Proxy({}, { get: (o, k) => k in o ? o[k] : /Gradient/.test(String(k)) ? () => grad : k === 'createImageData' ? (w, h) => last = { data: new Uint8ClampedArray(w * h * 4) } : noop, set: (o, k, v) => { o[k] = v; return true; } });
 const w = { Core, Image: class { addEventListener() {} }, matchMedia: () => ({ matches: false }), document: { createElement: () => ({ getContext: () => ctx }) }, Scene: class { static names = []; resize() {} }, Num: { shows: () => false }, Promise, Math, console, setTimeout }; w.window = w; vm.createContext(w);
 for (const f of ['view.js', 'ult.js', 'awake.js', 'hit.js']) vm.runInContext(read(f), w);
-const { View } = w, ids = [...Object.keys(DATA.heroes), ...Object.keys(DATA.ur), ...Object.keys(DATA.elves).map(k => 'elf_' + k)];
+const { View } = w, ids = [...Object.keys(DATA.heroes), ...Object.keys(DATA.ur), ...Object.keys(DATA.soon), ...Object.keys(DATA.elves).map(k => 'elf_' + k)];
 const mk = () => new View({ getContext: () => ctx }, { units: [], mons: [{ x: 350, y: 0, hp: 1, max: 1, kind: Object.keys(DATA.monsters)[0] }], awake: () => false });
 const dmg = (by, o) => ({ type: 'dmg', x: 350, y: 0, v: 1, kind: DATA.heroes[by || 'suriyan'].kind, by, adv: 0, ...o }), marks = v => v.fx.filter(p => p.k === 'hit');
 

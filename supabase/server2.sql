@@ -101,9 +101,15 @@ begin
   return u;
 end $$;
 
+-- เวลาเปิดปิดตู้เรทอัพ ตั้งจากหน้าแอดมิน (gacha.sql)  start_at ว่าง = ปิด  stop_at ว่าง = ไม่มีกำหนด  ไม่มีแถว = ตามค่าตั้งต้นใน DATA.banners
+create table if not exists indiz2.bans (banner text primary key, start_at timestamptz, stop_at timestamptz, at timestamptz not null default now(), who text);
+alter table indiz2.bans enable row level security;
+create or replace function indiz2.bans_now() returns jsonb language sql stable set search_path = '' as $$
+  select coalesce(jsonb_object_agg(b.banner, jsonb_build_array(coalesce(floor(extract(epoch from b.start_at) * 1000), 0), coalesce(floor(extract(epoch from b.stop_at) * 1000), 0))), '{}'::jsonb) from indiz2.bans b $$;
+
 -- ---------- ฟังก์ชันที่เว็บเรียกได้
 -- now = เวลาเซิร์ฟเวอร์ (มิลลิวินาที) เกมใช้แทนนาฬิกาเครื่อง
-create or replace function public.indiz2_config() returns jsonb language sql stable security definer set search_path = '' as $$ select jsonb_build_object('open', true, 'roll', coalesce((select c.v from indiz2.conf c where c.k = 'roll'), 0), 'era', indiz2.era(), 'now', floor(extract(epoch from now()) * 1000)) $$;
+create or replace function public.indiz2_config() returns jsonb language sql stable security definer set search_path = '' as $$ select jsonb_build_object('open', true, 'roll', coalesce((select c.v from indiz2.conf c where c.k = 'roll'), 0), 'era', indiz2.era(), 'bans', indiz2.bans_now(), 'now', floor(extract(epoch from now()) * 1000)) $$;
 
 -- เลิกใช้การเข้าด้วยอีเมลเปล่า: ลบฟังก์ชันเก่าและให้ทุกคนเข้าใหม่ (ทำครั้งเดียว รันซ้ำไม่หลุดอีก)
 do $$ begin if to_regprocedure('public.indiz2_join(text)') is not null then update indiz2.members set token = null; drop function public.indiz2_join(text); end if; end $$;
@@ -964,7 +970,7 @@ begin
   perform indiz2.limit_hits('roll:' || u.email, 300); if $2 is null then perform indiz2.bad(400, 'ข้อมูลไม่ถูกต้อง'); end if;
   select * into w from indiz2.rolls x where x.email = u.email and x.key = $2; if w.n is not null then return jsonb_build_object('done', indiz2.roll_json(w)); end if;
   if coalesce((select c.v from indiz2.conf c where c.k = 'roll'), 0) = 0 then perform indiz2.bad(409, 'ระบบอัญเชิญปิดปรับปรุงชั่วคราว'); end if;
-  r := indiz2.roll_row(u.email); return jsonb_build_object('seq', r.seq, 'st', r.st, 'save', case when indiz2.num(u.save->'era') >= indiz2.era() then u.save end, 'now', floor(extract(epoch from now()) * 1000));
+  r := indiz2.roll_row(u.email); return jsonb_build_object('seq', r.seq, 'st', r.st, 'save', case when indiz2.num(u.save->'era') >= indiz2.era() then u.save end, 'bans', indiz2.bans_now(), 'now', floor(extract(epoch from now()) * 1000));
 end $$;
 create or replace function public.indiz2_roll_end(token text, key uuid, seq int, kind text, arg jsonb, out_ jsonb, st jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare u indiz2.members := indiz2.auth($1); r indiz2.roll_state; w indiz2.rolls;
@@ -999,9 +1005,23 @@ create or replace function public.indiz2_admin_rolls(email text) returns jsonb l
 declare a text := indiz2.admin();
 begin return jsonb_build_object('list', (select coalesce(jsonb_agg(jsonb_build_object('n', q.n, 'kind', q.kind, 'arg', q.arg, 'out', q.out, 'st', q.st - 'have' - 'mile', 'at', q.at) order by q.n desc), '[]'::jsonb) from (select * from indiz2.rolls x where x.email = $1 order by x.n desc limit 200) q)); end $$;
 
+-- หน้าแอดมิน แท็บตู้: เปิด ปิด ตั้งเวลาตู้เรทอัพ (ผู้ใช้ให้ทำ 2027-01-02) แยกตามเซิร์ฟเวอร์  เกมกับ Edge Function gacha อ่านค่าเดียวกันผ่าน bans_now
+create or replace function public.indiz2_admin_bans() returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare a text := indiz2.admin();
+begin return jsonb_build_object('bans', indiz2.bans_now(), 'now', floor(extract(epoch from now()) * 1000)); end $$;
+-- from_ ว่าง = ปิดตู้  to_ ว่าง = ไม่มีกำหนดปิด
+create or replace function public.indiz2_admin_ban(banner text, from_ timestamptz, to_ timestamptz) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz2.admin();
+begin
+  if coalesce($1, '') !~ '^up_[a-z_]{1,30}$' then perform indiz2.bad(400, 'ไม่มีตู้นี้'); end if;
+  if $3 is not null and ($2 is null or $3 <= greatest($2, now())) then perform indiz2.bad(400, 'เวลาปิดต้องอยู่หลังเวลาเปิดและหลังตอนนี้'); end if;
+  insert into indiz2.bans (banner, start_at, stop_at, at, who) values ($1, $2, $3, now(), a) on conflict on constraint bans_pkey do update set start_at = excluded.start_at, stop_at = excluded.stop_at, at = now(), who = excluded.who;
+  insert into indiz2.audit (who, act, data) values (a, 'banner', jsonb_build_object('banner', $1, 'from', $2, 'to', $3)); return jsonb_build_object('bans', indiz2.bans_now(), 'now', floor(extract(epoch from now()) * 1000));
+end $$;
+
 revoke all on all functions in schema indiz2 from public;
-revoke all on function public.indiz2_roll_open(text, uuid), public.indiz2_roll_end(text, uuid, int, text, jsonb, jsonb, jsonb), public.indiz2_rolls(text, int), public.indiz2_roll_new(text), public.indiz2_admin_rolls(text) from public, anon, authenticated;
+revoke all on function public.indiz2_roll_open(text, uuid), public.indiz2_roll_end(text, uuid, int, text, jsonb, jsonb, jsonb), public.indiz2_rolls(text, int), public.indiz2_roll_new(text), public.indiz2_admin_rolls(text), public.indiz2_admin_bans(), public.indiz2_admin_ban(text, timestamptz, timestamptz) from public, anon, authenticated;
 grant execute on function public.indiz2_roll_open(text, uuid), public.indiz2_roll_end(text, uuid, int, text, jsonb, jsonb, jsonb) to service_role;
 grant execute on function public.indiz2_rolls(text, int), public.indiz2_roll_new(text) to anon;
-grant execute on function public.indiz2_admin_rolls(text) to authenticated;
+grant execute on function public.indiz2_admin_rolls(text), public.indiz2_admin_bans(), public.indiz2_admin_ban(text, timestamptz, timestamptz) to authenticated;
 notify pgrst, 'reload schema';
