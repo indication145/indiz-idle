@@ -63,9 +63,9 @@ export function play(Core, { save, mail = [], name, min, now, rnd, style }) {
     for (const type of S.dg) {
       const id = ids[type]; if (!DATA.dungeons[id]) continue;
       for (let i = 0; i < 20 && g.keys(type) > 0; i++) {
-        const done = s().runes.floor[id] || 0, f = Math.max(done, Math.min(g.floorTop(id), D.floors.filter(x => x.lv <= s().best * 1.1).length)); if (!f) break;
+        const can = D.floors.filter((x, q) => (g.floorLv ? g.floorLv(id, q + 1) : x.lv) <= s().best * 1.1).length, done = s().runes.floor[id] || 0, f = Math.min(g.floorTop(id), can); if (!Math.max(f, done)) break;
         if (f > done && !lost.has(id + f)) { lost.add(id + f); if (g.enterDungeon(id, f)) return true; } // แพ้แล้วกลับไปเก็บระดับที่เคยผ่าน กุญแจไม่ค้าง
-        if (!done) break; if (g.canSweep && !g.canSweep()) { const k = id + 'x' + g.keys(type); if (lost.has(k)) break; lost.add(k); if (g.enterDungeon(id, done)) return true; break; } // กวาดล้างเฉพาะพรีเมียม+ นอกนั้นลงสู้เองเหมือนผู้เล่น แพ้ (กุญแจไม่ลด) แล้วพัก
+        if (!done) break; if (g.canSweep && !g.canSweep()) { let q = Math.max(1, Math.min(done, can)); while (q && lost.has([id, q, g.keys(type)].join())) q--; if (!q) break; lost.add([id, q, g.keys(type)].join()); if (g.enterDungeon(id, q)) return true; break; } // กวาดล้างเฉพาะพรีเมียม+ นอกนั้นลงสู้เองเหมือนผู้เล่น แพ้ (กุญแจไม่ลด) แล้วลดระดับลง
         if (!g.sweep(id, done)) break;
       }
     }

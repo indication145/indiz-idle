@@ -274,7 +274,7 @@ const DATA = {
   // กาชาออกฮีโร่ทุกครั้ง  pity = ถ้ายังไม่ครบทุกตัว ได้ตัวใหม่แน่นอนภายในกี่ครั้ง (ครั้งแรกสุดได้ตัวใหม่เสมอ)
   // rates = โอกาสออกของแต่ละระดับ (%) รวมกันต้องได้ 100 ในระดับเดียวกันทุกตัวออกเท่ากัน  ssr = ได้ SSR แน่นอนภายในกี่ครั้ง
   resetHour: 23, // ขึ้นวันใหม่กี่โมง (เวลาไทย): รอบดันเจี้ยนและอารีน่ากลับมาเต็ม ภารกิจ เช็คอิน และสุ่มฟรีเริ่มใหม่
-  news: 46, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
+  news: 47, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
   // ตู้กาชา: SSR รวม 6% เท่ากันทุกตู้ N R SR ออกได้ครบทุกตู้ (ฮีโร่ประจำดันเจี้ยนพิเศษใน souls ไม่ออก)
   // ตู้เรทอัพ: ssr = SSR ที่ออกในตู้นี้เท่านั้น (รวมตัว up), up = ตัวที่ออกมากกว่าองค์อื่นในตู้ mul เท่า  id ตู้ห้ามใช้ชื่อฮีโร่ล้วน (เซฟเก่ามีค่านั้นค้างอยู่)
   // ชดเชยฮีโร่ที่ลดเป็น SR: คนที่มี had อยู่ก่อนอัปเดตรับ get 1 ตัว ครั้งเดียว  key = ช่องในเซฟ (ต้องมีใน newSave ด้วย), was = ชื่อเดิมถ้าเปลี่ยนชื่อ
@@ -518,8 +518,8 @@ const DATA = {
     heroN: f => [1, 1, 2, 2][f - 1], heroRate: f => [{ N: 70, R: 28, SR: 2 }, { N: 62, R: 32, SR: 6 }, { N: 55, R: 35, SR: 10 }, { N: 50, R: 35, SR: 15 }][f - 1],
     soul: f => [4, 7, 12, 19][f - 1], // จำนวนวัตถุดิบต่อครั้งของระดับ f ระดับสูงกว่าต้องได้มากกว่าเสมอ (โชคดีหรือผ่านครั้งแรกได้ 2 เท่า)
     was: [1, 4, 7, 10], // เซฟเดิมมี 10 ชั้น: ผ่านชั้นไหนแล้วนับว่าผ่านระดับ 1-4 (oldFloors)
-    floors: [ // 4 ระดับ เลขระดับ f = 1-4 ชื่อเรียกผ่าน name
-      { name: 'ง่าย', lv: 10, stars: { 1: 40, 2: 60 } }, { name: 'ปกติ', lv: 35, stars: { 3: 60, 4: 40 } }, { name: 'ยาก', lv: 120, stars: { 4: 60, 5: 40 } }, { name: 'ฝันร้าย', lv: 220, stars: { 5: 90, 6: 10 } },
+    floors: [ // 4 ระดับ เลขระดับ f = 1-4 ชื่อเรียกผ่าน name  rune = ความยากของดันรูน ส่วน lv ใช้กับดันวัตถุดิบและทอง อ่านผ่าน game.floorLv(id, f)
+      { name: 'ง่าย', lv: 10, rune: 20, stars: { 1: 40, 2: 60 } }, { name: 'ปกติ', lv: 35, rune: 70, stars: { 3: 60, 4: 40 } }, { name: 'ยาก', lv: 120, rune: 180, stars: { 4: 60, 5: 40 } }, { name: 'ฝันร้าย', lv: 220, rune: 320, stars: { 5: 90, 6: 10 } },
     ],
   },
   // บอสโลก (ระบบสู้อยู่ใน raid.js หน้าจออยู่ใน raid_ui.js): ทุกคนช่วยกันลดเลือดก้อนเดียว รอบละ 1 สัปดาห์ ทุกคนเลเวลเท่ากันแบบอารีน่า
@@ -1178,7 +1178,8 @@ class Game {
   }
   // ข้อมูลของที่ที่กำลังสู้ (ดันเจี้ยนหรือชั้นของหอคอย)
   place(dg = this.dg) { return dg.id === 'maze' ? this.mazeRoom(dg) : dg.id === 'tower' ? towerFloor(dg.f) : SOUL[dg.id] || DATA.dungeons[dg.id]; }
-  level() { return !this.dg ? this.s.stage : this.dg.id === 'tower' || this.dg.id === 'maze' ? this.place().lv : SOUL[this.dg.id] ? DATA.souls.lv : DATA.dungeon.floors[this.dg.f - 1].lv; }
+  level() { return !this.dg ? this.s.stage : this.dg.id === 'tower' || this.dg.id === 'maze' ? this.place().lv : SOUL[this.dg.id] ? DATA.souls.lv : this.floorLv(this.dg.id, this.dg.f); }
+  floorLv(id, f) { const F = DATA.dungeon.floors[f - 1]; return this.dgType(id) === 'rune' ? F.rune : F.lv; } // ความยากของระดับ f เท่ากับด่านไหน ดันรูนแยกจากดันอื่น (ผู้ใช้กำหนด 2027-01-02)
   sceneStage() { return this.dg ? this.place().scene : this.s.stage; }
   biome(st) { if (st === undefined) { if (this.dg) return this.place(); st = this.s.stage; } return ((st - 1) % DATA.perBiome < DATA.bossEvery ? HALF : DATA.biomes)[Math.floor((st - 1) / DATA.perBiome) % DATA.biomes.length]; }
   isBossStage(st) { if (st === undefined) { if (this.dg) return !this.place().calm; st = this.s.stage; } return st % DATA.bossEvery === 0; }

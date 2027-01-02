@@ -1008,7 +1008,7 @@ function setInfo() {
 function runeDg() {
   const D = DATA.dungeon, star = o => Object.entries(o).map(([n, p]) => `<span>${n} ดาว ${p}%</span>`).join('');
   show('รางวัลดันเจี้ยนรูน', `<div class="rdg"><div><h3 class="shead">รูนที่ได้ในแต่ละระดับ</h3>
-    <table class="hprice"><thead><tr><th>ระดับ</th><th>เท่ากับด่าน</th><th>ดาวของรูน</th><th>หินเสริมรูน</th></tr></thead><tbody>${FL.map((F, i) => `<tr><th>${F.name}</th><td>${stg(F.lv)}</td><td>${star(F.stars)}</td><td>${D.runeStone(i + 1)}</td></tr>`).join('')}</tbody></table>
+    <table class="hprice"><thead><tr><th>ระดับ</th><th>เท่ากับด่าน</th><th>ดาวของรูน</th><th>หินเสริมรูน</th></tr></thead><tbody>${FL.map((F, i) => `<tr><th>${F.name}</th><td>${stg(F.rune)}</td><td>${star(F.stars)}</td><td>${D.runeStone(i + 1)}</td></tr>`).join('')}</tbody></table>
     <p class="note">ชนะได้รอบละ ${D.runeN} เม็ด มีโอกาส ${pct(D.bonus)} ได้รูน 2 เท่า ผ่านระดับไหนครั้งแรกได้ 2 เท่าแน่นอน</p>
     <p class="note"><b class="x4n">ดาวม่วง</b> รูน 6 ดาวมีโอกาส ${p1(RU.row4.odds)} ต่อเม็ดที่จะมีออปชันแถว 4</p><button class="plain" data-act="x4Info" data-back="runeDg">ดูออปชันแถว 4</button></div>
     <div><h3 class="shead">ชุดรูนของแต่ละดัน</h3>${Object.values(DG).filter(d => d.sets).map(d => `<h4>${d.name}</h4>${d.sets.map(k => `<p class="note setl">${ico('s-' + k)}<span><b>${RU.sets[k].name}</b> ${setText(k)}</span></p>`).join('')}`).join('')}</div></div>${OK('ปิด')}`);
@@ -1055,7 +1055,7 @@ const meltTip = id => { if (!heroDg(id)) return ''; const m = DG[id].mat, n = DA
 function dgInfo(id) {
   const top = game.floorTop(id), done = dgDone(id), art = `background-image:url(assets/dg_${dgBoss(id)}.webp)`, type = game.dgType(id);
   open(`<div class="dgb head">${dgBan(id)}</div><button class="orb x" data-close aria-label="ปิด">${ico('close')}</button><div class="paper floors">${FL.map((F, i) => { const f = i + 1, lock = f > top;
-    return `<button class="fl h${f} ${f > done && !lock ? 'here' : ''}" data-floor="${id}:${f}" ${lock ? 'disabled' : ''}><span class="art" style="${art}"></span><span class="tag">ความยากด่าน ${stg(F.lv)}</span><span class="get">${dgDrop(id, f)}</span><b class="lvl">${F.name}</b><span class="cost">${lock ? `${ico('lock')}ผ่านระดับ${FL[i - 1].name}ก่อน` : `${f <= done ? '<em>ผ่านแล้ว</em>' : '<em class="x2">ครั้งแรก x2</em>'}${keyCost(type)}`}</span></button>`; }).join('')}${meltTip(id)}</div>`);
+    return `<button class="fl h${f} ${f > done && !lock ? 'here' : ''}" data-floor="${id}:${f}" ${lock ? 'disabled' : ''}><span class="art" style="${art}"></span><span class="tag">ความยากด่าน ${stg(game.floorLv(id, f))}</span><span class="get">${dgDrop(id, f)}</span><b class="lvl">${F.name}</b><span class="cost">${lock ? `${ico('lock')}ผ่านระดับ${FL[i - 1].name}ก่อน` : `${f <= done ? '<em>ผ่านแล้ว</em>' : '<em class="x2">ครั้งแรก x2</em>'}${keyCost(type)}`}</span></button>`; }).join('')}${meltTip(id)}</div>`);
   const p = document.querySelector('.floors'), e = p.querySelector('.here') || p.lastElementChild; p.scrollTop = e.offsetTop - p.clientHeight / 2 + e.offsetHeight / 2;
 }
 // กล่องเลือกทีมในหน้าเตรียมสู้ (ดันเจี้ยนและหอคอย)  el = ธาตุบอส
@@ -1128,7 +1128,7 @@ function floorInfo(id, f) {
     : `<tr><td>รูนที่ได้</td><td>${DATA.dungeon.runeN} เม็ด (${Object.keys(F.stars).join('-')} ดาว)</td></tr><tr><td>คลังรูน</td><td>${game.bagN()}/${RU.bag}${game.bagFull() ? ' (เต็ม)' : ''}</td></tr>`;
   open(`<div class="dgb head">${dgBan(id)}</div><button class="orb x" data-close aria-label="ปิด">${ico('close')}</button><div class="paper prep"><div class="row"><h2>ระดับ<span class="h${f}">${F.name}</span></h2></div>
     ${squad(id, f, el)}
-    <table><tbody><tr><td>ความยาก</td><td>เท่ากับด่าน ${stg(F.lv)}</td></tr><tr><td>ธาตุบอส</td><td>${EL[el].name}${loses(el) ? ` (แพ้ธาตุ${EL[loses(el)].name})` : ''}</td></tr>${drop}</tbody></table>
+    <table><tbody><tr><td>ความยาก</td><td>เท่ากับด่าน ${stg(game.floorLv(id, f))}</td></tr><tr><td>ธาตุบอส</td><td>${EL[el].name}${loses(el) ? ` (แพ้ธาตุ${EL[loses(el)].name})` : ''}</td></tr>${drop}</tbody></table>
     ${done ? '' : `<p class="note">ผ่านครั้งแรกได้${d.gold ? 'ทอง 2 เท่าแน่นอน' : heroDg(id) ? 'ตัวละคร 2 เท่าแน่นอน' : d.mat ? 'วัตถุดิบ 2 เท่าแน่นอน' : 'รูน 2 เท่าแน่นอน'}</p>`}${no ? `<p class="note"><b>${game.dg ? 'กำลังสู้ในดันเจี้ยนอยู่' : d.gold ? `วันนี้ครบแล้ว กลับมาเต็มเวลา ${DATA.resetHour}:00 น.` : `กุญแจหมด กลับมาเต็มเวลา ${DATA.resetHour}:00 น.`}</b></p>` : ''}
     <div class="${done ? 'two' : ''} go">${done ? `<button class="btn ${game.canSweep() ? 'blue' : 'quiet'}" data-sweep="${id}:${f}" ${game.canSweep() ? '' : 'aria-label="กวาดล้าง ต้องมีพรีเมียม+"'} ${no ? 'disabled' : ''}>กวาดล้าง<small>${game.canSweep() ? keyCost(type) : ico('plus')}</small></button>` : ''}<button class="btn red" data-enter="${id}:${f}" ${no ? 'disabled' : ''}>เข้าสู้<small>${keyCost(type)}</small></button></div></div>`);
 }
@@ -1509,6 +1509,8 @@ const NYC = { code: 'NEWYEAR2027', srv: 2, end: Date.parse('2027-01-31T23:59:00+
 const codeNews = () => { const on = now() < NYC.end, here = Member.srv.id === NYC.srv;
   return `<h3 class="shead">สวัสดีปีใหม่ 2027 แจกไอเทมโค้ด</h3><p>ขอบคุณที่ร่วมผจญภัยด้วยกัน ขอให้ปีใหม่นี้สุ่มได้แต่ตัวที่อยากได้ กรอกโค้ดนี้รับของขวัญได้เลย</p><p class="nycode">${NYC.code}</p>${prizeBox(NYC.prize)}
   ${on && here && codeBtn() ? '<div class="nygo"><button class="btn gold" data-act="codeNY">ใช้โค้ดนี้เลย</button></div>' : ''}<ul><li>ใช้ได้ที่ <b>${DATA.servers.find(s => s.id === NYC.srv).name}</b> บัญชีละ 1 ครั้ง</li><li>${on ? 'ใช้ได้ถึง <b>31 ม.ค. 2027 เวลา 23:59 น.</b>' : 'โค้ดนี้หมดเวลาแล้ว'}</li><li>หรือกรอกเองที่ <b>ตั้งค่า</b> แล้วกด <b>กรอกไอเทมโค้ด</b></li><li>ของเข้ากล่องจดหมาย อย่าลืมกดรับภายใน 30 วัน</li></ul>`; };
+// ประกาศเลข 47: ดันรูนยากขึ้น (ผู้ใช้กำหนด 2027-01-02 lv = ความยากเดิม เท่ากับดันวัตถุดิบ)
+const runeLvNews = () => `<h3 class="shead">ดันเจี้ยนรูนยากขึ้น</h3><p>ดันรูนเดิมผ่านง่ายเกินไป จึงปรับความยากใหม่ทั้ง ${FL.length} ระดับ</p><table class="nlv"><thead><tr><th>ระดับ</th><th>เดิมเท่าด่าน</th><th>ใหม่เท่าด่าน</th></tr></thead><tbody>${FL.map(F => `<tr><td><b>${F.name}</b></td><td>${stg(F.lv)}</td><td><b>${stg(F.rune)}</b></td></tr>`).join('')}</tbody></table><ul><li>รางวัลและจำนวนกุญแจเท่าเดิม</li><li>ระดับที่เคยผ่านแล้วยังนับว่าผ่าน ไม่ต้องเริ่มใหม่</li><li>ถ้าสู้ไม่ไหว เลือกระดับที่ต่ำกว่าได้ แพ้แล้วไม่เสียกุญแจ</li><li>ดันเจี้ยนวัตถุดิบและดันเจี้ยนทองยากเท่าเดิม</li></ul>`;
 // ประกาศเลข 46: กวาดล้างเฉพาะพรีเมียม+ (ผู้ใช้กำหนด 2027-01-02)
 const sweepNews = () => `<h3 class="shead">ปรับระบบกวาดล้างดันเจี้ยน</h3><p>ปุ่ม "เก็บทันที" เปลี่ยนชื่อเป็น <b>กวาดล้าง</b> และเป็นสิทธิ์ของ <b>พรีเมียม+</b></p><ul><li>มีพรีเมียม+: กดกวาดล้างระดับที่ผ่านแล้ว ได้ของทันทีเหมือนเดิม</li><li>ไม่มีพรีเมียม+: กด <b>เข้าสู้</b> ได้ตามปกติ ใช้กุญแจและได้ของเท่ากันทุกอย่าง</li><li>ชนะแล้วกด <b>สู้อีกครั้ง</b> เพื่อลงรอบต่อไปได้เลย</li><li>ใช้กับดันเจี้ยนรูน วัตถุดิบ และทอง</li></ul>`;
 // ประกาศเลข 45: เขาวงกตรุ่นทดลอง (ผู้ใช้ให้เขียน 2027-01-01 ตัวเลขอ่านจาก DATA.maze)
@@ -1540,7 +1542,9 @@ function newsShow() {
   const foeNew = DATA.biomes.map((b, i) => { const el = DATA.monEl[b.mid], win = Object.keys(EL).find(k => EL[k].beats === el); return `<div class="nz"><img src="assets/map_boss_${b.mid}.png" alt=""><div><b>${b.midName}</b><span>ด่าน ${stg(i * CH + DATA.bossEvery)} ${b.name}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div><span class="nms">${newM[i].map(m => `<i style="background-image:url(assets/m_${m}.png)" role="img" aria-label="${DATA.monsters[m]}"></i>`).join('')}</span></div>`; }).join('');
   const ST = DATA.stun, stunner = Object.keys(H).filter(i => H[i].skills.ult.stun).map(i => { const u = H[i].skills.ult; return `<div class="nz"><img src="${skImg(i, 'ult')}" alt=""><div><small>${H[i].name}</small><b>${u.name}</b><span>มึน${u.do.includes('stunFront') ? 'ตัวหน้าสุด' : 'ทุกตัว'} ${u.stun} วินาที อเวค ${u.awake.stun} วินาที</span></div></div>`; }).join('');
   show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 2 ม.ค. 2027</p>
-    ${sweepNews()}
+    ${runeLvNews()}
+    <details ${game.s.news < 46 ? 'open' : ''}><summary>ประกาศก่อนหน้า: กวาดล้างดันเจี้ยน</summary>
+    ${sweepNews()}</details>
     <details ${game.s.news < 45 ? 'open' : ''}><summary>ประกาศก่อนหน้า: เขาวงกตรุ่นทดลอง</summary>
     ${mazeNews()}</details>
     <details ${game.s.news < 44 ? 'open' : ''}><summary>ประกาศก่อนหน้า: แจกไอเทมโค้ดปีใหม่</summary>
