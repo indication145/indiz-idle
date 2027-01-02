@@ -5,6 +5,7 @@ const sql = q => execFileSync('psql', [PG_URL, '-qAtc', q], { encoding: 'utf8', 
 const call = (n, ...a) => JSON.parse(sql(`set role ${/^raid_/.test(n) ? 'service_role' : 'anon'}; select public.indiz_${n}(${a.map(lit).join(', ')})`)), bad = (re, n, ...a) => A.throws(() => call(n, ...a), e => re.test(e.stderr), n);
 const tag = 'rd' + process.pid, u = {}, HERO = { lv: 200, star: 3, dup: 1 };
 const join = (k, best = 30) => { u[k] = JSON.parse(sql(login(`${tag}${k}@example.com`))).token; call('save', u[k], { ...Core.newSave(), heroes: { suriyan: HERO, pan: HERO }, team: ['pan', 'suriyan'], teams: [['pan', 'suriyan'], [], []], name: 'ชื่อ' + k, best, stage: best }); };
+if (PG_URL) sql("insert into indiz.conf values ('top', 0) on conflict (k) do update set v = 0"); // ไม่จำตารางอันดับ จะได้เห็นผลทันที (การจำทดสอบใน board.test.js)
 test('บอสโลก: เลือดรวม สิทธิ์ อันดับ ขึ้นสัปดาห์ใหม่ และไม่หลุดข้อมูลส่วนตัว', o, () => {
   sql('delete from indiz.raid_hits; delete from indiz.raid'); join('new', R.need); bad(/ผ่านด่าน/, 'raid', u.new); bad(/ผ่านด่าน/, 'raid_fight', u.new); bad(/ถูกเปิดที่เครื่องอื่น/, 'raid', 'x');
   join('a'); join('b'); let r = call('raid', u.a); A.equal(r.max, R.base); A.equal(r.total, 0); A.equal(r.n, 0); A.equal(r.rank, null); A.equal(r.prev, null); A.deepEqual(r.top, []); A.equal(r.week, Core.arenaDay(Date.now()).week);

@@ -4,7 +4,7 @@ test('กรอบรูปในอันดับตรงกับในเ�
   const { PGlite } = await import(pathToFileURL(path.join(path.resolve(PGLITE), 'dist/index.js'))), db = new PGlite(), read = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
   await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth; grant usage on schema auth to anon, authenticated; create table auth.users (id uuid primary key, email text); create table auth.identities (user_id uuid, provider text, identity_data jsonb, last_sign_in_at timestamptz);
     create function auth.uid() returns uuid language sql as $$ select null::uuid $$; create function auth.jwt() returns jsonb language sql as $$ select '{}'::jsonb $$;`);
-  for (const f of ['setup.sql', 'arena.sql', 'raid.sql', 'admin.sql', 'friend.sql', 'server2.sql']) await db.exec(read(f));
+  for (const f of ['setup.sql', 'arena.sql', 'raid.sql', 'admin.sql', 'friend.sql', 'server2.sql']) await db.exec(read(f)); for (const x of ['indiz', 'indiz2']) await db.exec(`insert into ${x}.conf values ('top', 0)`); // ไม่จำตารางอันดับ
   const T = Date.now(), on = T + 864e5, off = T - 864e5, want = {};
   for (const s of ['indiz', 'indiz2']) {
     let i = 0;

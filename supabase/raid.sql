@@ -30,17 +30,19 @@ create or replace function indiz.raid_state(a indiz.raid_hits) returns jsonb lan
     'prev', (select jsonb_build_object('week', p.week, 'max', p.max, 'total', p.total) from indiz.raid_hits x join indiz.raid p on p.week = x.week where x.email = a.email and x.week < a.week and x.dmg > 0 order by x.week desc limit 1))
   from indiz.raid r where r.week = a.week $$;
 
+-- อันดับดาเมจ 50 คนแรก (มีช่อง email ใช้ผ่าน indiz.board เท่านั้น)
+create or replace function indiz.raid_list(w date) returns jsonb language sql stable set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('email', q.email, 'name', left(coalesce(q.save->>'name', ''), 16), 'icon', q.icon, 'frame', indiz.face_frame(q.save), 'star', indiz.num(q.save->'heroes'->q.icon->'star'), 'kills', indiz.num(q.save->'kills'), 'best', q.stage, 'dmg', q.dmg, 'team', indiz.stage_team(q.save)) order by q.dmg desc, q.email), '[]'::jsonb) from (
+    select x.email, x.dmg, m.save, m.best as stage, left(coalesce(nullif(m.save->>'icon', ''), m.save->'team'->>0, ''), 20) as icon from indiz.raid_hits x join indiz.members m on m.email = x.email
+      where x.week = $1 and x.dmg > 0 and m.save is not null and m.banned is null and not m.hidden order by x.dmg desc, x.email limit 50) q $$;
 -- หน้าบอสโลก: สถานะและอันดับ 50 คนแรก  ส่งเฉพาะชื่อ รูป ดาว ทีมลงด่าน ห้ามส่งอีเมล
 create or replace function public.indiz_raid(token text) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare u indiz.members := indiz.auth($1); a indiz.raid_hits; top jsonb;
+declare u indiz.members := indiz.auth($1); a indiz.raid_hits;
 begin
   perform indiz.limit_hits('raid:' || u.email, 120);
   if u.best <= 20 then perform indiz.bad(400, 'ผ่านด่าน 2-10 ก่อน'); end if;
   a := indiz.raid_row(u.email);
-  select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(q.save->>'name', ''), 16), 'icon', q.icon, 'frame', indiz.face_frame(q.save), 'star', indiz.num(q.save->'heroes'->q.icon->'star'), 'kills', indiz.num(q.save->'kills'), 'best', q.stage, 'dmg', q.dmg, 'me', q.email = u.email, 'team', indiz.stage_team(q.save)) order by q.dmg desc, q.email), '[]'::jsonb) into top from (
-    select x.email, x.dmg, m.save, m.best as stage, left(coalesce(nullif(m.save->>'icon', ''), m.save->'team'->>0, ''), 20) as icon from indiz.raid_hits x join indiz.members m on m.email = x.email
-      where x.week = a.week and x.dmg > 0 and m.save is not null and m.banned is null and not m.hidden order by x.dmg desc, x.email limit 50) q;
-  return indiz.raid_state(a) || jsonb_build_object('top', top);
+  return indiz.raid_state(a) || jsonb_build_object('top', indiz.board('raid:' || a.week, format('select indiz.raid_list(%L)', a.week), u.email, jsonb_build_object('dmg', a.dmg), 'dmg', 'none'));
 end $$;
 
 -- กดสู้: เสียสิทธิ์ทันที แล้วได้ seed ไปคิดผล  เรียกจาก indiz_raid_open และผู้เล่น AI เท่านั้น

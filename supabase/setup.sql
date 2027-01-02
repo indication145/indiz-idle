@@ -42,6 +42,9 @@ create table if not exists indiz.hits (k text primary key, n int not null, until
 -- สวิตช์ของระบบ: roll = กาชาบนเซิร์ฟเวอร์ 0 1 2 (ความหมายอยู่ใน gacha.sql)
 create table if not exists indiz.conf (k text primary key, v int not null);
 alter table indiz.conf enable row level security;
+-- ตารางอันดับที่จำไว้ใช้ร่วมกันทุกคน (indiz.board)  v มีอีเมลอยู่ข้างใน ห้ามส่งออกไปตรงๆ
+create table if not exists indiz.boards (k text primary key, v jsonb not null, at timestamptz not null);
+alter table indiz.boards enable row level security;
 -- เลขรอบของเซฟ (conf k = 'era' ไม่มี = 0): ล้างเซฟทั้งเซิร์ฟเวอร์ให้เพิ่มทีละ 1  เซฟที่เลขรอบ (save.era) ต่ำกว่านี้ไม่ถูกเก็บ (410) และไม่ส่งกลับตอนเข้าบัญชี เซฟรอบเก่าที่ค้างในเครื่องหรือแท็บจึงกลับมาไม่ได้  ห้ามลดเลข
 create or replace function indiz.era() returns int language sql stable set search_path = '' as $$ select coalesce((select c.v from indiz.conf c where c.k = 'era'), 0) $$;
 alter table indiz.members enable row level security;
@@ -181,17 +184,54 @@ create or replace function indiz.face_frame(s jsonb) returns text language sql s
       case when jsonb_typeof(s->'shop'->'until') = 'number' then (s->'shop'->>'until')::numeric > t.ms else false end as vip,
       case when jsonb_typeof(s->'shop'->'plus') = 'number' then (s->'shop'->>'plus')::numeric > t.ms else false end as plus from t)
   select case when p.k = 'ny2027' and s->'frames' ? p.k then p.k when p.k = '' or not p.vip then '' when p.k = 'plus' and p.plus then 'plus' else 'vip' end from p $$;
+-- ตารางอันดับแบบจำไว้ใช้ร่วมกัน (ผู้ใช้ให้ทำ 2027-01-02 เดิมสร้างใหม่ทุกครั้งที่มีคนเปิดหน้า ราว 200 ms คนมาพร้อมกันหลังรีเซ็ตแล้วล่ม)
+-- key = ชื่อตาราง, q = คำสั่งที่คืน jsonb รายการพร้อมช่อง email (ห้ามใส่ข้อความจากผู้เล่นใน q), mine = ค่าล่าสุดของคนที่ขอดู, o1 o2 = ช่องที่ใช้เรียงมากไปน้อย
+-- เก่าเกิน 20 วินาที (conf k = 'top' ปรับได้ 0 = ไม่จำ) คนแรกที่มาสร้างใหม่คนเดียว คนอื่นใช้ของเดิมไปก่อน เก่าเกิน 3 เท่า = รอของใหม่  แถวของตัวเองเป็นค่าล่าสุดเสมอ
+create or replace function indiz.board(key text, q text, who text, mine jsonb, o1 text, o2 text) returns jsonb language plpgsql set search_path = '' as $$
+declare c indiz.boards; r jsonb; ttl interval := make_interval(secs => coalesce((select x.v from indiz.conf x where x.k = 'top'), 20)); gate bigint := hashtextextended('indiz.board:' || $1, 0); mybuild boolean := true;
+begin
+  select * into c from indiz.boards b where b.k = $1;
+  if c.at > clock_timestamp() - ttl then r := c.v;
+  else
+    if ttl > interval '0' then
+      if c.at > clock_timestamp() - ttl * 3 then mybuild := pg_try_advisory_xact_lock(gate); else perform pg_advisory_xact_lock(gate); end if;
+      if mybuild then select * into c from indiz.boards b where b.k = $1; mybuild := coalesce(c.at <= clock_timestamp() - ttl, true); end if; -- คนก่อนหน้าอาจเพิ่งสร้างเสร็จ
+    end if;
+    if mybuild then
+      execute $2 into r;
+      if ttl > interval '0' then
+        insert into indiz.boards as b values ($1, r, clock_timestamp()) on conflict (k) do update set v = excluded.v, at = excluded.at;
+        delete from indiz.boards b where b.at < now() - interval '1 day';
+      end if;
+    else r := c.v; end if;
+  end if;
+  return (select coalesce(jsonb_agg(x.e order by x.e->$5 desc, x.e->$6 desc, x.i), '[]'::jsonb) from (
+    select t.i, t.e - 'email' || jsonb_build_object('me', t.e->>'email' = $3) || case when t.e->>'email' = $3 then coalesce($4, '{}'::jsonb) else '{}'::jsonb end as e from jsonb_array_elements(r) with ordinality as t(e, i)) x);
+end $$;
+-- ซ่อน ระงับ หรือลบบัญชีแล้ว ต้องหายจากตารางทันที
+create or replace function indiz.board_drop() returns trigger language plpgsql set search_path = '' as $$ begin delete from indiz.boards b where b.k is not null; return null; end $$; -- ต้องมี where (Supabase ไม่ให้ลบทั้งตารางเปล่าๆ)
+drop trigger if exists board_drop on indiz.members;
+create trigger board_drop after delete or update of hidden, banned on indiz.members for each statement execute function indiz.board_drop();
+
+-- 50 คนที่ไปไกลสุด (มีช่อง email ใช้ผ่าน indiz.board เท่านั้น)
+create or replace function indiz.stage_list() returns jsonb language sql stable set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('email', b.email, 'name', left(coalesce(b.s->>'name', ''), 16), 'icon', b.icon, 'frame', indiz.face_frame(b.s), 'star', indiz.num(b.s->'heroes'->b.icon->'star'),
+    'kills', indiz.num(b.s->'kills'), 'best', b.best, 'n', b.n, 'team', indiz.stage_team(b.s)) order by b.best desc, b.seen desc), '[]'::jsonb) from (
+    select a.*, m.save as s, left(coalesce(nullif(m.save->>'icon', ''), m.save->'team'->>0, ''), 20) as icon from (
+      select m.email, m.best, m.seen, count(*) over (partition by m.best) as n from indiz.members m where m.best between 1 and 999999 and m.save is not null and m.banned is null and not m.hidden order by m.best desc, m.seen desc limit 50
+    ) a join indiz.members m on m.email = a.email) b $$;
 create or replace function public.indiz_map(token text, page int) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare u indiz.members := indiz.auth($1); lo int; hi int; r jsonb;
 begin
   perform indiz.limit_hits('map:' || u.email, 200);
-  lo := case when $2 is null then 1 else least(greatest($2, 0), 99999) * 10 + 1 end; hi := case when $2 is null then 999999 else lo + 9 end;
+  if $2 is null then return jsonb_build_object('list', indiz.board('stage', 'select indiz.stage_list()', u.email, jsonb_build_object('best', u.best), 'best', 'none')); end if;
+  lo := least(greatest($2, 0), 99999) * 10 + 1; hi := lo + 9;
   with a as (
     select m.email, m.best, m.seen, count(*) over (partition by m.best) as n, row_number() over (partition by m.best order by m.seen desc) as k
       from indiz.members m where m.best between lo and hi and m.save is not null and m.banned is null and not m.hidden
   ), b as (
     select a.*, m.save as s, left(coalesce(nullif(m.save->>'icon', ''), m.save->'team'->>0, ''), 20) as icon from a join indiz.members m on m.email = a.email
-      where $2 is null or a.k <= 10 order by a.best desc, a.seen desc limit case when $2 is null then 50 else 100 end
+      where a.k <= 10 order by a.best desc, a.seen desc limit 100
   )
   select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(b.s->>'name', ''), 16), 'icon', b.icon, 'frame', indiz.face_frame(b.s), 'star', indiz.num(b.s->'heroes'->b.icon->'star'),
     'kills', indiz.num(b.s->'kills'), 'best', b.best, 'n', b.n, 'me', b.email = u.email, 'team', indiz.stage_team(b.s)) order by b.best desc, b.seen desc), '[]'::jsonb) into r from b;

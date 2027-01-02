@@ -9,7 +9,7 @@ const N = +process.argv[2] || 500, SEC = +process.argv[3] || 30, POOL = +process
 if (!process.env.PGMOD) { console.error('ตั้ง PGMOD ก่อน (npm i pg ในโฟลเดอร์อื่น แล้วชี้มาที่ node_modules/pg)'); process.exit(2); }
 const { Pool } = require(path.resolve(process.env.PGMOD)), now = () => performance.now(), wait = ms => new Promise(r => setTimeout(r, ms)), pick = a => a[Math.floor(Math.random() * a.length)];
 
-// เวลาเฉลี่ยต่อคำสั่งของ CBT จริง (ms) จาก pg_stat_statements เมื่อ 2027-01-02 ตอนมี 22 บัญชี  ใช้ปรับความเร็วเครื่องนี้ให้ใกล้ของจริง
+// เวลาเฉลี่ยต่อคำสั่งของ CBT จริง (ms) จาก pg_stat_statements เมื่อ 2027-01-02 ตอนมี 22 บัญชี และยังไม่จำตารางอันดับ (ตอนเทียบจึงปิดการจำ)  ใช้ปรับความเร็วเครื่องนี้ให้ใกล้ของจริง
 const REAL = { save: 13.6, arena: 71.7, raid: 50.8, friend: 29.2, map: 17.5, arena_end: 4.8 }, REAL_N = 22;
 // ผู้เล่น 1 คนเรียกอะไรกี่ครั้งต่อชั่วโมง  เซฟทุก 60 วินาที ที่เหลือเผื่อไว้สูงกว่าสัดส่วนจริงของ CBT ราว 1.5-3 เท่า
 const RATE = { save: 60, friend: 8, config: 6, map: 4, arena: 3, raid: 2, rank: 2, roll: 4, duel: 2, strike: 1 };
@@ -99,14 +99,15 @@ async function main() {
   const solo = async (who, k = 12) => { const o = {}; for (const a of Object.keys(REAL)) { if (a === 'arena_end') continue; stat = fresh(); for (let i = 0; i < k; i++) await ACT[a](people[i % who]); const m = stat.t[a].ms.slice(2); o[a] = m.reduce((x, y) => x + y, 0) / m.length; } return o; };
 
   // ---------- 1) ปรับความเร็วให้ใกล้ของจริงที่จำนวนคนเท่า CBT
-  const few = Math.min(REAL_N, N); let cores = CPU; await add(0, few); const held = cage(CPU), base = await solo(few), keys = Object.keys(base), slow = Math.max(1, Math.exp(keys.reduce((a, k) => a + Math.log(REAL[k] / base[k]), 0) / keys.length));
+  const few = Math.min(REAL_N, N); let cores = CPU; await add(0, few); const held = cage(CPU); await q(`insert into ${DB}.conf values ('top', 0)`); const base = await solo(few); await q(`delete from ${DB}.conf where k = 'top'`); const keys = Object.keys(base), slow = Math.max(1, Math.exp(keys.reduce((a, k) => a + Math.log(REAL[k] / base[k]), 0) / keys.length));
   console.log(`ผู้เล่น ${N} คน  เซฟเฉลี่ย ${f0(people.reduce((a, p) => a + JSON.stringify(p.s).length, 0) / N / 1000)} KB  สายฐานข้อมูล ${POOL}`);
   console.log('เวลาต่อคำสั่งตอนไม่มีใครใช้ (ms) ที่ ' + few + ' คน:', keys.map(k => `${k} ${base[k].toFixed(1)} (จริง ${REAL[k]})`).join('  '));
   if (held && process.env.SLOW !== '0') { cores = CPU / slow; cage(cores); console.log(`เครื่องนี้เร็วกว่าของจริงราว ${slow.toFixed(1)} เท่า จึงจำกัดแรงฐานข้อมูลเหลือ ${cores.toFixed(2)} แกน`); } else console.log(`เครื่องนี้เร็วกว่าของจริงราว ${slow.toFixed(1)} เท่า และไม่ได้จำกัดแรง เลขข้างล่างจึงดีเกินจริง`);
   cage(CPU); await add(few, N); const big = await solo(Math.min(50, N)); if (held && process.env.SLOW !== '0') cage(cores);
   console.log(`เวลาต่อคำสั่งเมื่อมี ${N} คน (ms ความเร็วของจริงโดยประมาณ):`, keys.map(k => `${k} ${(big[k] * slow).toFixed(0)}`).join('  '));
 
-  const board = now(); await q(`select ${DB}.arena_top($1, (select w from ${DB}.arena_now()))`, [mail(0)]); console.log(`  ในหน้าอารีน่า เป็นเวลาสร้างตารางอันดับ 50 คนราว ${((now() - board) * slow).toFixed(0)} ms ทุกครั้งที่มีคนเปิดหน้า`);
+  const gap = async f => { const t = now(); await f(); return ((now() - t) * slow).toFixed(0); }, week = (await q(`select w::text from ${DB}.arena_now()`))[0].w; await q(`select ${DB}.arena_top($1, $2)`, [mail(0), week]);
+  console.log(`  ตารางอันดับ 50 คน: สร้างใหม่ราว ${await gap(() => q(`select ${DB}.arena_list($1)`, [week]))} ms  ใช้ของที่จำไว้ ${await gap(() => q(`select ${DB}.arena_top($1, $2)`, [mail(0), week]))} ms`);
 
   // ---------- 2) เวลาคิดของ Edge Function (เพดาน CPU ต่อครั้งของ Supabase = 2 วินาที)
   const snap = (await q(`select ${DB}.arena_team(save) t from ${DB}.members order by email limit 12`)).map(r => Arena.cleanSnap({ ...r.t, pts: 900 })), time = f => { const a = []; for (let i = 0; i < 12; i++) { const t = now(); f(i); a.push(now() - t); } a.sort((x, y) => x - y); return [pct(a, .5), a.at(-1)]; };
