@@ -208,3 +208,8 @@ asteria upA: Twinkling stars gathering, tiny glass chimes rising in pitch, ends 
 asteria upB: Shooting star streaking closer, bright airy whistle with stardust, ends at the peak
 asteria hitA: Shower of falling stars landing, sparkling crystal bursts with soft magical impacts, starts immediately
 asteria hitB: Wishing star bursts, bright glockenspiel glitter with a warm airy cosmic whoomp, starts immediately
+
+== เสียงพูดแอมฟิไทรต์ 2027-01-02 (Text to Speech eleven_v3 language_code th stability .5 output pcm_48000) ตัดด้วย prep_voice2.py
+say (แบบ 1 3 5 7): [commanding, powerful battle cry] สมุทร จงคำราม!
+cry (แบบ 2 4 6 8): [short battle shout] ย้า! [pause] [commanding, powerful] สมุทร จงคำราม!  (สร้าง 4 เทค seed 1-4 ใช้เทคที่สั้นสุด: aoi 1 zazee 4 khem 4 lily 3)
+นักพากย์: aoi xjNxaM8K3j5cMpd9di17, zazee cDwJWdbT69YDz7FxcN7I, khem En81wtoi0r2WEiUlDTwo, lily pFZP5JQG7iQjIQuC4Bku
