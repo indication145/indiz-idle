@@ -274,7 +274,7 @@ const DATA = {
   // กาชาออกฮีโร่ทุกครั้ง  pity = ถ้ายังไม่ครบทุกตัว ได้ตัวใหม่แน่นอนภายในกี่ครั้ง (ครั้งแรกสุดได้ตัวใหม่เสมอ)
   // rates = โอกาสออกของแต่ละระดับ (%) รวมกันต้องได้ 100 ในระดับเดียวกันทุกตัวออกเท่ากัน  ssr = ได้ SSR แน่นอนภายในกี่ครั้ง
   resetHour: 23, // ขึ้นวันใหม่กี่โมง (เวลาไทย): รอบดันเจี้ยนและอารีน่ากลับมาเต็ม ภารกิจ เช็คอิน และสุ่มฟรีเริ่มใหม่
-  news: 45, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
+  news: 46, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
   // ตู้กาชา: SSR รวม 6% เท่ากันทุกตู้ N R SR ออกได้ครบทุกตู้ (ฮีโร่ประจำดันเจี้ยนพิเศษใน souls ไม่ออก)
   // ตู้เรทอัพ: ssr = SSR ที่ออกในตู้นี้เท่านั้น (รวมตัว up), up = ตัวที่ออกมากกว่าองค์อื่นในตู้ mul เท่า  id ตู้ห้ามใช้ชื่อฮีโร่ล้วน (เซฟเก่ามีค่านั้นค้างอยู่)
   // ชดเชยฮีโร่ที่ลดเป็น SR: คนที่มี had อยู่ก่อนอัปเดตรับ get 1 ตัว ครั้งเดียว  key = ช่องในเซฟ (ต้องมีใน newSave ด้วย), was = ชื่อเดิมถ้าเปลี่ยนชื่อ
@@ -378,8 +378,15 @@ const DATA = {
   // tiers = กี่ชั้น step = ความยากของแต่ละชั้นเป็นกี่เท่าของชั้นแรก  rest = พักหลังล้มบอสประจำชั้น: คนที่ไหวฟื้น heal คนที่ล้มกลับมาด้วยเลือด rise  (floors คือระดับความยาก ไม่ใช่ชั้น)
   // lv = ความยากเป็นกี่เท่าของด่านไกลสุดที่ผ่านตอนเริ่มรอบ (ใช้เลขด่านตายตัวแล้วจำลองได้แต่ง่ายไปกับเป็นไปไม่ได้ เพราะพลังแต่ละสัปดาห์ห่างกันมาก) grow = ยากขึ้นต่อห้อง  foe = [ชีวิต, โจมตี] คูณศัตรูแต่ละแบบของห้อง (ปรับด้วย node tests/maze-balance.js)
   maze: {
-    name: 'เขาวงกตไดดาลัส', on: [1, 2], trial: true, need: 30, squad: 8, min: 4, runs: 3, tiers: 3, rows: 6, cols: 3, step: [1, 1.15, 1.3], rest: { heal: .4, rise: .5 },
+    name: 'เขาวงกตไดดาลัส', on: [1, 2], need: 30, squad: 8, min: 4, runs: 3, tiers: 3, rows: 6, cols: 3, step: [1, 1.15, 1.3], rest: { heal: .4, rise: .5 },
     floors: [{ name: 'ง่าย', lv: .7 }, { name: 'ปกติ', lv: .86 }, { name: 'ยาก', lv: .97 }, { name: 'ฝันร้าย', lv: 1.02 }], grow: .04,
+    // รางวัลรายสัปดาห์ (ผู้ใช้สั่งทำ 2027-01-02): แถว = ระดับ ช่อง = ล้มบอสชั้น 1 2 3  รับขั้นละครั้ง ผ่านระดับสูงกว่านับให้ระดับล่างด้วย  รวม 1,500 เพชร ตั๋ว 3 หินอเวค 100  ไม่มีทองและ SSR  แก้แล้วต้องรัน tests/red.js tests/gems.js
+    prize: [
+      [{ gems: 80 }, { gems: 100, mat: { soul: 5 } }, { gems: 120, mat: { soul: 10 } }],
+      [{ gems: 100 }, { gems: 120, mat: { soul: 10 } }, { gems: 150, ticket: 1, mat: { soul: 15 } }],
+      [{ gems: 110 }, { gems: 130, mat: { soul: 10 } }, { gems: 160, ticket: 1, mat: { soul: 15 } }],
+      [{ gems: 120 }, { gems: 140, mat: { soul: 15 } }, { gems: 170, ticket: 1, mat: { soul: 20 } }],
+    ],
     foe: { fight: [2, 7], elite: [1.5, 7], boss: [2, 7] }, time: { fight: 75, boss: 60 }, mend: .35, // time = วินาทีต่อห้อง หมดเวลา = ทีมที่ลงล้มทั้งชุด  mend = คำสาปเขาวงกต ฟื้นเลือดตอนสู้ได้ผลเท่านี้ (ไม่งั้นมีหมอคนเดียวเลือดเต็มตลอด ไม่ต้องสลับตัว)
     coin: { fight: 20, elite: 35, chest: 45, pass: 10, statue: 30, curse: 60, boss: 40 }, // pass = ไม่รับพร
     spring: { heal: .4, rise: .6 }, shop: { boon: 35, potion: 25, rise: 45, heal: .3, back: .5 }, quiz: { blood: .2, pray: .2, bet: 20, win: 60, curse: .5 },
@@ -727,7 +734,7 @@ const newSave = () => ({
   matKeys: { keys: DATA.dungeon.keyCap, keyT: 0 }, // กุญแจดันเจี้ยนวัตถุดิบ (ของดันเจี้ยนรูนอยู่ใน runes)
   checkin: { day: '', n: 0, r: DATA.checkin.length }, // เช็คอิน: วันที่รับล่าสุด รับมาแล้วทั้งหมดกี่ครั้ง และรอบละกี่วัน
   tower: 0, // ชั้นสูงสุดของหอคอยที่ผ่านแล้ว
-  maze: { week: '', n: 0, best: {}, run: null }, // เขาวงกต: n = สัปดาห์นี้เข้าไปกี่รอบ, best = { ระดับ: ห้องไกลสุดของสัปดาห์ }, run = รอบที่ค้างอยู่ (mazeStart)
+  maze: { v: 1, week: '', n: 0, best: {}, got: [], run: null }, // เขาวงกต: v = 1 นับรอบจริงแล้ว (ก่อนหน้านั้นเป็นรุ่นทดลอง เล่นไม่จำกัด), n = สัปดาห์นี้เข้าไปกี่รอบ, got = ขั้นรางวัลที่รับแล้วของสัปดาห์ (เลขจาก mazeSteps), best = { ระดับ: ห้องไกลสุดของสัปดาห์ }, run = รอบที่ค้างอยู่ (mazeStart)
   ticket: 0, // ตั๋วสุ่ม 1 ใบ = อัญเชิญ 1 ครั้ง ใช้ได้ทุกตู้ เรทและการันตีเหมือนใช้เพชร
   goldRun: { day: '', n: 0, x: 0 }, // ดันเจี้ยนทอง: วันนี้ใช้สิทธิ์ไปแล้วกี่ครั้ง x = กุญแจแจก ใช้หลังสิทธิ์ของวันหมด ข้ามวันไม่หาย
   soul: { id: '', start: '', day: '', n: 0, win: 0, miss: 0, help: [] }, // ดันเจี้ยนพิเศษ: help = รหัสเพื่อนที่ยืมฮีโร่แล้วชนะวันนี้, ตู้และวันเปิดที่กำลังนับ, n = วันนี้ชนะไปแล้ว, win = ชนะทั้งหมดของตู้, miss = ชนะติดกันที่ยังไม่ได้ฮีโร่
@@ -789,7 +796,7 @@ function cleanMile(j) {
 // เขาวงกต: รอบที่ค้างอยู่ใช้ได้เฉพาะที่ทีมยังมีครบและทางเดินถูกต้อง ไม่งั้นทิ้งรอบ
 function cleanMaze(j, heroes) {
   const M = DATA.maze, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, arr = v => Array.isArray(v) ? v : [], num = (v, max) => typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(0, v)) : 0, int = (v, max) => Math.floor(num(v, max)), day = v => typeof v === 'string' && /^[\d-]{1,10}$/.test(v) ? v : '';
-  const o = { week: day(obj(j).week), n: int(obj(j).n, 1e4), best: {}, run: null }, r = obj(obj(j).run); for (let f = 1; f <= M.floors.length; f++) { const v = int(obj(obj(j).best)[f], M.rows * M.tiers); if (v) o.best[f] = v; }
+  const o = { v: obj(j).v === 1 ? 1 : 0, week: day(obj(j).week), n: int(obj(j).n, 1e4), best: {}, got: [...new Set(arr(obj(j).got).map(k => int(k, M.floors.length * M.tiers - 1)))], run: null }, r = obj(obj(j).run); for (let f = 1; f <= M.floors.length; f++) { const v = int(obj(obj(j).best)[f], M.rows * M.tiers); if (v) o.best[f] = v; }
   const squad = [...new Set(arr(r.squad))].filter(id => typeof id === 'string' && Object.hasOwn(heroes, id)).slice(0, M.squad), path = arr(r.path).map(c => int(c, M.cols - 1)).slice(0, M.rows), f = int(r.f, M.floors.length); if (!f || !day(r.week) || squad.length < M.min || squad.length !== arr(r.squad).length) return o;
   const open = ['', 'fight', 'boon', 'rare', 'spring', 'chest', 'shop', 'quiz'].includes(r.open) ? r.open : ''; if (open && !path.length) return o;
   o.run = { week: r.week, no: int(r.no, 1e4), f, lv: Math.max(1, int(r.lv, 1e6)), squad, team: arr(r.team).filter(id => squad.includes(id)).slice(0, DATA.slots.length), path, open, fl: int(r.fl, M.tiers - 1), coin: int(r.coin, 1e4), turn: int(r.turn, 1e3), buy: [...new Set(arr(r.buy).map(k => int(k, 9)))], end: ['win', 'lose'].includes(r.end) ? r.end : '',
@@ -1426,6 +1433,7 @@ class Game {
   fight(dt) {
     this.meter.t += dt; if (this.boss || this.duel) this.meter.bossT += dt;
     if (this.boss || this.duel) { this.bossT -= dt; if (this.bossT <= 0 && (this.duel ? this.alive().length : this.boss.hp > 0)) return this.fail(this.duel ? 'หมดเวลาประลอง' : 'หมดเวลาสู้บอส'); }
+    if (this.mz && !this.mazeDone && (this.mazeT += dt) > 1 && this.units.some(u => !u.dead)) { this.mazeT = 0; this.mazeKeep(); } // จดเลือดทุกวินาที ปิดเกมกลางห้องแล้วเลือดไม่กลับมาเต็ม
     if (this.mz && !this.boss && this.meter.t > DATA.maze.time.fight) return this.fail('หมดเวลาในห้องนี้');
     if (this.duel) this.foeUlts(dt);
     const front = this.nearest();
@@ -1933,8 +1941,17 @@ class Game {
   // ผังมาจากสัปดาห์ พรและเหตุการณ์มาจากสัปดาห์ + เลขรอบ ปิดเกมเปิดใหม่ได้ตัวเลือกเดิม
   mazeOpen() { return DATA.maze.on.includes(api.server); }
   mazeReady() { return this.mazeOpen() && this.s.best > DATA.maze.need; }
-  mazeBox(now = api.clock()) { const m = this.s.maze, { week } = arenaDay(now); if (m.week !== week) Object.assign(m, { week, n: 0, best: {} }); return m; } // รอบที่ค้างข้ามสัปดาห์เล่นต่อจนจบได้
-  mazeLeft(now) { return DATA.maze.trial ? Infinity : Math.max(0, DATA.maze.runs - this.mazeBox(now).n); }
+  // รอบที่ค้างข้ามสัปดาห์เล่นต่อจนจบได้ นับเป็นรอบแรกของสัปดาห์ใหม่  รางวัลที่ยังไม่กดรับให้เองเลย -> อยู่ใน this.mazeLate จนกว่าหน้าจอจะหยิบไปแสดง
+  mazeBox(now = api.clock()) {
+    const m = this.s.maze, { week } = arenaDay(now), held = m.run && !m.run.end ? 1 : 0; if (m.v !== 1) Object.assign(m, { v: 1, n: held, got: m.got || [] }); // เซฟจากรุ่นทดลอง: รอบที่เคยเล่นไม่นับ สถิติยังนับ
+    if (m.week !== week) { const o = m.week && this.mazeTake(m); if (o) this.mazeLate = o; Object.assign(m, { week, n: held, best: {}, got: [] }); } return m;
+  }
+  mazeLeft(now) { return Math.max(0, DATA.maze.runs - this.mazeBox(now).n); }
+  // ขั้นรางวัลทั้งหมดของสัปดาห์ { i เลขขั้น, f ระดับ, fl ชั้น, p ของ, ok ถึงแล้ว, got รับแล้ว }  ผ่านระดับสูงกว่า = ระดับล่างถึงด้วย
+  mazeSteps(m = this.mazeBox()) { const M = DATA.maze, far = f => Math.max(0, ...M.floors.map((_, i) => i + 1 >= f ? m.best[i + 1] || 0 : 0)); return M.prize.flatMap((l, a) => l.map((p, b) => ({ i: a * M.tiers + b, f: a + 1, fl: b + 1, p, ok: far(a + 1) >= (b + 1) * M.rows, got: m.got.includes(a * M.tiers + b) }))); }
+  mazeTake(m) { const l = this.mazeSteps(m).filter(q => q.ok && !q.got), sum = { mat: {} }; if (!l.length) return null; for (const { i, p: { mat = {}, ...p } } of l) { m.got.push(i); for (const k in p) sum[k] = (sum[k] || 0) + p[k]; for (const k in mat) sum.mat[k] = (sum.mat[k] || 0) + mat[k]; } return this.gain(sum); }
+  mazeClaim(now) { return this.mazeTake(this.mazeBox(now)); }
+  mazeDue(now) { const m = this.mazeBox(now); return this.mazeSteps(m).filter(q => q.ok && !q.got).length; } // กี่ขั้นที่รอกดรับ
   mazeStart(f, ids, now) {
     const M = DATA.maze, m = this.mazeBox(now), l = [...new Set(ids)]; if (!this.mazeReady() || m.run || !M.floors[f - 1] || this.mazeLeft(now) < 1 || l.length < M.min || l.length > M.squad || l.some(id => !this.s.heroes[id])) return false;
     m.n++; const all = v => Object.fromEntries(l.map(id => [id, v])); m.run = { week: m.week, no: m.n, f, lv: this.mazeLv(f), squad: l, team: [], fl: 0, path: [], open: '', coin: 0, turn: 0, buy: [], end: '', hp: all(1), sk: all(.4), boons: {} }; return true;
@@ -1962,7 +1979,7 @@ class Game {
   mazeBoons() { const o = {}, b = this.s.maze.run.boons; for (const k in b) o[k] = DATA.maze.boons[k].v[b[k] - 1]; return o; } // ค่าพรที่มีผลตอนนี้ { ชนิด: ค่า }
   mazeStat(hid, o) { if (this.mz && this.s.maze.run && this.s.maze.run.squad.includes(hid)) for (const k in this.mz) { const s = DATA.maze.boons[k].stat; if (s) o[s] += this.mz[k]; } return o; }
   mazeEnter(dg) {
-    const r = this.s.maze.run, solo = !this.place().calm; this.mazeWon = this.mazeDone = false; this.wave = solo ? DATA.wavesPerStage - 1 : 1; this.boltT = 0;
+    const r = this.s.maze.run, solo = !this.place().calm; this.mazeWon = this.mazeDone = false; this.mazeT = 0; this.wave = solo ? DATA.wavesPerStage - 1 : 1; this.boltT = 0;
     for (const u of this.units) { u.max = this.stat(u.id).hp; u.hp = u.max * r.hp[u.id]; u.sk = this.stat(u.id).cd * r.sk[u.id]; if (this.mz.wall) this.shield(u, this.mz.wall); }
   }
   // จดเลือดและคูลดาวน์ของทีมที่ลงสนามกลับเข้ารอบ

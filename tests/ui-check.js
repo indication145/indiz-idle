@@ -15,13 +15,14 @@ const FIGHT = o => `document.querySelector('#panel [data-foe]').click();{const p
 // แผนที่ที่ทีมยืนด่าน n มีป้ายผู้เล่นอื่นบางหมุดรวมหมุดที่ยืน (เข้าบัญชีแล้ว) ตัวตรวจคืนด่านเดิมให้ก่อนเปิดหน้าถัดไป
 const MAP = n => `{window.ST=game.s.stage;game.s.stage=${n};const c=chapOf(${n});peers[Member.email+':'+c]={at:Date.now(),list:[...Array(10)].map((_,i)=>({...MP[i%9],best:c*CH+1+i,n:i+2})).filter(p=>(p.best-${n})%3===0)};openTab('map');toPage(c)}`;
 // เขาวงกต: สร้างรอบที่เดินไปแล้ว n ห้อง อยู่ในห้องชนิด t (ตัวตรวจเปิดจาก localhost = เซิร์ฟเวอร์ทดสอบ จึงเปิดอยู่)
-const MZ = (n, t, f, more = '') => `{const g=game;g.s.maze.run=null;g.mazeStart(3,byPower(g.owned()).slice(0,8));const r=g.s.maze.run;for(let i=0;i<${n};i++){const c=g.mazeNext();g.mazeGo(c[c.length-1]);r.open=''}r.open='${t}';r.coin=128;r.turn=3;r.boons={bolt:2,guard:1,wall:3,forge:1};r.squad.forEach((id,i)=>{r.hp[id]=[.82,.31,0,1,.5,0,.67,.09][i]});${more}openTab('maze');${f}}`;
+const MZ = (n, t, f, more = '') => `{const g=game;g.mazeBox().n=0;g.s.maze.run=null;g.mazeStart(3,byPower(g.owned()).slice(0,8));const r=g.s.maze.run;for(let i=0;i<${n};i++){const c=g.mazeNext();g.mazeGo(c[c.length-1]);r.open=''}r.open='${t}';r.coin=128;r.turn=3;r.boons={bolt:2,guard:1,wall:3,forge:1};r.squad.forEach((id,i)=>{r.hp[id]=[.82,.31,0,1,.5,0,.67,.09][i]});${more}openTab('maze');${f}}`;
 const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha','shop','tower','arena','raid','maze','dgall','dungeon','mats','golds','runes'].map(t=>[t,T(t)]),
 ['hero_info',HP(0)],
   ['hero_rune',HP(1)],
   ['hero_star',HP(2)],
   ['settings','settings()'],
   ['maze_map',MZ(2,'','')],
+  ['maze_prize',`game.s.maze.run=null;game.mazeBox().best[2]=14;openTab('maze');mazeUI.click({mz:'prize'})`],['maze_due',MZ(2,'','','game.mazeBox().best[1]=6;')],['maze_out',`game.s.maze.run=null;game.mazeBox().n=9;game.mazeBox().best[1]=6;openTab('maze')`],
   ['maze_squad',`game.s.maze.run=null;openTab('maze');mazeUI.mzSquad()`],
   ['maze_map2',MZ(1,'','','r.fl=1;')],['maze_map3',MZ(4,'','','r.fl=2;')],['maze_up',MZ(6,'rare','mazeUI.mzRoom()')],['maze_top',MZ(5,'fight','mazeUI.mzRoom()','r.fl=2;r.path=[0,0,0,0,0,0];')],
   ['maze_team',MZ(1,'fight','mazeUI.mzRoom()')],
@@ -195,5 +196,5 @@ async function main() {
 // ฟังก์ชันที่เปิดหน้าต่างแต่ไม่ได้เรียกตรงใน PAGES: เข้าผ่านหน้าไหน หรือทำไมไม่ต้องตรวจ
 const SKIP = { mileTap: 'กล่องแบบเดียวกับ swapShow ต้องสุ่มครบก่อน', kicked: 'ข้อความสั้น', joined: 'เลือกเซฟ ต้องมีบัญชีจริง', wakeUp: 'หน้าเดียวกับ greet', mailAll: 'ข้อความจากทีมงาน', pay: 'มีหน้าจ่ายค้าง ข้อความสั้น', slipSend: 'ข้อความสั้น', beat: 'เปิดซ้ำแท็บอื่น ข้อความสั้น', loginShow: 'ตรวจแล้วเป็นหน้า login', swapShow: 'ของชดเชยครั้งเดียว',
   prep: 'aprep rprep', palDuel: 'aprep apal', result: 'awin alose apal rdone', shop: 'ashop', defend: 'adef', help: 'ahelp rhelp', prize: 'rprize', prizeShow: 'aprize', rankShow: 'arank rrank', weekRank: 'arankm rrankm', go: 'afight', weekly: 'aweek rweek' };
-Object.assign(SKIP, { mzHelp: 'maze_help', mzBoons: 'maze_boons', mzTeam: 'maze_team' });
+Object.assign(SKIP, { mzHelp: 'maze_help', mzPrize: 'maze_prize', mzBoons: 'maze_boons', mzTeam: 'maze_team' });
 module.exports = { PAGES, SKIP }; if (require.main === module) main();

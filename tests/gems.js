@@ -16,6 +16,7 @@ function run(k) {
     if (g.dungeonOpen()) g.count('dungeon', DATA.dungeon.keyCap * 2 - DG); // ใช้กุญแจครบ (ของที่ได้จากดันไม่นับที่นี่)
     if (g.festBox()) { g.festGift(); g.festLogin(); if (g.raidOpen()) g.festCount('raid'); }
     g.offline((process.env.PLUS ? 12 : 8) * 3600); if (process.env.CHECK !== '0') g.claimCheck(t); if (process.env.RAID !== '0' && d % 7 === 0 && g.raidOpen()) for (const q of [...DATA.raid.mine.slice(0, d < 30 ? 4 : 5), ...DATA.raid.team]) g.gain(raidPrize(q, '')); // บอสโลกล้มทุกสัปดาห์ (ปิด: RAID=0)
+    if (process.env.MAZE !== '0' && d % 7 === 0 && g.mazeReady()) for (const q of DATA.maze.prize.flat()) g.gain(q); // เขาวงกต รับครบทุกขั้น (ปิด: MAZE=0)
     
     // ฟาร์มดันเจี้ยนชั้นที่ไหวให้ฮีโร่ดาวสูงสุด แล้วอัพดาว
     const top = () => g.owned().sort((a, b) => g.s.heroes[b].star % DATA.maxStar - g.s.heroes[a].star % DATA.maxStar)[0], fl = DATA.dungeon.floors.filter(f => f.lv <= g.s.best * .8).length;

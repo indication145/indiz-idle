@@ -8,6 +8,7 @@ const DAYS = 10, snaps = []; { let x = 11; const g = new Game(null, () => (x = x
     Core.clock = () => T0 + d * 864e5; const t = Core.arenaDay(Core.clock()).day, up = 100; g.quest(t);
     for (let i = 0; i < up; i++) { g.s.gems += (g.s.best % 5 ? DATA.gemStage : DATA.gemBoss); g.s.best++; } g.s.kills += up * 9 + 3000; g.levelGems(); g.s.tower = Math.min(100, g.s.tower + 10); for (let f = g.s.tower - 9; f <= g.s.tower; f++) g.gain(Core.towerFloor(f).prize);
     for (const k of ['kill', 'ult', 'boss', 'arena']) g.count(k, 5000); for (let i = 0; i < 34; i++) { g.s.arena.n = 0; g.arenaDone('', true, g.s.arena.pts); } while (g.arenaBuy('soul')); g.claimCheck(t);
+    if (d % 7 === 6) for (const q of DATA.maze.prize.flat()) g.gain(q);
     if (d % 7 === 6) for (const q of [...DATA.raid.mine, ...DATA.raid.team]) g.gain(Core.raidPrize(q, ''));
     for (const id of ['golem', 'm_soul']) for (let i = 0; i < DATA.dungeon.keyCap; i++) { g.s.runes.floor[id] = 4; g.s.runes.keys = g.s.matKeys.keys = 5; g.sweep(id, 4); }
     g.s.stage = g.s.best; g.s.gold += g.killGold(g.s.best) * 3000; g.s.runes.stone = 1e6; const keep = g.s.gold; g.s.gold = 1e30; for (const r of g.s.runes.list.slice(-30)) for (let i = 0; i < 12 && r.lv < 12; i++) g.enhance(r.id); g.s.gold = keep;
