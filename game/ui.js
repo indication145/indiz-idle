@@ -384,7 +384,7 @@ const mileRow = b => {
 };
 async function mileTap(i) {
   const b = game.s.banner, id = DATA.banners[b].up, q = game.mileOf(b), [n, v] = DATA.mile[i]; if (i < q.got) return toast('รับขั้นนี้แล้ว'); if (q.n < n) return toast(`สุ่มตู้นี้อีก ${n - q.n} ครั้ง ได้${H[id].name} ${v} ตัว`);
-  const o = Member.email && Member.rolls ? await roll(null, { kind: 'mile', banner: b }) : game.claimMile(b); if (!o) return; after(); sync(); drawSkills(); refresh(); SND.gift();
+  const o = await roll(g => g.claimMile(b), { kind: 'mile', banner: b }); if (!o) return; after(); sync(); drawSkills(); refresh(); SND.gift();
   show('รับรางวัลภารกิจ', `<div class="swapd"><span class="hc ${ELEM[id]}">${card3(id, '')}${rim(id)}${elem(id)}<span class="foot"><b>${H[id].name}</b></span></span><div><p>${rar(id)} <b>${H[id].name}</b> ${o.n} ตัว</p><p>${o.isNew ? `ได้เป็นฮีโร่ใหม่${o.n > 1 ? ` และตัวซ้ำ ${o.n - 1} ตัว` : ''}` : `มีอยู่แล้ว ได้เป็นตัวซ้ำ ${o.n} ตัว ไว้อัพดาว`}</p></div></div>${OK('ตกลง')}`);
 }
 function openTab(t) {
@@ -1773,7 +1773,7 @@ async function join() {
 // เข้าบัญชีได้แล้ว: เลือกเซฟ รับของขวัญ แล้วเล่นต่อ (ใช้ทั้งอีเมลและ Google)
 function joined(r) {
   const cloud = r.save && Core.cleanSave(r.save), mine = game.s, fresh = mine.best === 1 && !mine.pulls;
-  const done = (s, m) => { Member.use(r); Member.hold = false; if (s) { const l = useCloud(s).last; if (closed) back = s; else if (l) away = l; } game.s.acc = true; const gift = game.claimGift(); store(); sync().then(() => Pay.refresh()).then(() => { if (tab === 'shop') redraw(); collect(); }); toast(m); const l = away, late = () => { if (l) welcome((now() - l) / 1000); }; away = 0;
+  const done = (s, m) => { Member.adopt = !s && !linked(mine) ? game.s : null; Member.use(r); Member.hold = false; if (s) { const l = useCloud(s).last; if (closed) back = s; else if (l) away = l; } game.s.acc = true; const gift = game.claimGift(); store(); sync().then(() => Pay.refresh()).then(() => { if (tab === 'shop') redraw(); collect(); }); toast(m); const l = away, late = () => { if (l) welcome((now() - l) / 1000); }; away = 0;
     if (gift) { redraw(); if (!closed) closed = late; giftShow(); } else if (dlg.open) { dlg.close(); late(); } else { const f = closed; closed = null; if (f) f(); late(); } };
   // เซฟเครื่องนี้เคยอยู่ในบัญชีแล้ว: ยึดเซฟในบัญชีเสมอ ไม่ให้เลือก ไม่งั้นย้อนมาสุ่มกาชาใหม่ได้ (ผู้ใช้ให้ปิดช่องนี้ 2026-12-31)  บัญชีนี้ไม่มีเซฟ = เป็นเซฟของบัญชีอื่น ห้ามคัดลอกมา ให้เริ่มใหม่  เซฟที่ถูกแทนพักไว้ที่ -aside เผื่อผู้เล่นแจ้งปัญหา
   if (linked(mine) && (cloud || !r.save)) {
@@ -1825,8 +1825,13 @@ const late = ms => new Promise(r => setTimeout(r, ms, null));
 // สุ่มของมีค่า (กาชา กล่อง SSR): เข้าบัญชีอยู่ต้องส่งผลขึ้นเซิร์ฟเวอร์สำเร็จก่อนจึงเปิดให้เห็น ไม่งั้นตัดเน็ตดูผลแล้วย้อนได้
 // ลองสุ่มบนสำเนา ส่งสำเนาขึ้นไป แล้วสุ่มซ้ำบนเกมจริงด้วยเลขชุดเดิม (เกมเดินต่อระหว่างรอ) ส่งไม่สำเร็จ = ยังไม่ได้สุ่ม ไม่เสียอะไร  คืนผลของ act หรือ null
 let rolling = false;
+// เข้าบัญชีอยู่แต่ยังไม่รู้ว่าเซิร์ฟเวอร์เป็นคนสุ่มไหม (เปิดเกมตอนต่อไม่ได้): ต้องถามให้ได้ก่อน ห้ามสุ่มหรือแจกในเครื่อง ไม่งั้นรับภารกิจตู้ซ้ำได้
+async function knowRolls() {
+  if (!Member.email || Member.rolls !== null) return true; rolling = true; try { await Member.time(); } finally { rolling = false; }
+  if (Member.rolls === null) toast('ต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง'); return Member.rolls !== null;
+}
 async function roll(act, req) {
-  if (rolling) return null; if (Member.email && Member.rolls) { if (req) return serverRoll(req); const o = act(game); if (o) store(); return o; } if (!Member.email) { const o = act(game); if (o) store(); return o; }
+  if (rolling || Member.rolls === null && !await knowRolls()) return null; /* รู้อยู่แล้วห้าม await ตรงนี้ ไม่งั้นกดรัวแล้วสุ่มซ้อนกัน */ if (Member.email && Member.rolls) { if (req) return serverRoll(req); const o = act(game); if (o) store(); return o; } if (!Member.email) { const o = act(game); if (o) store(); return o; }
   const draws = [], me = game, g = new Game(JSON.parse(JSON.stringify(me.s)), () => { const v = Math.random(); draws.push(v); return v; }); draws.length = 0;
   const want = act(g); if (!want) return null; g.s.acc = true;
   rolling = true; $('app').inert = dlg.inert = true; const t = Member.savedAt, slow = setTimeout(() => toast('กำลังส่งผลขึ้นเซิร์ฟเวอร์...', 0, 15000), 500); let ok;
@@ -1838,21 +1843,31 @@ async function roll(act, req) {
 // เซิร์ฟเวอร์เป็นคนสุ่ม (supabase/gacha.sql): ส่งเซฟขึ้นไปก่อน แล้วส่งได้แค่ว่าอยากสุ่มอะไร ผลที่ได้ใส่ลงเซฟด้วย game.applyRoll
 // ต่อไม่ได้ = กดใหม่ใช้ key เดิม ไม่เสียเพชรซ้ำ  สุ่มไปแล้วแต่คำตอบหาย ผลจะตามมาเองตอนส่งเซฟครั้งถัดไป (onRolls)
 let rollPend = null, resetting = false; const rolled = new Map(); // rolled = ผลของแถวที่ใส่แล้ว ไว้แสดงเมื่อแถวเข้ามาทางการส่งเซฟก่อนคำตอบ
+// เริ่มเซฟใหม่ของบัญชีเดิม at = เลขแถว new ในสมุด  สิทธิ์ที่ซื้อไว้ไม่หาย
+function anew(at) { const shop = game.s.shop, acc = !!Member.email; swap(null); game.s.shop = shop; game.s.roll = at; game.s.acc = acc; if (DATA.cbt && !game.canGift()) game.s.gems += DATA.cbt.gems; store(); }
 Member.onRolls = (s, list) => {
-  if (s !== game.s || resetting) return false; let n = 0; for (const w of list) { const o = game.applyRoll(w); if (!o) break; rolled.set(w.n, o); n++; } if (!n) return false;
+  if (s !== game.s || resetting) return false;
+  // สมุดบอกว่าบัญชีนี้เริ่มเกมใหม่ไปแล้วแต่เครื่องนี้ยังถือเซฟเดิม (คำตอบตอนกดหาย): เริ่มใหม่จริง เซฟเดิมพักไว้ที่ -aside  ไม่งั้นได้ของเดิมครบแต่การันตีกับภารกิจตู้เริ่มนับใหม่
+  if (s !== Member.adopt && (s.pulls || Object.keys(s.heroes).length) && list.some(w => w && w.kind === 'new' && w.n > s.roll)) {
+    try { localStorage.setItem(KEY + '-aside', JSON.stringify(s)); } catch (e) { /* พักไม่ได้ก็ไม่เป็นไร */ }
+    anew(0); for (const w of list) if (!game.applyRoll(w)) break; rollPend = null; store(); drawSkills(); toast('เริ่มเกมใหม่แล้ว'); if (game.noHero()) whenFree(() => tale(0)); return false; // เซฟเดิมห้ามส่งต่อ
+  }
+  let n = 0; for (const w of list) { const o = game.applyRoll(w); if (!o) break; rolled.set(w.n, o); n++; } if (!n) return false;
   s.acc = true; store(); if (!rolling) { rollPend = null; drawSkills(); if (!dlg.open) redraw(); toast('ผลอัญเชิญครั้งก่อนเข้าเซฟแล้ว'); } return true;
 };
 async function serverRoll(req) {
-  const sig = JSON.stringify(req), me = game; if (!rollPend || rollPend.sig !== sig) rollPend = { sig, key: crypto.randomUUID() }; const { key } = rollPend;
+  const sig = JSON.stringify(req), me = game, retry = rollPend && rollPend.sig === sig; if (!rollPend || rollPend.sig !== sig) rollPend = { sig, key: crypto.randomUUID() }; const { key } = rollPend;
   rolling = true; $('app').inert = dlg.inert = true; const slow = setTimeout(() => toast('กำลังอัญเชิญ...', 0, 25000), 900); let r;
   const put = w => game.applyRoll(w) || rolled.get(w.n); let o;
   const go = async () => {
     const t = Member.savedAt, has = Object.keys(me.s.heroes).length > 0; if (has) { if (await Member.save(me.s) === false) return { out: true }; if (Member.savedAt === t) return null; }
+    // เซฟที่ยังไม่มีฮีโร่ไม่เคยถูกส่งขึ้นบัญชี จึงต้องถามสมุดเองว่ามีผลค้างไหม ไม่งั้นติดหน้าตู้ตลอด  กดซ้ำในหน้าเดิม = ถามด้วย key เดิม ได้เห็นผลครั้งนั้น
+    if (!has && !retry && await Member.catchUp(me.s) && Object.keys(me.s.heroes).length) return { behind: true };
     const ask = () => Member.roll({ ...req, key, ...(!has && { save: me.s }) }); let a = await ask(); if (a && a.behind && !has && await Member.catchUp(me.s)) a = await ask(); /* บัญชีที่เพิ่งล้างเซฟ: รับเลขแถวล่าสุดก่อนแล้วสุ่มต่อเลย ไม่ต้องให้กดซ้ำ */ if (a && a.row && me === game && !(o = put(a.row)) && await Member.catchUp(me.s)) o = put(a.row); return a && a.behind ? { behind: await Member.catchUp(me.s) } : a;
   };
   try { r = await Promise.race([go(), late(25000)]); } finally { rolling = false; $('app').inert = dlg.inert = false; clearTimeout(slow); $('toast').classList.remove('on'); }
   if (me !== game) return null; if (!r) { toast('ต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง ถ้าอัญเชิญไปแล้ว ผลจะเข้าให้เอง'); return null; } if (r.out) { kicked(); return null; }
-  if (r.error) { rollPend = null; toast(r.error); return null; } if (!r.row) { drawSkills(); redraw(); toast(r.behind ? 'ผลอัญเชิญครั้งก่อนเข้าเซฟแล้ว' : 'ลองใหม่อีกครั้ง'); return null; }
+  if (r.error) { rollPend = null; toast(r.error); return null; } if (!r.row) { drawSkills(); redraw(); toast(r.behind ? 'ผลอัญเชิญครั้งก่อนเข้าเซฟแล้ว' : 'ลองใหม่อีกครั้ง'); if (r.behind) await sync(); return null; }
   rollPend = null; if (!o) { toast('เกมมีเวอร์ชันใหม่ โหลดหน้าใหม่แล้วผลอัญเชิญจะเข้าให้เอง'); return null; }
   me.s.acc = true; store(); return o;
 }
@@ -2053,7 +2068,7 @@ const ACT = {
   music() { musSet(mus ? 0 : 50); musKeep(); },
   export() { store(); const t = $('code'); t.value = btoa(unescape(encodeURIComponent(JSON.stringify(game.s)))); t.select(); const p = navigator.clipboard && navigator.clipboard.writeText(t.value); p ? p.then(() => set('setMsg', 'คัดลอกแล้ว'), () => set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย')) : set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย'); },
   import() { if (noCode()) return; try { const j = Core.cleanSave(JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))))); if (!j) throw 0; const me = game.s.shop.player; swap(j); game.s.shop.player = game.s.shop.player || me; store(); set('setMsg', 'โหลดเซฟแล้ว'); } catch (e) { set('setMsg', 'รหัสไม่ถูกต้อง ลองคัดลอกใหม่ทั้งหมด'); } },
-  async reset(b) { if (rolling) return; if (Date.now() - armed > 4000) { armed = Date.now(); b.textContent = 'กดอีกครั้งเพื่อลบความคืบหน้าทั้งหมด'; return; } armed = 0; let at = 0; if (Member.email && Member.rolls) { resetting = rolling = true; b.disabled = true; try { at = await Member.fresh(); } finally { resetting = rolling = false; b.disabled = false; } if (at === null) return toast('ต่อเซิร์ฟเวอร์ไม่ได้ ยังไม่ได้เริ่มใหม่ ลองอีกครั้ง'); } const shop = game.s.shop, acc = !!Member.email; swap(null); game.s.shop = shop; game.s.roll = at; game.s.acc = acc; if (DATA.cbt && !game.canGift()) game.s.gems += DATA.cbt.gems; store(); redraw(); // สิทธิ์ที่ซื้อไว้ไม่หาย
+  async reset(b) { if (rolling) return; if (Date.now() - armed > 4000) { armed = Date.now(); b.textContent = 'กดอีกครั้งเพื่อลบความคืบหน้าทั้งหมด'; return; } armed = 0; let at = 0; if (!await knowRolls()) return; if (Member.email && Member.rolls) { resetting = rolling = true; b.disabled = true; try { at = await Member.fresh(); } finally { resetting = rolling = false; b.disabled = false; } if (at === null) return toast('ต่อเซิร์ฟเวอร์ไม่ได้ ลองอีกครั้ง ถ้าเซิร์ฟเวอร์รับคำสั่งไปแล้ว เกมจะเริ่มใหม่ให้เอง'); } anew(at); redraw();
     tale(0); },
   stay(b) { Stay.set(!Stay.on); b.textContent = stayLabel(); b.setAttribute('aria-pressed', Stay.on); set('stayNote', stayNote()); },
   num0: () => numSet(0), num1: () => numSet(1), num2: () => numSet(2),

@@ -67,7 +67,7 @@ const Member = window.Member = {
   get timed() { return !!t0 || loose; },
   clock() { return t0 ? t0 + performance.now() - p0 : loose ? Date.now() : Member.floor || Date.now(); },
   async time() { try { await call('config'); } catch (e) { /* ลองใหม่รอบหน้า */ } },
-  rolls: 0, onRolls: null, // rolls = สวิตช์กาชาบนเซิร์ฟเวอร์ 0 1 2 (supabase/gacha.sql), onRolls(เซฟ, แถว) = ใส่ผลสุ่มที่ขาดลงเซฟ คืน true ถ้าใส่ได้
+  rolls: SB ? null : 0, onRolls: null, adopt: null, // rolls = สวิตช์กาชาบนเซิร์ฟเวอร์ 0 1 2 (supabase/gacha.sql) null = ยังไม่รู้ ห้ามสุ่มหรือแจกในเครื่อง, adopt = เซฟที่เล่นแบบไม่เข้าบัญชีแล้วเพิ่งผูกกับบัญชี (ui.js joined), onRolls(เซฟ, แถว) = ใส่ผลสุ่มที่ขาดลงเซฟ คืน true ถ้าใส่ได้
   era: null, onEra: null, // era = เลขรอบของเซฟบนเซิร์ฟเวอร์ (null = ยังไม่รู้) เพิ่มขึ้นเมื่อล้างเซฟทั้งเซิร์ฟเวอร์
   stamp(s) { if (s.era < 0 && Member.era !== null) s.era = Member.era; return s; }, // เกมใหม่: ใส่เลขรอบปัจจุบัน
   open: false, hold: false, savedAt: 0, onMail: null, onShout: null, banned: '', // hold = กำลังเลือกเซฟ ห้ามบันทึกทับ

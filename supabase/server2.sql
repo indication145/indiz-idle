@@ -305,10 +305,15 @@ create or replace view indiz2.list as select email, best as "ด่าน", crea
 create or replace function indiz2.saves(who text) returns table (id bigint, at timestamptz, best text) language sql set search_path = '' as $$
   select b.id, b.at, b.save->>'best' from indiz2.backups b where b.email = lower(btrim(who)) order by b.id $$;
 create or replace function indiz2.restore(who text, n bigint) returns text language plpgsql set search_path = '' as $$
-declare w text := lower(btrim(who)); s jsonb;
+declare w text := lower(btrim(who)); s jsonb; k int;
 begin
   select b.save into s from indiz2.backups b where b.email = w and b.id = n; if s is null then return 'ไม่พบเซฟสำรอง'; end if;
   if indiz2.num(s->'era') < indiz2.era() then return 'เซฟสำรองนี้เป็นของรอบก่อนล้างเซฟ กู้ไม่ได้'; end if;
+  -- เซฟก่อนกดเริ่มเกมใหม่: ข้ามแถว new ในสมุดการสุ่ม (gacha.sql) ไม่งั้นเกมจะเริ่มใหม่ทับเซฟที่เพิ่งกู้  ตัวนับเริ่มตามสมุด
+  if to_regclass('indiz2.rolls') is not null then
+    execute 'select max(x.n) from indiz2.rolls x where x.email = $1 and x.kind = ''new''' into k using w;
+    if k > indiz2.num(s->'roll') then s := s || jsonb_build_object('roll', k, 'pulls', 0, 'pity', 0, 'ssr', 0, 'mile', '{}'::jsonb); end if;
+  end if;
   perform indiz2.backup(w); update indiz2.members set save = s, best = (s->>'best')::int, token = null where email = w; return 'กู้แล้ว';
 end $$;
 create or replace function indiz2.remove(who text) returns text language plpgsql set search_path = '' as $$
@@ -936,6 +941,9 @@ begin
   select m.save is null into first from indiz2.members m where m.email = who; select c.v into lv from indiz2.conf c where c.k = 'roll';
   if r.seq = 0 and k = 0 and (first or lv = 1) then update indiz2.roll_state x set st = indiz2.roll_of(s) || jsonb_build_object('have', r.st->'have') where x.email = who; return; end if; -- ยังไม่เคยสุ่มบนเซิร์ฟเวอร์: เดินตามเซฟ
   if k > r.seq or indiz2.num(s->'pulls') > indiz2.num(r.st->'pulls') then perform indiz2.bad(401, 'เซฟนี้ไม่ตรงกับบัญชี'); end if;
+  -- ภารกิจตู้ที่เซฟบอกว่ารับแล้ว (เกมรุ่นเก่าเคยแจกในเครื่องตอนต่อเซิร์ฟเวอร์ไม่ได้): จดว่ารับแล้วด้วย จะได้รับซ้ำไม่ได้  เพิ่มได้อย่างเดียว ลดไม่ได้
+  if exists (select 1 from jsonb_each(r.st->'mile') q where indiz2.num(s->'mile'->q.key->'got') > indiz2.num(q.value->'got')) then
+    update indiz2.roll_state x set st = jsonb_set(r.st, '{mile}', (select jsonb_object_agg(q.key, q.value || jsonb_build_object('got', least(99, greatest(indiz2.num(q.value->'got'), indiz2.num(s->'mile'->q.key->'got'))))) from jsonb_each(r.st->'mile') q)) where x.email = who; end if;
 end $$;
 -- ตั้งสถานะใหม่จากเซฟในบัญชี ใช้หลังปิดสวิตช์ไประยะหนึ่ง  แถวในสมุดไม่หาย
 create or replace function indiz2.roll_sync() returns int language plpgsql set search_path = '' as $$

@@ -302,10 +302,15 @@ create or replace view indiz.list as select email, best as "ด่าน", creat
 create or replace function indiz.saves(who text) returns table (id bigint, at timestamptz, best text) language sql set search_path = '' as $$
   select b.id, b.at, b.save->>'best' from indiz.backups b where b.email = lower(btrim(who)) order by b.id $$;
 create or replace function indiz.restore(who text, n bigint) returns text language plpgsql set search_path = '' as $$
-declare w text := lower(btrim(who)); s jsonb;
+declare w text := lower(btrim(who)); s jsonb; k int;
 begin
   select b.save into s from indiz.backups b where b.email = w and b.id = n; if s is null then return 'ไม่พบเซฟสำรอง'; end if;
   if indiz.num(s->'era') < indiz.era() then return 'เซฟสำรองนี้เป็นของรอบก่อนล้างเซฟ กู้ไม่ได้'; end if;
+  -- เซฟก่อนกดเริ่มเกมใหม่: ข้ามแถว new ในสมุดการสุ่ม (gacha.sql) ไม่งั้นเกมจะเริ่มใหม่ทับเซฟที่เพิ่งกู้  ตัวนับเริ่มตามสมุด
+  if to_regclass('indiz.rolls') is not null then
+    execute 'select max(x.n) from indiz.rolls x where x.email = $1 and x.kind = ''new''' into k using w;
+    if k > indiz.num(s->'roll') then s := s || jsonb_build_object('roll', k, 'pulls', 0, 'pity', 0, 'ssr', 0, 'mile', '{}'::jsonb); end if;
+  end if;
   perform indiz.backup(w); update indiz.members set save = s, best = (s->>'best')::int, token = null where email = w; return 'กู้แล้ว';
 end $$;
 create or replace function indiz.remove(who text) returns text language plpgsql set search_path = '' as $$
