@@ -639,7 +639,12 @@ function cutScene(e) {
 }
 // ชื่อท่าต้องไม่ทับปุ่มคัตซีน ออโต้ ความเร็ว (ผู้ใช้ให้เห็นปุ่มตลอด): ทับแล้วเลื่อนขึ้นไปอยู่เหนือปุ่ม ที่ไม่พอก็เหลือแต่ชื่อท่า (.mini)  ใช้ offset เพราะชื่อกำลังขยับอยู่
 function cutPlace() {
-  const box = $('cutin'), B = $('battle').getBoundingClientRect(); box.style.bottom = ''; box.classList.remove('mini'); if (land.matches) return;
+  const box = $('cutin'), B = $('battle').getBoundingClientRect(); box.style.bottom = box.style.top = ''; box.classList.remove('mini');
+  if (land.matches) { // จอนอน: ปุ่มคัตซีนอยู่มุมซ้ายบน ชื่อชนแล้วเลื่อนลงไปอยู่ใต้ปุ่ม
+    const r = $('cut').getBoundingClientRect(), o = box.getBoundingClientRect(), m = o.left + o.width / 2;
+    if (r.width && [...box.querySelectorAll('.cs')].some(c => { const w = Math.max(...[...c.querySelectorAll('b,small')].map(x => x.offsetWidth)) / 2 + 4, t = o.top + c.offsetTop; return m + w > r.left && m - w < r.right && t < r.bottom + 4 && t + c.offsetHeight > r.top - 4; })) box.style.top = r.bottom + 6 - B.top + 'px';
+    return;
+  }
   const bt = [...document.querySelectorAll('.actions button')].map(b => b.getBoundingClientRect()), up = Math.min(...bt.map(r => r.top)) - 13, o = box.getBoundingClientRect();
   const hit = [...box.querySelectorAll('.cs')].some(c => { const w = Math.max(...[...c.querySelectorAll('b,small')].map(x => x.offsetWidth)) / 2 + 4, m = o.left + o.width / 2, t = o.top + c.offsetTop; return bt.some(r => m + w > r.left && m - w < r.right && t < r.bottom + 16 && t + c.offsetHeight > r.top - 10); });
   if (hit) box.style.bottom = parseFloat(getComputedStyle(box).bottom) + o.bottom - up + 'px'; const c = box.querySelector('.cs'); if (c && box.getBoundingClientRect().top + c.offsetTop < B.top + 2) box.classList.add('mini');
