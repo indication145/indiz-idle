@@ -327,6 +327,15 @@ create or replace function indiz2.arena_team(s jsonb) returns jsonb language sql
     'runes', (select coalesce(jsonb_agg(r.v), '[]'::jsonb) from (select v from jsonb_array_elements(case when jsonb_typeof(s->'runes'->'list') = 'array' then s->'runes'->'list' else '[]'::jsonb end) v
       where v->>'by' in (select t.k from t) limit 24) r)) $$;
 
+-- ทีมเดิมแต่รูนย่อ (ผู้ใช้ให้ลดข้อมูลหน้าอารีน่า 2027-01-02) ใช้คิดเลขพลังบนการ์ดเท่านั้น ตอนสู้ indiz2_arena_open ส่งรูนเต็มให้
+-- รูน 1 เม็ด = [ลำดับคนใส่ใน team, ช่อง, ชุด, ดาว, เลขบวก, g, [ออปชัน, ค่า, ทอย, ...], แถว 4 (มีเฉพาะบางเม็ด)]  แกะด้วย thick() ใน game/arena.js แก้ที่หนึ่งต้องแก้อีกที่
+create or replace function indiz2.arena_thin(t jsonb) returns jsonb language sql immutable set search_path = '' as $$
+  select t || jsonb_build_object('runes', (select coalesce(jsonb_agg(jsonb_build_array(w.i - 1, indiz2.num(v->'at'), v->'set', indiz2.num(v->'star'), indiz2.num(v->'lv'), indiz2.num(v->'g'),
+      (select coalesce(jsonb_agg(y.e order by q.i, y.j), '[]'::jsonb) from jsonb_array_elements(case when jsonb_typeof(v->'sub') = 'array' then v->'sub' else '[]'::jsonb end) with ordinality as q(e, i),
+        lateral (values (1, q.e->0), (2, case when jsonb_typeof(q.e->1) = 'number' then to_jsonb(round((q.e->>1)::numeric, 5)) else '0'::jsonb end), (3, to_jsonb(indiz2.num(q.e->2)))) as y(j, e) where q.i <= 3))
+      || case when jsonb_typeof(v->'x') = 'array' then jsonb_build_array(v->'x') else '[]'::jsonb end order by r.i), '[]'::jsonb)
+    from jsonb_array_elements(t->'runes') with ordinality as r(v, i) join jsonb_array_elements_text(t->'team') with ordinality as w(k, i) on w.k = v->>'by')) $$;
+
 -- อันดับอารีน่าของสัปดาห์ w 50 คนแรก (who = คนที่ขอดู) ส่งทีมเฉพาะ id ดาว และรูนแบบไม่มีออปชัน (indiz2.rune_look ใน setup.sql)
 -- arena_list มีช่อง email ใช้ผ่าน arena_top เท่านั้น ซึ่งจำไว้ใช้ร่วมกัน (indiz2.board ใน setup.sql)
 create or replace function indiz2.arena_list(w date) returns jsonb language sql stable set search_path = '' as $$
@@ -337,7 +346,9 @@ create or replace function indiz2.arena_list(w date) returns jsonb language sql 
 create or replace function indiz2.arena_top(who text, w date) returns jsonb language sql set search_path = '' as $$
   select indiz2.board('arena:' || $2, format('select indiz2.arena_list(%L)', $2), $1, (select jsonb_build_object('pts', x.pts, 'win', x.win, 'lose', x.lose) from indiz2.arena x where x.email = $1 and x.week = $2), 'pts', 'win') $$;
 -- หน้าอารีน่า: คะแนนของเรา คู่ 6 คน (DATA.arena.foes) สุ่มจากคนที่คะแนนใกล้สุด 12 คน (DATA.arena.pool) คนที่ไม่อยู่ในชุดก่อนมาก่อน (ไม่ซ้ำคนที่สู้ไปแล้ววันนี้) อันดับ 50 คนแรก และประวัติ
-create or replace function public.indiz2_arena(token text) returns jsonb language plpgsql security definer set search_path = '' as $$
+-- lite = เกมรุ่นใหม่: รูนของคู่เป็นแบบย่อ และไม่ส่งอันดับ (โหลดด้วย indiz2_rank เมื่อเปิดดู)  ไม่ส่ง lite = แบบเต็ม ผู้เล่น AI ใช้อยู่ ห้ามเอาออก
+drop function if exists public.indiz2_arena(text);
+create or replace function public.indiz2_arena(token text, lite boolean default false) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare u indiz2.members := indiz2.auth($1); a indiz2.arena; foes jsonb; top jsonb; log jsonb; pos bigint; b jsonb;
 begin
   perform indiz2.limit_hits('arena:' || u.email, 120);
@@ -353,12 +364,12 @@ begin
   select jsonb_agg(jsonb_build_array(floor(random() * 1000000000)::int, greatest(800, a.pts + d)) order by d) into b from unnest(array[-100, -60, -20, 20, 60, 100]) d;
   update indiz2.arena x set bots = b, seen = array(select (e->>'id')::uuid from jsonb_array_elements(foes) e) where x.email = u.email;
   select count(*) + 1 into pos from indiz2.arena x join indiz2.members m on m.email = x.email where x.week = a.week and x.win + x.lose > 0 and x.pts > a.pts and m.banned is null and not m.hidden;
-  top := indiz2.arena_top(u.email, a.week);
+  if $2 then foes := (select coalesce(jsonb_agg(indiz2.arena_thin(e) order by i), '[]'::jsonb) from jsonb_array_elements(foes) with ordinality as t(e, i)); else top := indiz2.arena_top(u.email, a.week); end if;
   -- def = เขามาบุกเรา  win และ delta มองจากฝั่งเรา
   select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(q.name, ''), 16), 'def', q.def, 'win', q.win, 'delta', q.delta) order by q.id desc), '[]'::jsonb) into log from (
     select f.id, f.foe = u.email as def, m.save->>'name' as name, f.win <> (f.foe = u.email) as win, case when f.foe = u.email then f.foe_delta else f.delta end as delta
       from indiz2.fights f join indiz2.members m on m.email = case when f.foe = u.email then f.email else f.foe end where f.email = u.email or f.foe = u.email order by f.id desc limit 10) q;
-  return jsonb_build_object('pts', a.pts, 'win', a.win, 'lose', a.lose, 'n', a.n, 'wait', case when a.n > 0 then greatest(1, ceil(3600 - extract(epoch from now() - a.n_at))::int) else 0 end, 'rank', case when a.win + a.lose > 0 then pos end, 'foes', foes, 'bots', b, 'top', top, 'log', log);
+  return jsonb_build_object('pts', a.pts, 'win', a.win, 'lose', a.lose, 'n', a.n, 'wait', case when a.n > 0 then greatest(1, ceil(3600 - extract(epoch from now() - a.n_at))::int) else 0 end, 'rank', case when a.win + a.lose > 0 then pos end, 'foes', foes, 'bots', b, 'log', log) || case when $2 then '{}'::jsonb else jsonb_build_object('top', top) end;
 end $$;
 
 -- กดสู้: เสียสิทธิ์ทันที แล้วได้ seed ไปคิดผล  foe = null คือคู่ซ้อม (pts = คะแนนของคู่ซ้อม)  เรียกจาก indiz2_arena_open และผู้เล่น AI เท่านั้น
@@ -434,8 +445,8 @@ begin
 end $$;
 
 revoke all on all functions in schema indiz2 from public;
-revoke all on function public.indiz2_arena(text), public.indiz2_rank(text, text) from public;
-grant execute on function public.indiz2_arena(text), public.indiz2_rank(text, text) to anon;
+revoke all on function public.indiz2_arena(text, boolean), public.indiz2_rank(text, text) from public;
+grant execute on function public.indiz2_arena(text, boolean), public.indiz2_rank(text, text) to anon;
 -- เริ่มสู้และส่งผลได้เฉพาะเซิร์ฟเวอร์ (Supabase ให้สิทธิ์ anon กับฟังก์ชันใหม่เอง จึงต้องถอนตรงๆ)
 revoke all on function public.indiz2_arena_open(text, uuid, uuid, int, jsonb), public.indiz2_arena_fight(text, uuid, int), public.indiz2_arena_end(text, uuid, boolean) from public, anon, authenticated;
 grant execute on function public.indiz2_arena_open(text, uuid, uuid, int, jsonb), public.indiz2_arena_fight(text, uuid, int), public.indiz2_arena_end(text, uuid, boolean) to service_role;

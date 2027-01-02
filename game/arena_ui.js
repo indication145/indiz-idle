@@ -29,7 +29,7 @@ window.ArenaUI = function (ui) {
   const { $, ico, show, open, sheet, toast, portrait, rim, elem, stars, esc, SND, dlg } = ui, me = () => ui.game(), coin = '<i class="coin ac"></i>';
   const int = v => Number.isFinite(v) ? Math.floor(v) : 0, peerOf = p => Object.assign(ui.cleanPeer(p), { arena: { sub: `ชนะ ${int(p.win)} แพ้ ${int(p.lose)}`, right: badge(int(p.pts)) + fmt(int(p.pts)) } }); // แถวอันดับจากเซิร์ฟเวอร์ (หน้าอันดับใน ui.js ใช้ด้วย)
   const badge = pts => { const t = Core.arenaTier(pts); return `<span class="atier ${t.id}">${ico('arena')}${t.name}</span>`; };
-  let foes = [], top = null, log = [], rank = null, at = 0, loading = false, busy = false, pick = -1, team = null, live = null, who = null;
+  let foes = [], log = [], rank = null, at = 0, loading = false, busy = false, pick = -1, team = null, live = null, who = null;
   const canPlay = () => me().arenaOpen() && !busy, teamNo = () => (me().s.teams[team] || []).length ? team : me().s.teamNo;
   // เติมคู่ซ้อมให้ครบ A.foes คน ไล่จากง่ายไปยาก
   // list = [[seed, คะแนน], ...] จากเซิร์ฟเวอร์ (สู้ได้เฉพาะตัวที่เซิร์ฟเวอร์เสนอ)  ไม่มีเซิร์ฟเวอร์ = สุ่มเอง
@@ -37,14 +37,14 @@ window.ArenaUI = function (ui) {
     const p = me().arenaBox().pts, l = (Array.isArray(list) ? list.filter(q => Array.isArray(q) && q.length === 2 && q.every(v => Number.isInteger(v) && v >= 0)) : A.bots.map(d => [Math.floor(Math.random() * 1e9), Math.max(A.floor, p + d)])).slice(0, A.foes - real.length); foes = [...real, ...l.map(([seed, pts]) => bot(pts, seed))].sort((a, b) => a.pts - b.pts); foes.forEach(f => { f.pow = power(f); });
   }
   async function load(fresh) {
-    if (!me().arenaOpen() || loading) return; const g = me(); if (who !== g) { who = g; foes = []; top = null; log = []; rank = null; at = 0; }
-    if (!fresh && Date.now() - at < 6e4) return; loading = true; let r = null; try { await settle(g); r = await Member.arena('', {}); } finally { loading = false; } if (me() !== g) return load(true); at = Date.now();
+    if (!me().arenaOpen() || loading) return; const g = me(); if (who !== g) { who = g; foes = []; log = []; rank = null; at = 0; }
+    if (!fresh && Date.now() - at < 6e4) return; loading = true; let r = null; try { await settle(g); r = await Member.arena('', { lite: true }); } finally { loading = false; } if (me() !== g) return load(true); at = Date.now();
     if (r && r.error) toast(r.error); const a = g.arenaBox();
     if (r && !r.error) { // คะแนนและสิทธิ์ยึดตามเซิร์ฟเวอร์
       g.arenaSync(r); rank = r.rank ? int(r.rank) : null;
-      top = (Array.isArray(r.top) ? r.top : []).slice(0, 50).map(peerOf); log = (Array.isArray(r.log) ? r.log : []).slice(0, 10).map(l => ({ name: Core.cleanName(l.name) || ui.NONAME, def: l.def === true, win: l.win === true, delta: int(l.delta) }));
+      log = (Array.isArray(r.log) ? r.log : []).slice(0, 10).map(l => ({ name: Core.cleanName(l.name) || ui.NONAME, def: l.def === true, win: l.win === true, delta: int(l.delta) }));
       fill((Array.isArray(r.foes) ? r.foes : []).map(cleanSnap).filter(Boolean).slice(0, A.foes), Array.isArray(r.bots) ? r.bots : []); ui.store();
-    } else { top = null; rank = null; log = a.log.map(([name, win, delta]) => ({ name: name || ui.NONAME, win, delta })); fill([]); }
+    } else { rank = null; log = a.log.map(([name, win, delta]) => ({ name: name || ui.NONAME, win, delta })); fill([]); }
     if (ui.tab() === 'arena') ui.redraw();
   }
   const faces = (s, own) => `<span class="afaces">${s.team.map(id => `<span class="af"><span class="tile">${portrait(id, ui.formOf(s.heroes[id].star))}${rim(id, 1)}${elem(id)}</span>${stars(s.heroes[id].star)}${own ? `<small>${H[id].name}</small>` : ''}</span>`).join('')}</span>`;
@@ -152,10 +152,12 @@ window.ArenaUI = function (ui) {
     fight.run(); // กดข้าม = คิดส่วนที่เหลือให้จบก่อน สรุป DPS จะได้ครบทั้งไฟต์
     if (out.win) SND.win(); else SND.lose(); show(out.win ? 'ชนะ!' : 'แพ้', `<div class="ares ${out.win ? 'w' : ''}">${ico('arena')}${out.pal ? `<b>ประลองกับ ${esc(f.name || ui.NONAME)}</b>` : `<b>${out.delta >= 0 ? '+' : ''}${out.delta} คะแนน</b><p>${badge(a.pts)} ${fmt(a.pts)} คะแนน</p><p><i class="gem"></i> เพชร +${out.gems}</p><p>${coin} เหรียญอารีน่า +${out.coin} (มี ${fmt(a.coin)})</p>`}${out.first ? `<p>ชนะครั้งแรกของวัน <span class="qp">${ui.prizeRow(out.first)}</span></p>` : ''}${out.win ? '' : '<p class="note">ลองสลับธาตุให้ได้เปรียบ เปลี่ยนคนยืนหน้า หรือใส่รูนให้ครบชุด</p>'}</div><div class="asum"><p>สรุปการต่อสู้ ${Math.round(fight.t)} วินาที<small>MVP = Dmg มากสุดในทีม แถบสว่าง = มากสุดในทีมด้านนั้น</small></p>${[fight.me.snap, fight.foe.snap].map((s, i) => `<div class="${i ? 'r' : ''}"><b>${esc(s.name || ui.NONAME)}</b>${meterHtml(s)}</div>`).join('')}</div>${out.pal ? '<div class="go two"><button class="btn quiet" data-act="friends">กลับ</button><button class="btn red" data-act="arenaPal">ประลองอีก</button></div>' : `<div class="go">${ui.OK('ตกลง')}</div>`}`); meterDraw({ fight, meters: meterEls() });
   }
-  function rankShow() {
-    ui.peerList(rankShow);
-    show('อันดับสัปดาห์นี้', `${top ? top.length ? '<p class="note">แตะชื่อเพื่อดูทีมตั้งรับ</p>' + top.map((p, i) => `<button class="prow ${p.me ? 'me1' : ''}" data-peer="${ui.peerAt(p)}"><em>${i + 1}</em>${ui.facePic(p)}<div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>${p.arena.sub}</small></div><span class="pst">${p.arena.right}</span>${ico('next')}</button>`).join('') : '<p class="note">สัปดาห์นี้ยังไม่มีใครสู้ มาเป็นคนแรกกัน</p>' : '<p class="note">เข้าบัญชีก่อน จึงจะเห็นอันดับผู้เล่น ตอนนี้สู้กับคู่ซ้อมได้</p>'}
-      <button class="btn blue" data-act="arenaPrize">ดูรางวัลจบสัปดาห์</button>${ui.OK('ปิด')}`);
+  // อันดับโหลดเมื่อเปิดดูเท่านั้น (ผู้ใช้ให้ลดข้อมูลหน้าอารีน่า 2027-01-02) ใช้ของที่จำไว้ 60 วินาทีร่วมกับหน้าอันดับผู้เล่น แต่ไม่เก่ากว่าหน้าอารีน่า (เพิ่งสู้จบต้องเห็นคะแนนใหม่)
+  async function rankShow() {
+    const page = html => show('อันดับสัปดาห์นี้', `${html}<button class="btn blue" data-act="arenaPrize">ดูรางวัลจบสัปดาห์</button>${ui.OK('ปิด')}`);
+    if (!Member.judged) return page('<p class="note">เข้าบัญชีก่อน จึงจะเห็นอันดับผู้เล่น ตอนนี้สู้กับคู่ซ้อมได้</p>');
+    page('<p class="note" id="aRankMsg">กำลังโหลด...</p>'); const l = await ui.ranks(at); if (!dlg.open || !$('aRankMsg')) return; // ปิดหรือเปิดหน้าอื่นไประหว่างรอ
+    const draw = () => { ui.peerList(draw); page(!l ? '<p class="note">ดึงรายชื่อไม่ได้ ลองใหม่อีกครั้ง</p>' : l.length ? '<p class="note">แตะชื่อเพื่อดูทีมตั้งรับ</p>' + l.slice(0, 50).map((p, i) => `<button class="prow ${p.me ? 'me1' : ''}" data-peer="${ui.peerAt(p)}"><em>${i + 1}</em>${ui.facePic(p)}<div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>${p.arena.sub}</small></div><span class="pst">${p.arena.right}</span>${ico('next')}</button>`).join('') : '<p class="note">สัปดาห์นี้ยังไม่มีใครสู้ มาเป็นคนแรกกัน</p>'); }; draw();
   }
   function shop(msg = '') {
     const g = me(), a = g.arenaBox(), pic = { rune: `<img class="mat rany" src="assets/rune_any.png" alt="">`, soul: '<img src="assets/mat_soul.png" alt="">', keys: ico('key'), stone: ico('stone'), gold: '<i class="coin"></i>' };

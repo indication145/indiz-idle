@@ -9,11 +9,14 @@ const seeded = seed => { let x = (Math.abs(Math.floor(seed)) % 2147483646) + 1; 
 
 // ข้อมูลทีมที่ใช้สู้: { name, icon, pts, team, heroes: { id: { star } }, runes: [รูนที่ทีมใส่] }
 const snapOf = (s, team) => ({ name: s.name, icon: s.icon, pts: s.arena.pts, team: team.slice(), heroes: Object.fromEntries(team.map(id => [id, { star: s.heroes[id].star }])), runes: s.runes.list.filter(r => team.includes(r.by)).map(r => Object.assign({}, r)) });
+// รูนย่อจาก indiz.arena_thin (supabase/arena.sql) > รูนปกติ  รูนเต็มผ่านไปเฉยๆ
+const thick = (l, team) => (Array.isArray(l) ? l : []).map((q, i) => { if (!Array.isArray(q)) return q; const [who, at, set, star, lv, g, sub, x] = q, f = Array.isArray(sub) ? sub : [];
+  return { id: i + 1, set, c: DATA.runes.slots[at], star, lv, g, by: team[who], at, sub: [0, 3, 6].filter(k => k < f.length).map(k => f.slice(k, k + 3)), x }; });
 // ข้อมูลจากคนอื่นต้องผ่านที่นี่ก่อนเสมอ คืน null ถ้าไม่มีทีมที่ใช้ได้
 function cleanSnap(o) {
   o = o && typeof o === 'object' ? o : {}; const team = [...new Set((Array.isArray(o.team) ? o.team : []).filter(k => has(DATA.heroes, k)))].slice(0, DATA.slots.length), hs = o.heroes && typeof o.heroes === 'object' ? o.heroes : {};
   if (!team.length) return null;
-  const s = Core.cleanSave({ v: 1, best: 1, name: o.name, icon: o.icon, heroes: Object.fromEntries(team.map(id => [id, { lv: 1, star: (hs[id] || {}).star, dup: 0 }])), runes: { list: o.runes }, arena: { pts: o.pts } });
+  const s = Core.cleanSave({ v: 1, best: 1, name: o.name, icon: o.icon, heroes: Object.fromEntries(team.map(id => [id, { lv: 1, star: (hs[id] || {}).star, dup: 0 }])), runes: { list: thick(o.runes, Array.isArray(o.team) ? o.team : []) }, arena: { pts: o.pts } });
   return s && Object.assign(snapOf(s, team), typeof o.id === 'string' ? { id: o.id } : {}, o.bot ? { bot: true } : {});
 }
 

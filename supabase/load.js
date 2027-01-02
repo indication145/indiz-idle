@@ -79,7 +79,7 @@ async function main() {
   const ACT = {
     config: (p, o) => call('config', {}, o), save: (p, o) => call('save', { token: p.token, save: p.s }, o), friend: (p, o) => call('friend', { token: p.token }, o), map: (p, o) => call('map', { token: p.token, page: Math.random() < .5 ? null : Math.floor((p.s.best - 1) / 10) }, o),
     rank: (p, o) => call('rank', { token: p.token, kind: Math.random() < .5 ? 'tower' : 'arena' }, o), raid: (p, o) => call('raid', { token: p.token }, o),
-    async arena(p, o) { const r = await call('arena', { token: p.token }, o); p.foes = r.foes; p.bots = r.bots; },
+    async arena(p, o) { const r = await call('arena', { token: p.token, lite: true }, o); p.foes = r.foes; p.bots = r.bots; },
     async roll(p, o) { await ACT.save(p, o); const r = await edge('กาชา', () => roll({ rpc, game: async () => Core }, { db: DB, token: p.token, key: randomUUID(), kind: 'pull', n: 10, banner: 'all' })), g = new Game(p.s); if (!r.row || !g.applyRoll(r.row)) throw new Error('ผลสุ่มใส่เซฟไม่ได้'); p.s = g.s; p.rolled = (p.rolled || 0) + 1; await ACT.save(p); },
     async duel(p, o) { await ACT.save(p, o); if (!p.foes) await ACT.arena(p); const f = p.foes.pop(), b = pick(p.bots)[0]; await edge('อารีน่า', () => duel({ rpc, game: fake }, { db: DB, token: p.token, key: randomUUID(), foe: f ? f.id : null, bot: f ? null : b, team: p.s.team })); p.fights = (p.fights || 0) + 1; p.foes = null; },
     async strike(p, o) { if ((p.hits || 0) >= 3) return; p.hits = (p.hits || 0) + 1; await ACT.save(p, o); const r = await edge('บอสโลก', () => strike({ rpc, game: fake }, { db: DB, token: p.token, key: randomUUID(), team: p.s.team })); hits.push(r.hit); },

@@ -44,7 +44,7 @@ end $$;
 revoke all on all functions in schema indiz from public;
 revoke all on function public.indiz_ai_take(text, text), public.indiz_ai_put(text, text, jsonb) from public, anon, authenticated;
 grant execute on function public.indiz_ai_take(text, text), public.indiz_ai_put(text, text, jsonb),
-  public.indiz_arena(text), public.indiz_arena_fight(text, uuid, int), public.indiz_arena_end(text, uuid, boolean), public.indiz_raid(text), public.indiz_raid_fight(text), public.indiz_raid_end(text, uuid, bigint) to service_role;
+  public.indiz_arena(text, boolean), public.indiz_arena_fight(text, uuid, int), public.indiz_arena_end(text, uuid, boolean), public.indiz_raid(text), public.indiz_raid_fight(text), public.indiz_raid_end(text, uuid, bigint) to service_role;
 notify pgrst, 'reload schema';
 
 -- ตัวละ 1 รอบทุก 10 นาที แต่ละตัวได้นาทีของตัวเอง (no 0-9) เพราะตัวที่เรียกพร้อมกันใช้โควตา CPU ก้อนเดียวกัน รวมเกิน 2 วินาทีแล้วล่มทั้งกลุ่ม (รหัส 546)  จึงไม่ควรเกิน 10 ตัว
