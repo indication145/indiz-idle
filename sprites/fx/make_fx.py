@@ -1,5 +1,5 @@
 # ภาพเอฟเฟกต์อัลติ: ตัดพื้นขาวจากต้นฉบับ NovelAI (art/novelai/fx/<ชื่อ>.png) ย่อเป็นพิกเซลขนาดจริงในฉาก
-# ใช้: py sprites/fx/make_fx.py [ชื่อ ...]   ผลลัพธ์ game/assets/fx_<ชื่อ>.webp  (ชื่อที่ลงท้าย _s = ขนาดเล็กของภาพเดียวกัน)
+# ใช้: py sprites/fx/make_fx.py [ชื่อ ...]   ผลลัพธ์ game/assets/effects/<ชื่อ>.webp  (ชื่อที่ลงท้าย _s = ขนาดเล็กของภาพเดียวกัน)
 import sys
 from pathlib import Path
 import numpy as np
@@ -41,4 +41,4 @@ for n in sys.argv[1:] or FX:
     A = np.where(A > 110, 255., 0)
     if fade: A *= np.clip((s[1] - 1 - np.arange(s[1])) / (s[1] * fade), 0, 1)[:, None]
     im = Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)).quantize(96, kmeans=2, dither=0).convert('RGBA'); im.putalpha(Image.fromarray(A.astype(np.uint8))); b = np.array(im); b[b[..., 3] == 0] = 0
-    Image.fromarray(b).save(R / f'game/assets/fx_{n}.webp', lossless=True, quality=100, method=6); print(n, s)
+    Image.fromarray(b).save(R / f'game/assets/effects/{n}.webp', lossless=True, quality=100, method=6); print(n, s)

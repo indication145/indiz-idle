@@ -41,4 +41,4 @@ if __name__ == '__main__':
                 c = Image.new('RGBA', (192, 192)); c.paste(f, (dx, dy)); b = f.getbbox(); strip.paste(c, (i * 192, 0))
                 if b[0] + dx < 0 or b[2] + dx > 192 or b[1] + dy < 0 or b[3] + dy > 192: print('ล้นช่อง', tag, act, i, b, dx, dy)
             strip.save(out / f'{tag}_{act}.png'); sheet.paste(strip, (0, r * 192)); print(tag, act, len(fr), 'สูง', 159 - strip.getbbox()[1])
-        sheet.save(out / f'{tag}_sheet.png'); sheet.save(R / f'game/assets/h_{tag}.png')
+        sheet.save(out / f'{tag}_sheet.png'); sheet.save(R / f'game/assets/heroes/sprites/{tag}.png')

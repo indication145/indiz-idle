@@ -9,7 +9,7 @@ const SIDES = { fire: 5, water: 6, moon: 8, leaf: 4 };
 const CARE = ['bloom', 'song', 'moonbeam', 'vines', 'dawn', 'revel', 'firmament', 'prism']; // ท่าช่วยทีม: แสงนุ่ม ไม่มีแรงระเบิด
 const poly = (k, l) => { k.beginPath(); l.forEach(([x, y], i) => k[i ? 'lineTo' : 'moveTo'](x, y)); k.closePath(); };
 
-// ---------- อาวุธยักษ์เป็นภาพ fx_<ชื่อ> (ปลายอยู่ล่างสุดของภาพ ปักที่ p.x, p.y)
+// ---------- อาวุธยักษ์เป็นภาพ effects/<ชื่อ>.webp (ปลายอยู่ล่างสุดของภาพ ปักที่ p.x, p.y)
 Object.assign(DRAW, {
   // ร่วงจากฟ้าใน .3 วินาทีแรก ปักพื้น แล้วสลายเป็นแสง
   weapon(v, p, f, k, c) {
@@ -317,7 +317,7 @@ View.awakeStart = function (v, e, q, kind) {
 
 // ---------- หลังตัวละคร
 // ภาพคู่กายหลังตัวละคร แยกตามฮีโร่ (ตัวใหม่ที่ไม่มีในตารางใช้เงาของตัวเอง v.spirit)
-// n = fx_<n>, up = ลอยกลางอากาศสูงจากหัวเท่าไร (ไม่ใส่ = ผุดจากพื้น), m = ย่อภาพ, hide = ไม่วาดภาพ, dx = เยื้องจากตัว, c = สีแสง, clean = ท่าที่ภาพเยอะอยู่แล้ว ตัดวงเวทบนฟ้า เสาแสง และแสงรอบตัวออก (อ่านผ่าน View.clean), solo = เป็นดวงจันทร์เองแล้ว ไม่ต้องวาดดวงบนฟ้าซ้ำ
+// n = effects/<n>.webp, up = ลอยกลางอากาศสูงจากหัวเท่าไร (ไม่ใส่ = ผุดจากพื้น), m = ย่อภาพ, hide = ไม่วาดภาพ, dx = เยื้องจากตัว, c = สีแสง, clean = ท่าที่ภาพเยอะอยู่แล้ว ตัดวงเวทบนฟ้า เสาแสง และแสงรอบตัวออก (อ่านผ่าน View.clean), solo = เป็นดวงจันทร์เองแล้ว ไม่ต้องวาดดวงบนฟ้าซ้ำ
 const SPIRIT = {
   suriyan: { n: 'lavadragon', dx: -62, c: '#c8321a', a: .3, solo: 1, clean: 1 }, tharawadi: { n: 'hippocampus', dx: -50, a: .35, solo: 1, clean: 1 }, chandra: { n: 'moon', up: 128, solo: 1 }, phana: { n: 'stag' }, orion: { n: 'bow', hide: 1, solo: 1, clean: 1 }, circe: { n: 'sunsigil', up: 126, m: .5, solo: 1, clean: 1 },
   pan: { n: 'treant' }, chloris: { n: 'flower', up: 118, c: '#ff8fc0' }, triton: { n: 'shark', up: 80 }, hestia: { n: 'brazier' }, thetis: { n: 'lyre', up: 122 }, nyx: { n: 'owl', up: 96 },

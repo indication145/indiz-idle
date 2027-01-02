@@ -22,9 +22,9 @@ test('มีภาพ ท่า และเสียงครบ', () => {
   const fx = read('view.js').match(/const FX = '([^']+)'/)[1].split(' '), ult = read('ult.js'), aw = read('awake.js'), snd = read('sound.js'), hit = read('hit.js');
   for (const id of URS) {
     const look = DATA.heroes[id].skills.ult.look;
-    for (const f of ['h_#.png', 'h_#_purple.png', 'h_#_red.png', 'cover_#.webp', 'art_#.webp', 'art_#_purple.webp', 'art_#_red.webp', 'card_#.webp', 'card_#_purple.webp', 'card_#_red.webp', 'hbg_#.webp', ...['normal', 'passive', 'ult'].flatMap(k => [`sk_#_${k}.png`, `sk_#_${k}_red.png`])]) assert.ok(fs.existsSync(path.join(G, 'assets', f.replace('#', id))), f);
+    for (const f of ['heroes/sprites/#.png', 'heroes/sprites/#_purple.png', 'heroes/sprites/#_red.png', 'heroes/covers/#.webp', 'heroes/art/#.webp', 'heroes/art/#_purple.webp', 'heroes/art/#_red.webp', 'heroes/cards/#.webp', 'heroes/cards/#_purple.webp', 'heroes/cards/#_red.webp', 'heroes/backdrops/#.webp', ...['normal', 'passive', 'ult'].flatMap(k => [`skills/#_${k}.png`, `skills/#_${k}_red.png`])]) assert.ok(fs.existsSync(path.join(G, 'assets', f.replace('#', id))), f);
     assert.match(ult, new RegExp(`\\n  ${look}\\(`)); assert.match(aw, new RegExp(`\\n  ${look}\\(`)); assert.match(snd, new RegExp(`\\n  ${look}\\(`));
     assert.match(hit, new RegExp(`\\b${id}: '\\w+'`)); const n = aw.match(new RegExp(`\\b${id}: \\{ n: '(\\w+)'`)); assert.ok(n && fx.includes(n[1]));
   }
-  for (const f of ['frame_UR.webp', 'frame_UR_sq.webp']) assert.ok(fs.existsSync(path.join(G, 'assets', f)));
+  for (const f of ['ui/frames/UR.webp', 'ui/frames/UR_sq.webp']) assert.ok(fs.existsSync(path.join(G, 'assets', f)));
 });

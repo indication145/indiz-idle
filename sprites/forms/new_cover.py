@@ -1,4 +1,4 @@
-# ใช้: py new_cover.py <id> <ภาพ NovelAI พื้นขาว.png>  ตัดพื้นขาวออก ได้ cover_<id>.webp (พื้นใส 684x1000) และ art_<id>.webp (พื้นขาว 560x818)
+# ใช้: py new_cover.py <id> <ภาพ NovelAI พื้นขาว.png>  ตัดพื้นขาวออก ได้ heroes/covers/<id>.webp (พื้นใส 684x1000) และ heroes/art/<id>.webp (พื้นขาว 560x818)
 import sys, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from make_forms import A
@@ -17,5 +17,5 @@ m = np.array(bg.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur
 a = 1 - m; c = np.array(src).astype(float); k = np.clip(a, .15, 1)[..., None]
 c = np.clip((c - 255 * (1 - k)) / k, 0, 255)  # เอาสีขาวที่ปนอยู่ตามขอบออก
 out = Image.fromarray(np.dstack([c, a * 255]).astype(np.uint8), 'RGBA').resize((684, 1000), Image.LANCZOS)
-out.save(A / f'cover_{i}.webp', quality=90, method=6)
-s = 560 / W; b = src.resize((560, round(H * s)), Image.LANCZOS); b.crop((0, 0, 560, 818)).save(A / f'art_{i}.webp', quality=88, method=6)
+out.save(A / f'heroes/covers/{i}.webp', quality=90, method=6)
+s = 560 / W; b = src.resize((560, round(H * s)), Image.LANCZOS); b.crop((0, 0, 560, 818)).save(A / f'heroes/art/{i}.webp', quality=88, method=6)

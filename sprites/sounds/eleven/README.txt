@@ -288,3 +288,4 @@ hero_theia_hitB 1.5 วิ: Giant crystal prism splits light into a rainbow, spa
 เสียงพูด (eleven_v3 th stability .5 seed 1-3 ใช้เทคที่สั้นสุด): luna qnMcmMhtPAuyxmKOREwd, aoi xjNxaM8K3j5cMpd9di17, khem En81wtoi0r2WEiUlDTwo, ploy 0sPnRRCWw7m7D9d32tp5
   say: [warm, radiant, majestic goddess, powerful] แสงแห่งข้า จงเจิดจ้า!
   cry: [soft warm gasp] ฮ้า! [pause] [radiant, majestic, powerful] แสงแห่งข้า จงเจิดจ้า!
+  ร่างอเวค (แบบ 9-12 ประโยคอย่างเดียว): [warm, radiant, majestic goddess, powerful, triumphant] + 9 luna 10 aoi 11 ploy (seed 2) เจ็ดแสง จงโอบกอด!  12 luna (seed 2) รุ่งอรุณ จงตื่นขึ้น!

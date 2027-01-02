@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Indiz Idle</title>
-<link rel="icon" type="image/png" href="assets/icon.png">
-<link rel="apple-touch-icon" href="assets/icon_app.png">
+<link rel="icon" type="image/png" href="assets/app/icon.png">
+<link rel="apple-touch-icon" href="assets/app/icon_app.png">
 <!-- เพิ่มลงหน้าจอโฮมแล้วเปิดเต็มจอแบบแอป (Android และ iPhone) -->
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1a1130">
@@ -33,66 +33,66 @@
 <link rel="stylesheet" href="land.css" media="(max-height:540px) and (orientation:landscape)">
 </head>
 <body>
-<!-- ไอคอนทั้งเกม (ภาพ assets/ic_<ชื่อ>.png) เรียกใช้ด้วย <use href="#i-ชื่อ">  สร้างจาก sprites/ui/make_icons.py -->
+<!-- ไอคอนทั้งเกม (ภาพ assets/ui/icons/<ชื่อ>.png) เรียกใช้ด้วย <use href="#i-ชื่อ">  สร้างจาก sprites/ui/make_icons.py -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-hero" viewBox="0 0 64 64"><image href="assets/ic_hero.png" width="64" height="64"/></symbol>
-  <symbol id="i-relic" viewBox="0 0 64 64"><image href="assets/ic_relic.png" width="64" height="64"/></symbol>
-  <symbol id="i-battle" viewBox="0 0 64 64"><image href="assets/ic_battle.png" width="64" height="64"/></symbol>
-  <symbol id="i-map" viewBox="0 0 64 64"><image href="assets/ic_map.png" width="64" height="64"/></symbol>
-  <symbol id="i-summon" viewBox="0 0 64 64"><image href="assets/ic_summon.png" width="64" height="64"/></symbol>
-  <symbol id="i-gear" viewBox="0 0 64 64"><image href="assets/ic_gear.png" width="64" height="64"/></symbol>
-  <symbol id="i-rune" viewBox="0 0 64 64"><image href="assets/ic_rune.png" width="64" height="64"/></symbol>
-  <symbol id="i-skill" viewBox="0 0 64 64"><image href="assets/ic_skill.png" width="64" height="64"/></symbol>
-  <symbol id="i-form" viewBox="0 0 64 64"><image href="assets/ic_form.png" width="64" height="64"/></symbol>
-  <symbol id="i-info" viewBox="0 0 64 64"><image href="assets/ic_info.png" width="64" height="64"/></symbol>
-  <symbol id="i-key" viewBox="0 0 64 64"><image href="assets/ic_key.png" width="64" height="64"/></symbol>
-  <symbol id="i-stone" viewBox="0 0 64 64"><image href="assets/ic_stone.png" width="64" height="64"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 64 64"><image href="assets/ic_lock.png" width="64" height="64"/></symbol>
-  <symbol id="i-atk" viewBox="0 0 64 64"><image href="assets/ic_atk.png" width="64" height="64"/></symbol>
-  <symbol id="i-hp" viewBox="0 0 64 64"><image href="assets/ic_hp.png" width="64" height="64"/></symbol>
-  <symbol id="i-time" viewBox="0 0 64 64"><image href="assets/ic_time.png" width="64" height="64"/></symbol>
-  <symbol id="i-prev" viewBox="0 0 64 64"><image href="assets/ic_prev.png" width="64" height="64"/></symbol>
-  <symbol id="i-next" viewBox="0 0 64 64"><image href="assets/ic_next.png" width="64" height="64"/></symbol>
-  <symbol id="i-back" viewBox="0 0 64 64"><image href="assets/ic_back.png" width="64" height="64"/></symbol>
-  <symbol id="i-close" viewBox="0 0 64 64"><image href="assets/ic_close.png" width="64" height="64"/></symbol>
-  <symbol id="i-fire" viewBox="0 0 64 64"><image href="assets/ic_fire.png" width="64" height="64"/></symbol>
-  <symbol id="i-water" viewBox="0 0 64 64"><image href="assets/ic_water.png" width="64" height="64"/></symbol>
-  <symbol id="i-moon" viewBox="0 0 64 64"><image href="assets/ic_moon.png" width="64" height="64"/></symbol>
-  <symbol id="i-wood" viewBox="0 0 64 64"><image href="assets/ic_wood.png" width="64" height="64"/></symbol>
-  <symbol id="i-up" viewBox="0 0 64 64"><image href="assets/ic_up.png" width="64" height="64"/></symbol>
-  <symbol id="i-auto" viewBox="0 0 64 64"><image href="assets/ic_auto.png" width="64" height="64"/></symbol>
-  <symbol id="i-speed" viewBox="0 0 64 64"><image href="assets/ic_speed.png" width="64" height="64"/></symbol>
+  <symbol id="i-hero" viewBox="0 0 64 64"><image href="assets/ui/icons/hero.png" width="64" height="64"/></symbol>
+  <symbol id="i-relic" viewBox="0 0 64 64"><image href="assets/ui/icons/relic.png" width="64" height="64"/></symbol>
+  <symbol id="i-battle" viewBox="0 0 64 64"><image href="assets/ui/icons/battle.png" width="64" height="64"/></symbol>
+  <symbol id="i-map" viewBox="0 0 64 64"><image href="assets/ui/icons/map.png" width="64" height="64"/></symbol>
+  <symbol id="i-summon" viewBox="0 0 64 64"><image href="assets/ui/icons/summon.png" width="64" height="64"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 64 64"><image href="assets/ui/icons/gear.png" width="64" height="64"/></symbol>
+  <symbol id="i-rune" viewBox="0 0 64 64"><image href="assets/ui/icons/rune.png" width="64" height="64"/></symbol>
+  <symbol id="i-skill" viewBox="0 0 64 64"><image href="assets/ui/icons/skill.png" width="64" height="64"/></symbol>
+  <symbol id="i-form" viewBox="0 0 64 64"><image href="assets/ui/icons/form.png" width="64" height="64"/></symbol>
+  <symbol id="i-info" viewBox="0 0 64 64"><image href="assets/ui/icons/info.png" width="64" height="64"/></symbol>
+  <symbol id="i-key" viewBox="0 0 64 64"><image href="assets/ui/icons/key.png" width="64" height="64"/></symbol>
+  <symbol id="i-stone" viewBox="0 0 64 64"><image href="assets/ui/icons/stone.png" width="64" height="64"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 64 64"><image href="assets/ui/icons/lock.png" width="64" height="64"/></symbol>
+  <symbol id="i-atk" viewBox="0 0 64 64"><image href="assets/ui/icons/atk.png" width="64" height="64"/></symbol>
+  <symbol id="i-hp" viewBox="0 0 64 64"><image href="assets/ui/icons/hp.png" width="64" height="64"/></symbol>
+  <symbol id="i-time" viewBox="0 0 64 64"><image href="assets/ui/icons/time.png" width="64" height="64"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 64 64"><image href="assets/ui/icons/prev.png" width="64" height="64"/></symbol>
+  <symbol id="i-next" viewBox="0 0 64 64"><image href="assets/ui/icons/next.png" width="64" height="64"/></symbol>
+  <symbol id="i-back" viewBox="0 0 64 64"><image href="assets/ui/icons/back.png" width="64" height="64"/></symbol>
+  <symbol id="i-close" viewBox="0 0 64 64"><image href="assets/ui/icons/close.png" width="64" height="64"/></symbol>
+  <symbol id="i-fire" viewBox="0 0 64 64"><image href="assets/ui/icons/fire.png" width="64" height="64"/></symbol>
+  <symbol id="i-water" viewBox="0 0 64 64"><image href="assets/ui/icons/water.png" width="64" height="64"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 64 64"><image href="assets/ui/icons/moon.png" width="64" height="64"/></symbol>
+  <symbol id="i-wood" viewBox="0 0 64 64"><image href="assets/ui/icons/wood.png" width="64" height="64"/></symbol>
+  <symbol id="i-up" viewBox="0 0 64 64"><image href="assets/ui/icons/up.png" width="64" height="64"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 64 64"><image href="assets/ui/icons/auto.png" width="64" height="64"/></symbol>
+  <symbol id="i-speed" viewBox="0 0 64 64"><image href="assets/ui/icons/speed.png" width="64" height="64"/></symbol>
   <symbol id="i-cut" viewBox="0 0 64 64"><g stroke="#1c1230" stroke-width="3" stroke-linejoin="round"><path d="M9 28h46v25a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4z" fill="#f4f0ff"/><path d="M9 28h46v9H9z" fill="#ffd24a"/><path d="M7 18 51 7l3 10L10 28z" fill="#f4f0ff"/></g><path d="m14 16.500 6-1.500 5 8.500-6 1.500zM27 13l6-1.500 5 8.500-6 1.500zM40 9.800l6-1.500 5 8.500-6 1.500z" fill="#3b2a72"/><path d="M27 41v12l11-6z" fill="#c62334"/></symbol>
-  <symbol id="i-def" viewBox="0 0 64 64"><image href="assets/ic_def.png" width="64" height="64"/></symbol>
-  <symbol id="i-arena" viewBox="0 0 64 64"><image href="assets/ic_arena.png" width="64" height="64"/></symbol>
-  <symbol id="i-raid" viewBox="0 0 64 64"><image href="assets/ic_raid.png" width="64" height="64"/></symbol>
-  <symbol id="i-mail" viewBox="0 0 64 64"><image href="assets/ic_mail.png" width="64" height="64"/></symbol>
-  <symbol id="i-maze" viewBox="0 0 64 64"><image href="assets/ic_maze.png" width="64" height="64"/></symbol>
-  <symbol id="i-tower" viewBox="0 0 64 64"><image href="assets/ic_tower.png" width="64" height="64"/></symbol>
-  <symbol id="i-check" viewBox="0 0 64 64"><image href="assets/ic_check.png" width="64" height="64"/></symbol>
-  <symbol id="i-team" viewBox="0 0 64 64"><image href="assets/ic_team.png" width="64" height="64"/></symbol>
-  <symbol id="i-friend" viewBox="0 0 64 64"><image href="assets/ic_friend.png" width="64" height="64"/></symbol>
-  <symbol id="i-ticket" viewBox="0 0 64 64"><image href="assets/ic_ticket.png" width="64" height="64"/></symbol>
-  <symbol id="i-bag" viewBox="0 0 64 64"><image href="assets/ic_bag.png" width="64" height="64"/></symbol>
-  <symbol id="i-melt" viewBox="0 0 64 64"><image href="assets/ic_melt.png" width="64" height="64"/></symbol>
-  <symbol id="i-runebag" viewBox="0 0 64 64"><image href="assets/ic_runebag.png" width="64" height="64"/></symbol>
-  <symbol id="i-key_rune" viewBox="0 0 64 64"><image href="assets/ic_key_rune.png" width="64" height="64"/></symbol>
-  <symbol id="i-key_mat" viewBox="0 0 64 64"><image href="assets/ic_key_mat.png" width="64" height="64"/></symbol>
-  <symbol id="i-key_gold" viewBox="0 0 64 64"><image href="assets/ic_key_gold.png" width="64" height="64"/></symbol>
-  <symbol id="i-gate" viewBox="0 0 64 64"><image href="assets/ic_gate.png" width="64" height="64"/></symbol>
-  <symbol id="i-cls_attack" viewBox="0 0 64 64"><image href="assets/ic_cls_attack.png" width="64" height="64"/></symbol>
-  <symbol id="i-cls_defense" viewBox="0 0 64 64"><image href="assets/ic_cls_defense.png" width="64" height="64"/></symbol>
-  <symbol id="i-cls_hybrid" viewBox="0 0 64 64"><image href="assets/ic_cls_hybrid.png" width="64" height="64"/></symbol>
-  <symbol id="i-cls_support" viewBox="0 0 64 64"><image href="assets/ic_cls_support.png" width="64" height="64"/></symbol>
-  <symbol id="i-plus" viewBox="0 0 64 64"><image href="assets/ic_plus.png" width="64" height="64"/></symbol>
-  <symbol id="i-s-agility" viewBox="0 0 64 64"><image href="assets/ic_s-agility.png" width="64" height="64"/></symbol>
-  <symbol id="i-s-assault" viewBox="0 0 64 64"><image href="assets/ic_s-assault.png" width="64" height="64"/></symbol>
-  <symbol id="i-s-life" viewBox="0 0 64 64"><image href="assets/ic_s-life.png" width="64" height="64"/></symbol>
-  <symbol id="i-s-protect" viewBox="0 0 64 64"><image href="assets/ic_s-protect.png" width="64" height="64"/></symbol>
-  <symbol id="i-s-rage" viewBox="0 0 64 64"><image href="assets/ic_s-rage.png" width="64" height="64"/></symbol>
-  <symbol id="i-s-revenge" viewBox="0 0 64 64"><image href="assets/ic_s-revenge.png" width="64" height="64"/></symbol>
-  <symbol id="i-s-ruin" viewBox="0 0 64 64"><image href="assets/ic_s-ruin.png" width="64" height="64"/></symbol>
-  <symbol id="i-s-speed" viewBox="0 0 64 64"><image href="assets/ic_s-speed.png" width="64" height="64"/></symbol>
+  <symbol id="i-def" viewBox="0 0 64 64"><image href="assets/ui/icons/def.png" width="64" height="64"/></symbol>
+  <symbol id="i-arena" viewBox="0 0 64 64"><image href="assets/ui/icons/arena.png" width="64" height="64"/></symbol>
+  <symbol id="i-raid" viewBox="0 0 64 64"><image href="assets/ui/icons/raid.png" width="64" height="64"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 64 64"><image href="assets/ui/icons/mail.png" width="64" height="64"/></symbol>
+  <symbol id="i-maze" viewBox="0 0 64 64"><image href="assets/ui/icons/maze.png" width="64" height="64"/></symbol>
+  <symbol id="i-tower" viewBox="0 0 64 64"><image href="assets/ui/icons/tower.png" width="64" height="64"/></symbol>
+  <symbol id="i-check" viewBox="0 0 64 64"><image href="assets/ui/icons/check.png" width="64" height="64"/></symbol>
+  <symbol id="i-team" viewBox="0 0 64 64"><image href="assets/ui/icons/team.png" width="64" height="64"/></symbol>
+  <symbol id="i-friend" viewBox="0 0 64 64"><image href="assets/ui/icons/friend.png" width="64" height="64"/></symbol>
+  <symbol id="i-ticket" viewBox="0 0 64 64"><image href="assets/ui/icons/ticket.png" width="64" height="64"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 64 64"><image href="assets/ui/icons/bag.png" width="64" height="64"/></symbol>
+  <symbol id="i-melt" viewBox="0 0 64 64"><image href="assets/ui/icons/melt.png" width="64" height="64"/></symbol>
+  <symbol id="i-runebag" viewBox="0 0 64 64"><image href="assets/ui/icons/runebag.png" width="64" height="64"/></symbol>
+  <symbol id="i-key_rune" viewBox="0 0 64 64"><image href="assets/ui/icons/key_rune.png" width="64" height="64"/></symbol>
+  <symbol id="i-key_mat" viewBox="0 0 64 64"><image href="assets/ui/icons/key_mat.png" width="64" height="64"/></symbol>
+  <symbol id="i-key_gold" viewBox="0 0 64 64"><image href="assets/ui/icons/key_gold.png" width="64" height="64"/></symbol>
+  <symbol id="i-gate" viewBox="0 0 64 64"><image href="assets/ui/icons/gate.png" width="64" height="64"/></symbol>
+  <symbol id="i-cls_attack" viewBox="0 0 64 64"><image href="assets/ui/icons/cls_attack.png" width="64" height="64"/></symbol>
+  <symbol id="i-cls_defense" viewBox="0 0 64 64"><image href="assets/ui/icons/cls_defense.png" width="64" height="64"/></symbol>
+  <symbol id="i-cls_hybrid" viewBox="0 0 64 64"><image href="assets/ui/icons/cls_hybrid.png" width="64" height="64"/></symbol>
+  <symbol id="i-cls_support" viewBox="0 0 64 64"><image href="assets/ui/icons/cls_support.png" width="64" height="64"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 64 64"><image href="assets/ui/icons/plus.png" width="64" height="64"/></symbol>
+  <symbol id="i-s-agility" viewBox="0 0 64 64"><image href="assets/ui/icons/s-agility.png" width="64" height="64"/></symbol>
+  <symbol id="i-s-assault" viewBox="0 0 64 64"><image href="assets/ui/icons/s-assault.png" width="64" height="64"/></symbol>
+  <symbol id="i-s-life" viewBox="0 0 64 64"><image href="assets/ui/icons/s-life.png" width="64" height="64"/></symbol>
+  <symbol id="i-s-protect" viewBox="0 0 64 64"><image href="assets/ui/icons/s-protect.png" width="64" height="64"/></symbol>
+  <symbol id="i-s-rage" viewBox="0 0 64 64"><image href="assets/ui/icons/s-rage.png" width="64" height="64"/></symbol>
+  <symbol id="i-s-revenge" viewBox="0 0 64 64"><image href="assets/ui/icons/s-revenge.png" width="64" height="64"/></symbol>
+  <symbol id="i-s-ruin" viewBox="0 0 64 64"><image href="assets/ui/icons/s-ruin.png" width="64" height="64"/></symbol>
+  <symbol id="i-s-speed" viewBox="0 0 64 64"><image href="assets/ui/icons/s-speed.png" width="64" height="64"/></symbol>
   <symbol id="i-song" viewBox="0 0 24 24"><path d="M9 4.5 20 2v13.6a3.4 3 0 1 1-2-2.7V7l-7 1.6v9.2a3.4 3 0 1 1-2-2.7z" fill="currentColor"/><path class="voff" d="M3 3l18 18" fill="none" stroke="#1d1238" stroke-width="5.5"/><path class="voff" d="M3 3l18 18" fill="none" stroke="#ff8f8f" stroke-width="2.4" stroke-linecap="round"/></symbol>
   <symbol id="i-vol" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="von" d="M16 9q2.4 3 0 6M18.6 6.4q4.6 5.6 0 11.2"/><path class="voff" d="m16.4 9.4 5.2 5.2m0-5.2-5.2 5.2"/></g></symbol>
   <symbol id="i-fil" viewBox="0 0 64 64"><path d="M6 10h52v8L38 38v18l-12-6V38L6 18z" fill="#8a6fd0" stroke="#1a1230" stroke-width="5" stroke-linejoin="round"/></symbol>
@@ -102,8 +102,8 @@
 </svg>
 
 <div id="cover">
-  <picture aria-hidden="true"><source media="(max-aspect-ratio:1/1)" srcset="assets/cover_tall.webp"><img src="assets/cover_wide.webp" alt=""></picture>
-  <div class="logo"><h2><img src="assets/logo.webp" width="900" height="598" alt="Indiz Idle"></h2><p>วีรชนแห่งอินดิซ</p></div>
+  <picture aria-hidden="true"><source media="(max-aspect-ratio:1/1)" srcset="assets/screens/login_tall.webp"><img src="assets/screens/login_wide.webp" alt=""></picture>
+  <div class="logo"><h2><img src="assets/screens/logo.webp" width="900" height="598" alt="Indiz Idle"></h2><p>วีรชนแห่งอินดิซ</p></div>
   <button id="clang" type="button" aria-label="Language / ภาษา"><span lang="th">TH</span><span lang="en">EN</span></button>
   <button id="cmus" class="volb" aria-label="เพลง" aria-pressed="true" hidden><svg class="ico"><use href="#i-song"/></svg></button>
   <div id="load" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><p><span id="loadT"></span><b id="loadN">0%</b></p><div class="lbar"><i id="loadB"></i></div><small id="loadS"></small></div>
@@ -111,7 +111,7 @@
   <div id="legal"><a href="terms.html">เงื่อนไขการซื้อและคืนเงิน</a><a href="privacy.html">ความเป็นส่วนตัว</a><a href="about.html">เกี่ยวกับเกม</a></div>
 </div>
 
-<div id="wings" aria-hidden="true"><img src="assets/cover_suriyan.webp" alt=""><img src="assets/cover_chandra.webp" alt=""></div>
+<div id="wings" aria-hidden="true"><img src="assets/heroes/covers/suriyan.webp" alt=""><img src="assets/heroes/covers/chandra.webp" alt=""></div>
 
 <div id="app" inert>
   <header>
@@ -152,8 +152,8 @@
           <button data-tab="shop"><i><i class="coin"></i></i>ร้านค้า</button>
           <button id="ribTogR" class="ribt" data-act="ribR" aria-expanded="true" aria-label="หุบเมนู"><span>เมนู</span><svg class="ico"><use href="#i-next"/></svg></button>
         </div>
-        <button id="fest" data-act="fest" aria-label="อีเวนต์พลุฉลองปีใหม่" hidden><img src="assets/fest_firework.webp" alt=""><span id="festN">0</span></button>
-        <button id="firstPack" data-act="firstPack" aria-label="แพ็กเติมเงินครั้งแรก เฮลิออส" hidden><img src="assets/pack_first.webp" alt=""><span>เติมครั้งแรก</span></button>
+        <button id="fest" data-act="fest" aria-label="อีเวนต์พลุฉลองปีใหม่" hidden><img src="assets/items/fest_firework.webp" alt=""><span id="festN">0</span></button>
+        <button id="firstPack" data-act="firstPack" aria-label="แพ็กเติมเงินครั้งแรก เฮลิออส" hidden><img src="assets/items/pack_first.webp" alt=""><span>เติมครั้งแรก</span></button>
         <div class="stagebar">
           <button id="prev" class="arrow" aria-label="ด่านก่อนหน้า"><svg class="ico"><use href="#i-prev"/></svg></button>
           <div class="plaque"><strong id="stageName">ด่าน 1</strong><span id="biome"></span></div>

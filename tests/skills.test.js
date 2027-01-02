@@ -131,7 +131,7 @@ test('สกิลอเวคทุกท่ามีชื่อใหม่ �
   const fs = require('fs'), path = require('path'), seen = new Set();
   for (const [id, h] of Object.entries(DATA.heroes)) for (const [k, s] of Object.entries(h.skills)) {
     assert.ok(s.awake.name && s.awake.name !== s.name, id + ' ' + k); assert.ok(!seen.has(s.awake.name), s.awake.name); seen.add(s.awake.name);
-    assert.ok(fs.existsSync(path.join(__dirname, `../game/assets/sk_${id}_${k}_red.png`)), `ไอคอน ${id} ${k}`);
+    assert.ok(fs.existsSync(path.join(__dirname, `../game/assets/skills/${id}_${k}_red.png`)), `ไอคอน ${id} ${k}`);
   }
 });
 test('เซอร์ซี: อัลติโดนทุกตัวและลดพลังโจมตี พาสซีฟสาปให้เจ็บเพิ่ม', () => {

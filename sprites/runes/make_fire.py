@@ -1,4 +1,4 @@
-# ไฟลุกรอบกรอบรูน +15 (ผู้ใช้เลือกแนวนี้ 2026-12-31): py sprites/runes/make_fire.py > game/assets/rune_fire.png
+# ไฟลุกรอบกรอบรูน +15 (ผู้ใช้เลือกแนวนี้ 2026-12-31): py sprites/runes/make_fire.py > game/assets/items/runes/fire.png
 # 25 เฟรมวนต่อกันสนิท 4 แถวสี: แดง น้ำเงิน เขียว ม่วง (รูนแถว 4)  ช่องละ W x H  กรอบรูนอยู่ในช่องตาม BOX ต้องตรงกับ inset ของ .rune.mx::before ใน style.css
 import os, numpy as np
 from PIL import Image
@@ -37,4 +37,4 @@ for r, pal in enumerate(PAL):
     c = np.zeros((H, W, 4), np.uint8)
     for lv, (lo, rgb) in enumerate(zip(cut, pal)): c[a >= lo] = (*rgb, 215 if lv == 0 else 255)
     sheet[r * H:(r + 1) * H, i * W:(i + 1) * W] = c
-dst = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../game/assets/rune_fire.png'); Image.fromarray(sheet).quantize(64, method=Image.Quantize.FASTOCTREE).save(dst, optimize=True); print(os.path.getsize(dst))
+dst = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../game/assets/items/runes/fire.png'); Image.fromarray(sheet).quantize(64, method=Image.Quantize.FASTOCTREE).save(dst, optimize=True); print(os.path.getsize(dst))

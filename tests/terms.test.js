@@ -21,7 +21,7 @@ test('หน้าแนะนำเกม: ตัวเลขตรงกับ
   const N = { heroes: Object.keys(DATA.heroes).length, biomes: DATA.biomes.length, tower: DATA.tower.max };
   for (const [f, s] of [['about.html', ''], ['about_en.html', '_en']]) {
     const h = read(f), n = [...h.matchAll(/data-n="(\w+)">(\d+)</g)]; A.equal(n.length, 3); for (const [, k, v] of n) A.equal(+v, N[k], f + ' ' + k);
-    for (const m of h.matchAll(/(?:src="|url\()(assets\/[\w.]+)/g)) A.ok(fs.existsSync(path.join(__dirname, '../game', m[1])), m[1]);
+    for (const m of h.matchAll(/(?:src="|url\()(assets\/[\w./]+)/g)) A.ok(fs.existsSync(path.join(__dirname, '../game', m[1])), m[1]);
     for (const l of [`privacy${s}.html`, `terms${s}.html`, 'index.html']) A.ok(h.includes(`href="${l}"`), l); A.match(h, /<meta name="description"/); A.doesNotMatch(h, /<script|http-equiv/);
   }
   A.match(read('index.html'), /id="legal">.*href="about\.html"/);

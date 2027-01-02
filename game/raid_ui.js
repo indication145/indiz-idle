@@ -12,7 +12,7 @@ const INFO = {
   scales: { pic: 'scales', tag: 'สะท้อนดาเมจ', text: `${S.scales.time} วินาที ใครตีบอสจะเสียเลือดตัวเองครั้งละ ${pc(S.scales.back)} (ไม่ถึงตาย)`, tip: 'ตัวตีหลายครั้งเจ็บสุด โล่กันได้' },
   judge:  { pic: 'judge', tag: 'ช่วงพิโรธ', text: `ดาบพิพากษาตกใส่ทุกคน ทำลายโล่ทั้งหมดก่อนโดน`, tip: 'รักษาเลือดให้เต็มก่อนดาบตก' },
 };
-const img = {}, need = { boss: 'b_nemesis', aura: 'fx_nemesis_aura' }, art = () => { for (const k in need) if (!img[k]) (img[k] = new Image()).src = `assets/${need[k]}.webp`; };
+const img = {}, need = { boss: 'enemies/bosses/nemesis', aura: 'effects/nemesis_aura' }, art = () => { for (const k in need) if (!img[k]) (img[k] = new Image()).src = `assets/${need[k]}.webp`; };
 
 const big = v => fmt(v * R.shown), NUMS = { dmg: 1, ouch: 1, heal: 1 }; // เลขดาเมจและเลือดบอสที่โชว์ทุกตัวต้องผ่าน big()
 // ฉากสู้: ทีมเราวาดด้วย View ตัวเดิม บอสและสกิลบอสวาดที่นี่ (b.cast = กำลังร่าย c.t เหลือกี่วินาที)
@@ -97,7 +97,7 @@ window.RaidUI = function (ui) {
     if (ui.tab() === 'raid') ui.redraw(); ui.refresh();
   }
   const faces = s => `<span class="afaces">${s.team.map(id => `<span class="af"><span class="tile">${portrait(id, ui.formOf(s.heroes[id].star))}${rim(id, 1)}${elem(id)}</span>${stars(s.heroes[id].star)}<small>${DATA.heroes[id].name}</small></span>`).join('')}</span>`;
-  const foes = () => `<div class="rskills">${Object.entries(INFO).map(([k, q]) => `<div><span class="rpic"><img src="assets/fx_${q.pic}.webp" alt=""></span><p><b>${S[k].name}</b><em>${q.tag}</em><br>${q.text}<small>วิธีรับมือ: ${q.tip}</small></p></div>`).join('')}</div>`;
+  const foes = () => `<div class="rskills">${Object.entries(INFO).map(([k, q]) => `<div><span class="rpic"><img src="assets/effects/${q.pic}.webp" alt=""></span><p><b>${S[k].name}</b><em>${q.tag}</em><br>${q.text}<small>วิธีรับมือ: ${q.tip}</small></p></div>`).join('')}</div>`;
   function panel() {
     const g = me(); if (!g.raidOpen()) return sheet('บอสโลก', `<div class="dglock">${ico('lock')}<p>ผ่านด่าน ${Core.stageName(R.need)} เพื่อเปิดบอสโลก<br>ร่วมมือกับผู้เล่นทุกคนล้มเทพีเนเมซิส</p></div>`, ui.mapSeg());
     if (!info && !Member.email) solo(); const a = g.raidBox(), left = g.raidLeft(), el = fav(), max = info ? info.max : R.base, hp = Math.max(0, max - (info ? info.total : a.dmg)), [m, t] = g.raidGot(a), ready = g.raidReady(), nx = R.mine[m];

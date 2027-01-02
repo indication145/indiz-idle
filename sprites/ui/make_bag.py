@@ -1,5 +1,5 @@
-# ไอคอนกระเป๋าและกล่อง SSR จาก art/novelai/ (NovelAI พื้นใส) -> game/assets/ic_bag.png, box_<ชนิด>.webp
-# รัน: py sprites/ui/make_bag.py [ชื่อไฟล์ปลายทาง ...] ไม่ใส่ชื่อ = ทุกภาพ  ic_melt = ไอคอนย่อยฮีโร่ ic_runebag = คลังรูน ic_key_<rune|mat|gold> = กุญแจดันเจี้ยน ic_cls_<สาย> = สายอาชีพ
+# ไอคอนกระเป๋าและกล่อง SSR จาก art/novelai/ (NovelAI พื้นใส) -> game/assets/ui/icons/bag.png, game/assets/items/box_<ชนิด>.webp
+# รัน: py sprites/ui/make_bag.py [ชื่อไฟล์ปลายทาง ...] ไม่ใส่ชื่อ = ทุกภาพ  melt.png = ไอคอนย่อยฮีโร่ runebag.png = คลังรูน key_<rune|mat|gold>.png = กุญแจดันเจี้ยน cls_<สาย>.png = สายอาชีพ
 import sys
 from pathlib import Path
 import numpy as np
@@ -18,8 +18,8 @@ def tuck(m, d=70):
     q = a.copy(); q[~disc] = 0; o.alpha_composite(Image.fromarray(q, 'RGBA')); return o
 FIX = {'icon_cls_support': tuck}
 R = Path(__file__).resolve().parents[2]
-for src, out, n in (('icon_bag', 'ic_bag.png', 96), ('icon_melt', 'ic_melt.png', 96), ('icon_runebag', 'ic_runebag.png', 96), *((f'icon_key_{k}', f'ic_key_{k}.png', 96) for k in ('rune', 'mat', 'gold')), *((f'icon_cls_{k}', f'ic_cls_{k}.png', 96) for k in ('attack', 'defense', 'hybrid', 'support')), ('box_ssr', 'box_ssr.webp', 192), ('box_pick', 'box_pick.webp', 192), ('box_ssr', 'box_sr.webp', 192)):
-    if sys.argv[1:] and out not in sys.argv[1:]: continue
+for src, out, n in (('icon_bag', 'ui/icons/bag.png', 96), ('icon_melt', 'ui/icons/melt.png', 96), ('icon_runebag', 'ui/icons/runebag.png', 96), *((f'icon_key_{k}', f'ui/icons/key_{k}.png', 96) for k in ('rune', 'mat', 'gold')), *((f'icon_cls_{k}', f'ui/icons/cls_{k}.png', 96) for k in ('attack', 'defense', 'hybrid', 'support')), ('box_ssr', 'items/box_ssr.webp', 192), ('box_pick', 'items/box_pick.webp', 192), ('box_ssr', 'items/box_sr.webp', 192)):
+    if sys.argv[1:] and Path(out).name not in sys.argv[1:]: continue
     m = Image.open(R / f'art/novelai/{src}.png').convert('RGBA'); m = FIX.get(src, lambda v: v)(m); m = m.crop(m.getchannel('A').point(lambda v: 255 * (v > 40)).getbbox())
-    m.thumbnail((n, n), Image.LANCZOS); o = Image.new('RGBA', (n, n)); o.paste(m, ((n - m.width) // 2, (n - m.height) // 2)); o = silver(o) if out == 'box_sr.webp' else o
+    m.thumbnail((n, n), Image.LANCZOS); o = Image.new('RGBA', (n, n)); o.paste(m, ((n - m.width) // 2, (n - m.height) // 2)); o = silver(o) if out == 'items/box_sr.webp' else o
     o.save(R / 'game/assets' / out, **(dict(optimize=True) if out.endswith('png') else dict(quality=90, method=6)))

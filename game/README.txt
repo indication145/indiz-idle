@@ -19,7 +19,7 @@ Indiz Idle: เกม idle + กาชา เล่นบนเบราว์�
   shop / premium   แพ็กในร้านค้า ราคา (บาท) ของที่ได้ และสิทธิ์พรีเมียม
   relics       สมบัติ อัปด้วยทอง: per ผลต่อเลเวล, cost ราคาเลเวลแรก, grow ราคาคูณต่อเลเวล
                mul ผลคูณทบต่อเลเวล (ใช้แทน per), need เลเวลฮีโร่ที่ปลดล็อก, max เลเวลสูงสุด
-               เปลี่ยนรูป: วางทับ assets/relic_<id>.png ขนาด 60x60
+               เปลี่ยนรูป: วางทับ assets/items/relics/<id>.png ขนาด 60x60
   runes        รูน: sets ชุดและโบนัส, stats ค่าออปชันรอง, rate โอกาสตีบวก +1 ถึง +15, gold ทองที่ใช้ตีบวกตามดาว, goldUp ตัวคูณทองของ +1 ถึง +15, reroll ราคาสุ่มออปชันใหม่, fuse จำนวนเม็ดที่ใช้แปลง
   dungeons / dungeon   ดันเจี้ยนรูน: ชุดที่ดรอป / กุญแจ ความยากและโอกาสได้ดาวของแต่ละชั้น
                goldDaily ดันเจี้ยนทองวันละกี่ครั้ง, goldKills ทองที่ได้ของแต่ละชั้น
@@ -28,14 +28,14 @@ Indiz Idle: เกม idle + กาชา เล่นบนเบราว์�
 
 สกิล ตัวละ 3 แบบ (core.js > DATA > heroes > skills)
   normal โจมตีปกติ / passive พาสซีฟ / ult อัลติ
-  เปลี่ยนรูป: วางทับ assets/sk_<id>_<normal|passive|ult>.png ขนาด 48x48
+  เปลี่ยนรูป: วางทับ assets/skills/<id>_<normal|passive|ult>.png ขนาด 48x48
 
 เปลี่ยนสไปรต์ฮีโร่ เมื่อมีท่าใหม่
-  1. วางไฟล์ทับ assets/h_<id>.png (ช่อง 192x192 แถว idle, run, attack)
+  1. วางไฟล์ทับ assets/heroes/sprites/<id>.png (ช่อง 192x192 แถว idle, run, attack)
   2. ใน view.js ตาราง SHEET แก้จำนวนเฟรมให้ตรง
 
 ร่างตามดาว (ดาวม่วง / ดาวแดง)
-  สไปรต์ในฉาก  assets/h_<id>_purple.png และ h_<id>_red.png (ช่องและจำนวนเฟรมเท่าร่างปกติ)
-  ภาพประกอบ    assets/art_<id>_purple.webp และ art_<id>_red.webp
+  สไปรต์ในฉาก  assets/heroes/sprites/<id>_purple.png และ <id>_red.png (ช่องและจำนวนเฟรมเท่าร่างปกติ)
+  ภาพประกอบ    assets/heroes/art/<id>_purple.webp และ <id>_red.webp
   มีภาพชุดใหม่ วางทับชื่อเดิมได้เลย ถ้าไม่มีไฟล์เกมใช้ร่างปกติแทน
   สกิลอเวค     core.js > DATA > heroes > skills > awake

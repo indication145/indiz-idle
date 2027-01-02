@@ -1,5 +1,5 @@
 // ฉากหลังของด่าน: ภาพ 7 ชั้นเลื่อนไม่เท่ากัน + แสงและอากาศเฉพาะด่าน
-// ภาพ assets/bg_<ฉาก>_<ชั้น>.png สร้างจาก sprites/scenes/make_scenes.py
+// ภาพ assets/world/stages/<ฉาก>_<ชั้น>.png สร้างจาก sprites/scenes/make_scenes.py
 (function () {
 'use strict';
 const H = 270, FADE = .8;

@@ -40,7 +40,7 @@ test('สิทธิ์ต่อวัน รางวัล และขึ้
 test('เซฟแปลกปลอมถูกล้าง และตัวเลขใน SQL ตรงกับเกม', () => {
   const s = cleanSave({ ...Core.newSave(), heroes: { pan: { lv: 1, star: 1, dup: 0 } }, raid: { day: 5, n: 99, week: '<b>', dmg: -4, best: 'x', part: 9, mine: 99, team: -1, old: { week: 'x' } } }).raid; A.deepEqual(s, { day: '', n: R.daily, week: '', dmg: 0, best: 0, part: 1, mine: R.mine.length, team: 0, old: null });
   const q = fs.readFileSync(path.join(__dirname, '../supabase/raid.sql'), 'utf8'); for (const k of [`best <= ${R.need} `, `a.n >= ${R.daily} `, `greatest(${R.base},`, `least(${R.cap},`]) A.ok(q.includes(k), k);
-  for (const k of ['b_nemesis', 'raid_nemesis', 'fx_nemesis_aura', 'fx_nscythe', 'fx_chain', 'fx_orb', 'fx_scales', 'fx_judge']) A.ok(fs.existsSync(path.join(__dirname, `../game/assets/${k}.webp`)), k);
+  for (const k of ['enemies/bosses/nemesis', 'dungeons/nemesis', 'effects/nemesis_aura', 'effects/nscythe', 'effects/chain', 'effects/orb', 'effects/scales', 'effects/judge']) A.ok(fs.existsSync(path.join(__dirname, `../game/assets/${k}.webp`)), k);
   const src = fs.readFileSync(path.join(__dirname, '../game/raid.js'), 'utf8'); A.ok(!/Math\.random/.test(src));
 });
 test('เลขบนจอบอสโลกคูณเฉพาะตอนแสดง ค่าจริงไม่คูณ', () => {

@@ -11,4 +11,4 @@ for n, (c, r) in PICK.items():
     for y in range(64):
         for x in range(64):
             if min(x, y, 63 - x, 63 - y) < 6: q[x, y] = bg
-    t.crop((2, 2, 62, 62)).save(HERE.parents[1] / f'game/assets/relic_{n}.png', optimize=True)
+    t.crop((2, 2, 62, 62)).save(HERE.parents[1] / f'game/assets/items/relics/{n}.png', optimize=True)

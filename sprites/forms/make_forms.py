@@ -1,6 +1,6 @@
 # สร้างภาพร่างดาวม่วง (_purple) และดาวแดง (_red) จากภาพร่างปกติ: ย้อมชุดใหม่ + วงแสง/ปีก
 # ใช้: py make_forms.py   (ต้องมี Pillow, numpy) ระบุชื่อฮีโร่เฉพาะตัวได้  ผลลัพธ์ลง game/assets/
-# ถ้ามีภาพวาดชุดใหม่จริง ให้วางทับ h_<id>_<form>.png / art_<id>_<form>.webp ได้เลย แล้วอย่ารันไฟล์นี้ซ้ำกับตัวนั้น
+# ถ้ามีภาพวาดชุดใหม่จริง ให้วางทับ heroes/sprites/<id>_<form>.png / heroes/art/<id>_<form>.webp ได้เลย แล้วอย่ารันไฟล์นี้ซ้ำกับตัวนั้น
 import sys, math
 from pathlib import Path
 import numpy as np
@@ -104,7 +104,7 @@ def halo(d, x, y, rot):
         poly(d, [(px, py - 5), (px + 4, py), (px, py + 5), (px - 4, py)], '#f0dcff' if j % 2 else '#ffe07a', '#3b1766')
 
 def sprites(i, form):
-    src = Image.open(A / f'h_{i}.png').convert('RGBA'); a = np.array(src)
+    src = Image.open(A / f'heroes/sprites/{i}.png').convert('RGBA'); a = np.array(src)
     a[..., :3] = dye(a[..., :3].astype(float), SPRITE[i], COLOR[i][form], 0, False); body = Image.fromarray(a); out = Image.new('RGBA', src.size)
     for r in range(src.height // CELL):
         cols = [c for c in range(src.width // CELL) if src.crop((c * CELL, r * CELL, (c + 1) * CELL, (r + 1) * CELL)).getbbox()]
@@ -114,7 +114,7 @@ def sprites(i, form):
             if form == 'purple': halo(d, round(x), y - 2, ph / 8 if r < 2 else 0)
             else: wing(d, x + 6, y + 36, 1, .95, GLOW[i], math.sin(ph), False); wing(d, x - 8, y + 36, -1, 1, GLOW[i], math.sin(ph), True)
             cell.alpha_composite(body.crop(box)); out.paste(cell, box[:2])
-    out.save(A / f'h_{i}_{form}.png', optimize=True)
+    out.save(A / f'heroes/sprites/{i}_{form}.png', optimize=True)
 
 def rays(W, H, cx, cy, unit, form):  # พื้นรัศมีของร่าง ใช้ทั้งในภาพ art_ และฉากกว้าง form_<สี>.webp (make_bg.py) ให้ต่อกันสนิท
     y, x = np.mgrid[0:H, 0:W]; ang = np.arctan2(y - cy, x - cx); dist = np.hypot(x - cx, y - cy) / unit
@@ -147,8 +147,8 @@ def backdrop(im, a, form, holes=(), glow=False):  # im = ภาพพื้น�
 
 REAL = {(h, f) for h in ('suriyan', 'tharawadi', 'chandra', 'phana', 'pan', 'chloris', 'triton', 'hestia', 'thetis', 'nyx', 'hephaestus', 'selene', 'lycaon', 'hypnos', 'circe', 'orion', 'eos', 'proteus', 'atalanta', 'glaucus', 'asteria', 'artemis', 'achilles', 'prometheus', 'medea', 'dionysus', 'atlas', 'hades') for f in ('purple', 'red')}  # ร่างที่ใช้ภาพวาดชุดจริงแล้ว ห้ามสร้างทับ
 def art(i, form):
-    im = Image.open(A / f'art_{i}.webp').convert('RGB')
-    backdrop(im, dye(np.array(im).astype(float), ART[i], COLOR[i][form], 1, True).astype(float), form).save(A / f'art_{i}_{form}.webp', quality=86, method=6)
+    im = Image.open(A / f'heroes/art/{i}.webp').convert('RGB')
+    backdrop(im, dye(np.array(im).astype(float), ART[i], COLOR[i][form], 1, True).astype(float), form).save(A / f'heroes/art/{i}_{form}.webp', quality=86, method=6)
 
 if __name__ == '__main__':
     for i in IDS:

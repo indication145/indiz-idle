@@ -1,7 +1,7 @@
-# ตัดไอคอนเมนูจากแผ่น PixelLab (4x4 ช่องละ 64) -> game/assets/ic_<ชื่อ>.png แล้วเขียนรายการ #i-<ชื่อ> ลง game/index.html
+# ตัดไอคอนเมนูจากแผ่น PixelLab (4x4 ช่องละ 64) -> game/assets/ui/icons/<ชื่อ>.png แล้วเขียนรายการ #i-<ชื่อ> ลง game/index.html
 # รัน: py sprites/ui/make_icons.py   เปลี่ยนแบบ: แก้เลขช่อง (แผ่น, ช่อง 0-15 นับซ้ายไปขวา บนลงล่าง)
-# ตราชุดรูน (ic_s-<ชุด>.png) ตัดจาก sprites/runes/make_runes.py ต้องรันอันนั้นก่อนถ้าเพิ่มชุด
-# ui_coin.svg กับ ui_gem.svg เป็นภาพเวกเตอร์ แก้ที่ไฟล์ได้เลย (สคริปต์วาดเดิมอยู่ใน _archive/)
+# ตราชุดรูน (ui/icons/s-<ชุด>.png) ตัดจาก sprites/runes/make_runes.py ต้องรันอันนั้นก่อนถ้าเพิ่มชุด
+# ui/panels/coin.svg กับ gem.svg เป็นภาพเวกเตอร์ แก้ที่ไฟล์ได้เลย (สคริปต์วาดเดิมอยู่ใน _archive/)
 import re
 from pathlib import Path
 from PIL import Image, ImageColor, ImageDraw, ImageFilter, ImageOps
@@ -16,7 +16,7 @@ for n, (s, i) in PICK.items():
     t = sheet[s].crop((i % 4 * 64, i // 4 * 64, i % 4 * 64 + 64, i // 4 * 64 + 64))
     if n in FLIP: t = ImageOps.mirror(t)
     t = t.crop(t.getbbox()); w = max(t.size); o = Image.new('RGBA', (w, w)); o.paste(t, ((w - t.width) // 2, (w - t.height) // 2))
-    o.save(GAME / f'assets/ic_{n}.png', optimize=True)
+    o.save(GAME / f'assets/ui/icons/{n}.png', optimize=True)
 # โล่สายป้องกัน: ในแผ่นไม่มีโล่ จึงวาดเอง (ครึ่งความกว้างของแต่ละแถว) ขอบกรม กรอบทอง พื้นน้ำเงิน แล้วขยาย 2 เท่าให้พิกเซลเท่าไอคอนอื่น
 HALF = [2, 5, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 11, 11, 11, 10, 10, 9, 8, 7, 6, 5, 4, 2]
 m = Image.new('L', (28, 28))
@@ -32,7 +32,7 @@ for y in range(28):
         else: c = '#0a0a30'
         t.putpixel((x, y), ImageColor.getrgb(c) + (255,))
 for x, y in ((7, 8), (8, 8), (7, 9), (7, 10), (7, 11)): t.putpixel((x, y), (255, 255, 255, 255))
-t.resize((56, 56), Image.NEAREST).save(GAME / 'assets/ic_def.png', optimize=True)
+t.resize((56, 56), Image.NEAREST).save(GAME / 'assets/ui/icons/def.png', optimize=True)
 # ถ้วยรางวัลอารีน่า วาดเองเหมือนโล่ (ครึ่งความกว้างของแต่ละแถว)
 CUP = [0, 9, 9, 9, 9, 9, 9, 8, 8, 7, 6, 5, 3, 2, 2, 2, 2, 3, 5, 7, 7, 8, 8]
 m = Image.new('L', (28, 28)); H = Image.new('L', (28, 28))
@@ -48,7 +48,7 @@ for y in range(28):
         elif line.getpixel((x, y)): c = '#0a0a30'
         else: continue
         t.putpixel((x, y), ImageColor.getrgb(c) + (255,))
-t.resize((56, 56), Image.NEAREST).save(GAME / 'assets/ic_arena.png', optimize=True)
+t.resize((56, 56), Image.NEAREST).save(GAME / 'assets/ui/icons/arena.png', optimize=True)
 # ซองจดหมาย วาดเอง 28x28: ขอบกรม ซองครีม ฝาพับ ครั่งแดง
 t = Image.new('RGBA', (28, 28))
 for y in range(5, 24):
@@ -65,7 +65,7 @@ for y in range(12, 19):
     for x in range(10, 18):
         q = (x - 13.5) ** 2 + (y - 15) ** 2
         if q < 13: t.putpixel((x, y), ImageColor.getrgb('#0a0a30' if q > 9 else '#ff7a6a' if x < 13 and y < 15 else '#d8322f') + (255,))
-t.resize((56, 56), Image.NEAREST).save(GAME / 'assets/ic_mail.png', optimize=True)
+t.resize((56, 56), Image.NEAREST).save(GAME / 'assets/ui/icons/mail.png', optimize=True)
 # หอคอย วาดเอง 28x28: 4 ชั้นสอบขึ้น หน้าต่างทอง ไฟบนยอด  และปฏิทินเช็คอิน
 def grid(rows, pal, name):
     t = Image.new('RGBA', (28, 28)); body = {(x, y): c for y, r in enumerate(rows) for x, c in enumerate(r) if c != '.'}
@@ -73,7 +73,7 @@ def grid(rows, pal, name):
         for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
             if q not in body and 0 <= q[0] < 28 and 0 <= q[1] < 28: t.putpixel(q, ImageColor.getrgb('#0a0a30') + (255,))
     for q, c in body.items(): t.putpixel(q, ImageColor.getrgb(pal[c]) + (255,))
-    t.resize((56, 56), Image.NEAREST).save(GAME / f'assets/ic_{name}.png', optimize=True)
+    t.resize((56, 56), Image.NEAREST).save(GAME / f'assets/ui/icons/{name}.png', optimize=True)
 def mid(w, f): return ''.join('.' if not 14 - w <= x < 14 + w else f(x) for x in range(28))
 rows = ['.' * 28, mid(1, lambda x: 'f'), mid(2, lambda x: 'F'), mid(2, lambda x: 'f'), mid(1, lambda x: 'o')]
 for w in (4, 6, 8, 10):
@@ -135,7 +135,7 @@ grid([''.join(r) for r in rows], dict(h='#8a5a34', H='#6b4226', y='#ffd84a', Y='
 t = Image.new('RGBA', (40, 34)); d = ImageDraw.Draw(t)
 for pts, c in (([(13, 30), (3, 25), (1, 20), (13, 22)], '#9fc4ff'), ([(13, 27), (2, 19), (0, 12), (13, 18)], '#d3e6ff'), ([(14, 24), (3, 13), (1, 3), (9, 10), (15, 16)], '#ffffff')): # ขน 3 ชั้น
     for q in (pts, [(39 - x, y) for x, y in pts]): d.polygon(q, fill=c, outline='#0a0a30')
-t = t.resize((80, 68), Image.NEAREST); k = Image.open(GAME / 'assets/ic_form.png').convert('RGBA'); px = k.load()
+t = t.resize((80, 68), Image.NEAREST); k = Image.open(GAME / 'assets/ui/icons/form.png').convert('RGBA'); px = k.load()
 for y in range(k.height):
     for x in range(k.width):
         r, g, b, a = px[x, y]
@@ -143,10 +143,10 @@ for y in range(k.height):
         if g < r * .42: px[x, y] = (b // 2 + 60, min(255, r // 2 + 100), 255, a) # อัญมณีแดงเป็นฟ้า
 k = k.crop(k.getbbox()); t.alpha_composite(k, ((80 - k.width) // 2, 40 - k.height // 2)); d = ImageDraw.Draw(t)
 d.ellipse((52, 40, 79, 67), fill='#0a0a30'); d.ellipse((55, 43, 76, 64), fill='#e8284f'); d.rectangle((63, 46, 68, 61), fill='#ffffff'); d.rectangle((58, 51, 73, 56), fill='#ffffff')
-o = Image.new('RGBA', (80, 80)); o.paste(t, (0, 6)); o.save(GAME / 'assets/ic_plus.png', optimize=True)
-names = [*PICK, 'def', 'arena', 'raid', 'mail', 'maze', 'tower', 'check', 'team', 'friend', 'ticket', 'bag', 'melt', 'runebag', 'key_rune', 'key_mat', 'key_gold', 'gate', 'cls_attack', 'cls_defense', 'cls_hybrid', 'cls_support', 'plus', *sorted(p.stem[3:] for p in (GAME / 'assets').glob('ic_s-*.png'))]
-out = ('<!-- ไอคอนทั้งเกม (ภาพ assets/ic_<ชื่อ>.png) เรียกใช้ด้วย <use href="#i-ชื่อ">  สร้างจาก sprites/ui/make_icons.py -->\n<svg width="0" height="0" style="position:absolute" aria-hidden="true">\n'
-       + ''.join(f'  <symbol id="i-{n}" viewBox="0 0 64 64"><image href="assets/ic_{n}.png" width="64" height="64"/></symbol>\n' for n in names) + '</svg>\n')
+o = Image.new('RGBA', (80, 80)); o.paste(t, (0, 6)); o.save(GAME / 'assets/ui/icons/plus.png', optimize=True)
+names = [*PICK, 'def', 'arena', 'raid', 'mail', 'maze', 'tower', 'check', 'team', 'friend', 'ticket', 'bag', 'melt', 'runebag', 'key_rune', 'key_mat', 'key_gold', 'gate', 'cls_attack', 'cls_defense', 'cls_hybrid', 'cls_support', 'plus', *sorted(p.stem for p in (GAME / 'assets/ui/icons').glob('s-*.png'))]
+out = ('<!-- ไอคอนทั้งเกม (ภาพ assets/ui/icons/<ชื่อ>.png) เรียกใช้ด้วย <use href="#i-ชื่อ">  สร้างจาก sprites/ui/make_icons.py -->\n<svg width="0" height="0" style="position:absolute" aria-hidden="true">\n'
+       + ''.join(f'  <symbol id="i-{n}" viewBox="0 0 64 64"><image href="assets/ui/icons/{n}.png" width="64" height="64"/></symbol>\n' for n in names) + '</svg>\n')
 p = GAME / 'index.html'; b = p.read_bytes().decode(); crlf = '\r\n' in b; b = b.replace('\r\n', '\n')
 hand = [l for l in re.findall(r'  <symbol id="i-.*?</symbol>\n', b) if '<image' not in l]; out = out.replace('</svg>\n', ''.join(hand) + '</svg>\n') # ไอคอนที่เขียนมือใน index.html (stat qr card) เก็บไว้ตามเดิม
 b, k = re.subn(r'<!-- ไอคอนทั้งเกม.*?</svg>\n(?=\n<div id="cover">)', lambda m: out, b, flags=re.S); assert k == 1

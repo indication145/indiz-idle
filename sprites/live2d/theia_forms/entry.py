@@ -1,5 +1,5 @@
 import json,re,sys,os,shutil
-R='/home/user/indiz-idle/';F=sys.argv[1];os.chdir(os.environ.get('D',os.path.join(os.path.dirname(os.path.abspath(__file__)),F)));NAME=dict(base='cover_theia',purple='art_theia_purple')[F]
+R='/home/user/indiz-idle/';F=sys.argv[1];os.chdir(os.environ.get('D',os.path.join(os.path.dirname(os.path.abspath(__file__)),F)));NAME=dict(base='theia',purple='theia_purple')[F]
 j=json.load(open('atlas.json'));n=lambda v:int(v) if v==int(v) else v
 at=', '.join(f'{k}: {json.dumps([n(q) for q in v])}' for k,v in j['parts'].items())
 FACE="""face: { on: 'head', z: 1, grid: 11 }, hairF: { on: 'head', z: 1.2, grid: 11 },
@@ -35,4 +35,4 @@ purple="""chest: [435, 400], head: { pivot: [428, 300], at: [430, 228], r: 84, k
       neck: { neck: [312, 292], grid: 8 }, """)[F]
 e="  %s: {\n    size: [832, 1216], sheet: %s, "%(NAME,j['size'])+B%at+FACE+"\n    },\n  },\n"
 p=R+'game/pup.js';s=open(p).read();s=re.sub(r"  "+NAME+r": \{\n.*?\n  \},\n",'',s,flags=re.S);assert s.rstrip().endswith('};');i=s.rstrip().rfind('};');open(p,'w').write(s[:i]+e+'};\n')
-shutil.copy('atlas.webp',R+f'game/assets/pup_{NAME}.webp')
+shutil.copy('atlas.webp',R+f'game/assets/heroes/puppets/{NAME}.webp')

@@ -1,4 +1,4 @@
-# ไอคอนปุ่มเขาวงกต ic_maze.png วาดด้วยโค้ด 28x28 ขยาย 2 เท่า   ใช้: py sprites/ui/make_maze.py
+# ไอคอนปุ่มเขาวงกต ui/icons/maze.png วาดด้วยโค้ด 28x28 ขยาย 2 เท่า   ใช้: py sprites/ui/make_maze.py
 from pathlib import Path
 from PIL import Image, ImageColor
 M = ['########.####', '#......#....#', '#.####.#.##.#', '#.#....#.#..#', '#.#.######.##', '#.#.#...#...#', '#.#.#.*.#.#.#', '#.#.#.###.#.#', '#.#.#.....#.#', '#.#.#######.#', '#.#.........#', '#.#########.#', '#...........#']
@@ -10,4 +10,4 @@ for y in range(13):
         for dy in range(2):
             for dx in range(2): t.putpixel((1 + x * 2 + dx, 1 + y * 2 + dy), ImageColor.getrgb(('#e9dcff' if dy == 0 else '#9a7fe0') if w else '#ffd84a' if (x, y) in P else '#3a2470') + (255,))
 for q in ((0, 0), (27, 0), (0, 27), (27, 27)): t.putpixel(q, (0, 0, 0, 0))
-t.resize((56, 56), Image.NEAREST).save(Path(__file__).resolve().parents[2] / 'game/assets/ic_maze.png', optimize=True)
+t.resize((56, 56), Image.NEAREST).save(Path(__file__).resolve().parents[2] / 'game/assets/ui/icons/maze.png', optimize=True)

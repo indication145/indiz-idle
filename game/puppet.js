@@ -106,7 +106,7 @@ void main(){
   function on(el, stand, ready) {
     const n = el ? nameOf(el) : ''; off(); if (bad || !(n in LIST)) return false; name = n; box = stand; const p = pics[n];
     if (p && p.ok) { img = el; return show(); }
-    if (!p) { const i = pics[n] = new Image(); i.onload = () => { i.ok = 1; i.ready(); }; i.onerror = () => { delete pics[n]; }; i.ready = ready; i.src = `assets/pup_${n}.webp`; } else p.ready = ready; return false;
+    if (!p) { const i = pics[n] = new Image(); i.onload = () => { i.ok = 1; i.ready(); }; i.onerror = () => { delete pics[n]; }; i.ready = ready; i.src = `assets/heroes/puppets/${n}.webp`; } else p.ready = ready; return false;
   }
   const live = e => img && cv && cv.isConnected && box && e.target.closest && e.target.closest('.stand') === box;
   const see = e => { if (!live(e)) return; const r = cv.getBoundingClientRect(), [W, H] = cur.o.size, k = min(r.width / W, r.height / H), h = cur.o.head; cur.look((e.clientX - r.left - r.width / 2 - (h.at[0] - W / 2) * k) / (W * k * .45), (e.clientY - r.bottom + (H - h.at[1]) * k) / (H * k * .35)); };

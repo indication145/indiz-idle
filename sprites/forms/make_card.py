@@ -1,4 +1,4 @@
-# ภาพการ์ดครึ่งตัว สำหรับฮีโร่ที่ภาพใหญ่เห็นเต็มตัว (หน้าเล็กกว่าเพื่อน): ตัดจาก cover_/art_ ได้ card_<id>[_<form>].webp  ใช้: py sprites/forms/make_card.py
+# ภาพการ์ดครึ่งตัว สำหรับฮีโร่ที่ภาพใหญ่เห็นเต็มตัว (หน้าเล็กกว่าเพื่อน): ตัดจาก heroes/covers heroes/art ได้ heroes/cards/<id>[_<form>].webp  ใช้: py sprites/forms/make_card.py
 # ฮีโร่ในตารางนี้ต้องอยู่ใน BUST ของ game/ui.js ด้วย  ค่า = ซ้าย บน กว้าง เป็นสัดส่วนของภาพ
 from pathlib import Path
 from PIL import Image
@@ -18,5 +18,5 @@ CARD = {('circe', ''): (.2, 0, .62), ('circe', 'purple'): (.16, .01, .67), ('cir
         ('theia', ''): (.21, 0, .6), ('theia', 'purple'): (.24, 0, .6), ('theia', 'red'): (.25, 0, .6),
         ('phana', 'red'): (.2, 0, .6), ('tharawadi', 'red'): (.25, .03, .52)}  # แอมฟิไทรต์กับแอ็กทีออนมีเฉพาะร่างแดง (ใน BUST เขียน tharawadi_red phana_red)
 for (i, f), (x, y, w) in CARD.items():
-    im = Image.open(A / (f'art_{i}_{f}.webp' if f else f'cover_{i}.webp')); W, H = im.size
-    im.crop((round(x * W), round(y * H), round((x + w) * W), round((y + w) * H))).resize((480, 702), Image.LANCZOS).save(A / f'card_{i}{"_" + f if f else ""}.webp', quality=88, method=6)
+    im = Image.open(A / (f'heroes/art/{i}_{f}.webp' if f else f'heroes/covers/{i}.webp')); W, H = im.size
+    im.crop((round(x * W), round(y * H), round((x + w) * W), round((y + w) * H))).resize((480, 702), Image.LANCZOS).save(A / f'heroes/cards/{i}{"_" + f if f else ""}.webp', quality=88, method=6)

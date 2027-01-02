@@ -1,5 +1,5 @@
 """วาดกรอบการ์ดฮีโร่ตามระดับ N R SR SSR UR (UR = กรอบ SSR ไล่สีรุ้ง)
-รัน: py sprites/ui/make_frames.py   ได้ game/assets/frame_<ระดับ> (การ์ด 3:4) และ frame_<ระดับ>_sq (ช่องจัตุรัส)
+รัน: py sprites/ui/make_frames.py   ได้ game/assets/ui/frames/<ระดับ> (การ์ด 3:4) และ <ระดับ>_sq (ช่องจัตุรัส)
 N R เป็น SVG วาดด้วยโค้ด, SR SSR เป็นภาพ NovelAI พื้นใส art/novelai/frame_<ระดับ>.png (896x1152) บันทึกเป็น .webp
 SR และ SSR ลายล้นออกนอกการ์ด: ภาพใหญ่กว่าการ์ดด้านละ M หน่วย (การ์ดกว้าง 120) ต้องตรงกับ inset ของ .fr.SR .fr.SSR ใน style.css
 """
@@ -112,8 +112,8 @@ def rainbow(im):
 
 for f, h in (('', 160), ('_sq', 120)):
     for r in 'NR':
-        (OUT / f'frame_{r}{f}.svg').write_text(flat(r, 120, h), encoding='utf8')
+        (OUT / f'ui/frames/{r}{f}.svg').write_text(flat(r, 120, h), encoding='utf8')
     for r in SRC:
-        painted(r, 120, h, SIZE[f]).save(OUT / f'frame_{r}{f}.webp', quality=88, method=6)
-    rainbow(painted('SSR', 120, h, SIZE[f])).save(OUT / f'frame_UR{f}.webp', quality=88, method=6)
+        painted(r, 120, h, SIZE[f]).save(OUT / f'ui/frames/{r}{f}.webp', quality=88, method=6)
+    rainbow(painted('SSR', 120, h, SIZE[f])).save(OUT / f'ui/frames/UR{f}.webp', quality=88, method=6)
 print('10 frames')

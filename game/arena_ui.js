@@ -155,7 +155,7 @@ window.ArenaUI = function (ui) {
   }
   const rankShow = () => ui.weekRank('arena', at, 'อันดับสัปดาห์นี้', { guest: 'เข้าบัญชีก่อน จึงจะเห็นอันดับผู้เล่น ตอนนี้สู้กับคู่ซ้อมได้', by: 'คะแนนของสัปดาห์นี้', none: 'สัปดาห์นี้ยังไม่มีใครสู้ มาเป็นคนแรกกัน', row: p => [p.arena.sub, p.arena.right], foot: '<button class="btn blue" data-act="arenaPrize">ดูรางวัลจบสัปดาห์</button>' });
   function shop(msg = '') {
-    const g = me(), a = g.arenaBox(), pic = { rune: `<img class="mat rany" src="assets/rune_any.png" alt="">`, soul: '<img src="assets/mat_soul.png" alt="">', keys: ico('key'), stone: ico('stone'), gold: '<i class="coin"></i>' };
+    const g = me(), a = g.arenaBox(), pic = { rune: `<img class="mat rany" src="assets/items/runes/any.png" alt="">`, soul: '<img src="assets/items/materials/soul.png" alt="">', keys: ico('key'), stone: ico('stone'), gold: '<i class="coin"></i>' };
     show('ร้านอารีน่า', `${msg ? `<p class="rmsg got" role="status">${msg}</p>` : ''}<div class="row"><span>ซื้อได้จำกัดต่อสัปดาห์<small class="ahow">เหรียญได้จากการสู้และรางวัลจบสัปดาห์</small></span><span class="keys">${coin}<b>${fmt(a.coin)}</b></span></div>${Object.entries(A.shop).map(([k, q]) => `<div class="qrow ashop"><span class="aimg">${pic[k]}</span><div>${q.name}<small>เหลือ ${q.max - (a.buy[k] || 0)}/${q.max} ครั้ง</small></div><button class="btn gold" data-abuy="${k}" ${g.arenaCan(k) ? '' : 'disabled'}>${(a.buy[k] || 0) < q.max ? `${coin} ${q.cost}` : 'หมดแล้ว'}</button></div>`).join('')}`);
   }
   // รูนที่แลกได้โชว์ออปชันในหน้าต่างแยก (runeGot ใน ui.js) ของอื่นบอกในกล่องบนสุดของร้าน

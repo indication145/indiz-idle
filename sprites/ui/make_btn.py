@@ -1,4 +1,4 @@
-# กล่องปุ่มทั้งเกม (ผู้ใช้ให้ออกแบบใหม่ 2026-12-30) -> game/assets/ui_btn_<ชื่อ>.svg  48x48 มุมเว้า ใช้กับ border-image ตัดขอบ 16 (กฎอยู่ที่ .plain .ofil .seg ใน style.css)
+# กล่องปุ่มทั้งเกม (ผู้ใช้ให้ออกแบบใหม่ 2026-12-30) -> game/assets/ui/panels/btn_<ชื่อ>.svg  48x48 มุมเว้า ใช้กับ border-image ตัดขอบ 16 (กฎอยู่ที่ .plain .ofil .seg ใน style.css)
 # รัน: py sprites/ui/make_btn.py
 from pathlib import Path
 OUT = Path(__file__).resolve().parents[2] / 'game/assets'
@@ -14,7 +14,7 @@ def shape(d, r):  # สี่เหลี่ยมมุมเว้า ห่�
 def grad(i, c): return f'<linearGradient id="{i}" x2="0" y2="1">' + ''.join(f'<stop offset="{k / 2}" stop-color="{v}"/>' for k, v in enumerate(c)) + '</linearGradient>'
 dots = ''.join(f'<circle cx="{x}" cy="{y}" r="1.5"/>' for x in (3.6, 44.4) for y in (3.6, 44.4))  # หมุดทองที่มุม
 for name, (rim, fill, line, gloss) in SKIN.items():
-    (OUT / f'ui_btn_{name}.svg').write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"><defs>{grad('g', rim)}{grad('b', fill)}</defs>
+    (OUT / f'ui/panels/btn_{name}.svg').write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"><defs>{grad('g', rim)}{grad('b', fill)}</defs>
 <path d="{shape(.8, 6)}" fill="url(#g)" stroke="#1a1230" stroke-width="1.6"/><path d="{shape(3.4, 5.6)}" fill="url(#b)" stroke="#1a1230" stroke-opacity=".55" stroke-width=".8"/>
 <path d="{shape(5.6, 5.2)}" fill="none" stroke="{line}" stroke-width=".9" opacity=".7"/><path d="M12 6.4H36" stroke="#fff" stroke-width="1.4" opacity="{gloss}"/>
 <g fill="{rim[1]}" stroke="#1a1230" stroke-width=".8">{dots}</g></svg>''', encoding='utf8')

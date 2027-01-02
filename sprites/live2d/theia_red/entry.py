@@ -2,7 +2,7 @@
 import json,re
 R='/home/user/indiz-idle/';j=json.load(open('atlas.json'));n=lambda v:int(v) if v==int(v) else v
 at=', '.join(f'{k}: {json.dumps([n(q) for q in v])}' for k,v in j['parts'].items())
-e="""  art_theia_red: {
+e="""  theia_red: {
     size: [832, 1216], sheet: %s, chest: [450, 420], head: { pivot: [442, 322], at: [434, 250], r: 84, k: .5 }, embers: [[10, 200], [650, 820]], flare: ['mirror', 600, 295, 88],
     atlas: { %s },
     order: ['train', 'halo', 'shL', 'shR', 'ribbon', 'hairB', 'skL', 'skR', 'torso', 'armL', 'mirror', '@flare', 'neck', 'face', '@eyes', '@mouth', 'hairF'],
@@ -21,5 +21,5 @@ e="""  art_theia_red: {
     },
   },
 """%(j['size'],at)
-p=R+'game/pup.js';s=open(p).read();s=re.sub(r"  art_theia_red: \{\n.*?\n  \},\n",'',s,flags=re.S);assert s.rstrip().endswith('};');i=s.rstrip().rfind('};');open(p,'w').write(s[:i]+e+'};\n')
-import shutil;shutil.copy('atlas.webp',R+'game/assets/pup_art_theia_red.webp')
+p=R+'game/pup.js';s=open(p).read();s=re.sub(r"  theia_red: \{\n.*?\n  \},\n",'',s,flags=re.S);assert s.rstrip().endswith('};');i=s.rstrip().rfind('};');open(p,'w').write(s[:i]+e+'};\n')
+import shutil;shutil.copy('atlas.webp',R+'game/assets/heroes/puppets/theia_red.webp')

@@ -7,7 +7,7 @@ const make = (o = {}) => new Game({ stage: 3, best: 60, heroes: { hestia: { lv: 
 test('มีครบ 4 ธาตุ ระดับ N ไม่มีพาสซีฟและอัลติ และมีไฟล์ภาพ', () => {
   assert.deepEqual(K.sort(), Object.keys(DATA.elements).sort());
   for (const id of ID) { const d = DATA.heroes[id]; assert.equal(d.rare, 'N'); assert.ok(d.skills.normal.text && DATA.classes[d.cls]); assert.deepEqual([d.skills.passive, d.skills.ult], [{}, {}]);
-    for (const f of [`h_${id}.png`, `cover_${id}.webp`, `sk_${id}_normal.png`]) assert.ok(fs.existsSync(path.join(__dirname, '../game/assets', f)), f); }
+    for (const f of [`heroes/sprites/${id}.png`, `heroes/covers/${id}.webp`, `skills/${id}_normal.png`]) assert.ok(fs.existsSync(path.join(__dirname, '../game/assets', f)), f); }
 });
 test('ไม่หลุดเข้ากาชา หอคอย และคู่ซ้อมอารีน่า', () => {
   const g = make(); assert.ok(!Object.keys(DATA.heroes).some(id => ID.includes(id))); assert.ok(!Object.keys(g.odds()).some(id => ID.includes(id)));

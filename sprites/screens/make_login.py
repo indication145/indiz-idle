@@ -1,6 +1,6 @@
-# หน้าเข้าเกม: วางฮีโร่เต็มตัว art/novelai/login/<id>.png บนฉาก แล้วตัดโลโก้ ได้ game/assets/cover_tall.webp cover_wide.webp logo.webp
+# หน้าเข้าเกม: วางฮีโร่เต็มตัว art/novelai/login/<id>.png บนฉาก แล้วตัดโลโก้ ได้ game/assets/screens/login_tall.webp login_wide.webp logo.webp
 # ใช้: python3 sprites/screens/make_login.py   ตำแหน่งแต่ละองค์แก้ที่ TALL กับ WIDE (องค์ที่อยู่ท้ายรายการอยู่หน้าสุด)
-# ฮีโร่ = ภาพ cover_<id>.webp ของเกมที่ต่อขาด้วย NovelAI (infill) ใบหน้าจึงตรงกับในเกม   tone_<ชื่อ>.png = ภาพที่ NovelAI เกลี่ยแสงแล้ว ใช้เฉพาะโทนสี
+# ฮีโร่ = ภาพ heroes/covers/<id>.webp ของเกมที่ต่อขาด้วย NovelAI (infill) ใบหน้าจึงตรงกับในเกม   tone_<ชื่อ>.png = ภาพที่ NovelAI เกลี่ยแสงแล้ว ใช้เฉพาะโทนสี
 import sys
 from pathlib import Path
 import numpy as np
@@ -33,14 +33,14 @@ def scene(n, bg, lay):
     if f.exists():
         blur = lambda i: np.asarray(i.filter(ImageFilter.GaussianBlur(14 * K))).astype(float)
         o = Image.fromarray(np.clip(np.asarray(o) + blur(Image.open(f).convert('RGB').resize(o.size, 1)) - blur(o), 0, 255).astype('uint8'))
-    o.save(R / f'game/assets/cover_{n}.webp', quality=82, method=6); print(n, o.size); return o
+    o.save(R / f'game/assets/screens/login_{n}.webp', quality=82, method=6); print(n, o.size); return o
 
 def logo():
     im = np.asarray(Image.open(A / 'logo.png').convert('RGB')).astype(float); bg = np.median(np.r_[im[:20].reshape(-1, 3), im[-20:].reshape(-1, 3)], 0)
     a = np.clip((np.abs(im - bg).max(2) - 7) / 34, 0, 1)
     c = np.clip((im - bg * (1 - a[..., None])) / np.maximum(a[..., None], .05), 0, 255)
     o = Image.fromarray(np.dstack([c, a * 255]).astype('uint8'), 'RGBA'); o = o.crop(o.getchannel('A').point(lambda v: 255 * (v > 40)).getbbox())
-    o.thumbnail((900, 900), 1); o.save(R / 'game/assets/logo.webp', quality=90, method=6); print('logo', o.size)
+    o.thumbnail((900, 900), 1); o.save(R / 'game/assets/screens/logo.webp', quality=90, method=6); print('logo', o.size)
 
 if __name__ == '__main__':
     z = lambda w, h: (round(w * K), round(h * K))

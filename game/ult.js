@@ -233,7 +233,7 @@ const DRAW = {
   feather(v, p, f, k, c) { k.globalAlpha = Math.min(1, (1 - f) * 2.5, f * 6); const x = p.x + sin(p.t * 4 + p.s) * 9 | 0, y = p.y | 0, d = sin(p.t * 4 + p.s) > 0 ? 1 : -1; k.fillStyle = c[0]; k.fillRect(x - 3, y + 1, 7, 2); k.fillStyle = '#fff'; k.fillRect(x - 3 + d, y - 1, 6, 2); k.fillRect(x + d * 3, y - 2, 2, 2); k.globalAlpha = 1; },
 };
 
-// ภาพเอฟเฟกต์ fx_<n>.png (sprites/fx/make_fx.py) กว้าง w (0 = ขนาดจริง x m) จุด (ax, ay) ของภาพอยู่ที่ x, y
+// ภาพเอฟเฟกต์ effects/<n>.webp (sprites/fx/make_fx.py) กว้าง w (0 = ขนาดจริง x m) จุด (ax, ay) ของภาพอยู่ที่ x, y
 View.pic = (k, n, x, y, w, a = 1, rot = 0, ax = .5, ay = .5, m = 1) => { const i = View.img['fx_' + n]; if (!i || !i.width || a <= 0) return; const s = (w ? w / i.width : 1) * m; k.save(); k.translate(x | 0, y | 0); if (rot) k.rotate(rot); k.globalAlpha = Math.min(1, a); k.drawImage(i, -i.width * s * ax | 0, -i.height * s * ay | 0, i.width * s | 0, i.height * s | 0); k.restore(); };
 
 const team = v => v.g.units.filter(u => !u.dead), hitX = v => { const l = v.g.mons.filter(m => m.hp > 0); return l.length ? l.reduce((a, m) => a + m.x, 0) / l.length : 350; };

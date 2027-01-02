@@ -29,7 +29,7 @@ for form in ('base', 'purple', 'red'):
     c, al = cut(form); H, W = al.shape; pre = np.dstack([c * al[..., None], al * 255])
     def fit(w, h): return np.dstack([np.array(Image.fromarray(pre[..., i].astype(np.float32), 'F').resize((w, h), Image.LANCZOS)) for i in range(4)]).clip(0, 255)
     if form == 'base':
-        p = fit(684, 1000); k = np.maximum(p[..., 3:], 1) / 255; Image.fromarray(np.dstack([np.clip(p[..., :3] / k, 0, 255), p[..., 3]]).astype(np.uint8), 'RGBA').save(A / 'cover_orion.webp', quality=90, method=6)
-        q = fit(560, 818); Image.fromarray((q[..., :3] + 255 - q[..., 3:]).clip(0, 255).astype(np.uint8)).save(A / 'art_orion.webp', quality=88, method=6)
+        p = fit(684, 1000); k = np.maximum(p[..., 3:], 1) / 255; Image.fromarray(np.dstack([np.clip(p[..., :3] / k, 0, 255), p[..., 3]]).astype(np.uint8), 'RGBA').save(A / 'heroes/covers/orion.webp', quality=90, method=6)
+        q = fit(560, 818); Image.fromarray((q[..., :3] + 255 - q[..., 3:]).clip(0, 255).astype(np.uint8)).save(A / 'heroes/art/orion.webp', quality=88, method=6)
     else:
-        save_clear(fit(560, 818), A / f'art_orion_{form}.webp')
+        save_clear(fit(560, 818), A / f'heroes/art/orion_{form}.webp')

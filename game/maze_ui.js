@@ -25,12 +25,12 @@ const lvDot = n => `<span class="mzl" aria-label="ระดับ ${n}">${[1, 2,
 window.MazeUI = function (ui) {
   const { $, ico, show, sheet, toast, portrait, rim, elem, stars, elk, dlg, store, redraw, openTab, mapSeg, stg, byPower, twice, prizes, prizeBox, gift } = ui, G = () => ui.game(), R = () => G().s.maze.run;
   let pick = [], lvl = 1, sel = [], msg = '';
-  const coin = n => `<span class="mzc"><i></i>${n}</span>`, icoOf = q => q.t === 'boss' || q.t === 'elite' ? `<img src="assets/map_boss_${DATA.biomes[q.b][q.t === 'boss' ? 'boss' : 'mid']}.png" alt="">` : ROOM[q.t].icon ? ico(ROOM[q.t].icon) : '<b>?</b>';
+  const coin = n => `<span class="mzc"><i></i>${n}</span>`, icoOf = q => q.t === 'boss' || q.t === 'elite' ? `<img src="assets/enemies/boss_faces/${DATA.biomes[q.b][q.t === 'boss' ? 'boss' : 'mid']}.png" alt="">` : ROOM[q.t].icon ? ico(ROOM[q.t].icon) : '<b>?</b>';
   const hpBar = v => `<u class="mzh${v <= 0 ? ' dead' : v < .35 ? ' low' : ''}"><s style="transform:scaleX(${v})"></s></u>`;
   const face = (id, a = '') => { const v = R().hp[id]; return `<${a ? 'button' : 'div'} class="mzf${v <= 0 ? ' out' : ''}" ${a}><span class="tile">${portrait(id)}${rim(id, 1)}${elem(id)}</span>${hpBar(v)}<small>${v <= 0 ? 'ล้ม' : Math.ceil(v * 100) + '%'}</small></${a ? 'button' : 'div'}>`; };
   const party = () => `<div class="mzp">${R().squad.map(id => face(id)).join('')}</div>`;
   const boonRow = (o, a) => { const b = M.boons[o.k]; return `<${a ? 'button' : 'div'} class="mzb" ${a || ''}><span class="mzi">${ico(b.icon)}</span><span><b>${b.name}</b><small>${b.god}</small><em>${b.text(pc(b.v[o.lv - 1]))}</em></span>${lvDot(o.lv)}${o.cost ? coin(o.cost) : o.was ? `<i class="mzu">เดิมระดับ ${o.was}</i>` : ''}</${a ? 'button' : 'div'}>`; };
-  const head = `<div class="dgb mzban"><span class="ban"><span class="art" style="background-image:url(assets/dg_maze.webp)"></span><span class="tag">${M.tiers} ชั้น ${M.floors.length} ระดับ</span><span class="ttl"><b>${M.name}</b><small>ผังใหม่ทุกสัปดาห์</small></span></span></div>`;
+  const head = `<div class="dgb mzban"><span class="ban"><span class="art" style="background-image:url(assets/dungeons/maze.webp)"></span><span class="tag">${M.tiers} ชั้น ${M.floors.length} ระดับ</span><span class="ttl"><b>${M.name}</b><small>ผังใหม่ทุกสัปดาห์</small></span></span></div>`;
 
   // ---------- หน้าเขาวงกต
   function start() {
@@ -73,7 +73,7 @@ window.MazeUI = function (ui) {
   // เตรียมสู้: เลือกคนที่ลง  i c = ห้องที่จะเดินเข้า (ไม่ใส่ = ห้องที่ค้างอยู่)
   function mzTeam(i, c) {
     const g = G(), r = R(), old = i === undefined, h = g.mazeHere(), o = old ? g.mazeRoom(h) : info(i, c), q = ROOM[o.t], pw = sel.length ? g.power(sel) : 0;
-    show(q.name, `<div class="mzsee">${o.calm ? '' : `<span class="mzi big mz-${o.t}"><img src="assets/map_boss_${o.boss}.png" alt=""></span>`}${foes(o)}<p>${o.last ? LAST : q.text}</p></div><div class="mzbar"><span class="pw">${ico('battle')}พลังทีม <b>${fmt(pw)}</b></span><span>ลงสนาม <b>${sel.length}/${DATA.slots.length}</b></span></div><div class="mzp">${r.squad.map(id => face(id, `data-mz="sel:${id}" aria-pressed="${sel.includes(id)}" aria-label="${H[id].name}" ${r.hp[id] > 0 ? '' : 'disabled'}`)).join('')}</div><div class="go"><button class="btn red" data-mz="${old ? 'fight' : `fight:${c}`}" ${sel.length ? '' : 'disabled'}>เข้าสู้</button></div>`); mzAt = old ? null : [i, c];
+    show(q.name, `<div class="mzsee">${o.calm ? '' : `<span class="mzi big mz-${o.t}"><img src="assets/enemies/boss_faces/${o.boss}.png" alt=""></span>`}${foes(o)}<p>${o.last ? LAST : q.text}</p></div><div class="mzbar"><span class="pw">${ico('battle')}พลังทีม <b>${fmt(pw)}</b></span><span>ลงสนาม <b>${sel.length}/${DATA.slots.length}</b></span></div><div class="mzp">${r.squad.map(id => face(id, `data-mz="sel:${id}" aria-pressed="${sel.includes(id)}" aria-label="${H[id].name}" ${r.hp[id] > 0 ? '' : 'disabled'}`)).join('')}</div><div class="go"><button class="btn red" data-mz="${old ? 'fight' : `fight:${c}`}" ${sel.length ? '' : 'disabled'}>เข้าสู้</button></div>`); mzAt = old ? null : [i, c];
   }
   let mzAt = null;
   const done = text => text ? `<p class="rmsg">${text}</p>` : '', fallen = () => R().squad.filter(id => R().hp[id] <= 0);
@@ -98,7 +98,7 @@ window.MazeUI = function (ui) {
   }
   function mzEnd() {
     const r = R(), due = G().mazeDue(), win = r.end === 'win', n = win ? G().mazeFar() : Math.max(0, G().mazeFar() - 1), l = Object.keys(r.boons);
-    show(win ? 'พิชิตเขาวงกต!' : 'จบรอบนี้', `<div class="mzsee"><span class="mzi big mz-boss"><img src="assets/map_boss_${DATA.biomes[G().mazeMap()[M.rows - 1][0].b].boss}.png" alt=""></span><p>${win ? 'ล้มบอสชั้นสุดท้ายได้แล้ว' : 'ทีมล้มหมดแล้ว'}</p><p>ระดับ${M.floors[r.f - 1].name} ผ่าน <b>${n}/${ALL}</b> ห้อง เหลือ <b>${G().mazeUp().length}/${r.squad.length}</b> คน</p></div>${l.length ? `<h3 class="mzh3">พรที่ใช้</h3><div class="mzbs">${l.map(k => boonRow({ k, lv: r.boons[k] })).join('')}</div>` : ''}<p class="mzt note">สัปดาห์นี้เหลืออีก ${G().mazeLeft()}/${M.runs} รอบ</p><div class="go${due ? ' two' : ''}">${due ? `<button class="btn red" data-mz="prize">รับรางวัล ${due} ขั้น</button>` : ''}<button class="btn gold" data-mz="over">จบรอบ</button></div>`);
+    show(win ? 'พิชิตเขาวงกต!' : 'จบรอบนี้', `<div class="mzsee"><span class="mzi big mz-boss"><img src="assets/enemies/boss_faces/${DATA.biomes[G().mazeMap()[M.rows - 1][0].b].boss}.png" alt=""></span><p>${win ? 'ล้มบอสชั้นสุดท้ายได้แล้ว' : 'ทีมล้มหมดแล้ว'}</p><p>ระดับ${M.floors[r.f - 1].name} ผ่าน <b>${n}/${ALL}</b> ห้อง เหลือ <b>${G().mazeUp().length}/${r.squad.length}</b> คน</p></div>${l.length ? `<h3 class="mzh3">พรที่ใช้</h3><div class="mzbs">${l.map(k => boonRow({ k, lv: r.boons[k] })).join('')}</div>` : ''}<p class="mzt note">สัปดาห์นี้เหลืออีก ${G().mazeLeft()}/${M.runs} รอบ</p><div class="go${due ? ' two' : ''}">${due ? `<button class="btn red" data-mz="prize">รับรางวัล ${due} ขั้น</button>` : ''}<button class="btn gold" data-mz="over">จบรอบ</button></div>`);
   }
 
   // ---------- คำสั่ง

@@ -30,7 +30,7 @@ test('แลกของ: หักพลุ จำกัดจำนวน ไ�
 test('ของขวัญรับได้ครั้งเดียว ผู้เล่นใหม่ที่ยังไม่มีฮีโร่รับไม่ได้', () => { at(T0 + 1000); const g = make(), n = g.s.gems; A.ok(g.festReady()); A.ok(g.festGift()); A.equal(g.s.gems, n + F.gift.gems); A.equal(g.s.ticket, F.gift.ticket); A.equal(g.festGift(), null); A.equal(copy(g).festGift(), null); const e = new Game(); A.equal(e.festGift(), null); A.equal(e.festLogin(), 0); A.ok(!e.festReady()); });
 test('กรอบรูป: แลกแล้วใส่ให้ ใช้ได้หลังอีเวนต์จบ ไม่เคยแลกใส่ไม่ได้', () => {
   at(T0 + 1000); const g = make(); g.s.frame = 'ny2027'; A.equal(g.frame(), ''); g.festBox().coin = 150; A.deepEqual(g.festBuy('frame'), { frame: 'ny2027' }); A.equal(g.frame(), 'ny2027'); A.equal(g.festCan('frame'), false); at(T0 + 99 * DAY); A.equal(copy(g).frame(), 'ny2027'); g.s.frame = ''; A.equal(copy(g).frame(), '');
-  for (const k in DATA.frames) { A.ok(fs.existsSync(path.join(__dirname, `../game/assets/vip_${k}.webp`))); A.ok(read('supabase/setup.sql').includes(`'${k}'`)); A.ok(read('server/server.js').includes(`'${k}'`)); A.ok(read('game/style.css').includes('.vfr.v-' + k)); }
+  for (const k in DATA.frames) { A.ok(fs.existsSync(path.join(__dirname, `../game/assets/ui/frames/vip_${k}.webp`))); A.ok(read('supabase/setup.sql').includes(`'${k}'`)); A.ok(read('server/server.js').includes(`'${k}'`)); A.ok(read('game/style.css').includes('.vfr.v-' + k)); }
 });
 test('เซฟ: ค่าไม่หาย ค่าปลอมถูกตัด อีเวนต์อื่นเริ่มใหม่', () => {
   at(T0 + 1000); const g = make(); g.festCount('kill', 20); g.festBox().coin = 60; g.festBuy('ticket'); g.festGift(); A.deepEqual(copy(g).s.fest, g.s.fest);

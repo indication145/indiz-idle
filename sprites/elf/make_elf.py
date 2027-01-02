@@ -27,13 +27,13 @@ def pose(im, tall, sx, sy, lean, dx, up):
     return Image.fromarray(np.dstack([np.clip(a[..., :3] * 255 / np.maximum(al, 1), 0, 255), np.where(al > 110, 255, 0)]).astype(np.uint8), 'RGBA')
 for k, tall in TALL.items():
     im = cut(k); c = Image.new('RGBA', (684, 1000)); f = min(580 / im.width, 790 / im.height); b = im.resize((round(im.width * f), round(im.height * f)), Image.LANCZOS)
-    c.paste(b, ((684 - b.width) // 2, 1000 - b.height - 75)); c.save(A / f'cover_elf_{k}.webp', quality=88, method=6)
+    c.paste(b, ((684 - b.width) // 2, 1000 - b.height - 75)); c.save(A / f'heroes/covers/elf_{k}.webp', quality=88, method=6)
     im = im.resize((round(im.width * tall * 4 / im.height), tall * 4), Image.LANCZOS); sheet = Image.new('RGBA', (192 * 9, 576))
     for r, row in enumerate((IDLE, RUN, BASH if k == 'leaf' else SHOT)):
         for n, p in enumerate(row):
             g = pose(im, tall, *p); x0, y0, x1, y1 = g.getbbox(); sheet.paste(g, (n * 192, r * 192))
             if x0 < 2 or x1 > 190 or y0 < 2: print('ล้นช่อง', k, r, n, g.getbbox())
     al = sheet.getchannel('A'); sheet = sheet.convert('RGB').quantize(64, kmeans=3, dither=0).convert('RGBA'); sheet.putalpha(al); a = np.array(sheet); a[a[..., 3] == 0] = 0
-    Image.fromarray(a).save(A / f'h_elf_{k}.png', optimize=True)
+    Image.fromarray(a).save(A / f'heroes/sprites/elf_{k}.png', optimize=True)
     i = Image.open(R / f'sprites/elf/icons/{k}.webp').convert('RGB'); o = i.width // 14; i = i.crop((o, o, i.width - o, i.height - o)).resize((48, 48), Image.BOX)
-    ImageEnhance.Contrast(i).enhance(1.15).quantize(40, dither=0).convert('RGB').save(A / f'sk_elf_{k}_normal.png', optimize=True)
+    ImageEnhance.Contrast(i).enhance(1.15).quantize(40, dither=0).convert('RGB').save(A / f'skills/elf_{k}_normal.png', optimize=True)

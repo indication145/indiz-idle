@@ -1,5 +1,5 @@
 """ประกอบสไปรต์มอนสเตอร์จากแผ่น PixelLab (raw/<id>_<idle|attack>.png ตาราง 3x3)
-ผลลัพธ์: game/assets/m_<id>.png (ช่อง 96) แถว 0 idle แถว 1 attack  บอสใช้ make_bosses.py
+ผลลัพธ์: game/assets/enemies/monsters/<id>.png (ช่อง 96) แถว 0 idle แถว 1 attack  บอสใช้ make_bosses.py
 รัน: py sprites/monsters/make_monsters.py
 """
 from pathlib import Path
@@ -48,5 +48,5 @@ for mid, rows in PICK.items():
         for k, f in enumerate(frames(mid, src)[1]):
             if r == 0 and mid in ('shroom', 'crab'): f = drop_specks(f)
             out.paste(f, (k * c, r * c))
-    out.save(OUT / f'm_{mid}.png')
+    out.save(OUT / f'enemies/monsters/{mid}.png')
     print(mid, c, [len(list(r[1])) for r in rows], 'base h', frames(mid, rows[0])[1][0].getbbox())
