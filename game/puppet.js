@@ -39,7 +39,9 @@ void main(){
     }
     // ผม ผ้า: โคนนิ่ง ยิ่งไกลโคน (at) ยิ่งแกว่งมาก lag = ตามหัวช้าแค่ไหน
     cloth(x, y, c) { const dx = x - c.at[0], dy = y - c.at[1], L = hypot(dx, dy), d = cl(L / c.len, 0, 1.4), w = d ** 1.45, q = this.T * c.sp - d * (c.k || 2.6) + (c.ph || 0), a = c.amp * w * (sin(q) + .3 * sin(q * 1.73 + 1)), g = (c.lag || 0) * w; return [(c.dir ? c.dir[0] : -dy / (L || 1)) * a - g * this.hx, (c.dir ? c.dir[1] : dx / (L || 1)) * a - g * this.hy]; }
-    at(k, x, y) {
+    // edge: 1 = ชิ้นที่ชิดขอบซ้ายขวาของภาพ ตรงขอบไม่ขยับตามตัว จะได้ไม่เห็นรอยตัด
+    at(k, x, y) { const p = this.move(k, x, y), g = this.o.parts[k]; if (g && g.edge) { const W = this.o.size[0], w = ss(0, 50, x) * ss(W, W - 50, x); p[0] = x + (p[0] - x) * w; } return p; }
+    move(k, x, y) {
       const g = this.o.parts[k] || {}, [W, H] = this.o.size, t = this.T; let dx = 0, dy = 0;
       if (g.cloth) for (const c of g.cloth) if (!c.box || x >= c.box[0] && x <= c.box[1]) { const e = this.cloth(x, y, c); dx += e[0]; dy += e[1]; }
       if (g.fire) dx += sin(y * .045 + t * 5.2) * 4.5 * ss(g.fire[0], g.fire[1], y) * (g.fire[2] ? ss(g.fire[3], g.fire[4], abs(x - g.fire[2])) : 1); // ตัวที่ 3-5 = ไฟเฉพาะสองข้างที่ห่างจากแกนกลาง
