@@ -32,6 +32,9 @@ begin
   select m.save is null into first from indiz.members m where m.email = who; select c.v into lv from indiz.conf c where c.k = 'roll';
   if r.seq = 0 and k = 0 and (first or lv = 1) then update indiz.roll_state x set st = indiz.roll_of(s) || jsonb_build_object('have', r.st->'have') where x.email = who; return; end if; -- ยังไม่เคยสุ่มบนเซิร์ฟเวอร์: เดินตามเซฟ
   if k > r.seq or indiz.num(s->'pulls') > indiz.num(r.st->'pulls') then perform indiz.bad(401, 'เซฟนี้ไม่ตรงกับบัญชี'); end if;
+  -- ภารกิจตู้ที่เซฟบอกว่ารับแล้ว (เกมรุ่นเก่าเคยแจกในเครื่องตอนต่อเซิร์ฟเวอร์ไม่ได้): จดว่ารับแล้วด้วย จะได้รับซ้ำไม่ได้  เพิ่มได้อย่างเดียว ลดไม่ได้
+  if exists (select 1 from jsonb_each(r.st->'mile') q where indiz.num(s->'mile'->q.key->'got') > indiz.num(q.value->'got')) then
+    update indiz.roll_state x set st = jsonb_set(r.st, '{mile}', (select jsonb_object_agg(q.key, q.value || jsonb_build_object('got', least(99, greatest(indiz.num(q.value->'got'), indiz.num(s->'mile'->q.key->'got'))))) from jsonb_each(r.st->'mile') q)) where x.email = who; end if;
 end $$;
 -- ตั้งสถานะใหม่จากเซฟในบัญชี ใช้หลังปิดสวิตช์ไประยะหนึ่ง  แถวในสมุดไม่หาย
 create or replace function indiz.roll_sync() returns int language plpgsql set search_path = '' as $$

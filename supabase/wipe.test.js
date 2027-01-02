@@ -53,3 +53,9 @@ test('ของขอบคุณใช้ช่องที่เกมรู�
   const w = read('wipe.sql'), ops = [...w.matchAll(/'(\{"[^']+\})'::jsonb/g)].flatMap(x => Object.keys(JSON.parse(x[1]))); A.deepEqual(ops, ['gems', 'ticket', 'box.ssr']); for (const k of ops) A.ok(Object.hasOwn(Core.OPS, k), k); A.equal(Core.applyOps(rich(), { add: { 'box.ssr': 1 } }).save.boxes.ssr, 1);
   A.ok(!/drop schema [^;]*;\s*$/m.test(w.replace(/^--.*$/gm, '')), 'ไฟล์นี้ต้องไม่ลบสำเนาเอง');
 });
+test('ย้อนการล้าง: คนที่ก่อนล้างยังไม่มีแถวในสมุด แต่สุ่มหลังล้าง ยังเข้าเล่นต่อได้', skip, async () => {
+  const s = 'indiz2', L = await lab(s, 1), { db, one } = L; for (const f of ['ai.sql', 'ai2.sql', 'slip.sql', 'dev.sql', 'wipe.sql']) await db.exec(read(f)); await db.exec('update indiz.pay_box set open = false');
+  await L.member('a@x', null); const old = rich(); old.era = 0; await db.query(`update ${s}.members set save = $1 where email = 'a@x'`, [JSON.stringify(old)]); A.equal((await one(`select count(*)::int n from ${s}.roll_state`)).n, 0);
+  await one('select indiz.wipe_run(2, 1) r'); const n = L.device('a@x', 'a@x', null); await n.S.Member.ready; await n.pull(1, 'all'); await n.S.sync(); await one('select indiz.wipe_undo(2) r');
+  await db.exec(`update ${s}.members set token = encode(sha256('z'), 'hex') where email = 'a@x'`); const z = L.device('a@x', 'z', await L.cloud('a@x')); await z.S.Member.ready; await z.S.sync(); A.ok(!z.log.includes('kicked')); A.equal(heroes(z.s), heroes(old)); A.equal((await z.pull()).length, 10); await z.S.sync(); A.equal((await L.cloud('a@x')).pulls, old.pulls + 10);
+});

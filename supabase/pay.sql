@@ -61,6 +61,15 @@ create or replace function public.indiz_pay_ack(srv int, token text, ids uuid[])
 declare who text := indiz.pay_who($1, $2);
 begin update indiz.pay_orders o set state = 'done' where o.id = any($3) and o.email = who and o.srv = $1 and o.state = 'paid'; end $$;
 
+-- กู้เซฟเก่า (restore ใน setup.sql): รายการที่รับไปแล้วแต่เซฟที่กู้ยังไม่มีใบเสร็จ กลับเป็นรอรับ เกมส่งของให้ใหม่  รายการที่มีใบเสร็จอยู่แล้วไม่แตะ จึงไม่ซ้ำ
+-- แต่ละเซิร์ฟเวอร์มีของตัวเอง แตะได้เฉพาะรายการของเซิร์ฟเวอร์นั้น  เปิดเซิร์ฟเวอร์ใหม่ต้องรันไฟล์นี้ซ้ำ
+do $do$ declare n int; s text; begin
+  for n in 1..9 loop s := case when n = 1 then 'indiz' else 'indiz' || n end; continue when to_regnamespace(s) is null;
+    execute format($q$create or replace function %I.pay_again(who text, s jsonb) returns void language sql set search_path = '' as $f$
+  update indiz.pay_orders o set state = 'paid' where o.srv = %s and o.email = $1 and o.state = 'done' and not o.gone and not coalesce($2->'shop'->'receipts' @> to_jsonb(o.id::text), false) $f$$q$, s, n);
+    execute format('revoke all on function %I.pay_again(text, jsonb) from public, anon, authenticated', s);
+  end loop; end $do$;
+
 revoke all on function indiz.pay_who(int, text) from public, anon, authenticated;
 revoke all on function public.indiz_pay_me(int, text), public.indiz_pay_new(int, text, text, int, boolean, boolean), public.indiz_pay_session(uuid, text), public.indiz_pay_due(int, text, boolean, boolean),
   public.indiz_pay_mark(uuid, boolean), public.indiz_pay_list(int, text, boolean), public.indiz_pay_ack(int, text, uuid[]) from public, anon, authenticated;

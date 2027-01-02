@@ -37,7 +37,11 @@ let me = null; try { me = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /
 const VKEY = part('indiz-idle-device', srv.id); let dev = null; try { dev = JSON.parse(localStorage.getItem(VKEY)); } catch (e) { /* ยังไม่เคยเข้าที่เครื่องนี้ */ }
 const keepDev = v => { dev = v; try { v ? localStorage.setItem(VKEY, JSON.stringify(v)) : localStorage.removeItem(VKEY); } catch (e) { /* ใช้ได้เฉพาะรอบนี้ */ } };
 const forget = (k, others = false) => SB && k ? call('forget', { dev: k, others }) : Promise.resolve(null);
-const keep = v => { me = v; try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch (e) { /* เข้าได้เฉพาะรอบนี้ */ } };
+const keep = v => { me = v; try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch (e) { /* เข้าได้เฉพาะรอบนี้ */ } tune(); };
+// ห้องสัญญาณของบัญชี (signal.js): ชื่อห้องเป็นแฮชของอีเมล ห้ามส่งอีเมลตรงๆ
+let hear = null; const room = async email => `kick-${srv.db}-` + [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email.toLowerCase())))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 40);
+async function tune() { if (!SB || !hear || !window.Signal) return; const who = me && me.token ? me.email : ''; let r = ''; try { if (who) r = await room(who); } catch (e) { return; } if (hear && who === (me && me.token ? me.email : '')) Signal.listen(SB, SB_KEY, r, hear); }
+const tell = email => { if (SB && window.Signal) room(email).then(r => Signal.ping(SB, SB_KEY, r)).catch(() => {}); };
 // ---------- เข้าด้วย Google (PKCE): ไปหน้า Google แล้วกลับมาพร้อม ?code= ใช้ได้เฉพาะเบราว์เซอร์ที่กดเข้าเอง (มีรหัสลับ GKEY)
 const b64 = u => btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const auth = (path, body, jwt) => fetch(SB + '/auth/v1/' + path, { method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'Content-Type': 'application/json', apikey: SB_KEY, ...(jwt && { Authorization: 'Bearer ' + jwt }) }, body: JSON.stringify(body) });
@@ -67,7 +71,7 @@ const Member = window.Member = {
   get timed() { return !!t0 || loose; },
   clock() { return t0 ? t0 + performance.now() - p0 : loose ? Date.now() : Member.floor || Date.now(); },
   async time() { try { await call('config'); } catch (e) { /* ลองใหม่รอบหน้า */ } },
-  rolls: 0, onRolls: null, // rolls = สวิตช์กาชาบนเซิร์ฟเวอร์ 0 1 2 (supabase/gacha.sql), onRolls(เซฟ, แถว) = ใส่ผลสุ่มที่ขาดลงเซฟ คืน true ถ้าใส่ได้
+  rolls: SB ? null : 0, onRolls: null, adopt: null, // rolls = สวิตช์กาชาบนเซิร์ฟเวอร์ 0 1 2 (supabase/gacha.sql) null = ยังไม่รู้ ห้ามสุ่มหรือแจกในเครื่อง, adopt = เซฟที่เล่นแบบไม่เข้าบัญชีแล้วเพิ่งผูกกับบัญชี (ui.js joined), onRolls(เซฟ, แถว) = ใส่ผลสุ่มที่ขาดลงเซฟ คืน true ถ้าใส่ได้
   era: null, onEra: null, // era = เลขรอบของเซฟบนเซิร์ฟเวอร์ (null = ยังไม่รู้) เพิ่มขึ้นเมื่อล้างเซฟทั้งเซิร์ฟเวอร์
   stamp(s) { if (s.era < 0 && Member.era !== null) s.era = Member.era; return s; }, // เกมใหม่: ใส่เลขรอบปัจจุบัน
   open: false, hold: false, savedAt: 0, onMail: null, onShout: null, banned: '', // hold = กำลังเลือกเซฟ ห้ามบันทึกทับ
@@ -75,7 +79,8 @@ const Member = window.Member = {
   google: !!SB, coming: !!SB && !!from, goGoogle, back: null, // back = ผลที่เพิ่งกลับมาจาก Google รอให้หน้าเกมหยิบไปใช้  coming = กำลังแลกสิทธิ์หลังกลับมาจาก Google
   ready: !web ? Promise.resolve() : fromGoogle().then(r => { Member.back = r; return call('config'); }).then(c => { Member.open = !!c.open; if (!t0) loose = true; }, () => { /* ไม่มีเซิร์ฟเวอร์ */ }),
   join: email => call('join', { email }), // -> { email, token, isNew, save }  เฉพาะเซิร์ฟเวอร์ Node
-  use(r) { keep({ email: r.email, token: r.token }); if (r.dev) { const o = dev && dev.dev; keepDev({ email: r.email, dev: r.dev }); if (o) forget(o).catch(() => {}); } }, // เข้า Google ซ้ำที่เครื่องเดิม: กุญแจเก่าทิ้ง
+  listen(f) { hear = f; tune(); }, deaf() { hear = null; if (window.Signal) Signal.listen(SB, SB_KEY, '', null); }, // f = มีเครื่องอื่นเพิ่งเข้าบัญชีนี้ ให้ถามเซิร์ฟเวอร์ว่ายังเป็นเครื่องล่าสุดไหม
+  use(r) { keep({ email: r.email, token: r.token }); tell(r.email); if (r.dev) { const o = dev && dev.dev; keepDev({ email: r.email, dev: r.dev }); if (o) forget(o).catch(() => {}); } }, // เข้า Google ซ้ำที่เครื่องเดิม: กุญแจเก่าทิ้ง
   get device() { return SB && dev && dev.dev ? dev.email : ''; }, // อีเมลของบัญชีที่เครื่องนี้กลับมาเล่นต่อได้ ('' = ต้องเข้า Google)
   async resume() { try { return await call('resume', { dev: dev.dev }); } catch (e) { if (e.code === 401) keepDev(null); throw e; } }, // ผลเหมือนเข้าด้วย Google
   async forgetMe() { const k = dev && dev.dev; keepDev(null); await forget(k).catch(() => {}); },
