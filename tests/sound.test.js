@@ -102,6 +102,6 @@ test('เสียงพูดฮีโร่: ตรงกับแบบที
   const f = at('sound.js'), had = globalThis.window; globalThis.AudioContext = function () { return c; }; globalThis.window = globalThis; globalThis.VOICESFX = VOICESFX; delete require.cache[f]; const S = require(f), len = k => VOICESFX[k][1].length * 3 / 8 / VOICESFX[k][0];
   try {
     S.voice({ id: 'suriyan' }); S.voice({ id: 'suriyan', awake: true }); A.equal(log.length, 1, 'ไม่พูดทับกัน'); A.ok(Math.abs(log[0][1] - len('suriyan')) < .01); c.currentTime += 3; S.voice({ id: 'suriyan', awake: true }); A.ok(Math.abs(log[1][1] - len('suriyan_awake')) < .01); A.ok(log[1][1] > log[0][1]);
-    c.currentTime += 9; S.voice({ id: 'circe' }); A.equal(log.length, 2, 'ยังไม่มีเสียง = เงียบ'); S.voice({ id: 'suriyan' }); S.stop(); S.voice({ id: 'suriyan' }); A.equal(log.length, 4);
+    c.currentTime += 9; S.voice({ id: 'hades' }); A.equal(log.length, 2, 'ยังไม่มีเสียง = เงียบ'); S.voice({ id: 'suriyan' }); S.stop(); S.voice({ id: 'suriyan' }); A.equal(log.length, 4);
   } finally { delete require.cache[f]; delete globalThis.AudioContext; delete globalThis.VOICESFX; delete globalThis.Sound; if (had) globalThis.window = had; else delete globalThis.window; }
 });

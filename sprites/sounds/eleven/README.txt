@@ -238,6 +238,48 @@ artemis rung 9q4mbZC1oAEl3JVyElmO, khem En81wtoi0r2WEiUlDTwo, beam UjBxWv1V7fV0c
   say: [fierce, bright, confident huntress battle cry] การล่า เริ่มแล้ว!
   cry: [bright energetic battle shout] ย้า! [pause] [fierce, confident] การล่า เริ่มแล้ว!
 
+== เสียงพูด SSR รอบ 2 2027-01-02 ตามโน้ตผู้ใช้ (ค่าเดิม อย่างละ 3 เทค seed 1-3 ตัดด้วย CRY=1) orion 9-14 selene 9-14 achilles 9-14 = อเวค  artemis lycaon 9-14 = ปกติ 15-20 = อเวค  แบบ 1-8 ของ artemis lycaon ไม่ใช้แล้ว
+orion_awake
+  s1 HavG8CbRfwbBGr7ODoef say: [cool, confident, heroic battle cry] หมื่นดารา จงถล่มฟ้า!  cry: [short battle shout] ฮ่า! [pause] [confident, powerful] หมื่นดารา จงถล่มฟ้า!
+  s2 HavG8CbRfwbBGr7ODoef say: [cool, confident, heroic battle cry] ศรเทพดารา ทะลวงนภา!  cry: [short battle shout] ฮ่า! [pause] [confident, powerful] ศรเทพดารา ทะลวงนภา!
+  s3 HavG8CbRfwbBGr7ODoef say: [cool, confident, heroic battle cry] จบสิ้นกัน ใต้แสงดาว!  cry: [short battle shout] ฮ่า! [pause] [confident, powerful] จบสิ้นกัน ใต้แสงดาว!
+selene_awake
+  s1 qnMcmMhtPAuyxmKOREwd say: [gentle, holy, graceful, clear] แสงจันทร์ จงคืนชีวา!  cry: [soft warm breath] อา [pause] [holy, uplifting, powerful] แสงจันทร์ จงคืนชีวา!
+  s2 qnMcmMhtPAuyxmKOREwd say: [gentle, holy, graceful, clear] ปีกจันทรา จงโอบอุ้ม!  cry: [soft warm breath] อา [pause] [holy, uplifting, powerful] ปีกจันทรา จงโอบอุ้ม!
+  s3 qnMcmMhtPAuyxmKOREwd say: [gentle, holy, graceful, clear] ตื่นขึ้นเถิด ผู้กล้าของข้า!  cry: [soft warm breath] อา [pause] [holy, uplifting, powerful] ตื่นขึ้นเถิด ผู้กล้าของข้า!
+achilles_awake
+  s1 zJMi1TMBhFwUON5PDPXl say: [proud, heroic, powerful battle cry] อาชาคลื่น จงทะยาน!  cry: [short battle shout] ย้า! [pause] [proud, heroic, powerful] อาชาคลื่น จงทะยาน!
+  s2 zJMi1TMBhFwUON5PDPXl say: [proud, heroic, powerful battle cry] ไม่มีผู้ใด ขวางข้าได้!  cry: [short battle shout] ย้า! [pause] [proud, heroic, powerful] ไม่มีผู้ใด ขวางข้าได้!
+  s3 zJMi1TMBhFwUON5PDPXl say: [proud, heroic, powerful battle cry] มหาสมุทร จงตามข้า!  cry: [short battle shout] ย้า! [pause] [proud, heroic, powerful] มหาสมุทร จงตามข้า!
+artemis
+  s1 9q4mbZC1oAEl3JVyElmO say: [bright, cheerful, confident huntress battle cry] ดาบจันทร์ จงร่ายรำ!  cry: [bright energetic battle shout] ย้า! [pause] [bright, excited, confident] ดาบจันทร์ จงร่ายรำ!
+  s2 9q4mbZC1oAEl3JVyElmO say: [bright, cheerful, confident huntress battle cry] เล็งไว้แล้ว ไม่พลาดแน่!  cry: [bright energetic battle shout] ย้า! [pause] [bright, excited, confident] เล็งไว้แล้ว ไม่พลาดแน่!
+  s3 9q4mbZC1oAEl3JVyElmO say: [bright, cheerful, confident huntress battle cry] ตามข้ามา ออกล่ากัน!  cry: [bright energetic battle shout] ย้า! [pause] [bright, excited, confident] ตามข้ามา ออกล่ากัน!
+artemis_awake
+  s1 9q4mbZC1oAEl3JVyElmO say: [bright, powerful, triumphant huntress battle cry] กวางเทพ จงพุ่งทะยาน!  cry: [bright energetic battle shout] ฮ่า! [pause] [bright, powerful, triumphant] กวางเทพ จงพุ่งทะยาน!
+  s2 9q4mbZC1oAEl3JVyElmO say: [bright, powerful, triumphant huntress battle cry] พงไพร จงขานรับข้า!  cry: [bright energetic battle shout] ฮ่า! [pause] [bright, powerful, triumphant] พงไพร จงขานรับข้า!
+  s3 9q4mbZC1oAEl3JVyElmO say: [bright, powerful, triumphant huntress battle cry] หนีไม่พ้น หรอกนะ!  cry: [bright energetic battle shout] ฮ่า! [pause] [bright, powerful, triumphant] หนีไม่พ้น หรอกนะ!
+lycaon
+  jeera gIp818B2RBqPaQprWki6 say: [energetic, bright, confident young warrior battle cry] กรงเล็บจันทรา จงฟาดฟัน!
+  punya SgSoBOUAh0Dya9ECa1vz say: [energetic, bright, confident young warrior battle cry] กรงเล็บจันทรา จงฟาดฟัน!
+  niran R2jbFwhp4f53bA4vxWp5 say: [energetic, bright, confident young warrior battle cry] กรงเล็บจันทรา จงฟาดฟัน!
+  zie bcdIY58WBBzAMmef52NW say: [cool, calm, confident young warrior, clear voice] กรงเล็บจันทรา จงฟาดฟัน!
+  tent Kc5ZqCsKkGCOr0HsRKFC say: [cool, calm, confident young warrior, clear voice] กรงเล็บจันทรา จงฟาดฟัน!
+  ake JTfQv1rq84UdcXVunY5m say: [cool, calm, confident young warrior, clear voice] กรงเล็บจันทรา จงฟาดฟัน!
+lycaon_awake
+  jeera gIp818B2RBqPaQprWki6 say: [energetic, bright, confident young warrior battle cry] ราชันหมาป่า มาแล้ว!
+  punya SgSoBOUAh0Dya9ECa1vz say: [energetic, bright, confident young warrior battle cry] ราชันหมาป่า มาแล้ว!
+  niran R2jbFwhp4f53bA4vxWp5 say: [energetic, bright, confident young warrior battle cry] ราชันหมาป่า มาแล้ว!
+  zie bcdIY58WBBzAMmef52NW say: [cool, calm, confident young warrior, clear voice] ราชันหมาป่า มาแล้ว!
+  tent Kc5ZqCsKkGCOr0HsRKFC say: [cool, calm, confident young warrior, clear voice] ราชันหมาป่า มาแล้ว!
+  ake JTfQv1rq84UdcXVunY5m say: [cool, calm, confident young warrior, clear voice] ราชันหมาป่า มาแล้ว!
+
+== เสียงพูดอาร์เทมิส รอบ 3 2027-01-02 ผู้ใช้ขอโทนแบบเซอร์ซี (อย่างละ 3 เทค seed 1-3 CRY=1) แบบ 9-20 ไม่ใช้แล้ว
+  21-26 ปกติ 30-35 อเวค = marwell fDkWFUaAfGHOA27ybIHw (คนเดียวกับเซอร์ซีแบบ 11-12) เรียง say cry ทีละประโยค  27-29 และ 36-38 = ploy 0sPnRRCWw7m7D9d32tp5 say อย่างเดียว
+  say: [bright, energetic, excited battle cry] <ประโยค>  cry: [bright energetic battle shout] ย้า! [pause] [excited, powerful] <ประโยค>
+  ปกติ: ดาบจันทร์ จงร่ายรำ! / เล็งไว้แล้ว ไม่พลาดแน่! / ตามข้ามา ออกล่ากัน!
+  อเวค: กวางเทพ จงพุ่งทะยาน! / พงไพร จงขานรับข้า! / หนีไม่พ้น หรอกนะ!
+
 == ธีอา 2027-01-02 อัลติ (gen_eleven.py อย่างละ 2 แบบ เตรียมด้วย prep_ult.py) รอผู้ใช้เลือก
 hero_theia_upA .8 วิ: Warm sunlight gathering in a golden mirror, soft shimmering glass hum rising in pitch, soothing
 hero_theia_upB .8 วิ: Crystal prism rising, gentle glassy chimes and a soft choir breath going up, soothing
