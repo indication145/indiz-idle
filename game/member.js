@@ -29,7 +29,11 @@ function setTime(v) { if (!(v > 1.7e12 && v < 1e14)) return; const first = !t0; 
 const BKEY = part('indiz-idle-banners', srv.id); let bans = '', bansAt = 0;
 function setBans(l, keep) { const s = JSON.stringify(l); if (keep) bansAt = performance.now(); if (s === bans) return; bans = s; Core.setBanners(l, !!window.Lang && Lang.id === 'en'); if (!keep) return; try { localStorage.setItem(BKEY, s); } catch (e) { /* จำไม่ได้ */ } if (Member.onBanners) Member.onBanners(); }
 if (SB) { try { const l = JSON.parse(stored(BKEY)); if (Array.isArray(l)) setBans(l, false); } catch (e) { /* รอของใหม่ */ } }
-async function call(...a) { const j = await send(...a); if (j) { setTime(j.now); if (SB && Array.isArray(j.banners)) setBans(j.banners, true); if (Number.isInteger(j.roll)) Member.rolls = j.roll; if (Number.isInteger(j.era) && j.era !== Member.era) { Member.era = j.era; if (Member.onEra) Member.onEra(); } } return j; }
+// รอบเปิดของดันเจี้ยนพิเศษ (หน้าแอดมิน แท็บดันพิเศษ) จำไว้ในเครื่องแบบเดียวกัน
+const SOKEY = part('indiz-idle-souls', srv.id); let souls = '';
+function setSouls(l, keep) { const s = JSON.stringify(l); if (s === souls) return; souls = s; Core.setSouls(l); if (!keep) return; try { localStorage.setItem(SOKEY, s); } catch (e) { /* จำไม่ได้ */ } if (Member.onSouls) Member.onSouls(); }
+if (SB) { try { const l = JSON.parse(stored(SOKEY)); if (Array.isArray(l)) setSouls(l, false); } catch (e) { /* รอของใหม่ */ } }
+async function call(...a) { const j = await send(...a); if (j) { setTime(j.now); if (SB && Array.isArray(j.banners)) setBans(j.banners, true); if (SB && Array.isArray(j.souls)) setSouls(j.souls, true); if (Number.isInteger(j.roll)) Member.rolls = j.roll; if (Number.isInteger(j.era) && j.era !== Member.era) { Member.era = j.era; if (Member.onEra) Member.onEra(); } } return j; }
 async function send(name, body, keepalive, jwt) {
   if (SB) return supabase(name, body, keepalive, jwt);
   if (srv.id !== 1) throw new Error('เซิร์ฟเวอร์ Node มีเซิร์ฟเวอร์เดียว'); // ห้ามปนกับข้อมูลของเซิร์ฟเวอร์ 1
@@ -76,7 +80,7 @@ const Member = window.Member = {
   clock() { return t0 ? t0 + performance.now() - p0 : loose ? Date.now() : Member.floor || Date.now(); },
   async time() { try { await call('config'); } catch (e) { /* ลองใหม่รอบหน้า */ } },
   rolls: SB ? null : 0, onRolls: null, adopt: null, // rolls = สวิตช์กาชาบนเซิร์ฟเวอร์ 0 1 2 (supabase/gacha.sql) null = ยังไม่รู้ ห้ามสุ่มหรือแจกในเครื่อง, adopt = เซฟที่เล่นแบบไม่เข้าบัญชีแล้วเพิ่งผูกกับบัญชี (ui.js joined), onRolls(เซฟ, แถว) = ใส่ผลสุ่มที่ขาดลงเซฟ คืน true ถ้าใส่ได้
-  onBanners: null, freshBanners(max = 120e3) { if (SB && (!bansAt || performance.now() - bansAt > max)) { bansAt = performance.now(); Member.time(); } }, // ตู้เปลี่ยน (ตั้งจากหน้าแอดมิน), ถามรายการตู้ใหม่ถ้าของเดิมเก่าเกิน max
+  onSouls: null, onBanners: null, freshBanners(max = 120e3) { if (SB && (!bansAt || performance.now() - bansAt > max)) { bansAt = performance.now(); Member.time(); } }, // ตู้เปลี่ยน (ตั้งจากหน้าแอดมิน), ถามรายการตู้และรอบดันพิเศษใหม่ถ้าของเดิมเก่าเกิน max
   era: null, onEra: null, // era = เลขรอบของเซฟบนเซิร์ฟเวอร์ (null = ยังไม่รู้) เพิ่มขึ้นเมื่อล้างเซฟทั้งเซิร์ฟเวอร์
   stamp(s) { if (s.era < 0 && Member.era !== null) s.era = Member.era; return s; }, // เกมใหม่: ใส่เลขรอบปัจจุบัน
   open: false, hold: false, savedAt: 0, saveNo: 0, onMail: null, onShout: null, banned: '', // hold = กำลังเลือกเซฟ ห้ามบันทึกทับ

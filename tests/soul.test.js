@@ -23,6 +23,19 @@ test('เปิดตามวันของแต่ละเซิร์ฟ�
   at(D.days - 1, 22.9); assert.ok(g.canEnter(ID, 1)); assert.equal(g.soulAt(ID).left, 1); at(D.days - 1, 23.1); assert.ok(!g.canEnter(ID, 1)); assert.deepEqual(g.soulList(), []);
   at(3); Core.server = 2; assert.ok(!g.canEnter(ID, 1)); assert.deepEqual(g.soulList(), []); Core.server = 1; assert.ok(!g.canEnter(ID, 2)); const low = make({ best: 5, stage: 5 }); assert.ok(!low.canEnter(ID, 1));
 });
+test('รอบเปิดจากหน้าแอดมิน (setSouls): เปิดปิดตามเวลาจริง แทนวันในโค้ด รอบผิดรูปถูกข้าม', () => {
+  const T0 = Date.parse('2027-02-01T10:00:00+07:00'), H = 36e5, g = make(), HE = 's_heracles', now = h => { Core.clock = () => T0 + h * H; }, run = (id, a, b) => ({ id, start: T0 + a * H, stop: T0 + b * H });
+  try {
+    Core.setSouls([run(HE, 48, 480), run(ID, 0, 30), run('s_none', 0, 9), run('toString', 0, 9), run(ID, 9, 1), { id: ID, start: 'x', stop: 5 }, null]);
+    now(-5); assert.deepEqual([g.soulAt(ID).open, g.soulAt(ID).wait, g.canEnter(ID, 1)], [false, 1, false]); now(-30); assert.equal(g.soulAt(ID).wait, 2); now(0); assert.ok(g.canEnter(ID, 1)); assert.equal(g.soulAt(ID).start, '2027-02-01'); assert.equal(g.soulAt(ID).left, 2);
+    now(29.9); assert.equal(g.soulAt(ID).left, 1); assert.ok(g.canEnter(ID, 1)); now(30); assert.ok(!g.canEnter(ID, 1)); assert.deepEqual(g.soulList(), [HE]); assert.equal(g.soulAt(ID).left, 0);
+    // แตะดูดันที่ยังไม่เปิด ความคืบหน้าของดันที่เปิดอยู่ต้องไม่หาย
+    now(1); g.soulWin(ID); g.soulWin(ID); const keep = copy(g.s.soul); g.soulSure(HE); g.soulLeft(HE); g.allyWhy(HE, null, []); assert.deepEqual(g.s.soul, keep); assert.equal(g.soulLeft(ID), D.daily - 2);
+    // ปิดระหว่างสู้: ชนะแล้วยังนับในรอบเดิม  ต่อวันปิด = รอบเดิม  รอบใหม่ = เริ่มนับใหม่
+    now(31); g.soulWin(ID); assert.equal(g.s.soul.win, 3); Core.setSouls([run(ID, 0, 99)]); assert.ok(g.soulAt(ID).open); assert.equal(g.soulBox(ID).win, 3); now(200); Core.setSouls([run(ID, 0, 99), run(ID, 199, 300)]); assert.equal(g.soulSure(ID), 1); assert.equal(g.soulBox(ID).win, 0); assert.equal(g.s.soul.start, '2027-02-09');
+    assert.equal(Core.soulDays(), 6 + 6); Core.setSouls([]); assert.deepEqual(g.soulList(), []); assert.ok(!g.canEnter(ID, 1));
+  } finally { Core.setSouls(null); } at(0); assert.ok(g.soulAt(ID).open);
+});
 test('ชนะครั้งแรกได้ฮีโร่ ชนะครบ daily แล้วหมดวัน วันใหม่กลับมา กวาดล้างไม่ได้ แพ้ไม่เสียรอบ', () => {
   at(0); const g = make(), e = play(g); assert.equal(e.type, 'loot'); assert.deepEqual([e.hero.id, e.hero.isNew, e.first], [S.hero, true, true]); assert.ok(g.s.heroes[S.hero]); assert.equal(g.sweep(ID, 1), null); assert.equal(g.soulLeft(ID), D.daily - 1); assert.equal(g.s.team.join(), T.join());
   for (let i = 1; i < D.daily; i++) assert.equal(play(g).type, 'loot'); assert.equal(g.soulLeft(ID), 0); assert.ok(!g.canEnter(ID, 1)); at(1); assert.equal(g.soulLeft(ID), D.daily);

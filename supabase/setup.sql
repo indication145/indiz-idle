@@ -113,7 +113,18 @@ create or replace function indiz.banner_json(b indiz.banners) returns jsonb lang
   select jsonb_build_object('id', b.id, 'name', b.name, 'en', b.en, 'up', b.up, 'ssr', to_jsonb(b.ssr), 'start', floor(extract(epoch from b.start) * 1000), 'stop', floor(extract(epoch from b.stop) * 1000)) $$;
 create or replace function indiz.banner_list() returns jsonb language sql stable set search_path = '' as $$
   select coalesce(jsonb_agg(indiz.banner_json(b) order by b.start, b.id), '[]'::jsonb) from indiz.banners b where b.start < now() + interval '1 day' $$;
-create or replace function public.indiz_config() returns jsonb language sql stable security definer set search_path = '' as $$ select jsonb_build_object('open', true, 'roll', coalesce((select c.v from indiz.conf c where c.k = 'roll'), 0), 'era', indiz.era(), 'banners', indiz.banner_list(), 'now', floor(extract(epoch from now()) * 1000)) $$;
+-- ดันเจี้ยนพิเศษ (ผู้ใช้ให้ทำ 2027-01-02) รอบเปิดตั้งจากหน้าแอดมิน แท็บดันพิเศษ  soul = id ใน DATA.souls.list ของ core.js (บอส รางวัล บุกยึดอยู่ในโค้ด)  เปิดได้ทีละดัน เพราะเซฟจำความคืบหน้าได้รอบเดียว
+do $$ begin
+  if to_regclass('indiz.souls') is null then
+    create table indiz.souls (id bigint generated always as identity primary key, soul text not null check (soul ~ '^s_[a-z0-9_]{1,30}$'), start timestamptz not null, stop timestamptz not null, at timestamptz not null default now(), check (stop >= start));
+    insert into indiz.souls (soul, start, stop) values ('s_circe', '2026-12-26 23:00+07', '2027-01-15 23:00+07');
+  end if;
+end $$;
+alter table indiz.souls enable row level security;
+-- ที่ส่งให้เกม: รอบที่เปิดแล้ว (รวมที่เพิ่งปิด ไว้ให้ไฟต์ที่ค้างจบได้) และรอบที่จะเปิดใน 1 วัน  ไกลกว่านั้นไม่ส่ง
+create or replace function indiz.soul_list() returns jsonb language sql stable set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', x.soul, 'start', floor(extract(epoch from x.start) * 1000), 'stop', floor(extract(epoch from x.stop) * 1000)) order by x.start, x.id), '[]'::jsonb) from indiz.souls x where x.start < now() + interval '1 day' and x.stop > now() - interval '60 days' and x.stop > x.start $$;
+create or replace function public.indiz_config() returns jsonb language sql stable security definer set search_path = '' as $$ select jsonb_build_object('open', true, 'roll', coalesce((select c.v from indiz.conf c where c.k = 'roll'), 0), 'era', indiz.era(), 'banners', indiz.banner_list(), 'souls', indiz.soul_list(), 'now', floor(extract(epoch from now()) * 1000)) $$;
 
 -- เลิกใช้การเข้าด้วยอีเมลเปล่า: ลบฟังก์ชันเก่าและให้ทุกคนเข้าใหม่ (ทำครั้งเดียว รันซ้ำไม่หลุดอีก)
 do $$ begin if to_regprocedure('public.indiz_join(text)') is not null then update indiz.members set token = null; drop function public.indiz_join(text); end if; end $$;

@@ -302,6 +302,7 @@ const DATA = {
   pull: { cost1: 220, cost10: 2000, pity: 5, ssr: 30, shout: 2, rates: { SSR: 6, SR: 38, R: 28, N: 28 } },
   // ดันเจี้ยนพิเศษ: ตู้ตามช่วงเวลา บอสคือฮีโร่ประจำตู้ ชนะแล้วมีโอกาสได้ตัวนั้น  ฮีโร่ในตารางนี้ไม่ออกจากกาชาทุกตู้และฮีโร่แจกฟรี
   // daily = ชนะได้วันละกี่รอบ (แพ้ไม่เสีย), days = เปิดกี่วัน, rate = โอกาสได้ฮีโร่ต่อการชนะ, pity = ได้แน่นอนภายในกี่ชนะ (ชนะครั้งแรกของตู้ได้แน่นอน), stone = หินธาตุเมื่อไม่ได้ฮีโร่, cap = ผลลดได้ไม่เกินเท่าไร
+  // วันเปิดปิดบนเว็บจริงมาจากหน้าแอดมิน แท็บดันพิเศษ (ตาราง souls > Core.setSouls) เปิดซ้ำได้หลายรอบ  start กับ days ในนี้ใช้เฉพาะตอนไม่มีเซิร์ฟเวอร์  ดันใหม่ใส่ใน list แล้วขึ้นให้ตั้งวันในหน้าแอดมินเอง
   // list.<id>: start = วันเปิดของแต่ละเซิร์ฟเวอร์ { เลขเซิร์ฟเวอร์: 'ปี-เดือน-วัน' } ว่าง = ยังไม่เปิด (วันใหม่เริ่ม 23:00 ของคืนก่อนหน้า ปิดเองเมื่อครบ days), star = ดาวของบอส, duel = เลือดและพลังโจมตีบอส
   // raid = ข้อมูลบุกยึด { id ฮีโร่ในทีม, stat: atk hp ult (ดาเมจอัลติ) care (โล่และการฟื้นเลือด), v (ติดลบ = ตัวแดง), el = มีผลเฉพาะธาตุนี้ }  id ตู้ห้ามเปลี่ยน เซฟผูกไว้
   souls: { name: 'หฤโหด', lv: 400, daily: 3, days: 20, rate: .1, pity: 3, stone: 24, cap: .8,
@@ -311,7 +312,7 @@ const DATA = {
       { id: 'tharawadi', stat: 'atk', el: 'water', v: .6 }, { id: 'proteus', stat: 'ult', v: .5 }, { id: 'triton', stat: 'atk', el: 'water', v: .3 },
       { id: 'thetis', stat: 'care', v: .5 }, { id: 'glaucus', stat: 'hp', el: 'water', v: .5 }, { id: 'hypnos', stat: 'hp', v: .3 }, { id: 'nyx', stat: 'atk', v: .3 },
       { id: 'orion', stat: 'atk', v: -.5 }, { id: 'atalanta', stat: 'hp', v: -.3 }] },
-    // ผู้ใช้ยืนยันบุกยึดชุดนี้ 2027-01-02 วันเปิดผู้ใช้กำหนดเอง  ตอนเปิดต้องย้ายเฮราคลีสจาก DATA.soon ไป DATA.heroes
+    // ผู้ใช้ยืนยันบุกยึดชุดนี้ 2027-01-02 วันเปิดผู้ใช้กำหนดเองในหน้าแอดมิน  เปิดได้ทั้งที่เฮราคลีสยังอยู่ใน DATA.soon
     s_heracles: { name: 'ป่าราชสีห์คลั่ง', hero: 'heracles', start: { 1: '', 2: '' }, scene: 8, mons: ['stump', 'harpy'], star: 15, duel: { hp: .8, atk: 1.3, time: Infinity }, raid: [
       { id: 'suriyan', stat: 'atk', el: 'fire', v: .6 }, { id: 'theia', stat: 'ult', v: .3 }, { id: 'medea', stat: 'ult', v: .5 }, { id: 'eos', stat: 'care', v: .5 },
       { id: 'prometheus', stat: 'hp', el: 'fire', v: .3 }, { id: 'hephaestus', stat: 'hp', el: 'fire', v: .5 }, { id: 'hestia', stat: 'atk', el: 'fire', v: .3 }, { id: 'hypnos', stat: 'hp', v: .3 },
@@ -821,6 +822,12 @@ function setBanners(list, en) {
     B[b.id] = { name: en && text(b.en) || text(b.name) || DATA.heroes[b.up].name, up: b.up, mul: 2, ssr, start: ms(b.start), stop: ms(b.stop) };
   }
 }
+// รอบเปิดของดันเจี้ยนพิเศษจากเซิร์ฟเวอร์ [{ id, start, stop }] เวลาเป็นมิลลิวินาที แทนวันเปิดในโค้ดทั้งหมด  ดันที่เกมรุ่นนี้ไม่รู้จักถูกข้าม  ไม่ใช่รายการ = กลับไปใช้วันในโค้ด
+let soulRuns = null;
+function setSouls(list) { const ok = v => Number.isFinite(v) && v > 0; soulRuns = Array.isArray(list) ? list.filter(r => r && typeof r.id === 'string' && Object.hasOwn(SOUL, r.id) && ok(r.start) && ok(r.stop) && r.stop > r.start).map(({ id, start, stop }) => ({ id, start, stop })).sort((a, b) => a.start - b.start) : null; }
+function soulRounds(id) { if (soulRuns) return soulRuns.filter(r => r.id === id); const d = SOUL[id].start[api.server]; if (!d) return []; const start = Date.parse(d + 'T00:00:00+07:00') - (24 - DATA.resetHour) * 36e5; return [{ id, start, stop: start + DATA.souls.days * 864e5 }]; }
+// วันที่เคยเปิดรวมทุกรอบจนถึงตอนนี้ (หน้าแอดมินใช้คิดเพดานตรวจเซฟ)
+const soulDays = () => Object.keys(SOUL).flatMap(soulRounds).filter(r => r.start <= api.clock()).reduce((a, r) => a + Math.ceil((r.stop - r.start) / 864e5) + 1, 0);
 // ภารกิจของตู้เรทอัพจากภายนอก: รับได้ไม่เกินขั้นที่ครบ  ตู้ที่ยังไม่รู้จักเก็บไว้ก่อน เพราะรายการตู้มาจากเซิร์ฟเวอร์ทีหลังเซฟได้
 function cleanMile(j) {
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, int = (v, max) => typeof v === 'number' && Number.isFinite(v) ? Math.floor(Math.min(max, Math.max(0, v))) : 0;
@@ -1588,14 +1595,16 @@ class Game {
   // สิทธิ์ดันเจี้ยนทองที่เหลือวันนี้ เริ่มใหม่ตอน resetHour
   goldBox(now = api.clock()) { const { day } = arenaDay(now); if (this.s.goldRun.day !== day) this.s.goldRun = { day, n: 0, x: this.s.goldRun.x || 0 }; return this.s.goldRun; }
   // ---------- ดันเจี้ยนพิเศษ (DATA.souls)
-  // ตู้นี้วันนี้: open = เปิดอยู่, left = เหลือกี่วันรวมวันนี้, wait = อีกกี่วันเปิด (0 = เปิดแล้วหรือยังไม่กำหนดวัน)
+  // รอบตอนนี้ของดันนี้ (เปิดอยู่ > รอบถัดไป > รอบล่าสุดที่ปิดแล้ว): start = วันของรอบ ใช้แยกรอบในเซฟ, open = เปิดอยู่, left = เหลือกี่วันรวมวันนี้, wait = อีกกี่วันเปิด (0 = เปิดแล้วหรือยังไม่กำหนดวัน), at stop = เวลาเปิดปิด
   soulAt(id, now = api.clock()) {
-    const start = SOUL[id].start[api.server] || ''; if (!start) return { start, open: false, left: 0, wait: 0 };
-    const n = Math.round((Date.parse(arenaDay(now).day) - Date.parse(start)) / 864e5), D = DATA.souls.days; return { start, open: n >= 0 && n < D, left: n >= 0 ? Math.max(0, D - n) : D, wait: Math.max(0, -n) };
+    const l = soulRounds(id), r = l.find(r => r.start <= now && now < r.stop) || l.find(r => r.start > now) || l[l.length - 1]; if (!r) return { start: '', open: false, left: 0, wait: 0, at: 0, stop: 0 };
+    const day = t => Date.parse(arenaDay(t).day), from = Math.max(now, r.start);
+    return { start: arenaDay(r.start).day, open: now >= r.start && now < r.stop, left: now < r.stop ? Math.round((day(r.stop - 1) - day(from)) / 864e5) + 1 : 0, wait: now < r.start ? Math.ceil((r.start - now) / 864e5) : 0, at: r.start, stop: r.stop };
   }
   // ตู้ที่ต้องแสดง: เปิดอยู่ หรือกำหนดวันเปิดแล้ว
   soulList(now = api.clock()) { return Object.keys(SOUL).filter(id => { const a = this.soulAt(id, now); return a.open || a.wait > 0; }); }
-  soulBox(id, now = api.clock()) { const { start } = this.soulAt(id, now), { day } = arenaDay(now); let s = this.s.soul; if (s.id !== id || s.start !== start) s = this.s.soul = { id, start, day, n: 0, win: 0, miss: 0, help: [] }; s.help = s.help || []; if (s.day !== day) { s.day = day; s.n = 0; s.help = []; } return s; }
+  // ความคืบหน้าของรอบนี้  ดันที่ไม่ได้เปิดอยู่ได้กล่องเปล่าที่ไม่ลงเซฟ จะได้ไม่ล้างของดันที่เปิดอยู่ตอนแตะดู
+  soulBox(id, now = api.clock()) { const { start, open } = this.soulAt(id, now), { day } = arenaDay(now); let s = this.s.soul; if (s.id !== id || s.start !== start) { s = { id, start, day, n: 0, win: 0, miss: 0, help: [] }; if (open) this.s.soul = s; } s.help = s.help || []; if (s.day !== day) { s.day = day; s.n = 0; s.help = []; } return s; }
   // ยืมตัวนี้ลงดันกับทีมนี้ได้ไหม: '' = ได้, 'team' = มีตัวนี้ในทีมแล้ว, 'used' = วันนี้ชนะกับเพื่อนคนนี้ไปแล้ว, 'bad' = ใช้ไม่ได้ (แพ้ไม่นับ)
   allyWhy(id, ally, team) { return !SOUL[id] || !cleanAlly(ally) ? 'bad' : team.includes(ally.id) ? 'team' : this.soulBox(id).help.includes(ally.who) ? 'used' : ''; }
   soulLeft(id, now = api.clock()) { return this.soulAt(id, now).open ? Math.max(0, DATA.souls.daily - this.soulBox(id, now).n) : 0; }
@@ -2171,6 +2180,6 @@ function fmt(n) {
 }
 
 // clock = เวลาที่ใช้คิดของรายวัน กุญแจ พรีเมียม  หน้าเกมเปลี่ยนเป็นเวลาเซิร์ฟเวอร์ (Member.clock) ห้ามเรียก Date.now() ตรงๆ ในระบบเกม
-const api = { setBanners, clock: () => Date.now(), server: 1 /* เซิร์ฟเวอร์ที่เล่นอยู่ (ui.js ตั้งให้) */, cleanMile, cleanMaze, mazeMap, soulOnly, soulGear, cleanAlly, palCode, grow, costTo, skillUps, skillAt, towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, weekWait, arenaSoft, arenaDelta, raidEl, raidPrize };
+const api = { setBanners, setSouls, soulRounds, soulDays, clock: () => Date.now(), server: 1 /* เซิร์ฟเวอร์ที่เล่นอยู่ (ui.js ตั้งให้) */, cleanMile, cleanMaze, mazeMap, soulOnly, soulGear, cleanAlly, palCode, grow, costTo, skillUps, skillAt, towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, weekWait, arenaSoft, arenaDelta, raidEl, raidPrize };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : globalThis);

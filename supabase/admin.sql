@@ -171,6 +171,37 @@ begin
   insert into indiz.audit (who, act, data) values (a, case when b.start > now() then 'banner_del' else 'banner_off' end, jsonb_build_object('banner', b.id, 'title', b.name)); return '{"ok": true}'::jsonb;
 end $$;
 
+-- ดันเจี้ยนพิเศษ (ตาราง indiz.souls ใน setup.sql ผู้ใช้ให้ทำ 2027-01-02): รอบเปิดทั้งหมด
+create or replace function public.indiz_admin_souls() returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare a text := indiz.admin();
+begin return jsonb_build_object('now', floor(extract(epoch from now()) * 1000), 'list', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'soul', x.soul, 'start', floor(extract(epoch from x.start) * 1000), 'stop', floor(extract(epoch from x.stop) * 1000)) order by x.start desc, x.id desc), '[]'::jsonb) from indiz.souls x)); end $$;
+-- id ว่าง = รอบใหม่ (วันเปิดที่ผ่านมาแล้ว = เปิดทันที)  รอบที่เคยเปิดแล้วแก้ได้แค่วันปิด เพราะผู้เล่นนับการันตีของรอบนั้นไปแล้ว  ดันนี้มีในเกมจริงไหม หน้าแอดมินเลือกจากรายชื่อในเกมให้
+create or replace function public.indiz_admin_soul_set(id bigint, soul text, start timestamptz, stop timestamptz) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz.admin(); b indiz.souls; k text := $2; s timestamptz := case when $3 is not null then greatest($3, now()) end; n bigint;
+begin
+  lock table indiz.souls in share row exclusive mode;
+  if $1 is not null then
+    select * into b from indiz.souls x where x.id = $1; if b.id is null then perform indiz.bad(404, 'ไม่พบรอบนี้'); end if;
+    k := b.soul; if b.start <= now() then s := b.start; end if;
+  end if;
+  if coalesce(k, '') !~ '^s_[a-z0-9_]{1,30}$' then perform indiz.bad(400, 'เลือกดันเจี้ยนก่อน'); end if;
+  if s is null or $4 is null or not isfinite(s) or not isfinite($4) then perform indiz.bad(400, 'ใส่วันเปิดและวันปิด'); end if;
+  if $4 <= greatest(s, now()) then perform indiz.bad(400, 'วันปิดต้องอยู่หลังวันเปิดและยังมาไม่ถึง'); end if;
+  if $4 > s + interval '1 year' then perform indiz.bad(400, 'เปิดได้ไม่เกิน 1 ปีต่อรอบ'); end if;
+  if exists (select 1 from indiz.souls x where x.id is distinct from $1 and x.start < $4 and x.stop > s) then perform indiz.bad(409, 'ช่วงนี้มีดันพิเศษเปิดอยู่แล้ว เปิดได้ทีละดัน'); end if;
+  if b.id is null then insert into indiz.souls (soul, start, stop) values (k, s, $4) returning souls.id into n;
+  else n := b.id; update indiz.souls x set start = s, stop = $4, at = now() where x.id = n; end if;
+  insert into indiz.audit (who, act, data) values (a, case when b.id is null then 'soul_new' else 'soul_set' end, jsonb_build_object('soul', k, 'start', s, 'stop', $4)); return jsonb_build_object('id', n);
+end $$;
+-- เปิดอยู่ = ปิดทันที  ยังไม่เปิด = ลบทิ้ง
+create or replace function public.indiz_admin_soul_off(id bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz.admin(); b indiz.souls;
+begin
+  lock table indiz.souls in share row exclusive mode; select * into b from indiz.souls x where x.id = $1; if b.id is null then perform indiz.bad(404, 'ไม่พบรอบนี้'); end if;
+  if b.start > now() then delete from indiz.souls x where x.id = $1; elsif b.stop > now() then update indiz.souls x set stop = now(), at = now() where x.id = $1; else perform indiz.bad(409, 'รอบนี้ปิดไปแล้ว'); end if;
+  insert into indiz.audit (who, act, data) values (a, case when b.start > now() then 'soul_del' else 'soul_off' end, jsonb_build_object('soul', b.soul)); return '{"ok": true}'::jsonb;
+end $$;
+
 -- Supabase ให้สิทธิ์ฟังก์ชันใหม่ใน public กับ anon เอง จึงต้องถอนตรงๆ
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'indiz\_admin\_%' loop

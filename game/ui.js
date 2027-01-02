@@ -257,7 +257,9 @@ const mapSeg = () => `<div class="mtab${game.mazeOpen() ? ' five' : ''}" role="g
 const dgFil = () => `<div class="dgfil" role="group" aria-label="เลือกประเภทดันเจี้ยน">${[['dgall', 'ทั้งหมด'], ['dungeon', 'รูน'], ['mats', 'วัตถุดิบ'], ['golds', 'ทอง']].map(([t, n]) => `<button data-tab="${t}" aria-pressed="${tab === t}"${DTYPE[t] ? ` id="seg-${t}"` : ''}><b>${n}</b>${DTYPE[t] ? `<small>${keyIco(DTYPE[t])}<span id="fk-${DTYPE[t]}"></span></small>` : `<small>${Object.keys(DG).length} แห่ง</small>`}</button>`).join('')}</div>`;
 const dgList = type => `<div class="dgs">${Object.keys(DG).filter(id => game.dgType(id) === type).map(dgZone).join('')}</div>`;
 // ---------- ดันเจี้ยนพิเศษ (DATA.souls): แบนเนอร์ในแท็บทั้งหมด > หน้าเตรียมสู้ soulInfo > ข้อมูลบุกยึด raidShow  ตัวเลขทั้งหมดอ่านจากระบบ
-const soulEnd = id => { const a = game.soulAt(id); return a.open ? a.left > 1 ? `เหลือ ${a.left} วัน` : 'วันสุดท้าย' : a.wait ? `เปิดในอีก ${a.wait} วัน` : 'ปิดแล้ว'; };
+const soulEnd = id => { const a = game.soulAt(id); return a.open ? a.left > 1 ? `เหลือ ${a.left} วัน` : 'วันสุดท้าย' : a.wait ? a.at - now() < 864e5 ? `เปิดในอีก ${Math.ceil((a.at - now()) / 36e5)} ชม.` : `เปิดในอีก ${a.wait} วัน` : 'ปิดแล้ว'; };
+Member.onSouls = () => { if (['dgall', 'heroes'].includes(tab)) whenFree(() => { if (['dgall', 'heroes'].includes(tab)) redraw(); }); };
+const soulNew = id => Object.hasOwn(DATA.soon, id) && Object.keys(SOUL).some(k => SOUL[k].hero === id && game.soulAt(k).open); // ฮีโร่ใหม่ที่ดันกำลังเปิด: ขึ้นในหน้าฮีโร่แม้ยังไม่มี
 const soulBan = id => { const d = SOUL[id], a = game.soulAt(id), n = game.soulLeft(id); return `<span class="ban soul ${d.el}"><span class="art" style="background-image:url(assets/dungeons/soul_${d.hero}.webp)"></span><span class="tag">${soulEnd(id)}</span><span class="ttl"><b>${d.name}</b><small>${elk(d.el)}${DNAME.soul}</small><span class="drops"><span><i class="rar SSR">SSR</i>${H[d.hero].name}</span></span></span></span>
     <span class="dgbar"><b>${SO.name}</b><span><i style="transform:scaleX(${n / SO.daily})"></i><em>${a.open ? `วันนี้เหลือ ${n}/${SO.daily} รอบ` : 'ยังไม่เปิด'}</em></span></span>`; };
 const soulZone = () => { const l = game.soulList(); return l.length ? `<h3 class="ghead">${DNAME.soul}</h3><div class="dgs">${l.map(id => `<button class="dgb" data-floor="${id}:1">${soulBan(id)}</button>`).join('')}</div>` : ''; };
@@ -329,7 +331,7 @@ const heroCard = id => { const d = H[id], h = game.s.heroes[id]; return h
   : `<button class="hc locked" data-go="${Core.soulOnly(id) ? 'dgall' : 'gacha'}" aria-label="${d.name} ยังไม่มี ${Core.soulOnly(id) ? 'ได้จากดันเจี้ยนพิเศษ' : 'ไปอัญเชิญ'}">${card3(id, '')}${rim(id)}<span class="foot"><b>${d.name}</b><span class="cls">${ico(CLS[d.cls])}${DATA.classes[d.cls].name}</span></span>${elem(id)}${rar(id)}</button>`; };
 // ลำดับในหน้าฮีโร่ ลูกศรซ้ายขวาในหน้าตัวละครใช้ลำดับเดียวกัน (stepIds)
 const heroSort = by => {
-  const ids = [...Object.keys(H), ...URS.filter(id => game.s.heroes[id])].filter(id => !by || H[id].cls === by), r = id => RARE.indexOf(H[id].rare);
+  const ids = [...Object.keys(H), ...URS.filter(id => game.s.heroes[id] || soulNew(id))].filter(id => !by || H[id].cls === by), r = id => RARE.indexOf(H[id].rare);
   const elf = ELVES.filter(id => game.s.heroes[id] && (!by || H[id].cls === by)), team = game.s.teams[seeNo()].filter(id => ids.includes(id) || elf.includes(id)), own = ids.filter(id => game.s.heroes[id] && !team.includes(id)).sort((a, b) => r(a) - r(b) || game.s.heroes[b].star - game.s.heroes[a].star || game.s.heroes[b].lv - game.s.heroes[a].lv), no = ids.filter(id => !game.s.heroes[id]).sort((a, b) => r(a) - r(b));
   return { ids, team, own, no, elf: elf.filter(id => !team.includes(id)) }; };
 // ตามสายที่กรองอยู่ ถ้าในสายมีตัวเดียวหรือเปิดตัวนอกสาย ใช้ทุกตัว
@@ -392,7 +394,7 @@ async function mileTap(i) {
 }
 function openTab(t) {
   if (game.noHero() && t !== 'gacha' && t !== 'shop') { if (tab === 'gacha' && !dlg.open) toast('อัญเชิญฮีโร่คนแรกก่อน'); t = 'gacha'; } // ยังไม่มีฮีโร่: อยู่ที่ตู้กาชาจนกว่าจะอัญเชิญ
-  tab = t; peek = null; if (t !== 'runes') { bagM = bagL = false; bagT.clear(); bagSel = null; } const nav = { hero: 'heroes', dgall: 'battle', dungeon: 'battle', mats: 'battle', golds: 'battle', runes: 'battle', arena: 'battle', tower: 'battle', raid: 'battle', maze: 'battle' }[t] || t; if (t === 'arena') arenaUI.load(); if (t === 'raid') raidUI.load(); if (t === 'gacha') Member.freshBanners();
+  tab = t; peek = null; if (t !== 'runes') { bagM = bagL = false; bagT.clear(); bagSel = null; } const nav = { hero: 'heroes', dgall: 'battle', dungeon: 'battle', mats: 'battle', golds: 'battle', runes: 'battle', arena: 'battle', tower: 'battle', raid: 'battle', maze: 'battle' }[t] || t; if (t === 'arena') arenaUI.load(); if (t === 'raid') raidUI.load(); if (t === 'gacha' || DTYPE[t] || t === 'dgall') Member.freshBanners();
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === nav));
   $('nav').hidden = t === 'hero'; $('subnav').hidden = t !== 'hero'; $('battle').hidden = t !== 'battle'; $('panel').hidden = t === 'battle';
   $('panel').setAttribute('aria-labelledby', 't-' + nav); $('panel').innerHTML = ''; if (t === 'map') toPage(chapOf(game.s.stage)); else redraw(); if (t === 'battle') fit();
@@ -2330,7 +2332,7 @@ function step(now, seen) {
     let dt = Math.min(left, 1) * game.pace(); while (dt > 0) { const s = Math.min(dt, 1 / 30); game.tick(s); dt -= s; } events(quiet || arenaUI.on || raidUI.on); }
   if (seen) { arenaUI.frame(real); raidUI.frame(real); }
   if (seen && tab === 'battle') { view.draw(Math.min(real, .1) * anim()); coolers(); }
-  if ((ui += real) > .2) { ui = 0; if (seen) { refresh(); nextShout(); } } if ((sv += real) > 5) { sv = 0; store(); } if ((cl += real) > 60) { cl = 0; sync(); friendPoll(); if (!Member.timed) Member.time(); }
+  if ((ui += real) > .2) { ui = 0; if (seen) { refresh(); nextShout(); } } if ((sv += real) > 5) { sv = 0; store(); } if ((cl += real) > 60) { cl = 0; sync(); friendPoll(); if (!Member.timed) Member.time(); Member.freshBanners(9e5); }
 }
 function events(quiet) {
   for (const e of game.ev) {
