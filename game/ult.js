@@ -401,7 +401,7 @@ P.stage = function (k, dt, list, back) {
   for (const o of list) { const s = on(o); if (!s) continue; const c = KIND[s.kind], x = o.u.x, y = GY + o.u.y; // ลำแสงส่องจากบนลงที่ตัว
     k.save(); k.globalCompositeOperation = 'lighter'; const g = k.createLinearGradient(0, -this.top, 0, y); g.addColorStop(0, c[0] + '00'); g.addColorStop(1, c[0] + '66'); k.globalAlpha = s.a; k.fillStyle = g; k.beginPath(); k.moveTo(x - 16, -this.top); k.lineTo(x + 16, -this.top); k.lineTo(x + 82, y); k.lineTo(x - 82, y); k.fill(); k.restore(); glow(k, c[0], x, y, 100, s.a * .7, 24); }
   back();
-  for (const o of list) { const s = on(o); if (!s) continue; const z = 1 + (this.land ? .6 : .8) * (1 - (1 - s.a) ** 3), x = o.u.x, y = GY + o.u.y; k.save(); k.translate(x, y); k.scale(z, z); k.translate(-x, -y); o.draw(); k.restore(); }
+  for (const o of list) if (on(o)) o.draw(); // ขนาดเท่าเดิม ไม่ขยาย (ผู้ใช้กำหนด)
 };
 // ชั้นหลังตัวละคร: ฉากมืด ดวงดาวใหญ่ แฉกแสง วงเวท
 P.ultBack = function (k, dt) {

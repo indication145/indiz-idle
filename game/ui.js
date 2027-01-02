@@ -23,7 +23,7 @@ const ELEM = Object.fromEntries([...Object.keys(H), ...URS, ...ELVES].map(id => 
 
 // ---------- เสียงสั้นๆ
 const lastPlay = {}; // เสียงอัลติอยู่ใน sound.js ใช้เครื่องเสียงร่วมกัน
-const SNDON = { ui: true, gacha: true, battle: true, fx: false, hit: true, ult: true, music: true }, anySnd = Object.values(SNDON).includes(true); // เสียงแยกเป็นส่วน เปิดทีละส่วนหลังผู้ใช้ approve ตามแผนใน ROADMAP.md หัวข้อ 19  ui = ปุ่มและเมนู (เปิดแล้ว 2026-12-30) gacha = อัญเชิญ  battle = ผลการต่อสู้  fx = เสียงบี๊บเดิมของฉากอัพดาวและบอสโลก  music = เพลงพื้นหลัง
+const SNDON = { ui: true, gacha: true, battle: true, fx: false, hit: true, ult: true, voice: true, music: true }, anySnd = Object.values(SNDON).includes(true); // เสียงแยกเป็นส่วน เปิดทีละส่วนหลังผู้ใช้ approve ตามแผนใน ROADMAP.md หัวข้อ 19  ui = ปุ่มและเมนู (เปิดแล้ว 2026-12-30) gacha = อัญเชิญ  battle = ผลการต่อสู้  fx = เสียงบี๊บเดิมของฉากอัพดาวและบอสโลก  music = เพลงพื้นหลัง
 for (const k of ['pointerup', 'keydown']) addEventListener(k, () => { if (anySnd && game.s.sound) Sound.ctx(); }); // มือถือปลดล็อกเสียงได้เฉพาะตอนแตะจอ
 const beep = (f, d, type = 'square', v = .035, to) => {
   if (!SNDON.fx || !game.s.sound) return; const n = performance.now(); if (n - (lastPlay[f] || 0) < 70) return; lastPlay[f] = n;
@@ -60,7 +60,7 @@ const longSnd = (part, k, rate) => { if (SNDON[part] && game.s.sound && !documen
 // จังหวะต้องตรงกับ seq ใน game/admin/sounds.js ที่ผู้ใช้ฟังแล้วเลือก: คริสตัลเปลี่ยนสีครั้งหนึ่งเสียงสูงขึ้นหนึ่งขั้น  best = ระดับสูงสุดที่ได้
 const GA = { charge: i => gaSnd('charge', [1, 1.12, 1.26, 1.42][i]), open: best => gaSnd({ SR: 'sr', SSR: 'ssr' }[best] || 'card'), card: k => gaSnd(k === 'SSR' ? 'ssr' : 'card') };
 // skill foeult = เสียงอัลติ ดังเฉพาะเอฟเฟกต์ระดับสูง (View.level 2) เพราะระดับอื่นไม่มีภาพท่า  ok = สำเร็จ  gift = ได้ของ  no = ไม่สำเร็จ ใช้กับสิ่งที่ผู้เล่นกดเอง  win lose = ผลการต่อสู้  first boss fail = เหตุการณ์จากเกม ดังเฉพาะตอนเห็นสนามรบ (first ดังเฉพาะด่านบอส)  rise burst (ฉากอัพดาว) ยังไม่มีเสียงใหม่ เงียบไว้
-const SND = { win: () => longSnd('battle', 'win'), lose: () => longSnd('battle', 'lose'), foe: () => longSnd('battle', 'boss'), ok: () => uiSnd('win'), gift: () => uiSnd('reward'), no: () => uiSnd('fail'), dmg: (e, rate) => { if (SNDON.hit && game.s.sound && e.by && !document.hidden && (rate || tab === 'battle')) Sound.hit(View.WEAPON[e.by] || 'slash', e.again, e.by); }, skill: (e, rate) => { if (SNDON.ult && View.level === 2 && game.s.sound && !document.hidden && (rate || tab === 'battle')) Sound.ult(e, View.hitAt(e), { rate: rate || anim() }); }, foeult: e => { if (SNDON.ult && View.level === 2 && game.s.sound && !document.hidden && tab === 'battle') Sound.ult(e, View.hitAt(e), { rate: anim(), vol: .7 }); }, first: e => { if (tab === 'battle' && game.isBossStage(e.st)) SND.win(); }, rise: i => { beep(330 + i * 130, .45, 'triangle', .06, 520 + i * 220); setTimeout(() => beep(700 + i * 260, .25, 'sine', .04), 90); }, burst: k => { beep(140, .6, 'sawtooth', .05, 40); if (k === 'SSR') [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, i === 4 ? .7 : .22, 'triangle', .07), 120 + i * 95)); else setTimeout(() => beep(880, .2), 110); }, fail: () => { if (tab === 'battle') SND.lose(); }, boss: () => { if (tab === 'battle') SND.foe(); } };
+const SND = { win: () => longSnd('battle', 'win'), lose: () => longSnd('battle', 'lose'), foe: () => longSnd('battle', 'boss'), ok: () => uiSnd('win'), gift: () => uiSnd('reward'), no: () => uiSnd('fail'), dmg: (e, rate) => { if (SNDON.hit && game.s.sound && e.by && !document.hidden && (rate || tab === 'battle')) Sound.hit(View.WEAPON[e.by] || 'slash', e.again, e.by); }, skill: (e, rate, foe) => { if (View.level !== 2 || !game.s.sound || document.hidden || !rate && tab !== 'battle') return; if (SNDON.ult) Sound.ult(e, View.hitAt(e), { rate: rate || anim() }); if (SNDON.voice && !foe) Sound.voice(e); }, foeult: e => { if (SNDON.ult && View.level === 2 && game.s.sound && !document.hidden && tab === 'battle') Sound.ult(e, View.hitAt(e), { rate: anim(), vol: .7 }); }, first: e => { if (tab === 'battle' && game.isBossStage(e.st)) SND.win(); }, rise: i => { beep(330 + i * 130, .45, 'triangle', .06, 520 + i * 220); setTimeout(() => beep(700 + i * 260, .25, 'sine', .04), 90); }, burst: k => { beep(140, .6, 'sawtooth', .05, 40); if (k === 'SSR') [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, i === 4 ? .7 : .22, 'triangle', .07), 120 + i * 95)); else setTimeout(() => beep(880, .2), 110); }, fail: () => { if (tab === 'battle') SND.lose(); }, boss: () => { if (tab === 'battle') SND.foe(); } };
 
 // ---------- ภาพฮีโร่และไอคอน
 const ico = n => `<svg class="ico" aria-hidden="true"><use href="#i-${n}"/></svg>`;
@@ -636,7 +636,14 @@ const cutOn = () => View.cut && View.level > 1;
 function cutScene(e) {
   const box = $('cutin'), d = document.createElement('div'), s = Math.max(.95, View.cutLife(e) / anim()); for (const o of [...box.children]) if (!o.matches('.cs') || o.dataset.id === e.id) o.remove();
   d.className = `cs ${ELEM[e.id]}${e.awake ? ' awake' : ''}`; d.dataset.id = e.id; d.style.cssText = `--s:${s}s`; d.innerHTML = `<span><small>${e.awake ? '<i>อเวค</i> ' : ''}${H[e.id].name}</small><b>${e.name}</b></span>`;
-  box.append(d); setTimeout(() => d.remove(), s * 1000);
+  box.append(d); setTimeout(() => d.remove(), s * 1000); cutPlace();
+}
+// ชื่อท่าต้องไม่ทับปุ่มคัตซีน ออโต้ ความเร็ว (ผู้ใช้ให้เห็นปุ่มตลอด): ทับแล้วเลื่อนขึ้นไปอยู่เหนือปุ่ม ที่ไม่พอก็เหลือแต่ชื่อท่า (.mini)  ใช้ offset เพราะชื่อกำลังขยับอยู่
+function cutPlace() {
+  const box = $('cutin'), B = $('battle').getBoundingClientRect(); box.style.bottom = ''; box.classList.remove('mini'); if (land.matches) return;
+  const bt = [...document.querySelectorAll('.actions button')].map(b => b.getBoundingClientRect()), up = Math.min(...bt.map(r => r.top)) - 13, o = box.getBoundingClientRect();
+  const hit = [...box.querySelectorAll('.cs')].some(c => { const w = Math.max(...[...c.querySelectorAll('b,small')].map(x => x.offsetWidth)) / 2 + 4, m = o.left + o.width / 2, t = o.top + c.offsetTop; return bt.some(r => m + w > r.left && m - w < r.right && t < r.bottom + 16 && t + c.offsetHeight > r.top - 10); });
+  if (hit) box.style.bottom = parseFloat(getComputedStyle(box).bottom) + o.bottom - up + 'px'; const c = box.querySelector('.cs'); if (c && box.getBoundingClientRect().top + c.offsetTop < B.top + 2) box.classList.add('mini');
 }
 function cutReady() {
   $('cut').setAttribute('aria-pressed', cutOn()); set('cutText', cutOn() ? 'คัตซีน เปิด' : 'คัตซีน ปิด');

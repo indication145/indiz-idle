@@ -130,6 +130,9 @@ const HITVOL = .6, HITGAP = .13, AGAIN = [1.12, .75, .09], hitBuf = {}; // ด�
 // ---------- อัลติ: LEAD = วินาทีที่ระเบิดเริ่มในไฟล์ (prep_ult.py), ULTGAP = ท่าที่กระแทกหลายครั้ง ห่างกันกี่วินาที (ตรงกับ hitAt ใน awake.js)
 const LEAD = .6, ULTGAP = { meteor: .22, rain: .09, aegis: .3, crescent: .25, claw: .12, underworld: .3, dance: .12, axes: .14 }, ultBuf = {};
 
+// ---------- เสียงพูดตอนใช้อัลติ (voice_sfx.js ผู้ใช้เลือก 2027-01-02) คีย์ = id ฮีโร่ ร่างอเวคต่อท้าย _awake  VOICEVOL = ดังเทียบกับเสียงอัลติ ต้องตรงกับ vol ใน admin/sounds.js
+const VOICEVOL = 1.6, voiceBuf = {}; let voices = [];
+
 // เสียงอัลติแบบสร้างด้วยโค้ด (HIT MUSIC ข้างบน) เกมไม่เล่นแล้ว เหลือไว้จนทำเสียงใหม่ครบทุกฮีโร่
 // วางเสียงทั้งชุดลงใน context (ทดสอบใช้กับ OfflineAudioContext ได้) music = false เมื่ออัลติออกซ้อนกัน
 function score(c, e, kind, T, opt = {}) {
@@ -188,7 +191,7 @@ const busy = now => live.some(k => k.end - .5 > now); // อัลติกำ�
 const room = (now, key, gap) => { hits = hits.filter(k => k.end > now); if (hits.length > 3 || now - (hitAt[key] || -9) < gap) return false; hitAt[key] = now; return true; };
 const ctx = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') Promise.resolve(ac.resume()).catch(() => {}); } catch (e) { /* ไม่มีเสียงก็เล่นต่อได้ */ } return ac; };
 const Sound = {
-  HIT, MUSIC, TAP, AGAIN, ULTGAP, score, ctx, out: outOf,
+  HIT, MUSIC, TAP, AGAIN, ULTGAP, VOICEVOL, score, ctx, out: outOf,
   // ความดังรวม 0-1 มีผลกับเสียงที่กำลังดังอยู่ด้วย  1 = ดังเท่าที่ผู้ใช้ approve ไว้
   volume(v) { level = Math.max(0, Math.min(1, +v || 0)); if (ac) outOf(ac).gain.value = loud(level); return level; },
   // อัลติ (ult_sfx.js แยกรายฮีโร่) e = เหตุการณ์ skill, T = วินาทีที่กระแทกครั้งสุดท้าย, rate = ความเร็วภาพ  ฮีโร่ที่ยังไม่มีไฟล์ = เงียบ
@@ -202,6 +205,12 @@ const Sound = {
       play(t0 - LEAD + cut, cut, LEAD - cut, 1); for (let i = 0; i < n; i++) play(t0 + i * gap / rate, LEAD, i < n - 1 ? Math.max(.2, gap) / rate : 0, i < n - 1 ? .6 : 1);
       live.push({ bus, end: now + T / rate + b.duration - LEAD });
     } catch (x) { /* เสียงพลาดต้องไม่ทำให้เกมหยุด */ }
+  },
+  // เสียงพูดตอนใช้อัลติ: พูดทีละคน มีคนพูดอยู่แล้วคนต่อไปไม่พูดทับ  เล่นเร็ว x2 x3 เสียงไม่เร็วตาม และไม่ซ้อนกัน  ฮีโร่ที่ยังไม่มีไฟล์ = เงียบ
+  voice(e) {
+    const S = typeof VOICESFX === 'undefined' ? null : VOICESFX, k = S && (e.awake && S[e.id + '_awake'] ? e.id + '_awake' : e.id); if (!S || !S[k]) return; const c = ctx(); if (!c || c.state !== 'running') return;
+    const now = c.currentTime; voices = voices.filter(v => v.end > now); if (voices.length) return;
+    try { const s = c.createBufferSource(), bus = c.createGain(); s.buffer = voiceBuf[k] ||= pcm(c, S[k]); bus.gain.value = VOICEVOL; s.connect(bus).connect(outOf(c)); s.start(now); voices.push({ bus, end: now + s.buffer.duration }); } catch (x) { /* เสียงพลาดต้องไม่ทำให้เกมหยุด */ }
   },
   // ฮีโร่ตีโดน: shape = รอยอาวุธ ('' = ดาเมจอย่างอื่น ไม่มีเสียง)  id = ฮีโร่ มีเสียงของตัวเองใช้เสียงนั้นก่อนเสียงกลุ่ม  again = ครั้งที่สองของตีซ้ำ: เลื่อนให้ห่างจากครั้งแรกพอได้ยินแยกกันทุกความเร็วเกม
   hit(shape, again = false, id = '') {
@@ -219,7 +228,7 @@ const Sound = {
   // เสียงอัญเชิญ charge card sr ssr และผลการต่อสู้ boss win lose  การกดที่มีเสียงนี้แล้วไม่ดังเสียงแตะปุ่มหรือเปิดหน้าต่างซ้ำ
   clip(name, rate = 1) { own = true; setTimeout(() => { own = false; }, 0); if (UIRANK[pend] < 3) pend = ''; gaPlay(name, rate); },
   hush() { gaCut(k => k === 'charge', .12); }, // ข้ามฉากกลางคัน
-  stop() { uiCut(0); gaCut(() => true, 0); if (ac) for (const k of live.concat(hits)) { k.bus.gain.cancelScheduledValues(0); k.bus.gain.value = 0; } live = []; hits = []; last = -9; },
+  stop() { uiCut(0); gaCut(() => true, 0); if (ac) for (const k of live.concat(hits, voices)) { k.bus.gain.cancelScheduledValues(0); k.bus.gain.value = 0; } live = []; hits = []; voices = []; last = -9; },
 };
 if (typeof window !== 'undefined') window.Sound = Sound;
 if (typeof module !== 'undefined') module.exports = Sound;

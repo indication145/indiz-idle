@@ -142,7 +142,7 @@ window.ArenaUI = function (ui) {
   // เรียกทุกเฟรมจาก step() ใน ui.js เมื่อเห็นจออยู่
   function frame(real) {
     if (!live) return; if (!live.cv.isConnected || !dlg.open) return result(); const { fight, view, hp } = live, dt = Math.min(real, .1) * me().pace();
-    fight.tick(dt); for (const s of [fight.me, fight.foe]) for (const e of s.ev) if (SND[e.type]) SND[e.type](e, me().pace()); view.events(); view.draw(dt);
+    fight.tick(dt); for (const s of [fight.me, fight.foe]) for (const e of s.ev) if (SND[e.type]) SND[e.type](e, me().pace(), s === fight.foe); view.events(); view.draw(dt);
     [fight.me, fight.foe].forEach((s, i) => { hp[i].style.transform = `scaleX(${s.hpPart()})`; s.units.forEach((u, j) => live.faces[i][j].classList.toggle('down', u.dead)); });
     const t = String(Math.max(0, Math.ceil(A.limit - fight.t))); if ($('aTime').textContent !== t) $('aTime').textContent = t; $('aTime').classList.toggle('rage', fight.t > A.rage);
     if ((live.mt -= real) <= 0) { live.mt = .25; meterDraw(live); }
