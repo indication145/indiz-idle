@@ -29,7 +29,7 @@ test('เข้าบัญชีแล้วมีสองเซฟ: บัญ
 const lab = (over = {}) => { // เกมจริงกับเซิร์ฟเวอร์จำลอง: server.save = เซฟในบัญชี
   const { Game, newSave } = require('../game/core.js'), g = new Game(newSave()), log = [], server = { save: null, ok: true, at: 0 }; g.s.gems = 1e5; g.s.boxes = { ssr: 1 }; g.pull(10, 'd');
   const S = { log, server, Game, game: g, KEY: 'k', localStorage: { removeItem: k => log.push('rm ' + k) }, $: () => ({ classList: { remove() {} } }), dlg: {}, toast: m => log.push(m), store: () => log.push('store'), sync: () => log.push('sync'), kicked: () => log.push('kicked'),
-    Member: { email: 'a', ready: Promise.resolve(), get savedAt() { return server.at; }, async save(s) { await 0; if (server.during) server.during(); if (server.kick) { S.Member.email = ''; return false; } if (server.ok) { server.save = JSON.parse(JSON.stringify(s)); server.at++; } return true; }, async leave() { log.push('leave'); S.Member.email = ''; } }, ...over };
+    Member: { email: 'a', ready: Promise.resolve(), get savedAt() { return server.at; }, async save(s) { await 0; if (server.during) server.during(); if (server.kick) { S.Member.email = ''; return false; } if (server.ok) { server.save = JSON.parse(JSON.stringify(s)); server.at++; } return true; }, async leave() { log.push('leave'); S.Member.email = ''; }, async forgetMe() { log.push('forget'); } }, ...over };
   const run = new Function('S', `with (S) { ${step('async function signOut(', '\n// ---------- ประกาศทั้งเซิร์ฟเวอร์')}; return { roll, signOut }; }`)(S); return { S, g, log, server, ...run }; };
 const heroes = s => JSON.stringify(s.heroes), pull = g => g.pull(10, 'd');
 test('อัญเชิญ: ผลที่เห็นตรงกับที่ส่งขึ้นบัญชีแล้ว แม้เกมเดินต่อระหว่างรอ', async () => {
@@ -42,7 +42,7 @@ test('อัญเชิญตอนส่งเซฟไม่ได้: ไม
   const w = lab(), [a, b] = await Promise.all([w.roll(pull), w.roll(pull)]); A.ok(a && !b); // กดซ้ำระหว่างรอ
 });
 test('ออกจากบัญชี: เซฟต้องขึ้นบัญชีก่อนจึงลบออกจากเครื่อง', async () => {
-  const l = lab(); A.equal(await l.signOut(), ''); A.equal(l.log.join(), 'leave,rm k'); A.ok(l.server.save.acc);
+  const l = lab(); A.equal(await l.signOut(), ''); A.equal(l.log.join(), 'leave,forget,rm k'); A.ok(l.server.save.acc);
   const b = lab(); b.server.ok = false; A.match(await b.signOut(), /ยังออกไม่ได้/); A.equal(b.log.join(), '');
 });
 test('ช่อง acc อยู่รอดผ่าน cleanSave', () => { const { newSave, cleanSave, Game } = require('../game/core.js'), g = new Game(newSave()); g.pull(1, 'd'); A.equal(cleanSave(g.s).acc, false); g.s.acc = true; A.equal(cleanSave(g.s).acc, true); });

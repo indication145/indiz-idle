@@ -2581,5 +2581,14 @@
   "ลากฮีโร่ไปวางในช่องทีมได้เลย": "Drag a hero onto a team slot",
   "แตะค้างแล้วลากฮีโร่ไปวางในช่องทีมได้เลย": "Hold, then drag a hero onto a team slot",
   "แตะฮีโร่เพื่อใส่หรือเอาออก ลากรูปในทีมเพื่อสลับตำแหน่ง วางทับคนเดิมคือเปลี่ยนตัว คนหน้าสุดโดนตีก่อน เปลี่ยนทีมหรือตำแหน่งแล้วจะเริ่มด่านนี้ใหม่": "Tap a hero to add or remove. Drag team portraits to swap positions, or drop a hero on another to replace them. The front hero is hit first. Changing the team or order restarts this stage.",
-  "{0} ลงแทน {1}": "{0} replaces {1}"
+  "{0} ลงแทน {1}": "{0} replaces {1}",
+  "<b>เครื่องที่จำไว้</b>สลับมาเล่นได้ไม่ต้องเข้า Google ใหม่": "<b>Remembered devices</b>Switch here without signing in to Google again",
+  "ลืมเครื่องอื่น": "Forget others",
+  "เล่นต่อบนเครื่องนี้": "Continue on this device",
+  "เล่นต่อจากเซฟล่าสุดในบัญชี ถ้าเปิดเกมที่เครื่องอื่นอยู่ เครื่องนั้นจะหยุดเล่น": "Continues from your account's latest save. If the game is open on another device, it will stop there",
+  "เล่นต่อ": "Continue",
+  "ไว้ทีหลัง": "Later",
+  "บัญชีนี้กำลังเล่นที่เครื่องอื่น เครื่องนี้หยุดบันทึกแล้ว": "This account is being played on another device. Saving has stopped here",
+  "ต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง": "Cannot reach the server. Please try again",
+  "เครื่องอื่นต้องเข้าด้วย Google ใหม่แล้ว": "Other devices must now sign in with Google again"
 }

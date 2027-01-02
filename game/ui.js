@@ -1722,7 +1722,7 @@ function newsShow() {
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 function account() {
   if (!Member.open) return '';
-  return Member.email ? `<div class="row fxl"><p class="note acc"><b>${esc(Member.email)}</b>${Member.savedAt ? 'บันทึกล่าสุด ' + new Date(Member.savedAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.' : 'กำลังบันทึกขึ้นบัญชี'}</p><button class="plain mini" data-act="leave">ออกจากบัญชี</button></div>` : '<button class="btn gold" data-act="signup">สมัครสมาชิก / เข้าบัญชี</button>';
+  return Member.email ? `<div class="row fxl"><p class="note acc"><b>${esc(Member.email)}</b>${Member.savedAt ? 'บันทึกล่าสุด ' + new Date(Member.savedAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.' : 'กำลังบันทึกขึ้นบัญชี'}</p><button class="plain mini" data-act="leave">ออกจากบัญชี</button></div>${Member.device ? '<div class="row fxl"><p class="note acc"><b>เครื่องที่จำไว้</b>สลับมาเล่นได้ไม่ต้องเข้า Google ใหม่</p><button class="plain mini" data-act="forgetOthers">ลืมเครื่องอื่น</button></div>' : ''}` : '<button class="btn gold" data-act="signup">สมัครสมาชิก / เข้าบัญชี</button>';
 }
 const giftText = o => 'รับของวันนี้: ' + [o.gems && `เพชร ${o.gems}`, o.ticket && `ตั๋ว ${o.ticket} ใบ`].filter(Boolean).join(' + ');
 const giftPack = () => DATA.shop.find(p => p.id === DATA.cbt.pack);
@@ -1733,13 +1733,14 @@ const paidWipe = p => DATA.cbt && DATA.cbt.wipe && Pay.mode === 'live' && !Pay.s
 const giftShow = () => { SND.gift(); show('ของขวัญ CBT', `<p style="margin:0;text-align:center">ขอบคุณที่ร่วมทดสอบ ได้รับแล้ว</p>${giftList()}${wipeNote()}<p class="note">กดรับเพชรรายวันของพรีเมียมได้ที่ร้านค้า</p>${OK('รับทราบ')}`); };
 const inApp = () => /\bLine\/|FBAN|FBAV|Instagram/.test(navigator.userAgent); // Google ไม่ให้ล็อกอินในเบราว์เซอร์ของแอปแชต
 // ตัวกล่องเข้าบัญชี ใช้ทั้งหน้าต่างสมาชิกในเกมและขั้นเข้าสู่ระบบก่อนเข้าเกม  [ปุ่มหรือช่องกรอก, หมายเหตุ]
-const authBox = (msg, email) => { const m = `<p class="rmsg" role="status">${msg ? `<b class="bad">${esc(msg)}</b>` : ''}</p>`, line = /\bLine\//.test(navigator.userAgent); return Member.google
+const authBox = (msg, email) => { const m = `<p class="rmsg" role="status">${msg ? `<b class="bad">${esc(msg)}</b>` : ''}</p>`, line = /\bLine\//.test(navigator.userAgent); return Member.device
+  ? [`<p class="note" style="margin:0">บัญชี <b>${esc(Member.device)}</b></p>${m}<button class="btn gold" data-act="resume">เล่นต่อบนเครื่องนี้</button><button class="btn quiet" data-act="otherG">ใช้บัญชีอื่น</button>`, '<p class="note">เล่นต่อจากเซฟล่าสุดในบัญชี ถ้าเปิดเกมที่เครื่องอื่นอยู่ เครื่องนั้นจะหยุดเล่น</p>'] : Member.google
   ? [m + (inApp() ? `<p class="warnt" style="margin:0">Google ไม่ให้เข้าบัญชีจากในแอปนี้ ${line ? 'กดปุ่มด้านล่างเพื่อเปิดใน' : 'เปิดเมนูของแอปแล้วเลือกเปิดใน'}เบราว์เซอร์ เซฟที่เล่นในแอปนี้จะไม่ตามไป</p>${line ? '<a class="btn gold" href="?openExternalBrowser=1">เปิดในเบราว์เซอร์</a>' : ''}` : '<button class="btn gold" data-act="google">เข้าด้วย Google</button>'),
     '<p class="note">ผู้เล่นเดิมใช้ Google ที่เป็นอีเมลเดียวกับที่เคยสมัคร จะได้เซฟเดิม เราเก็บอีเมลเพื่อบันทึกเกมและติดต่อเรื่อง CBT เท่านั้น <a href="privacy.html" target="_blank" rel="noopener">นโยบายความเป็นส่วนตัว</a></p>']
   : [`<form id="joinForm" novalidate><label for="email" class="note">อีเมล</label><input id="email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="name@example.com" value="${esc(email)}">${m}<button class="btn gold" id="joinGo">สมัคร / เข้าเล่น</button></form>`,
     '<p class="note">ช่วง CBT ยังไม่มีรหัสผ่าน ใครรู้อีเมลนี้ก็เข้าบัญชีได้ อย่าบอกอีเมลที่ใช้เล่นกับคนอื่น เราเก็บอีเมลเพื่อบันทึกเกมและติดต่อเรื่อง CBT เท่านั้น ขอลบบัญชีได้กับทีมงาน</p>']; };
 const giftBox = () => game.canGift() ? `<div class="giftbox"><b>สมัครแล้วรับทันที</b>${giftList()}</div>` : '';
-const signup = (msg = '', email = '') => { const [a, n] = authBox(msg, email); show('สมาชิก CBT', `<p style="margin:0">${manySrv ? `<b>${esc(Member.srv.name)}</b> ` : ''}${Member.google ? 'เข้าด้วยบัญชี Google เซฟจะเก็บไว้ในบัญชี เล่นต่อจากเครื่องอื่นได้ คนอื่นเข้าแทนไม่ได้' : 'ใส่อีเมลเพื่อสมัครหรือเข้าบัญชีเดิม ไม่ต้องตั้งรหัสผ่าน เซฟจะเก็บไว้ในบัญชี เล่นต่อจากเครื่องอื่นได้'}</p>${giftBox()}${wipeNote()}${a}<button class="btn quiet" data-close>เล่นก่อน ไว้สมัครทีหลัง</button>${n}`); };
+const signup = (msg = '', email = '') => { const [a, n] = authBox(msg, email); if (Member.device) return show('เล่นต่อ', `${a}${n}<button class="btn quiet" data-close>ไว้ทีหลัง</button>`); show('สมาชิก CBT', `<p style="margin:0">${manySrv ? `<b>${esc(Member.srv.name)}</b> ` : ''}${Member.google ? 'เข้าด้วยบัญชี Google เซฟจะเก็บไว้ในบัญชี เล่นต่อจากเครื่องอื่นได้ คนอื่นเข้าแทนไม่ได้' : 'ใส่อีเมลเพื่อสมัครหรือเข้าบัญชีเดิม ไม่ต้องตั้งรหัสผ่าน เซฟจะเก็บไว้ในบัญชี เล่นต่อจากเครื่องอื่นได้'}</p>${giftBox()}${wipeNote()}${a}<button class="btn quiet" data-close>เล่นก่อน ไว้สมัครทีหลัง</button>${n}`); };
 const authFail = (msg, email) => started ? signup(msg, email) : loginShow(msg, email);
 // เอาเซฟจากบัญชีมาเล่น (ล้างค่าแปลกปลอมก่อนเสมอ) เก็บรหัสรับของร้านค้าของเครื่องนี้ไว้
 function useCloud(s) { const me = game.s.shop.player; swap(s); game.s.shop.player = me; store(); return s; }
@@ -1772,7 +1773,7 @@ function joined(r) {
   // เซฟในบัญชีไปไกลกว่าทุกด้าน: ใช้เซฟในบัญชีเลย  เครื่องนี้ไกลกว่าแม้ด้านเดียวต้องถาม เพราะเซฟที่ไม่ได้เลือกจะหาย
   if (ahead(cloud, mine)) return done(cloud, 'เข้าบัญชีแล้ว ใช้เซฟในบัญชี');
   // มีเซฟทั้งสองที่: ให้เลือก ปิดหน้าต่างโดยไม่เลือก = ไม่เข้าบัญชี ไม่มีเซฟไหนถูกทับ
-  const next = closed; closed = () => { Member.leave(r.token); toast('ยังไม่ได้เข้าบัญชี'); if (next) next(); };
+  const next = closed; closed = () => { Member.leave(r.token); Member.forgetNew(r); toast('ยังไม่ได้เข้าบัญชี'); if (next) next(); };
   choose = k => { closed = next; choose = null; done(k === 'cloud' ? cloud : null, k === 'cloud' ? 'ใช้เซฟในบัญชีแล้ว' : 'ใช้เซฟเครื่องนี้แล้ว'); };
   show('เลือกเซฟที่จะเล่นต่อ', `<p style="margin:0">อีเมลนี้มีเซฟอยู่แล้ว เซฟที่ไม่ได้เลือกจะถูกแทนที่</p><button class="btn gold pick" data-keep="cloud">เซฟในบัญชี<small>${lineOf(cloud)}</small></button><button class="btn blue pick" data-keep="local">เซฟเครื่องนี้<small>${lineOf(mine)}</small></button>`);
 }
@@ -1784,16 +1785,23 @@ async function sync(leaving) {
   if (!await Member.save(game.s, leaving)) kicked();
 }
 // บัญชีถูกเปิดที่เครื่องอื่นหรือถูกระงับ
+// กลับมาเล่นที่เครื่องที่เคยเข้าแล้ว: ได้เซฟล่าสุดจากบัญชีเหมือนเข้าด้วย Google ใหม่
+async function resume(b) {
+  if (joining) return; joining = true; b.disabled = true; b.textContent = 'กำลังเข้าบัญชี...'; store(); Member.hold = true; let r;
+  try { r = await Member.resume(); } catch (e) { Member.hold = false; if (dlg.open && b.isConnected) authFail(e.code ? e.message : 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง'); return; } finally { joining = false; }
+  if (!started) { Member.back = r; dlg.close(); return start(); }
+  joined(r);
+}
 function kicked() {
   if (Member.banned) return show('บัญชีถูกระงับ', `<p style="margin:0">${esc(Member.banned)}</p><p class="note">เครื่องนี้หยุดบันทึกขึ้นบัญชีแล้ว หากคิดว่าผิดพลาด ติดต่อทีมงาน</p>${OK('ปิด')}`);
-  const m = Member.google ? 'บัญชีถูกเปิดที่เครื่องอื่น หรือยังไม่ได้ยืนยันด้วย Google เข้าบัญชีอีกครั้งเพื่อเล่นต่อจากเซฟในบัญชี ส่วนที่เล่นโดยไม่เข้าบัญชีจะไม่ถูกเก็บ' : 'บัญชีนี้ถูกเปิดที่เครื่องอื่น เครื่องนี้หยุดบันทึกขึ้นบัญชีแล้ว ถ้าจะเล่นเครื่องนี้ต่อ เข้าบัญชีอีกครั้ง จะเล่นต่อจากเซฟในบัญชี ส่วนที่เล่นโดยไม่เข้าบัญชีจะไม่ถูกเก็บ'; if (dlg.open) toast('ต้องเข้าบัญชีใหม่'); whenFree(() => { if (!Member.email) signup(m); });
+  const m = Member.device ? 'บัญชีนี้กำลังเล่นที่เครื่องอื่น เครื่องนี้หยุดบันทึกแล้ว' : Member.google ? 'บัญชีถูกเปิดที่เครื่องอื่น หรือยังไม่ได้ยืนยันด้วย Google เข้าบัญชีอีกครั้งเพื่อเล่นต่อจากเซฟในบัญชี ส่วนที่เล่นโดยไม่เข้าบัญชีจะไม่ถูกเก็บ' : 'บัญชีนี้ถูกเปิดที่เครื่องอื่น เครื่องนี้หยุดบันทึกขึ้นบัญชีแล้ว ถ้าจะเล่นเครื่องนี้ต่อ เข้าบัญชีอีกครั้ง จะเล่นต่อจากเซฟในบัญชี ส่วนที่เล่นโดยไม่เข้าบัญชีจะไม่ถูกเก็บ'; if (dlg.open) toast('ต้องเข้าบัญชีใหม่'); whenFree(() => { if (!Member.email) signup(m); });
 }
 // ออกจากบัญชี: ส่งเซฟขึ้นบัญชีให้สำเร็จก่อน แล้วเอาเซฟออกจากเครื่อง (เหลือไว้จะสุ่มลองดูก่อนแล้วค่อยเลือกเซฟได้)  คืน '' = ออกแล้ว หรือข้อความที่ออกไม่ได้
 async function signOut() {
   await Member.ready; if (rolling) return 'กำลังอัญเชิญอยู่ รอสักครู่'; const t = Member.savedAt; game.s.acc = true;
   const ok = await Promise.race([Member.save(game.s), late(15000)]);
   if (Member.email && (ok === null || Member.savedAt === t && Object.keys(game.s.heroes).length)) return 'ต่อเซิร์ฟเวอร์ไม่ได้ เซฟยังไม่ขึ้นบัญชี จึงยังออกไม่ได้ ลองใหม่อีกครั้ง';
-  await Promise.race([Member.leave(), late(4000)]); try { localStorage.removeItem(KEY); } catch (e) { /* ไม่มีเซฟในเครื่องอยู่แล้ว */ } return '';
+  await Promise.race([Promise.all([Member.leave(), Member.forgetMe()]), late(4000)]); try { localStorage.removeItem(KEY); } catch (e) { /* ไม่มีเซฟในเครื่องอยู่แล้ว */ } return '';
 }
 const late = ms => new Promise(r => setTimeout(r, ms, null));
 // สุ่มของมีค่า (กาชา กล่อง SSR): เข้าบัญชีอยู่ต้องส่งผลขึ้นเซิร์ฟเวอร์สำเร็จก่อนจึงเปิดให้เห็น ไม่งั้นตัดเน็ตดูผลแล้วย้อนได้
@@ -1998,7 +2006,7 @@ const ACT = {
   teamSort() { draft = game.lineUp(draft); teamDraw(); }, bondInfo() { bondInfo(); infoFocus('bondInfo'); }, runeDg, matDgInfo, goldDg,
   teamUse() { if (teamSave(dno)) { dlg.close(); toast(`ใช้ทีม ${dno + 1} ลงด่านแล้ว`); } },
   teamSave() { if (!teamSave(game.s.teamNo)) return; if (teamFrom) { const [id, f] = teamFrom.split(':'); dgPick[id] = dno; floorInfo(id, +f); } else { teamDraw(); toast(`บันทึกทีม ${dno + 1} แล้ว`); } },
-  server: () => srvShow(), mail: () => mailShow(), mailAll, news: () => newsShow(), signup: () => signup(), async google(b) { b.disabled = true; b.textContent = 'กำลังไป Google...'; store(); try { await Member.goGoogle(); } catch (e) { authFail('เปิดหน้า Google ไม่ได้ ลองใหม่อีกครั้ง'); } }, srvGo: () => setSrv(srvAt), srvBack: () => srvShow(), enterGo() { guest = !Member.email; dlg.close(); start(); },
+  server: () => srvShow(), mail: () => mailShow(), mailAll, news: () => newsShow(), signup: () => signup(), resume: b => resume(b), async otherG(b) { b.disabled = true; await Member.forgetMe(); if (dlg.open) authFail(); }, async forgetOthers(b) { b.disabled = true; const n = await Member.forgetOthers(); b.disabled = false; toast(n === null ? 'ต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง' : 'เครื่องอื่นต้องเข้าด้วย Google ใหม่แล้ว'); }, async google(b) { b.disabled = true; b.textContent = 'กำลังไป Google...'; store(); try { await Member.goGoogle(); } catch (e) { authFail('เปิดหน้า Google ไม่ได้ ลองใหม่อีกครั้ง'); } }, srvGo: () => setSrv(srvAt), srvBack: () => srvShow(), enterGo() { guest = !Member.email; dlg.close(); start(); },
   async otherAcc(b) { b.disabled = true; b.textContent = 'กำลังออกจากบัญชี...'; const m = await signOut(); if (started) return; if (!m) { old = null; owed = Member.floor = 0; game = new Game(null); view.g = game; } if (dlg.open) loginShow(m); if (m) toast(m, 0, 5000); },
   async leave(b) { b.disabled = true; b.textContent = 'กำลังออก...'; const m = await signOut(); if (m) { if (dlg.open) settings(m); return; } halted = true; try { sessionStorage.setItem(STEPKEY, '1'); } catch (e) { /* แตะเริ่มใหม่เอง */ } location.reload(); },
   checkin: () => checkShow(), check() { const o = game.claimCheck(today()); if (!o) return checkShow(); SND.gift(); after(); if (o.runes) runesGot(o, 'checkin', 'ตกลง'); else checkShow(o); },
@@ -2273,7 +2281,7 @@ function loginShow(msg = '', email = '') {
   msg = msg || eraMsg;
   const who = saveWho(old), acc = Member.email, wait = !acc && !ready, [a, n] = authBox(msg, email), go = t => `<button class="btn ${t ? 'quiet' : 'gold'}" data-act="enterGo">${t || 'เข้าเกม'}</button>`;
   show('เข้าสู่ระบบ', `<div class="logb"><div>${manySrv ? `<div class="row lsrv"><b>${esc(Member.srv.name)}</b><button class="plain mini" data-act="srvBack">เปลี่ยน</button></div>` : Member.google ? `<div class="row lsrv"><b>${esc(Member.srv.name)}</b></div>` : ''}
-    ${who || acc ? `<div class="lacc">${who || '<b>ยังไม่มีเซฟในเครื่องนี้</b>'}<p>${acc ? `บัญชี <b>${esc(acc)}</b>` : 'เซฟในเครื่องนี้'}</p></div>` : ''}${!acc && Member.open ? giftBox() : ''}</div><div>
+    ${who || acc ? `<div class="lacc">${who || '<b>ยังไม่มีเซฟในเครื่องนี้</b>'}<p>${acc ? `บัญชี <b>${esc(acc)}</b>` : 'เซฟในเครื่องนี้'}</p></div>` : ''}${!acc && Member.open && !Member.device ? giftBox() : ''}</div><div>
     ${wait ? '<p class="note" role="status">กำลังต่อเซิร์ฟเวอร์...</p>' : acc ? go() + '<button class="btn quiet" data-act="otherAcc">ใช้บัญชีอื่น</button>' : Member.open ? `${a}<p class="lor">หรือ</p>${go('เล่นแบบไม่เข้าบัญชี')}${wipeNote()}${n}` : go() + '<p class="note">ตอนนี้เล่นด้วยเซฟในเครื่องนี้</p>'}</div></div>`);
   if (wait) Member.ready.then(() => { if (!started && dlg.open && dlg.querySelector('.logb') && !Member.back) loginShow(msg, email); });
 }

@@ -38,6 +38,11 @@ create table if not exists indiz.shout (
 alter table indiz.shout add column if not exists star int not null default 0;          -- 0 = ประกาศ SSR, 10 = แดง 1, 15 = แดง 6 (เลขดาวแบบ h.star)  แถวดาวใช้ pulls = -star
 alter table indiz.members add column if not exists red int not null default 0;         -- ดาวแดงสูงสุดที่นับไปแล้ว (0, 10, 15) ประกาศได้ขั้นละครั้งต่อบัญชี
 alter table indiz.shout enable row level security;
+-- เครื่องที่เคยเข้าด้วย Google (ผู้ใช้ให้ทำ 2027-01-02): สลับกลับมาเล่นได้ด้วยปุ่มเดียวผ่าน indiz_resume  เก็บเฉพาะแฮชของกุญแจ  at = ใช้ล่าสุด ส่วนเครื่องที่เล่นอยู่ (members.device) ดูจาก members.seen
+create table if not exists indiz.devices (k text primary key, email text not null references indiz.members on delete cascade, at timestamptz not null default now());
+create index if not exists devices_email on indiz.devices (email, at);
+alter table indiz.devices enable row level security;
+alter table indiz.members add column if not exists device text;
 create table if not exists indiz.hits (k text primary key, n int not null, until timestamptz not null);
 -- สวิตช์ของระบบ: roll = กาชาบนเซิร์ฟเวอร์ 0 1 2 (ความหมายอยู่ใน gacha.sql)
 create table if not exists indiz.conf (k text primary key, v int not null);
@@ -102,9 +107,24 @@ do $$ begin if to_regprocedure('public.indiz_join(text)') is not null then updat
 -- Gmail ไม่สนจุดและส่วนหลัง + จึงหาบัญชีเดิมที่พิมพ์ไม่เหมือนกันให้เจอ
 create or replace function indiz.mailbox(e text) returns text language sql immutable set search_path = '' as $$
   select case when split_part(e, '@', 2) in ('gmail.com', 'googlemail.com') then replace(split_part(split_part(e, '@', 1), '+', 1), '.', '') || '@gmail.com' else e end $$;
+-- เครื่องที่ไม่ได้เล่นเกินกี่วันถูกลืมเอง (conf k = 'keep' ไม่มี = 7 วัน ผู้ใช้กำหนด 2027-01-02)
+create or replace function indiz.keep_days() returns interval language sql stable set search_path = '' as $$ select make_interval(days => coalesce((select c.v from indiz.conf c where c.k = 'keep'), 7)) $$;
+-- เปิดบัญชี who ที่เครื่อง dev (แฮชของกุญแจเครื่อง): ออก token ใหม่ เครื่องเดิมหลุด  จำได้ไม่เกิน 8 เครื่องต่อบัญชี
+create or replace function indiz.enter(who text, dev text) returns jsonb language plpgsql set search_path = '' as $$
+declare t text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''); u indiz.members;
+begin
+  select * into u from indiz.members m where m.email = who for no key update;
+  if u.banned is not null then perform indiz.bad(403, 'บัญชีนี้ถูกระงับ: ' || u.banned); end if;
+  perform indiz.backup(who);
+  update indiz.devices d set at = greatest(d.at, u.seen) where d.k = u.device and d.email = who; -- เครื่องที่กำลังจะหลุด: นับวันจากที่เล่นล่าสุด
+  insert into indiz.devices (k, email) values (dev, who) on conflict (k) do update set at = now();
+  delete from indiz.devices d where d.email = who and (d.at < now() - indiz.keep_days() or d.k not in (select x.k from indiz.devices x where x.email = who order by x.at desc, x.k = dev desc limit 8));
+  update indiz.members m set token = encode(sha256(convert_to(t, 'UTF8')), 'hex'), device = dev, seen = now() where m.email = who returning * into u;
+  return jsonb_build_object('email', who, 'token', t, 'save', case when indiz.num(u.save->'era') >= indiz.era() then u.save end, 'era', indiz.era(), 'now', floor(extract(epoch from now()) * 1000));
+end $$;
 -- เรียกด้วยสิทธิ์ที่เพิ่งเข้าจาก Google: เชื่อเฉพาะอีเมลที่ Google ยืนยันแล้ว ไม่รับอีเมลจากเกม
 create or replace function public.indiz_login() returns jsonb language plpgsql security definer set search_path = '' as $$
-declare who text; old text; t text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''); u indiz.members; fresh boolean;
+declare who text; old text; d text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''); u indiz.members; fresh boolean;
 begin
   select lower(btrim(i.identity_data->>'email')) into who from auth.identities i where i.user_id = auth.uid() and i.provider = 'google' and i.identity_data->>'email_verified' = 'true' order by i.last_sign_in_at desc nulls last limit 1;
   if who is null or who = '' then perform indiz.bad(403, 'ต้องเข้าด้วยบัญชี Google'); end if;
@@ -114,9 +134,25 @@ begin
   perform indiz.limit_hits('mail:' || who, 20);
   select * into u from indiz.members m where m.email = who; if u.banned is not null then perform indiz.bad(403, 'บัญชีนี้ถูกระงับ: ' || u.banned); end if;
   insert into indiz.members (email) values (who) on conflict do nothing; fresh := found;
-  perform indiz.backup(who);
-  update indiz.members m set token = encode(sha256(convert_to(t, 'UTF8')), 'hex'), seen = now() where m.email = who returning * into u;
-  return jsonb_build_object('email', who, 'token', t, 'isNew', fresh, 'save', case when indiz.num(u.save->'era') >= indiz.era() then u.save end, 'era', indiz.era(), 'now', floor(extract(epoch from now()) * 1000));
+  return indiz.enter(who, encode(sha256(convert_to(d, 'UTF8')), 'hex')) || jsonb_build_object('isNew', fresh, 'dev', d); -- dev = กุญแจของเครื่องนี้ เกมเก็บไว้ในเบราว์เซอร์
+end $$;
+-- กลับมาเล่นที่เครื่องที่เคยเข้าแล้ว ไม่ต้องผ่าน Google  กุญแจใช้ไม่ได้ (ออกจากบัญชี ไม่ได้เล่นนาน หรือถูกลืม) = 401
+create or replace function public.indiz_resume(dev text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare h text := encode(sha256(convert_to(coalesce($1, ''), 'UTF8')), 'hex'); who text;
+begin
+  select d.email into who from indiz.devices d join indiz.members m on m.email = d.email
+    where d.k = h and greatest(d.at, case when m.device = h then m.seen end) >= now() - indiz.keep_days();
+  if who is null then perform indiz.bad(401, 'เครื่องนี้ต้องเข้าด้วย Google อีกครั้ง'); end if;
+  perform indiz.limit_hits('back:' || who, 40);
+  return indiz.enter(who, h) || '{"isNew": false}'::jsonb;
+end $$;
+-- ลืมเครื่อง: others = false ลืมเครื่องนี้ (ตอนออกจากบัญชี), true ลืมเครื่องอื่นทั้งหมดของบัญชี
+create or replace function public.indiz_forget(dev text, others boolean) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare h text := encode(sha256(convert_to(coalesce($1, ''), 'UTF8')), 'hex'); who text; n int := 0;
+begin
+  select d.email into who from indiz.devices d where d.k = h;
+  if who is not null then delete from indiz.devices d where d.email = who and (d.k = h) is distinct from coalesce($2, false); get diagnostics n = row_count; end if;
+  return jsonb_build_object('ok', who is not null, 'n', n);
 end $$;
 
 -- ประกาศฮีโร่ตัวแรกของบัญชีที่ถึงแดง 1 (h.star 10) และแดง 6 (15): เทียบเซฟเก่ากับเซฟใหม่ ข้ามไปแดง 6 เลยประกาศแค่แดง 6
@@ -253,9 +289,9 @@ begin
   return jsonb_build_object('ok', found);
 end $$;
 
-revoke all on function public.indiz_shout(text, jsonb), public.indiz_config(), public.indiz_login(), public.indiz_save(text, jsonb), public.indiz_leave(text), public.indiz_map(text, int) from public, anon, authenticated;
+revoke all on function public.indiz_shout(text, jsonb), public.indiz_config(), public.indiz_login(), public.indiz_save(text, jsonb), public.indiz_leave(text), public.indiz_map(text, int), public.indiz_resume(text), public.indiz_forget(text, boolean) from public, anon, authenticated;
 grant execute on function public.indiz_login() to authenticated;
-grant execute on function public.indiz_shout(text, jsonb), public.indiz_config(), public.indiz_save(text, jsonb), public.indiz_leave(text), public.indiz_map(text, int) to anon;
+grant execute on function public.indiz_shout(text, jsonb), public.indiz_config(), public.indiz_save(text, jsonb), public.indiz_leave(text), public.indiz_map(text, int), public.indiz_resume(text), public.indiz_forget(text, boolean) to anon;
 
 -- ---------- สำหรับทีมงาน (รันใน SQL Editor เท่านั้น)
 --   select * from indiz.list;                       รายชื่อสมาชิก
