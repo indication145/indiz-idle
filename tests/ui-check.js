@@ -1,7 +1,7 @@
 // ตัวตรวจหน้าจอ: เปิดทุกหน้าของเกมในเบราว์เซอร์จริงหลายขนาดจอ 2 ภาษา แล้วหาปุ่มทับกัน ข้อความล้น ทับ จาง ปุ่มเล็ก และหน้าพัง
 // ใช้: node tests/ui-check.js [หน้า,หน้า|all] [จอ,จอ|all] [โฟลเดอร์ภาพ]   เช่น  node tests/ui-check.js quest_day,tower
 // หน้าใหม่ใส่ใน PAGES (tests/screens.test.js เตือนถ้าลืม)  ต้องมี Playwright จึงไม่อยู่ในเทสต์ตอนขึ้นเว็บ
-const fs = require('fs'), path = require('path'), http = require('http'), os = require('os'), { Game, DATA, newSave } = require('../game/core.js'), ROOT = path.join(__dirname, '../game') + path.sep;
+const fs = require('fs'), path = require('path'), http = require('http'), os = require('os'), { Game, DATA, newSave } = require('../game/core.js'), ROOT = path.resolve(process.env.GAME || path.join(__dirname, '../game')) + path.sep; // GAME = โฟลเดอร์เกมชุดอื่น เช่นชุดที่ย่อภาพแล้ว
 const ids=Object.keys(DATA.heroes),H={};ids.forEach((i,k)=>H[i]={lv:[200,870,35][k%3],star:[4,8,12,1,3][k%5],dup:k%4*3});const g=new Game({...newSave(),eco:2,stage:236,best:236,heroes:H,team:ids.slice(0,4),name:'ผู้เล่นทดสอบ',news:DATA.news,guide:99});const ks=Object.keys(DATA.runes.sets);
 for(let i=0;i<150;i++){const r=g.newRune(4+i%3,ks[i%ks.length]);r.lv=i%3===2?15:i%2?9:0;if(i%30===5)g.giveRow4(r);g.s.runes.list.push(r)}g.autoEquip(ids[0]);g.autoEquip(ids[1]);
 Object.assign(g.s,{gold:8.4e14,gems:123456,ticket:37,tower:44});for(const k in g.s.mats||{})g.s.mats[k]=4321;
@@ -167,7 +167,8 @@ async function main() {
   const miss = (pick || []).filter(k => !['cover', 'srv0', 'login'].includes(k) && !PAGES.some(p => p[0] === k)); if (miss.length) { console.log('ไม่มีหน้า', miss.join(' '), '\nหน้าที่มี:', PAGES.map(p => p[0]).join(' ')); process.exit(2); }
   fs.mkdirSync(dir, { recursive: true }); require('child_process').execFileSync('node', [path.join(__dirname, '../tools/make_en.js')]);
   const MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', json: 'application/json', webp: 'image/webp', png: 'image/png' };
-  const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(ROOT)) return r.writeHead(403).end(); let b; try { b = fs.readFileSync(f); } catch { return r.writeHead(404).end(); }
+  const lost = new Set(); // ภาพที่เกมเรียกแต่ไม่มีไฟล์
+  const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(ROOT)) return r.writeHead(403).end(); let b; try { b = fs.readFileSync(f); } catch { if (q.url.includes('assets/')) lost.add(q.url); return r.writeHead(404).end(); }
     if (f.endsWith(path.sep + 'ui.js') && !f.includes('admin')) b = String(b).replace('window.__game =', 'window.EV=s=>eval(s);window.__game ='); r.writeHead(200, { 'content-type': MIME[f.split('.').pop()] || 'application/octet-stream' }).end(b); });
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const url = `http://localhost:${srv.address().port}/index.html`, b = await chromium.launch(), shots = [], part = pick && pick.length < 20 ? 1 : 2, left = views.flatMap(v => Array.from({ length: part }, (_, i) => [v, i]));
   const one = async ([v, no]) => { const [w, h, lg] = V[v], c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' }), p = await c.newPage(), A = await c.newPage(), put = o => shots.push({ v, ...o }); let now = 'cover';
@@ -188,7 +189,8 @@ async function main() {
     await c.close(); };
   await Promise.all([0, 1, 2, 3].map(async () => { while (left.length) await one(left.shift()); })); await b.close(); srv.close();
   const bad = judge(shots), l = Object.entries(bad).sort((a, b) => a[0] < b[0] ? -1 : 1); for (const [k, ex] of l) console.log(`${k}  (${ex.length})\n    ${ex.slice(0, 3).join('\n    ')}`);
-  console.log(`\nตรวจ ${shots.length} ภาพ จอ ${views.join(' ')} เจอ ${l.length} จุด  ภาพอยู่ที่ ${dir}`); process.exit(l.length ? 1 : 0);
+  if (lost.size) console.log(`ไฟล์ภาพหาย ${lost.size}: ${[...lost].slice(0, 8).join(' ')}`);
+  console.log(`\nตรวจ ${shots.length} ภาพ จอ ${views.join(' ')} เจอ ${l.length} จุด  ภาพอยู่ที่ ${dir}`); process.exit(l.length || lost.size ? 1 : 0);
 }
 // ฟังก์ชันที่เปิดหน้าต่างแต่ไม่ได้เรียกตรงใน PAGES: เข้าผ่านหน้าไหน หรือทำไมไม่ต้องตรวจ
 const SKIP = { mileTap: 'กล่องแบบเดียวกับ swapShow ต้องสุ่มครบก่อน', kicked: 'ข้อความสั้น', joined: 'เลือกเซฟ ต้องมีบัญชีจริง', wakeUp: 'หน้าเดียวกับ greet', mailAll: 'ข้อความจากทีมงาน', pay: 'มีหน้าจ่ายค้าง ข้อความสั้น', slipSend: 'ข้อความสั้น', beat: 'เปิดซ้ำแท็บอื่น ข้อความสั้น', loginShow: 'ตรวจแล้วเป็นหน้า login', swapShow: 'ของชดเชยครั้งเดียว',

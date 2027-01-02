@@ -35,6 +35,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node tools/make_en.js # ชุดภาษาอังกฤษ game/en/
+      # ย่อภาพ PNG เป็น WebP แบบภาพเหมือนเดิมทุกพิกเซล  พลาดแล้วยังขึ้นเว็บต่อด้วย PNG เดิม (เตือนในแท็บ Actions)
+      - run: (pip install --quiet --break-system-packages pillow==12.0.0 && python3 tools/pack_img.py game) || echo "::warning::ย่อภาพไม่สำเร็จ เว็บใช้ PNG เดิม โหลดช้ากว่าปกติ"
+        timeout-minutes: 5
       - run: bash .github/stamp.sh game "${GITHUB_SHA::12}"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
