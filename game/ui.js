@@ -1436,7 +1436,7 @@ const stayLabel = () => Stay.on ? 'เปิดอยู่' : 'ปิดอย�
 const stayRow = () => `<div class="row fxl"><span id="stayL">กันหน้าจอดับ</span>${Stay.can() ? `<button class="plain mini" data-act="stay" id="stayBtn" aria-labelledby="stayL stayBtn" aria-pressed="${Stay.on}">${stayLabel()}</button>` : ''}</div><p class="note fxn" id="stayNote">${esc(stayNote())}</p>`;
 Stay.tell = () => { if ($('stayNote')) set('stayNote', stayNote()); };
 // ตัวเลขดาเมจในสนามรบ (num.js) มีตัวอย่างให้เห็นก่อนเลือก
-const NUML = [['ปิด', 'ซ่อนเลขดาเมจและเลขฟื้นชีวิต ยังดูยอดรวมได้ที่ปุ่ม DPS'], ['ปกติ', 'ขาว = ปกติ เขียว ▲ = ธาตุชนะ เทา ▼ = ธาตุแพ้ ส้มมีประกาย = คริ'], ['อลังการ', 'เลขคริเด้งเข้ามาพร้อมแสงแตก คริที่แรงที่สุดได้เลขยักษ์']];
+const NUML = [['ปิด', 'ซ่อนเลขดาเมจและเลขฟื้นชีวิต ยังดูยอดรวมได้ที่ปุ่ม DPS'], ['ปกติ', 'ขาว = ปกติ ชมพู ▲ = ธาตุชนะ เทา ▼ = ธาตุแพ้ ส้มมีประกาย = คริ'], ['อลังการ', 'เลขคริเด้งเข้ามาพร้อมแสงแตก คริที่แรงที่สุดได้เลขยักษ์']];
 const numRow = () => `<div class="row fxl"><span>ตัวเลขดาเมจ</span><div class="seg" role="group" aria-label="ตัวเลขดาเมจ">${[2, 1, 0].map(n => `<button data-act="num${n}" aria-pressed="${Num.mode === n}">${NUML[n][0]}</button>`).join('')}</div></div><canvas id="numPic" class="nump" width="300" height="64" aria-hidden="true"></canvas><p class="note fxn" id="numNote">${NUML[Num.mode][1]}</p>`;
 function numDraw() {
   const cv = $('numPic'), R = Math.min(3, devicePixelRatio || 1); if (!cv) return; cv.width = 300 * R; cv.height = 64 * R; const k = cv.getContext('2d'); if (!Num.mode) return;

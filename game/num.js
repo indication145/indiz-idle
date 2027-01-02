@@ -2,9 +2,9 @@
 // Num.mode: 0 ปิด, 1 ปกติ, 2 อลังการ (ผู้ใช้กำหนด 2026-12-29) เลือกในตั้งค่า จำในเครื่องไม่อยู่ในเซฟ
 (function () {
 const KEY = 'indiz-idle-num', INK = '#1c0d16', FONT = '"Chakra Petch", sans-serif';
-// สีไล่จากบนลงล่าง ความหมายเดิม: ขาว = ปกติ, เขียว ▲ = ธาตุชนะ, เทาม่วง ▼ = ธาตุแพ้, ส้ม = คริ มีประกายระเบิดข้างหลัง
+// สีไล่จากบนลงล่าง ความหมายเดิม: ขาว = ปกติ, ชมพูม่วง ▲ = ธาตุชนะ (เดิมเขียว ผู้ใช้ให้เปลี่ยน 2027-01-02 เพราะเหมือนเลขรักษา), เทาม่วง ▼ = ธาตุแพ้, ส้ม = คริ มีประกายระเบิดข้างหลัง
 const C = {
-  hit: ['#ffffff', '#ffffff', '#c3cdf2'], up: ['#ecffd8', '#9dff8a', '#3ec45a'], down: ['#dedaea', '#b9b2cc', '#8a80a8'], crit: ['#fff0a0', '#ffa63a', '#ff5a1c'],
+  hit: ['#ffffff', '#ffffff', '#c3cdf2'], up: ['#ffe2f8', '#ff7fd8', '#cf2fb0'], down: ['#dedaea', '#b9b2cc', '#8a80a8'], crit: ['#fff0a0', '#ffa63a', '#ff5a1c'],
   hurt: ['#ffd3c4', '#ff8d7a', '#dc4536'], hurtUp: ['#ff9c80', '#ff4f3c', '#b01c22'], hurtDown: ['#fff0ea', '#ffc9bd', '#d8988c'], heal: ['#dcffe2', '#8df0a0', '#3db466'], gold: ['#fff8cc', '#ffe07a', '#e29f2c'],
 };
 const grad = (k, l, y0, y1) => { const g = k.createLinearGradient(0, y0, 0, y1); l.forEach((c, i) => g.addColorStop(l.length < 2 ? 0 : i / (l.length - 1), c)); return g; };
