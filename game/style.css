@@ -110,6 +110,8 @@ canvas#cv{position:absolute;bottom:0;left:50%;translate:-50% 0;image-rendering:p
 .actions button{pointer-events:auto}.actions small{color:#fff!important;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 5px #000}
 .stack .actions{gap:0}:is(.stack,.tight) #speed{grid-column:2}.stack #auto,.tight #auto{grid-column:2}:is(.stack,.tight) #cut{grid-area:1/1}.stack.stack3 .actions{grid-template-columns:56px}.stack.stack3 :is(#auto,#speed,#cut){grid-area:auto}
 .actions{grid-template-columns:repeat(3,54px)}.stack .actions{grid-template-columns:56px 56px}
+/* คัตซีนย้ายไปใต้ปุ่มลุยด่าน (ตำแหน่งคิดใน fit()) */
+.cutup .actions{grid-template-columns:repeat(2,54px)}.cutup.stack .actions,.cutup.tight .actions{grid-template-columns:56px}.cutup.cutup :is(#auto,#speed){grid-area:auto}#battle.cutup #cut{position:absolute;grid-area:auto;left:var(--cx);top:var(--cy);margin:0;translate:-50% 0}
 /* คัตซีนอัลติ: ชื่อฮีโร่กับชื่อท่าบนฉากดำ เหนือหัวตัวที่เด่น เมนูรอบๆ จางลงชั่วครู่ */
 #cutin:has(.cs){inset:0 0 calc(var(--px,.8px)*206) 0;height:auto;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;z-index:1}
 #battle:has(.cs) :is(.rib,.stagebar,#push,#fest,#firstPack){opacity:.1}#battle :is(.rib,.stagebar,#push,#fest,#firstPack){transition:opacity .15s}

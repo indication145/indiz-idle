@@ -612,8 +612,12 @@ function fit() {
   const lift = tight ? h - document.querySelector('.rib.r').offsetHeight - 118 : Math.min(cw / 480 * 262, h - 165); B.style.setProperty('--lift', lift + 'px');
   // หุบเมนูขวาแล้ว: ปุ่มออโต้กับความเร็วเลื่อนขึ้นไปต่อท้ายป้ายเมนู (ผู้ใช้กำหนด 2026-12-30)
   const gap = shut ? B.querySelector('.actions button').getBoundingClientRect().top - document.querySelector('.rib.r').getBoundingClientRect().bottom - 4 : 0; if (gap) B.style.setProperty('--lift', lift + gap + 'px');
+  // ปุ่มคัตซีนอยู่กลางใต้ปุ่มลุยด่าน (ผู้ใช้กำหนด 2027-01-02) ฟ้าเหนือหัวตัวละครไม่พอ = กลับไปอยู่กับปุ่มออโต้และความเร็ว
+  const up = $('push').offsetTop + $('push').offsetHeight + 3, cutUp = up + 54 <= h - cw / 480 * (rib ? 206 : 252); B.classList.toggle('cutup', cutUp); // ในดันเจี้ยนเผื่อแถบเลือดบอสด้วย
+  if (cutUp && rib) view.hud = Math.max(view.hud, (up + 46 - h) / (cw / 480) + 262);
+  if (cutUp) { const o = B.querySelector('.actions').getBoundingClientRect(), p = $('push').getBoundingClientRect(), c = $('cut').style; c.setProperty('--cx', p.left + p.width / 2 - o.left + 'px'); c.setProperty('--cy', p.bottom + 3 - o.top + 'px'); }
 }
-new ResizeObserver(fit).observe($('field')); land.addEventListener('change', () => { if (tab !== 'battle') redraw(); });
+const fitRo = new ResizeObserver(fit); fitRo.observe($('field')); fitRo.observe($('push')); // ปุ่มลุยด่านเปลี่ยนขนาดเมื่อไอคอนแพ็กหรืออีเวนต์โผล่หรือหาย land.addEventListener('change', () => { if (tab !== 'battle') redraw(); });
 
 // แถบคลื่นใต้ชื่อด่าน: ผ่านแล้ว = ถูกทอง กำลังสู้ = ดาบไขว้ ยังไม่ถึง = ตัวเลข คลื่นบอส = หน้าบอส  เส้นเชื่อมเต็มขึ้นตามเลือดศัตรูที่ลดไป
 function drawWaves() {
