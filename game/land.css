@@ -52,7 +52,7 @@ main{grid-area:2/2}
 .actions,.stack .actions,.tight .actions{position:absolute;z-index:2;right:calc(8px + var(--sr) + 4*64px + 3*9px + 12px);bottom:calc(6px + var(--sb));height:auto;margin:0;translate:none;grid-template-columns:46px 46px;gap:8px}
 .actions .orb.big{width:38px;height:38px;margin:0 0 15px}.actions .orb.big small{top:38px;font-size:11px}
 #push,.norib #push,.tight #push{left:8px;top:auto;bottom:calc(5px + var(--sb));translate:none;width:190px;height:52px;font-size:17px}
-#cutin{bottom:auto;top:var(--top)}#cutin:has(.cs){inset:calc(var(--top) + 4px) auto auto 50%;width:auto;justify-content:flex-start}#app:has(.cs) :is(#guide,.strip>span,#dps){opacity:.12}.cut:not(.cs) small{display:none}.cut:not(.cs) span:last-child{top:68%}.cut:not(.cs) b{font-size:20px}
+#cutin{bottom:auto;top:var(--top)}#cutin:has(.cs){inset:var(--ct) auto auto var(--cl);width:auto;justify-content:flex-start}.cut:not(.cs) small{display:none}.cut:not(.cs) span:last-child{top:68%}.cut:not(.cs) b{font-size:20px}
 
 /* ---------- หน้าเมนู: ซ้าย = ชื่อหน้าและเครื่องมือ ขวา = รายการเต็มความสูง ---------- */
 .sheet{inset:4px calc(4px + var(--sr)) calc(4px + var(--sb)) 4px}
