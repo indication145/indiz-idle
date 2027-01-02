@@ -12,9 +12,9 @@ test('ส่งสลิป ตรวจ รับของ แยกบัญ�
   const as = (role, who = '') => async (fn, ...v) => { await db.exec(`set role ${role}; set t.uid = '${who}'`); try { return (await db.query(`select public.indiz_${fn}(${v.map((_, i) => '$' + (i + 1)).join(', ')}) as r`, v)).rows[0].r; } finally { await db.exec('reset role'); } };
   const p = as('anon'), ad = as('authenticated', uid), no = (f, code) => A.rejects(f, e => e.code === code || A.fail(e.code + ' ' + e.message));
   // ปิดอยู่: ซื้อไม่ได้ เปิดร้านต้องมี QR กับชื่อ
-  A.deepEqual(await p('slip_config', 2, 'A2'), { use: false, on: false, test: false, waiting: 0 }); await no(p('slip_open', 2, 'A2', 'gem1'), 'PT503'); await no(ad('admin_slip_box', 2, true, null, null), 'PT400'); await no(ad('admin_slip_box', 2, null, null, 'AAAA'), 'PT400');
+  A.deepEqual(await p('slip_config', 2, 'A2'), { use: false, on: false, test: false, waiting: 0, old: 0 }); await no(p('slip_open', 2, 'A2', 'gem1'), 'PT503'); await no(ad('admin_slip_box', 2, true, null, null), 'PT400'); await no(ad('admin_slip_box', 2, null, null, 'AAAA'), 'PT400');
   await ad('admin_slip_box', 2, true, 'ร้านทดสอบ', jpg(9)); await ad('admin_slip_box', 1, true, 'ร้านทดสอบ', jpg(9));
-  A.deepEqual(await p('slip_config', 2, 'A2'), { use: true, on: true, test: false, waiting: 0 }); A.equal((await p('slip_config', 2, 'zzz')).on, true); A.deepEqual(await p('slip_open', 2, 'A2', 'gem1'), { pp: '', qr: jpg(9), name: 'ร้านทดสอบ', test: false, baht: 69 });
+  A.deepEqual(await p('slip_config', 2, 'A2'), { use: true, on: true, test: false, waiting: 0, old: 0 }); A.equal((await p('slip_config', 2, 'zzz')).on, true); A.deepEqual(await p('slip_open', 2, 'A2', 'gem1'), { pp: '', qr: jpg(9), name: 'ร้านทดสอบ', test: false, baht: 69 });
   // เลขพร้อมเพย์: ใช้แทนรูปได้ ผิดรูปแบบไม่รับ ลบเลขแล้วกลับไปใช้รูป
   for (const v of ['123', '9812345678', 'x']) await no(ad('admin_slip_box', 2, null, null, null, v), 'PT400'); const box = await ad('admin_slip_box', 2, null, null, null, '081-234 5678'); A.equal(box.pp, '0812345678'); A.equal(box.open, true);
   let o = await p('slip_open', 2, 'A2', 'gem1'); A.deepEqual([o.pp, o.qr], ['0812345678', null]); await ad('admin_slip_box', 2, true, 'ร้านทดสอบ', null); A.equal((await p('slip_open', 2, 'A2', 'gem1')).pp, '0812345678');
@@ -22,7 +22,7 @@ test('ส่งสลิป ตรวจ รับของ แยกบัญ�
   A.ok(!JSON.stringify((await db.query('select data from indiz2.audit')).rows).includes('0812345678')); // บันทึกไม่เก็บเลขเต็ม
   A.equal((await p('slip_config', 1, 'A')).on, true); A.equal((await p('slip_config', 1, 'B')).on, false); await no(p('slip_open', 1, 'B', 'gem1'), 'PT503'); // TEST เฉพาะผู้ทดสอบ
   // ส่ง: ราคา รูป และบัญชีต้องถูก กดซ้ำได้รายการเดิม
-  await no(p('slip_send', 2, 'zzz', 'gem1', 69, jpg(1)), 'PT401'); await no(p('slip_send', 2, 'A2', 'gem1', 1, jpg(1)), 'PT409'); await no(p('slip_send', 2, 'A2', 'nope', 69, jpg(1)), 'PT400'); await no(p('slip_send', 2, 'A2', 'gem1', 69, Buffer.alloc(400, 1).toString('base64')), 'PT400'); await no(p('slip_send', 2, 'A2', 'gem1', 69, '<svg>'.repeat(99)), 'PT400');
+  await no(p('slip_send', 2, 'zzz', 'gem1', 69, jpg(1)), 'PT401'); await no(p('slip_send', 2, 'A2', 'gem1', 1, jpg(1)), 'PT409'); await no(p('slip_send', 2, 'A2', 'nope', 69, jpg(1)), 'PT400'); for (const v of [Buffer.alloc(400, 1).toString('base64'), '<svg>'.repeat(99), 'x', null]) A.ok((await p('slip_send', 2, 'A2', 'gem1', 69, v)).error);
   const { id } = await p('slip_send', 2, 'A2', 'gem1', 69, jpg(1)); A.equal((await p('slip_send', 2, 'A2', 'gem1', 69, jpg(1))).id, id);
   const w = await p('slip_list', 2, 'A2'); A.equal(w.pending, 1); A.deepEqual(w.orders, []); A.equal(w.slips[0].state, 'pending'); A.equal((await p('slip_list', 2, 'B2')).slips.length, 0); A.equal((await p('slip_list', 1, 'A')).slips.length, 0);
   // แอดมินเท่านั้นที่ดูและอนุมัติ
@@ -30,12 +30,12 @@ test('ส่งสลิป ตรวจ รับของ แยกบัญ�
   A.equal((await ad('admin_slip_img', id)).img, jpg(1)); const z = as('authenticated', '00000000-0000-0000-0000-000000000002');
   for (const [f, ...v] of [['admin_slips', 2, 'pending', 0], ['admin_slip_img', id], ['admin_slip_ref', id, ''], ['admin_slip_do', id, true, null], ['admin_slip_box', 2, false, null, null]]) { await no(z(f, ...v), 'PT403'); await no(p(f, ...v), '42501'); }
   await no(ad('admin_slip_do', id, false, ' '), 'PT400'); await ad('admin_slip_do', id, false, 'ยอดไม่เข้า'); A.equal((await p('slip_list', 2, 'A2')).slips[0].why, 'ยอดไม่เข้า'); await no(ad('admin_slip_do', id, false, 'x'), 'PT409');
-  await ad('admin_slip_do', id, true, null); await no(ad('admin_slip_do', id, true, null), 'PT409'); await no(ad('admin_slip_do', id, false, 'x'), 'PT409'); // กดซ้ำไม่ได้ของซ้ำ
+  await no(ad('admin_slip_do', id, true, null), 'PT409'); A.equal((await p('slip_list', 2, 'A2')).orders.length, 0); await ad('admin_slip_ref', id, ''); await ad('admin_slip_do', id, true, null); await no(ad('admin_slip_do', id, true, null), 'PT409'); /* ยังไม่ได้อ่านเลขรายการ = อนุมัติไม่ได้ อ่านแล้วไม่เจอ ('') อนุมัติได้ */ await no(ad('admin_slip_do', id, false, 'x'), 'PT409'); // กดซ้ำไม่ได้ของซ้ำ
   A.deepEqual((await p('slip_list', 2, 'A2')).orders, [{ id, item: 'gem1' }]); A.equal((await p('slip_config', 2, 'A2')).waiting, 1); A.equal(+(await ad('admin_slips', 2, 'done', 0)).sum, 69);
   await p('slip_ack', 2, 'B2', [id]); A.equal((await p('slip_list', 2, 'A2')).orders.length, 1); await p('slip_ack', 2, 'A2', [id]); A.equal((await p('slip_list', 2, 'A2')).orders.length, 0); // คนอื่นรับแทนไม่ได้
   // รูปซ้ำข้ามบัญชีมีเตือน แพ็กครั้งเดียวได้ครั้งเดียว
-  const c = await p('slip_send', 2, 'B2', 'starter', 35, jpg(1)); A.equal(+(await ad('admin_slips', 2, 'pending', 0)).list[0].same, 1); await no(p('slip_send', 2, 'B2', 'starter', 35, jpg(2)), 'PT409');
-  await ad('admin_slip_do', c.id, false, 'รูปซ้ำ'); const d = await p('slip_send', 2, 'B2', 'starter', 35, jpg(3)); await ad('admin_slip_do', d.id, true, null); await no(ad('admin_slip_do', c.id, true, null), 'PT409'); await no(p('slip_open', 2, 'B2', 'starter'), 'PT409');
+  const c = await p('slip_send', 2, 'B2', 'helios1', 35, jpg(1)); A.equal(+(await ad('admin_slips', 2, 'pending', 0)).list[0].same, 1); await no(p('slip_send', 2, 'B2', 'helios1', 35, jpg(2)), 'PT409');
+  await ad('admin_slip_do', c.id, false, 'รูปซ้ำ'); const d = await p('slip_send', 2, 'B2', 'helios1', 35, jpg(3)); for (const v of [c, d]) await ad('admin_slip_ref', v.id, ''); await ad('admin_slip_do', d.id, true, null); await no(ad('admin_slip_do', c.id, true, null), 'PT409'); await no(p('slip_open', 2, 'B2', 'helios1'), 'PT409');
   for (const n of [4, 5, 6]) await p('slip_send', 2, 'B2', 'gem1', 69, jpg(n)); await no(p('slip_send', 2, 'B2', 'gem1', 69, jpg(7)), 'PT409'); // รอตรวจไม่เกิน 3
   // เลขรายการโอนจาก QR: เงินก้อนเดียวอนุมัติได้รายการเดียว แม้รูปต่างกันหรือคนละบัญชี  รายการทดสอบไม่ปนเงินจริง
   const [k, m] = (await ad('admin_slips', 2, 'pending', 0)).list, R = '004:016361201751ABC00001'; A.equal(k.ref, null); await no(ad('admin_slip_ref', k.id, 'x'), 'PT400');
@@ -50,6 +50,10 @@ test('ส่งสลิป ตรวจ รับของ แยกบัญ�
   // ปิดร้านตอนกำลังโอน: คนที่เปิด QR ของแพ็กนั้นไว้ไม่เกิน 1 ชั่วโมง เปิดซ้ำและส่งสลิปได้ คนอื่นและแพ็กอื่นไม่ได้  เปิดซ้ำตอนร้านปิดไม่ต่อเวลา
   await p('slip_open', 2, 'R', 'gem1'); await ad('admin_slip_box', 2, false, null, null); const cf = await p('slip_config', 2, 'R'); A.deepEqual([cf.use, cf.on], [true, true]); A.equal((await p('slip_config', 2, 'S')).use, false); await no(p('slip_open', 2, 'S', 'gem1'), 'PT503'); await no(p('slip_send', 2, 'S', 'gem1', 69, jpg(24)), 'PT503'); await no(p('slip_open', 2, 'R', 'gem2'), 'PT503'); await no(p('slip_send', 2, 'R', 'gem2', 179, jpg(24)), 'PT503');
   await db.exec("update indiz.pay_opens set at = at - interval '50 minutes'"); await p('slip_open', 2, 'R', 'gem1'); const lt = await p('slip_send', 2, 'R', 'gem1', 69, jpg(25)); A.equal((await p('slip_send', 2, 'R', 'gem1', 69, jpg(25))).id, lt.id); await db.exec("update indiz.pay_opens set at = at - interval '11 minutes'"); await no(p('slip_open', 2, 'R', 'gem1'), 'PT503'); await no(p('slip_send', 2, 'R', 'gem1', 69, jpg(26)), 'PT503'); A.equal((await p('slip_config', 2, 'R')).use, false);
+  // แพ็กที่เลิกขายซื้อไม่ได้แม้เรียกตรง  รูปเสียนับเข้าเพดาน 10 ครั้ง  รายการจากช่องทางเดิมที่ยังค้าง เกมต้องรู้ว่ามี
+  await ad('admin_slip_box', 2, true, null, null); await no(p('slip_open', 2, 'S', 'starter'), 'PT409'); await no(p('slip_send', 2, 'S', 'starter', 35, jpg(40)), 'PT409');
+  await db.exec("delete from indiz.hits where k = 'slip:s@x'"); for (let i = 0; i < 10; i++) A.ok((await p('slip_send', 2, 'S', 'gem1', 69, 'x')).error); await no(p('slip_send', 2, 'S', 'gem1', 69, jpg(41)), 'PT429');
+  await db.exec("insert into indiz.pay_orders (srv, email, item, satang, live, session) values (2, 's@x', 'gem1', 6900, true, 'cs_9')"); const od = await p('slip_config', 2, 'S'); A.deepEqual([od.waiting, od.old], [0, 1]);
   // ลบรูปหลัง 90 วัน  บันทึกแอดมินแยกเซิร์ฟเวอร์  ตารางเรียกตรงไม่ได้
   await db.exec("update indiz.pay_slips set done = now() - interval '91 days' where done is not null"); await ad('admin_slips', 2, 'done', 0); A.equal((await ad('admin_slip_img', id)).img, null); A.equal((await db.query('select count(*)::int as n from indiz.pay_slips where img is null and done is null')).rows[0].n, 0);
   A.ok((await db.query("select count(*)::int as n from indiz2.audit where act like 'slip%'")).rows[0].n >= 6); A.equal((await db.query("select count(*)::int as n from indiz.audit where act = 'slip_ok'")).rows[0].n, 1);

@@ -1901,7 +1901,7 @@ const mailLeft = m => { const h = Math.ceil((m.until - now()) / 36e5); return h 
 function mailShow(msg = '') {
   const l = game.mails(), y = dlg.querySelector('.mails') ? dlg.querySelector('.paper').scrollTop : 0;
   show('กล่องจดหมาย', `${msg ? `<p class="rmsg" role="status">${msg}</p>` : ''}<div class="mails">${l.map(m => { const it = game.mailItems(m), loss = game.mailLoss(m); return `<section class="mail ${m.kind}"><p class="mh"><span class="mtype">${Core.MAILS[m.kind]}</span><small>${m.at ? mailDay(m.at) : ''}${m.until ? ` · ${mailLeft(m)}` : ''}</small></p><h3>${esc(m.title)}</h3>${m.note ? `<p class="mnote">${esc(m.note)}</p>` : ''}${it.length ? opTiles(it) : ''}
-    ${loss.length ? `<p class="note warnt">ถ้ารับตอนนี้ของจะล้น: ${loss.map(([k, n]) => `${esc(opName(k))} ได้แค่ +${fmt(n)}`).join(', ')} ใช้ของเดิมก่อนแล้วค่อยรับได้</p>` : ''}<button class="btn ${it.length ? 'gold' : 'blue'}" data-mail="${m.id}">${it.length ? 'รับของ' : 'อ่านแล้ว'}</button></section>`; }).join('') || `<p class="kce">${Member.email ? 'ยังไม่มีจดหมาย' : Member.open ? 'เข้าบัญชีก่อน จึงจะรับของขวัญจากทีมงานได้' : 'กล่องจดหมายใช้ได้เมื่อต่อเซิร์ฟเวอร์'}</p>`}</div>
+    ${game.mailOld(m) ? '<p class="note warnt">ของในฉบับนี้ต้องใช้เกมเวอร์ชันใหม่ โหลดหน้าเกมใหม่แล้วค่อยรับ</p></section>' : `${loss.length ? `<p class="note warnt">ถ้ารับตอนนี้ของจะล้น: ${loss.map(([k, n]) => `${esc(opName(k))} ได้แค่ +${fmt(n)}`).join(', ')} ใช้ของเดิมก่อนแล้วค่อยรับได้</p>` : ''}<button class="btn ${it.length ? 'gold' : 'blue'}" data-mail="${m.id}">${it.length ? 'รับของ' : 'อ่านแล้ว'}</button></section>`}`; }).join('') || `<p class="kce">${Member.email ? 'ยังไม่มีจดหมาย' : Member.open ? 'เข้าบัญชีก่อน จึงจะรับของขวัญจากทีมงานได้' : 'กล่องจดหมายใช้ได้เมื่อต่อเซิร์ฟเวอร์'}</p>`}</div>
     ${l.length ? '<p class="note">รับของก่อนหมดเวลา จดหมายที่หมดเวลาแล้วรับไม่ได้</p>' : ''}${codeBtn()}<div class="go">${l.length > 1 ? '<button class="btn gold" data-act="mailAll">รับทั้งหมด</button>' : !l.length && Member.open && !Member.email ? '<button class="btn gold" data-act="signup">สมัครสมาชิก / เข้าบัญชี</button>' : OK('ปิด')}</div>`);
   dlg.querySelector('.paper').scrollTop = y;
 }
@@ -1921,7 +1921,7 @@ async function codeUse() {
 const mailGot = l => { store(); drawSkills(); redraw(); refresh(); sync(); if (l.some(r => r.list.length)) SND.gift(); };
 const mailSum = l => { const o = {}; for (const r of l) for (const [k, a, b] of r.list) o[k] = (o[k] || 0) + b - a; return Object.entries(o).map(([k, n]) => `${esc(opName(k))} +${fmt(n)}`).join(' · '); };
 function mailTake(id) { const r = game.claimMail(id); if (!r) return mailShow('รับไม่ได้ จดหมายหมดเวลาหรือรับไปแล้ว'); mailGot([r]); mailShow(r.list.length ? 'ได้รับ ' + mailSum([r]) : ''); }
-function mailAll() { const { list, left } = game.claimAll(); if (list.length) mailGot(list); const t = mailSum(list); mailShow([t && 'ได้รับ ' + t, left && `เว้นไว้ ${left} ฉบับ เพราะของจะล้น`].filter(Boolean).join('<br>')); }
+function mailAll() { const { list, left } = game.claimAll(); if (list.length) mailGot(list); const t = mailSum(list); mailShow([t && 'ได้รับ ' + t, left && `เว้นไว้ ${left} ฉบับ ดูเหตุผลในจดหมาย`].filter(Boolean).join('<br>')); }
 // เรียกทุกครั้งที่ซิงก์: รายการแก้ค่าทำทันทีแล้วส่งกลับเพื่อยืนยัน ที่เหลือเข้ากล่อง
 Member.onMail = mail => {
   const { fixed: l, fresh } = game.putMail(mail); refresh(); if (fresh) toast(`มีจดหมายใหม่ ${fresh} ฉบับ`); if (!l.length) return; store(); drawSkills(); sync(); if (dlg.open) return toast('ทีมงานปรับข้อมูลบัญชีของคุณ');
@@ -2012,6 +2012,7 @@ async function collect(tries = 1) {
       if (i) await new Promise(r => setTimeout(r, 3000));
       let r; try { r = await Pay.orders(player); } catch (e) { continue; }
       if (me() !== player) break; // เปลี่ยนเซฟระหว่างรอ
+      r.orders = r.orders.filter(o => DATA.shop.some(p => p.id === o.item)); // แพ็กที่เกมรุ่นนี้ไม่รู้จัก: ไม่แจ้งว่ารับแล้ว รอเกมรุ่นใหม่
       if (r.orders.length) {
         const got = r.orders.map(o => game.deliver(o.item, o.id)); store(); if (!saveOk) break;
         thanks(got); if (Pay.account) { const t = Member.savedAt; await sync(); if (Member.savedAt === t) return; } // เซฟยังไม่ขึ้นบัญชี = ยังไม่แจ้งว่ารับแล้ว รอบหน้าได้ใหม่โดยไม่ซ้ำ
@@ -2072,7 +2073,7 @@ const ACT = {
   music() { musSet(mus ? 0 : 50); musKeep(); },
   export() { store(); const t = $('code'); t.value = btoa(unescape(encodeURIComponent(JSON.stringify(game.s)))); t.select(); const p = navigator.clipboard && navigator.clipboard.writeText(t.value); p ? p.then(() => set('setMsg', 'คัดลอกแล้ว'), () => set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย')) : set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย'); },
   import() { if (noCode()) return; try { const j = Core.cleanSave(JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))))); if (!j) throw 0; const me = game.s.shop.player; swap(j); game.s.shop.player = game.s.shop.player || me; store(); set('setMsg', 'โหลดเซฟแล้ว'); } catch (e) { set('setMsg', 'รหัสไม่ถูกต้อง ลองคัดลอกใหม่ทั้งหมด'); } },
-  async reset(b) { if (rolling) return; if (Date.now() - armed > 4000) { armed = Date.now(); b.textContent = 'กดอีกครั้งเพื่อลบความคืบหน้าทั้งหมด'; return; } armed = 0; let at = 0; if (!await knowRolls()) return; if (Member.email && Member.rolls) { resetting = rolling = true; b.disabled = true; try { at = await Member.fresh(); } finally { resetting = rolling = false; b.disabled = false; } if (at === null) return toast('ต่อเซิร์ฟเวอร์ไม่ได้ ลองอีกครั้ง ถ้าเซิร์ฟเวอร์รับคำสั่งไปแล้ว เกมจะเริ่มใหม่ให้เอง'); } anew(at); redraw();
+  async reset(b) { if (rolling) return; if (Date.now() - armed > 4000) { armed = Date.now(); b.textContent = 'กดอีกครั้งเพื่อลบความคืบหน้าทั้งหมด'; return; } armed = 0; let at = 0; if (!await knowRolls()) return; if (Member.email && (Member.rolls || Member.google)) { resetting = rolling = true; b.disabled = true; try { at = await Member.fresh(); } finally { resetting = rolling = false; b.disabled = false; } if (at === null) return toast('ต่อเซิร์ฟเวอร์ไม่ได้ ลองอีกครั้ง ถ้าเซิร์ฟเวอร์รับคำสั่งไปแล้ว เกมจะเริ่มใหม่ให้เอง'); } anew(at); redraw();
     tale(0); },
   stay(b) { Stay.set(!Stay.on); b.textContent = stayLabel(); b.setAttribute('aria-pressed', Stay.on); set('stayNote', stayNote()); },
   num0: () => numSet(0), num1: () => numSet(1), num2: () => numSet(2),

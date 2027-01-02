@@ -40,6 +40,7 @@ const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha
   ['fest','festShow()'],
   ['check','checkShow()'],
   ['mail',`game.putMail&&0;mailShow()`],
+  ['mailold',`game.putMail([{id:901,title:'ของขวัญฮีโร่ใหม่',ops:{add:{'hero.newgod.dup':1,gems:500}}},{id:902,title:'ของขวัญ',ops:{add:{gems:500}}}]);mailAll()`],
   ['code','codeShow()'],
   ['news','newsShow()'],
   ['sack','sackShow()'],

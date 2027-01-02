@@ -113,3 +113,9 @@ for (const [s, srv] of [['indiz', 1], ['indiz2', 2]]) test(`${s}: แอดม�
   // กู้กลับไปชุดล่าสุด (มีของครบแล้ว): ไม่ได้ซ้ำ
   const top = (await one(`select max(id) id from ${s}.backups`)).id, k = await back(top); A.equal(k.s.gems, full); await take(k); A.equal(k.s.gems, full); const k2 = await back(bk); await take(k2); A.equal(k2.s.gems, full);
 });
+test('ปิดสวิตช์แล้วเริ่มเกมใหม่ เปิดกลับมาต้องไม่ได้ผลสุ่มของเกมเก่าและไม่เสียเพชร', skip, async () => {
+  const L = await lab('indiz2', 2), a = await L.member('a@x', rich()); await a.pull(); await a.S.sync(); await L.level(0); await a.S.sync(); const at = await a.S.Member.fresh(); A.equal(at, 2);
+  const g = rich({ name: 'ใหม่' }); g.roll = at; const b = L.device('a@x', 'a@x', g); await b.S.Member.ready; await b.S.sync(); await L.one('select indiz2.roll_sync() n'); await L.level(2); const was = [b.s.gems, heroes(b.s)]; await b.S.sync(); A.deepEqual([b.s.gems, heroes(b.s)], was); A.ok(!b.log.includes('kicked')); A.equal((await b.pull()).length, 10);
+  await L.level(0); const n = await L.member('n@x', rich()); A.equal(await n.S.Member.fresh(), 0); A.ok(await L.cloud('n@x')); // ไม่เคยสุ่มบนเซิร์ฟเวอร์: แบบเดิม
+  A.match(require('./lab.js').ui, /if \(Member\.email && \(Member\.rolls \|\| Member\.google\)\) \{ resetting/); // ปุ่มเริ่มใหม่ต้องบอกเซิร์ฟเวอร์แม้สวิตช์ปิด
+});

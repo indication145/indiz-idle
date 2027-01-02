@@ -15,6 +15,8 @@ insert into indiz.pay_items (id, name, satang, once) values
   ('gem2', 'เพชรถุงใหญ่', 17900, false),
   ('gem3', 'เพชรหีบสมบัติ', 34900, false)
   on conflict (id) do update set name = excluded.name, satang = excluded.satang, once = excluded.once;
+alter table indiz.pay_items add column if not exists off boolean not null default false; -- true = เลิกขายแล้ว เปิด QR และส่งสลิปใหม่ไม่ได้ (ตรงกับ off ใน DATA.shop)
+update indiz.pay_items set off = id in ('starter');
 
 -- ตั้งค่าร้านรายเซิร์ฟเวอร์  test = ซื้อได้เฉพาะ indiz.pay_testers และไม่นับเป็นเงินจริง (live = false)
 create table if not exists indiz.pay_box (srv int primary key, qr bytea, name text not null default '', open boolean not null default false, test boolean not null default false);
@@ -61,7 +63,7 @@ create or replace function indiz.slip_who(srv int, token text, item text) return
 declare who text := indiz.pay_who($1, $2); x indiz.pay_box; p indiz.pay_items;
 begin
   select * into x from indiz.pay_box b where b.srv = $1; select * into p from indiz.pay_items i where i.id = $3;
-  if p.id is null then perform indiz.bad(400, 'ไม่มีสินค้านี้'); end if;
+  if p.id is null then perform indiz.bad(400, 'ไม่มีสินค้านี้'); end if; if p.off then perform indiz.bad(409, 'แพ็กนี้เลิกขายแล้ว'); end if;
   if not coalesce((x.open or indiz.slip_late($1, who, $3)) and (x.qr is not null or x.pp <> ''), false) or (x.test and not exists (select 1 from indiz.pay_testers t where t.email = who)) then perform indiz.bad(503, 'ร้านค้ายังไม่เปิดขาย'); end if;
   if p.once and exists (select 1 from indiz.pay_orders o where o.email = who and o.srv = $1 and o.item = $3 and o.live = not x.test and not o.gone and o.state in ('paid', 'done')) then perform indiz.bad(409, 'ซื้อแพ็กนี้ไปแล้ว'); end if;
   return who;
@@ -69,15 +71,16 @@ end $$;
 
 -- use = ร้านนี้ใช้ระบบสลิป, on = คนนี้ซื้อได้, waiting = รายการที่ยังรอตรวจหรือรอรับของ
 create or replace function public.indiz_slip_config(srv int, token text) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare x indiz.pay_box; who text; n int := 0;
+declare x indiz.pay_box; who text; n int := 0; k int := 0;
 begin
   select * into x from indiz.pay_box b where b.srv = $1;
   if coalesce($2, '') <> '' then
     begin who := indiz.pay_who($1, $2); exception when others then who := null; end;
     select count(*) into n from indiz.pay_orders o where o.email = who and o.srv = $1 and (o.session = 'slip' and o.state = 'pending' or o.state = 'paid'); -- paid นับทุกช่องทาง: แพ็กที่คืนหลังล้างเซฟอาจเคยจ่ายผ่าน Stripe
+    select count(*) into k from indiz.pay_orders o where o.email = who and o.srv = $1 and o.state = 'pending' and o.session <> 'slip'; -- old = จ่ายช่องทางเดิมค้างไว้ก่อนเปิดร้านสลิป เกมต้องถามฟังก์ชัน pay ด้วย
   end if;
   x.open := x.open or indiz.slip_late($1, who, null);
-  return jsonb_build_object('use', coalesce(x.open and (x.qr is not null or x.pp <> ''), false), 'test', coalesce(x.test, false), 'waiting', n,
+  return jsonb_build_object('use', coalesce(x.open and (x.qr is not null or x.pp <> ''), false), 'test', coalesce(x.test, false), 'waiting', n, 'old', k,
     'on', coalesce(x.open and (x.qr is not null or x.pp <> '') and (not x.test or exists (select 1 from indiz.pay_testers t where t.email = who)), false));
 end $$;
 
@@ -97,7 +100,8 @@ declare who text := indiz.slip_who($1, $2, $3); p indiz.pay_items; b bytea; h te
 begin
   perform indiz.limit_hits('slip:' || who, 10); perform indiz.slip_clean();
   select * into p from indiz.pay_items i where i.id = $3; if p.satang is distinct from $4 * 100 then perform indiz.bad(409, 'ราคาเพิ่งเปลี่ยน โหลดหน้าเกมใหม่แล้วลองอีกครั้ง'); end if;
-  b := indiz.jpeg($5); h := encode(sha256(b), 'hex');
+  begin b := indiz.jpeg($5); exception when sqlstate 'PT400' then return jsonb_build_object('error', sqlerrm); end; -- คืนข้อความแทนการยกเลิกรายการ ให้รูปเสียนับเข้าเพดาน 10 ครั้งด้วย
+  h := encode(sha256(b), 'hex');
   select o.id into n from indiz.pay_orders o join indiz.pay_slips s on s.id = o.id where o.email = who and o.srv = $1 and o.item = $3 and o.state = 'pending' and s.sha = h limit 1;
   if n is not null then return jsonb_build_object('id', n); end if;
   perform indiz.slip_room($1, who, $3);
@@ -161,6 +165,7 @@ begin
   select * into o from indiz.pay_orders x where x.id = $1 and x.session = 'slip' for update; if o.id is null then perform indiz.bad(404, 'ไม่พบรายการนี้'); end if;
   if $2 is null or o.state in ('paid', 'done') or (not $2 and o.state = 'dead') then perform indiz.bad(409, 'รายการนี้ตรวจไปแล้ว'); end if;
   if not $2 and w is null then perform indiz.bad(400, 'ใส่เหตุผลให้ผู้เล่นรู้ก่อน'); end if;
+  if $2 and (select s.ref from indiz.pay_slips s where s.id = o.id) is null then perform indiz.bad(409, 'ยังไม่ได้อ่านเลขรายการในสลิป ปิดแล้วเปิดสลิปนี้ใหม่'); end if; -- '' = อ่านแล้วไม่เจอ อนุมัติได้ (หน้าแอดมินเตือนเอง)
   if $2 then
     perform pg_advisory_xact_lock(hashtext('slip:' || o.srv || o.email)); -- สองรายการของแพ็กซื้อครั้งเดียว อนุมัติพร้อมกันไม่ได้
     perform pg_advisory_xact_lock(hashtext('slipref:' || s.ref)) from indiz.pay_slips s where s.id = o.id and s.ref <> ''; -- เงินก้อนเดียวอนุมัติได้รายการเดียว

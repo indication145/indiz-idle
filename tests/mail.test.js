@@ -26,6 +26,10 @@ test('กุญแจเต็มแล้วยังรับจดหมา�
 });
 test('ข้อมูลแปลกจากเซิร์ฟเวอร์ไม่ทำให้พัง', () => {
   const g = make(); for (const bad of [null, 5, {}, [null, 1, { id: 'x' }, { id: -1 }, { id: 1.5 }]]) { A.equal(g.putMail(bad).fresh, 0); A.equal(g.mails().length, 0); }
-  g.putMail([{ id: 1, kind: 'constructor', title: 5, note: 'ก'.repeat(999), until: 'x', ops: { add: { gems: 'a', nope: 3, gold: 2 } } }]); const [m] = g.mails(); A.equal(m.kind, 'gift'); A.equal(m.note.length, 500); A.deepEqual(g.mailItems(m), [['gold', 2]]); A.ok(MAILS[m.kind]); A.ok(g.claimMail(1)); A.equal(g.s.gold, 52);
+  g.putMail([{ id: 1, kind: 'constructor', title: 5, note: 'ก'.repeat(999), until: 'x', ops: { add: { gems: 'a', nope: 3, gold: 2 } } }]); const [m] = g.mails(); A.equal(m.kind, 'gift'); A.equal(m.note.length, 500); A.deepEqual(g.mailItems(m), [['gold', 2]]); A.ok(MAILS[m.kind]);
+});
+test('ของที่เกมรุ่นนี้ไม่รู้จัก: ยังไม่รับ ไม่จดว่ารับแล้ว รอเกมรุ่นใหม่', () => {
+  const g = make(); g.putMail([{ id: 1, ops: { add: { 'hero.newgod.dup': 1, gold: 2 } } }, { id: 2, ops: { add: { gems: 5 } } }, { id: 3, ops: { set: { newthing: 1 } } }]); const old = g.mails().find(m => m.id === 1);
+  A.ok(g.mailOld(old)); A.equal(g.claimMail(1), null); const r = g.claimAll(); A.deepEqual([r.list.length, r.left], [1, 1]); A.deepEqual([...g.s.mail], [2]); A.equal(g.s.gold, 50); A.equal(g.mails().length, 1);
 });
 test('รับระหว่างสู้ดันเจี้ยนได้', () => { const g = make(); g.s.best = g.s.stage = 20; A.ok(g.enterDungeon(Object.keys(DATA.dungeons)[0], 1)); g.putMail([{ id: 1, ops: { add: { gems: 5 } } }]); A.ok(g.claimMail(1)); A.ok(g.dg); });
