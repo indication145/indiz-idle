@@ -114,7 +114,7 @@ const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha
   ['tale','tale(1)'],
   ['pull','doPull(10)'],
   ['acc2',`((em)=>Object.defineProperties(Member,{email:{get:()=>em,configurable:true},device:{get:()=>'name.surname.long@example.com',configurable:true}}))('name.surname.long@example.com');Member.savedAt=Date.now();Member.open=true;settings()`],
-  ['kicked2',`((em)=>Object.defineProperties(Member,{email:{get:()=>em,configurable:true},device:{get:()=>'name.surname.long@example.com',configurable:true}}))('');kicked()`],
+  ['kicked2',`((em)=>Object.defineProperties(Member,{email:{get:()=>em,configurable:true},device:{get:()=>'name.surname.long@example.com',configurable:true}}))('');kickNote()`],
   ['dgfight',`dlg.close();openTab('battle');game.enterDungeon(Object.keys(DATA.dungeons)[0],1,0)`],
   ['afight','dlg.close();arenaUI.act.arenaGo()','arena'],
   ['awin',FIGHT('{win:true,delta:24,gems:200,coin:150,first:game.prize(DATA.arena.win1)}'),'arena'],
@@ -182,7 +182,7 @@ async function main() {
       if (/^[PL]$/.test(v) && m.txt.length) { const s = await p.addStyleTag({ content: shotCss }), q = await p.screenshot(); await s.evaluate(e => e.remove()); m.cr = await A.evaluate(ratios, [q.toString('base64'), m.txt]); }
       put({ k, i, ...m });
       const more = await p.evaluate(() => { const top = document.querySelector('dialog[open]') || document.querySelector('#panel') || document.body; let mv = false; for (const e of [top, ...top.querySelectorAll('*')]) if (e.scrollHeight > e.clientHeight + 12 && e.clientHeight > 60 && /auto|scroll/.test(getComputedStyle(e).overflowY)) { const a = e.scrollTop; e.scrollTop += e.clientHeight * .8; if (e.scrollTop > a + 8) mv = true; } return mv; }); if (!more) break; await p.waitForTimeout(100); } };
-    for (const [k, s] of [['cover', ''], ['srv0', 'srvShow()'], ['login', 'loginShow()'], ['login2', "Object.defineProperties(Member,{device:{get:()=>'name.surname.long@example.com'},open:{value:true}});loginShow('บัญชีนี้กำลังเล่นที่เครื่องอื่น เครื่องนี้หยุดบันทึกแล้ว')"]]) { if (no || pick && !pick.includes(k)) continue; now = k; if (s) await p.evaluate(s => EV(s), s).catch(e => put({ k, err: e.message })); await p.waitForTimeout(300); await run(k); }
+    for (const [k, s] of [['cover', ''], ['srv0', 'srvShow()'], ['login', 'loginShow()'], ['login2', "Object.defineProperties(Member,{device:{get:()=>'name.surname.long@example.com'},open:{value:true}});loginShow('ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง')"]]) { if (no || pick && !pick.includes(k)) continue; now = k; if (s) await p.evaluate(s => EV(s), s).catch(e => put({ k, err: e.message })); await p.waitForTimeout(300); await run(k); }
     await p.evaluate(() => EV('guest=true;started||start()')); await p.waitForTimeout(1300);
     await p.evaluate(s => EV(`window.MP=${s}.map(o=>({...cleanPeer(o),code:o.code}));window.MPL=()=>[...MP,...MP,...MP].slice(0,23).map((o,i)=>({...o,me:i===4,frame:['','vip','plus','ny2027'][i%4]}));Member.friend=async()=>({code:'ABCD2345',friends:MP.slice(0,3),asks:MP.slice(3,5),sent:MP.slice(5,6),more:MP.slice(6)});Member.map=async()=>MP`), peers);
     const who = on => p.evaluate(on => EV(`Object.defineProperties(Member,{email:{get:()=>'${on ? 't@t.t' : ''}',configurable:true},google:{get:()=>true,configurable:true}})`), on);

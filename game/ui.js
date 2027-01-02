@@ -1806,9 +1806,13 @@ async function resume(b) {
   if (!started) { Member.back = r; dlg.close(); return start(); }
   joined(r);
 }
+const kickNote = () => show('ออกจากเกมแล้ว', `<p style="margin:0">บัญชีนี้ถูกเข้าเล่นจากเครื่องอื่น เครื่องนี้จึงออกจากเกม</p><p class="note">ถ้าจะเล่นที่เครื่องนี้ แตะเริ่มเกมแล้วเข้าสู่ระบบอีกครั้ง</p>${OK('ตกลง')}`);
 function kicked() {
   if (Member.banned) return show('บัญชีถูกระงับ', `<p style="margin:0">${esc(Member.banned)}</p><p class="note">เครื่องนี้หยุดบันทึกขึ้นบัญชีแล้ว หากคิดว่าผิดพลาด ติดต่อทีมงาน</p>${OK('ปิด')}`);
-  const m = Member.device ? 'บัญชีนี้กำลังเล่นที่เครื่องอื่น เครื่องนี้หยุดบันทึกแล้ว' : Member.google ? 'บัญชีถูกเปิดที่เครื่องอื่น หรือยังไม่ได้ยืนยันด้วย Google เข้าบัญชีอีกครั้งเพื่อเล่นต่อจากเซฟในบัญชี ส่วนที่เล่นโดยไม่เข้าบัญชีจะไม่ถูกเก็บ' : 'บัญชีนี้ถูกเปิดที่เครื่องอื่น เครื่องนี้หยุดบันทึกขึ้นบัญชีแล้ว ถ้าจะเล่นเครื่องนี้ต่อ เข้าบัญชีอีกครั้ง จะเล่นต่อจากเซฟในบัญชี ส่วนที่เล่นโดยไม่เข้าบัญชีจะไม่ถูกเก็บ'; if (dlg.open) toast('ต้องเข้าบัญชีใหม่'); whenFree(() => { if (!Member.email) signup(m); });
+  // โดนเข้าบัญชีจากเครื่องอื่น: เด้งออกไปหน้าเข้าเกม (ผู้ใช้กำหนด 2027-01-02) ห้ามเล่นต่อในเกมหรือมีปุ่มเล่นต่อตรงนี้  เซฟในเครื่องพักไว้ที่ -aside เพราะเข้าบัญชีใหม่ยึดเซฟในบัญชีเสมอ
+  if (halted) return; if (!started) return kickNote(); halted = true;
+  try { localStorage.setItem(KEY + '-aside', JSON.stringify(game.s)); } catch (e) { /* พักไม่ได้ก็ไม่เป็นไร */ } try { localStorage.removeItem(KEY); } catch (e) { /* ไม่มีเซฟในเครื่องอยู่แล้ว */ }
+  try { sessionStorage.setItem(STEPKEY, 'kick'); } catch (e) { /* แตะเริ่มใหม่เอง */ } location.reload();
 }
 // ออกจากบัญชี: ส่งเซฟขึ้นบัญชีให้สำเร็จก่อน แล้วเอาเซฟออกจากเครื่อง (เหลือไว้จะสุ่มลองดูก่อนแล้วค่อยเลือกเซฟได้)  คืน '' = ออกแล้ว หรือข้อความที่ออกไม่ได้
 async function signOut() {
@@ -2258,7 +2262,7 @@ $('cmus').onclick = coverTap; coverMus(); $('clang').onclick = () => langSet(Lan
 const enter = () => started ? 0 : manySrv ? srvShow() : loginShow();
 viewReady.then(() => {
   if (started) return; let go = ''; try { go = sessionStorage.getItem(STEPKEY); sessionStorage.removeItem(STEPKEY); } catch (e) { /* แตะเริ่มเอง */ }
-  if (Member.coming) { $('start').disabled = true; $('startText').textContent = 'กำลังเข้าบัญชี...'; } else if (go) loginShow(go === 'era' ? ERANOTE : '');
+  if (Member.coming) { $('start').disabled = true; $('startText').textContent = 'กำลังเข้าบัญชี...'; } else if (go === 'kick') kickNote(); else if (go) loginShow(go === 'era' ? ERANOTE : '');
   Member.ready.then(() => { const r = Member.back; if (started) return; $('start').disabled = false; $('startText').textContent = 'แตะเพื่อเริ่มเกม'; if (!r) return; if (r.error) { Member.back = null; loginShow(r.error); } else { if (dlg.open) dlg.close(); start(); } }); // กลับมาจาก Google: เข้าเกมต่อเลย
 });
 // ตัวละครของเซฟ v ในเครื่องนี้ (null = ไม่มี)

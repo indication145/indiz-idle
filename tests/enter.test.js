@@ -46,3 +46,10 @@ test('ออกจากบัญชี: เซฟต้องขึ้นบั
   const b = lab(); b.server.ok = false; A.match(await b.signOut(), /ยังออกไม่ได้/); A.equal(b.log.join(), '');
 });
 test('ช่อง acc อยู่รอดผ่าน cleanSave', () => { const { newSave, cleanSave, Game } = require('../game/core.js'), g = new Game(newSave()); g.pull(1, 'd'); A.equal(cleanSave(g.s).acc, false); g.s.acc = true; A.equal(cleanSave(g.s).acc, true); });
+test('โดนเข้าบัญชีจากเครื่องอื่น: ออกไปหน้าเข้าเกม ไม่มีปุ่มเล่นต่อ', () => {
+  const src = step('const kickNote = ', '\n// ออกจากบัญชี'); A.ok(!src.includes('signup(') && !src.includes('data-act')); A.ok(ui.includes("go === 'kick') kickNote();"));
+  const run = o => { const log = [], box = { k: 'x' }, S = { KEY: 'k', STEPKEY: 's', started: true, halted: false, game: { s: { best: 9 } }, Member: { banned: '' }, OK: t => t, esc: t => t, show: t => log.push(t), location: { reload: () => log.push('reload') }, sessionStorage: { setItem: (k, v) => log.push(k + '=' + v) }, localStorage: { setItem: (k, v) => { box[k] = v; }, removeItem: k => { delete box[k]; } }, ...o };
+    const f = new Function('S', `with (S) { ${src}; return kicked; }`)(S); f(); f(); return { log: log.join(), box, S }; };
+  const r = run(); A.equal(r.log, 's=kick,reload'); A.ok(r.S.halted && !r.box.k); A.equal(JSON.parse(r.box['k-aside']).best, 9);
+  const b = run({ Member: { banned: 'โกง' } }); A.match(b.log, /บัญชีถูกระงับ/); A.ok(!b.log.includes('reload') && b.box.k);
+});
