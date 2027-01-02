@@ -42,7 +42,7 @@ function login(msg = '') {
   $('main').innerHTML = `<form class="card login" id="login"><h1>Indiz แอดมิน</h1><p class="dim">สำหรับทีมงานเท่านั้น</p><label>อีเมล<input id="em" type="email" autocomplete="username" required></label><label>รหัสผ่าน<input id="pw" type="password" autocomplete="current-password" required></label><p class="bad" role="alert">${esc(msg)}</p><button class="main">เข้าสู่ระบบ</button></form>`;
 }
 async function enter() {
-  try { const i = await api('me'); $('who').textContent = i.email; $('srv').innerHTML = DATA.servers.map(s => `<option value="${s.id}"${s === srv ? ' selected' : ''}>${esc(s.name)}</option>`).join(''); $('top').hidden = false; tab('players'); slipCount(); guardLoad().catch(() => {}); }
+  try { const i = await api('me'); $('who').textContent = i.email; $('srv').innerHTML = DATA.servers.map(s => `<option value="${s.id}"${s === srv ? ' selected' : ''}>${esc(s.name)}</option>`).join(''); $('top').hidden = false; tab('players'); slipCount(); bansLoad().catch(() => {}).then(guardLoad).catch(() => {}); }
   catch (e) { if (me) { keep(null); try { sessionStorage.removeItem(SKEY); } catch (x) { /* ไม่ได้จำไว้ */ } const s = srv; srv = DATA.servers[0]; login(`${s.name}: ${e.message}`); } }
 }
 
@@ -75,6 +75,13 @@ const TAB = {
     return `<h1>ไอเทมโค้ด ${esc(srv.name)}</h1><p class="dim lead">สร้างโค้ดแล้วส่งให้เพื่อน เพื่อนกรอกในเกมที่ ตั้งค่า หรือกล่องจดหมาย แล้วกดรับของ บัญชีหนึ่งใช้ได้ชุดละ 1 ครั้ง ใช้ได้เฉพาะเซิร์ฟเวอร์ ${esc(srv.name)}</p>${builder(false, true)}
       <div class="card"><h2>โค้ดที่สร้างไว้</h2><div class="scroll"><table><tbody>${l.map(c => { const end = c.until && Date.parse(c.until) < Date.now(), n = num(c.n), all = n * num(c.top), full = all > 0 && num(c.used) >= all; return `<tr><td><b class="codetxt">${n > 1 ? `ชุด ${n} โค้ด` : esc(c.code)}</b></td><td class="wrap">${c.title ? `<b>${esc(c.title)}</b><br>` : ''}${opText(c.ops)}<br><span class="dim">สร้าง ${when(c.at)} · ${c.until ? 'ใช้ได้ถึง ' + when(c.until) : 'ไม่หมดเวลา'}</span></td><td>ใช้แล้ว ${num(c.used)}${all ? ' / ' + all : ' (ไม่จำกัด)'}</td><td>${c.off ? '<span class="tag bad">ปิดอยู่</span>' : end ? '<span class="tag bad">หมดเวลา</span>' : full ? '<span class="tag">ใช้ครบแล้ว</span>' : '<span class="tag ok">ใช้ได้</span>'}</td><td><button data-codesee="${esc(c.grp)}">ดูและคัดลอก</button> <button data-codeoff="${esc(c.grp)}" data-on="${c.off ? 1 : ''}">${c.off ? 'เปิดใช้' : 'ปิดโค้ด'}</button></td></tr>`; }).join('') || '<tr><td class="dim">ยังไม่มี</td></tr>'}</tbody></table></div>${pager(codePage, codePage + (l.length === 50 ? 2 : 1), 'codepage')}</div>`;
   },
+  // ตู้เรทอัพ (supabase/admin.sql ตาราง banners): เกมกับตัวสุ่มบนเซิร์ฟเวอร์อ่านรายการเดียวกัน ไม่ต้องขึ้นเว็บ
+  async banner() {
+    target = null; const r = await bansLoad(), on = bans.filter(b => banSt(b) === 'on').length;
+    return `<h1>ตู้กาชา ${esc(srv.name)}</h1><p class="dim lead">ตั้งตู้เรทอัพของเซิร์ฟเวอร์ ${esc(srv.name)} ผู้เล่นเห็นเมื่อเปิดหน้าอัญเชิญ (ช้าสุดราว 2 นาที) ตู้รวมเปิดตลอด ไม่ต้องตั้ง</p>
+      <div class="row"><button class="main" data-bannew>สร้างตู้ใหม่</button><span class="dim">เปิดอยู่ ${on} ตู้ (พร้อมกันได้ไม่เกิน 4)</span></div>
+      ${[['on', 'เปิดอยู่'], ['wait', 'รอเปิด'], ['off', 'ปิดแล้ว']].map(([k, t]) => { const l = bans.filter(b => banSt(b) === k); return l.length || k === 'on' ? `<div class="card"><h2>${t} ${l.length} ตู้</h2>${l.length ? `<div class="bans">${l.map(banRow).join('')}</div>` : '<p class="dim">มีแต่ตู้รวม</p>'}</div>` : ''; }).join('')}`;
+  },
   async slip() {
     const r = await slipApi('slips', { srv: srv.id, state: slipSt, page: slipPage }), b = r.box || {}, wait = slipSt === 'pending'; slipBadge(r.pending); slipRows = r.list; if (wait) setTimeout(slipScan);
     return `<h1>ตรวจสลิป ${esc(srv.name)}</h1><div class="stats"><div><b>${num(r.pending)}</b>รอตรวจ</div><div><b>฿${esc(Number(r.sum).toLocaleString('en-US'))}</b>ยอดที่อนุมัติ${b.test ? ' (TEST ไม่นับ)' : ''}</div><div><b>${b.open ? 'เปิด' : 'ปิด'}</b>ร้านค้า</div></div>
@@ -101,6 +108,35 @@ const TAB = {
   },
   async log() { const l = (await api('log', { page: logPage })).list; return `<h1>บันทึกการทำงานของแอดมิน ${esc(srv.name)}</h1><div class="card">${audit(l, true)}${pager(logPage, logPage + (l.length === 50 ? 2 : 1), 'log')}</div>`; },
 };
+// ---------- ตู้กาชา: วันเวลาในฟอร์มเป็นเวลาไทยเสมอ ไม่ขึ้นกับเครื่องแอดมิน
+let bans = [], bansNow = 0, banId = null; const SSRS = Object.keys(DATA.heroes).filter(i => DATA.heroes[i].rare === 'SSR' && !Core.soulOnly(i));
+async function bansLoad() { const r = await api('banners'); bans = r.list; bansNow = r.now - performance.now(); Core.setBanners(bans); return r; }
+const banT = () => bansNow + performance.now(), banSt = b => banT() < b.start ? 'wait' : b.stop && banT() >= b.stop ? 'off' : 'on';
+const thIn = ms => ms ? new Date(ms + 7 * 36e5).toISOString().slice(0, 16) : '', thOut = v => v ? new Date(v + ':00+07:00').toISOString() : null, thDay = ms => new Date(ms).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
+const hname = i => esc(Object.hasOwn(DATA.heroes, i) ? DATA.heroes[i].name : i), hface = i => Object.hasOwn(DATA.heroes, i) ? `<img src="../assets/heroes/faces/${i}.webp" alt="">` : '';
+const banRow = b => { const s = banSt(b), left = b.stop ? Math.max(0, (s === 'wait' ? b.start : b.stop) - banT()) / 864e5 : 0; return `<div class="ban"><div class="banf">${b.ssr.map(i => `<span class="${i === b.up ? 'up' : ''}">${hface(i)}<small>${hname(i)}</small></span>`).join('')}</div>
+  <div><h3>${esc(b.name)}${b.en ? ` <span class="dim">${esc(b.en)}</span>` : ''}</h3><p>เรทอัพ <b>${hname(b.up)}</b></p><p class="dim">เปิด ${thDay(b.start)}<br>ปิด ${b.stop ? thDay(b.stop) : 'ยังไม่กำหนด'}${s === 'on' && b.stop ? ` (เหลือ ${left >= 1 ? Math.floor(left) + ' วัน' : 'ไม่ถึง 1 วัน'})` : ''}</p></div>
+  <div class="row"><button data-banedit="${esc(b.id)}">${s === 'off' ? 'เปิดต่อ' : 'แก้ไข'}</button>${s === 'off' ? '' : `<button class="danger" data-banoff="${esc(b.id)}">${s === 'on' ? 'ปิดตู้' : 'ลบ'}</button>`}</div></div>`; };
+// ฟอร์มสร้างหรือแก้  ตู้ที่เคยเปิดแล้วแก้ได้แค่ชื่อกับวันปิด เพราะผู้เล่นสุ่มและนับภารกิจตู้ไปแล้ว
+function banForm(id) {
+  const b = bans.find(x => x.id === id), lock = !!b && banSt(b) !== 'wait', h = Math.ceil(banT() / 36e5) * 36e5; banId = b ? b.id : null;
+  ask(b ? `แก้ไขตู้ ${esc(b.name)}` : 'สร้างตู้เรทอัพใหม่', `<label>ชื่อตู้<input id="bName" maxlength="24" required autocomplete="off" value="${esc(b ? b.name : '')}" placeholder="เช่น ราชินีแห่งดวงจันทร์"></label><label>ชื่อภาษาอังกฤษ (ไม่ใส่ก็ได้)<input id="bEn" maxlength="24" autocomplete="off" value="${esc(b ? b.en : '')}"></label>
+    <div class="two"><label>วันที่เปิด (เวลาไทย)<input id="bStart" type="datetime-local" required value="${thIn(b ? b.start : h)}" ${lock ? 'disabled' : ''}></label><label>วันที่ปิด (ว่าง = ไม่มีกำหนด)<input id="bStop" type="datetime-local" value="${thIn(b ? banSt(b) === 'off' ? 0 : b.stop : h + 14 * 864e5)}"></label></div>
+    ${lock ? `<p class="dim">ตู้นี้เคยเปิดแล้ว เปลี่ยนฮีโร่ไม่ได้ อยากเปลี่ยนให้ปิดแล้วสร้างตู้ใหม่</p>` : ''}
+    <label>ฮีโร่เรทอัพ (โอกาสออก 2 เท่า)<select id="bUp" ${lock ? 'disabled' : ''}>${SSRS.map(i => `<option value="${i}" ${b && b.up === i ? 'selected' : ''}>${hname(i)}</option>`).join('')}</select></label>
+    <fieldset id="bMore" ${lock ? 'disabled' : ''}><legend>SSR อื่นในตู้ <b id="bN"></b></legend><div class="bpick">${SSRS.map(i => `<label><input type="checkbox" value="${i}" ${b && i !== b.up && b.ssr.includes(i) ? 'checked' : ''}>${hface(i)}<span>${hname(i)}</span></label>`).join('')}</div></fieldset><p class="dim" id="bRate"></p>`, b ? 'บันทึก' : 'สร้างตู้', false, banSave); banDraw();
+}
+const banPick = () => [...document.querySelectorAll('#bMore input:checked')].map(x => x.value);
+// เลือกได้ครบ 4 แล้วช่องที่เหลือกดไม่ได้ ตัวเรทอัพไม่ต้องเลือกซ้ำ
+function banDraw() {
+  const up = $('bUp').value, all = [...document.querySelectorAll('#bMore input')]; for (const x of all) if (x.value === up) x.checked = false; const n = banPick().length, R = DATA.pull.rates.SSR; for (const x of all) { x.closest('label').hidden = x.value === up; x.disabled = !x.checked && n >= 4; }
+  $('askE').textContent = ''; $('bN').textContent = `${n} / 4`; $('bRate').textContent = `SSR รวม ${R}% เท่าเดิม: ${DATA.heroes[up].name} ${+(R * 2 / 6).toFixed(2)}% องค์อื่นองค์ละ ${+(R / 6).toFixed(2)}%`;
+}
+async function banSave() {
+  const l = banPick(), a = $('bStart').value, z = $('bStop').value; if (l.length !== 4) throw new Error(`เลือก SSR อื่นให้ครบ 4 องค์ (ตอนนี้ ${l.length})`); const b = bans.find(x => x.id === banId), start = b && $('bStart').disabled ? new Date(b.start).toISOString() : thOut(a);
+  if (z && Date.parse(thOut(z)) <= Math.max(Date.parse(start), banT())) throw new Error('วันปิดต้องอยู่หลังวันเปิดและยังมาไม่ถึง');
+  await api('banner_set', { id: banId, name: $('bName').value.trim(), en: $('bEn').value.trim(), up: $('bUp').value, ssr: l, start, stop: thOut(z) }); return done('บันทึกแล้ว');
+}
 let guardRows = [], guardAll = 0;
 async function guardLoad() {
   const r = await api('guard', { srv: srv.id, every: DATA.runes.subEvery }, 'indiz'), n = $('guardN'); guardAll = r.list.length; guardRows = Guard.scan(r.list, Date.parse(r.now));
@@ -288,8 +324,8 @@ const ROLL = { pull: 'สุ่ม', box: 'กล่อง SSR', mile: 'ภา�
 const rollLog = l => !l ? '<p class="dim">เซิร์ฟเวอร์นี้ยังไม่มีสมุดการสุ่ม</p>' : `<div class="scroll"><table><tbody>${l.map(w => { const a = w.arg || {}, o = w.out || {}, n = {}; for (const id of o.ids || []) n[id] = (n[id] || 0) + 1; const b = Object.hasOwn(DATA.banners, a.banner) ? DATA.banners[a.banner].name : a.banner || '', pay = [num(o.ticket) && `ตั๋ว ${num(o.ticket)}`, num(o.gems) && `เพชร ${big(o.gems)}`].filter(Boolean).join(' + ') || (o.how === 'free' ? 'ฟรีรายวัน' : '');
   return `<tr><td>${when(w.at)}</td><td>${ROLL[w.kind] || esc(w.kind)}${num(a.n) ? ' ' + num(a.n) : ''}<br><span class="dim">${esc(b)}</span></td><td>${pay || '-'}</td><td class="wrap">${Object.entries(n).map(([id, c]) => { const h = Object.hasOwn(DATA.heroes, id) ? DATA.heroes[id] : { name: id, rare: '' }, t = `${esc(h.name)} ${esc(h.rare)}${c > 1 ? ' x' + c : ''}`; return h.rare === 'SSR' ? `<b>${t}</b>` : t; }).join(', ') || '-'}</td><td class="dim">SSR ${num((w.st || {}).ssr)} · ใหม่ ${num((w.st || {}).pity)}</td></tr>`; }).join('') || '<tr><td class="dim">ยังไม่มี</td></tr>'}</tbody></table></div>`;
 const mailHead = m => m.kind === 'fix' ? '<span class="tag">แก้ค่า</span> ' : MAILS[m.kind] ? `<span class="tag">${MAILS[m.kind]}</span> ${m.title ? `<b>${esc(m.title)}</b><br>` : ''}` : '';
-const ACT = { dev_add: 'เพิ่มทีมงาน', dev_del: 'ถอนทีมงาน', send: 'แก้/ส่งของ', send_all: 'ส่งทุกคน', cancel: 'ยกเลิกรายการ', flag: 'เปลี่ยนสถานะ', restore: 'กู้เซฟ', slip_ok: 'อนุมัติสลิป', slip_no: 'ไม่อนุมัติสลิป', slip_box: 'ตั้งค่าร้าน', code_new: 'สร้างไอเทมโค้ด', code_off: 'ปิดโค้ด', code_on: 'เปิดโค้ด', guard: 'ตรวจเซฟผิดปกติ' };
-const audit = (l, all) => `<div class="scroll"><table><tbody>${l.map(a => { const d = a.data || {}; return `<tr><td>${when(a.at)}</td><td>${esc(ACT[a.act] || a.act)}</td>${all ? `<td>${a.email ? `<button class="link" data-open="${esc(a.email)}">${esc(a.email)}</button>` : a.act === 'slip_box' || /^(code|dev)_/.test(a.act) ? '-' : 'ทุกคน'}</td>` : ''}<td class="wrap">${/^dev_/.test(a.act) ? esc(d.who) : ''}${d.code ? `<b>${esc(d.code)}</b>${num(d.n) > 1 ? ` และอีก ${num(d.n) - 1} โค้ด` : ''} ` : ''}${d.item ? `${esc((DATA.shop.find(p => p.id === d.item) || {}).name || d.item)} ฿${num(d.baht)}${d.why ? ' · ' + esc(d.why) : ''}` : a.act === 'slip_box' ? `${d.open ? 'เปิดร้าน' : 'ปิดร้าน'} · ${esc(d.name)}${d.pp ? ` · พร้อมเพย์${esc(d.pp)}` : ''}${d.qr ? ' · เปลี่ยนรูป QR' : ''}` : d.ops ? mailHead(d) + opText(d.ops) + (d.note ? `<br><span class="dim">${esc(d.note)}</span>` : '') : a.act === 'flag' ? (d.banned ? 'ระงับ: ' + esc(d.banned) : 'ไม่ระงับ') + (d.hidden ? ' · ซ่อน' : '') : d.backup ? 'ชุดที่ ' + num(d.backup) : ''}</td><td class="dim">${esc(a.who)}</td></tr>`; }).join('') || '<tr><td class="dim">ยังไม่มี</td></tr>'}</tbody></table></div>`;
+const ACT = { banner_new: 'สร้างตู้กาชา', banner_set: 'แก้ตู้กาชา', banner_off: 'ปิดตู้กาชา', banner_del: 'ลบตู้กาชา', dev_add: 'เพิ่มทีมงาน', dev_del: 'ถอนทีมงาน', send: 'แก้/ส่งของ', send_all: 'ส่งทุกคน', cancel: 'ยกเลิกรายการ', flag: 'เปลี่ยนสถานะ', restore: 'กู้เซฟ', slip_ok: 'อนุมัติสลิป', slip_no: 'ไม่อนุมัติสลิป', slip_box: 'ตั้งค่าร้าน', code_new: 'สร้างไอเทมโค้ด', code_off: 'ปิดโค้ด', code_on: 'เปิดโค้ด', guard: 'ตรวจเซฟผิดปกติ' };
+const audit = (l, all) => `<div class="scroll"><table><tbody>${l.map(a => { const d = a.data || {}; return `<tr><td>${when(a.at)}</td><td>${esc(ACT[a.act] || a.act)}</td>${all ? `<td>${a.email ? `<button class="link" data-open="${esc(a.email)}">${esc(a.email)}</button>` : a.act === 'slip_box' || /^(code|dev|banner)_/.test(a.act) ? '-' : 'ทุกคน'}</td>` : ''}<td class="wrap">${/^dev_/.test(a.act) ? esc(d.who) : d.banner ? `<b>${esc(d.title)}</b>${Array.isArray(d.ssr) ? `<br>${d.ssr.map(hname).join(' ')}<br><span class="dim">${when(d.start)} ถึง ${d.stop ? when(d.stop) : 'ไม่มีกำหนด'}</span>` : ''}` : ''}${d.code ? `<b>${esc(d.code)}</b>${num(d.n) > 1 ? ` และอีก ${num(d.n) - 1} โค้ด` : ''} ` : ''}${d.item ? `${esc((DATA.shop.find(p => p.id === d.item) || {}).name || d.item)} ฿${num(d.baht)}${d.why ? ' · ' + esc(d.why) : ''}` : a.act === 'slip_box' ? `${d.open ? 'เปิดร้าน' : 'ปิดร้าน'} · ${esc(d.name)}${d.pp ? ` · พร้อมเพย์${esc(d.pp)}` : ''}${d.qr ? ' · เปลี่ยนรูป QR' : ''}` : d.ops ? mailHead(d) + opText(d.ops) + (d.note ? `<br><span class="dim">${esc(d.note)}</span>` : '') : a.act === 'flag' ? (d.banned ? 'ระงับ: ' + esc(d.banned) : 'ไม่ระงับ') + (d.hidden ? ' · ซ่อน' : '') : d.backup ? 'ชุดที่ ' + num(d.backup) : ''}</td><td class="dim">${esc(a.who)}</td></tr>`; }).join('') || '<tr><td class="dim">ยังไม่มี</td></tr>'}</tbody></table></div>`;
 
 // ---------- ยืนยันก่อนทำทุกครั้ง  key สร้างครั้งเดียวต่อหน้าต่าง กดซ้ำจึงไม่แจกซ้ำ
 let act = null;
@@ -312,6 +348,7 @@ document.addEventListener('submit', async e => {
 });
 document.addEventListener('input', e => { if (['note', 'title', 'kind', 'days', 'opV'].includes(e.target.id)) showOps(); });
 document.addEventListener('change', async e => {
+  if (e.target.id === 'bUp' || e.target.closest('#bMore')) return banDraw();
   if (e.target.id === 'qrFile') { const f = e.target.files[0]; if (!f) return; qrNew = ''; $('askE').textContent = ''; try { const d = await qrRead(f); if (!$('qrPic')) return; qrNew = d.split(',')[1]; $('qrPic').src = d; $('qrPic').hidden = false; } catch (x) { $('askE').textContent = 'เปิดรูปนี้ไม่ได้'; } return; }
   if (e.target.id === 'cMode') { for (const x of document.querySelectorAll('[data-m]')) x.hidden = x.dataset.m !== e.target.value; return; }
   if (e.target.id === 'srv') { try { sessionStorage.setItem(SKEY, e.target.value); } catch (x) { /* เปลี่ยนไม่ได้ */ } return location.reload(); } if (e.target.id === 'sort') $('find').requestSubmit(); });
@@ -332,6 +369,9 @@ document.addEventListener('click', e => {
   else if (d.sndno) ask(`สร้าง "${esc(sndRow(d.sndno).name)}" ใหม่?`, '<label>อยากได้เสียงแบบไหน (ไม่ใส่ก็ได้)<input id="sndNote" maxlength="300" placeholder="เช่น ทุ้มกว่านี้ สั้นกว่านี้"></label>', 'บันทึก', false, async () => { await sndSave(d.sndno, '', $('sndNote').value); $('ask').close(); toast('บันทึกแล้ว'); });
   else if ('devcopy' in d) navigator.clipboard.writeText(new URL('../?dev=1', location.href).href).then(() => toast('คัดลอกแล้ว'), () => toast('คัดลอกไม่ได้'));
   else if (d.devdel) ask('ถอนทีมงานคนนี้?', `<p><b>${esc(d.devdel)}</b></p><p>หลุดจากเซิร์ฟเวอร์ทดสอบทันที เซฟยังอยู่ เพิ่มกลับได้ ไม่กระทบเซิร์ฟเวอร์ CBT</p>`, 'ถอนออก', true, async () => { await slipApi('dev', { email: d.devdel, on_: false }); return done('ถอนแล้ว'); });
+  else if ('bannew' in d) { target = null; banForm(null); }
+  else if (d.banedit) { target = null; banForm(d.banedit); }
+  else if (d.banoff) { const x = bans.find(x => x.id === d.banoff), on = banSt(x) === 'on'; ask(on ? `ปิดตู้ ${esc(x.name)} ตอนนี้?` : `ลบตู้ ${esc(x.name)}?`, on ? '<p>ผู้เล่นอัญเชิญตู้นี้ไม่ได้ทันที คนที่สุ่มครบขั้นแล้วยังกดรับรางวัลภารกิจที่ค้างได้ จำนวนการันตีไม่หาย</p>' : '<p>ตู้นี้ยังไม่เปิด ลบได้โดยไม่กระทบผู้เล่น</p>', on ? 'ปิดตู้' : 'ลบตู้', true, async () => { await api('banner_off', { id: x.id }); return done(on ? 'ปิดแล้ว' : 'ลบแล้ว'); }); }
   else if (d.slipst) { slipSt = d.slipst; slipPage = 0; tab('slip'); }
   else if (d.slippage) { slipPage = +d.slippage; tab('slip'); }
   else if (d.slip) { b.disabled = true; slipSee(d.slip).catch(x => toast(x.message)).finally(() => { b.disabled = false; }); }

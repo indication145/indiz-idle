@@ -134,6 +134,43 @@ begin return jsonb_build_object('list', (select coalesce(jsonb_agg(jsonb_build_o
   from indiz.members m left join indiz.arena r on r.email = m.email where m.save is not null and m.banned is null and not m.hidden and (coalesce($1, false) or m.email not like '%@ai.indiz')));
 end $$;
 
+-- ตู้เรทอัพ (ตาราง indiz.banners ใน setup.sql ผู้ใช้ให้ทำ 2027-01-02): รายการทั้งหมด รวมที่รอเปิดและปิดแล้ว
+create or replace function public.indiz_admin_banners() returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare a text := indiz.admin();
+begin return jsonb_build_object('now', floor(extract(epoch from now()) * 1000), 'list', (select coalesce(jsonb_agg(indiz.banner_json(b) order by b.start desc, b.id), '[]'::jsonb) from indiz.banners b)); end $$;
+-- id ว่าง = สร้างใหม่  ssr = SSR อีก 4 องค์ (ไม่รวม up)  เปิดแล้วเปลี่ยนฮีโร่และวันเปิดไม่ได้ เพราะผู้เล่นสุ่มและนับภารกิจตู้ไปแล้ว  ฮีโร่เป็น SSR จริงไหม หน้าแอดมินเลือกจากรายชื่อในเกมให้ และเกมข้ามตู้ที่มีตัวไม่ถูกต้อง
+create or replace function public.indiz_admin_banner_set(id text, name text, en text, up text, ssr jsonb, start timestamptz, stop timestamptz) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz.admin(); b indiz.banners; n text := btrim(coalesce($2, '')); e text := btrim(coalesce($3, '')); l text[]; s timestamptz := greatest($6, now()); k text; i int := 1;
+begin
+  if n = '' or length(n) > 24 or length(e) > 24 or n ~ '[<>&"''`[:cntrl:]]' or e ~ '[<>&"''`[:cntrl:]]' then perform indiz.bad(400, 'ชื่อตู้ต้องมี 1 ถึง 24 ตัวอักษร และไม่มีเครื่องหมายพิเศษ'); end if;
+  if $6 is null then perform indiz.bad(400, 'ใส่วันเปิดตู้'); end if;
+  if jsonb_typeof($5) is distinct from 'array' or coalesce($4, '') !~ '^[a-z]{2,20}$' then perform indiz.bad(400, 'เลือกฮีโร่ไม่ครบ'); end if;
+  select array_agg(x.v order by x.o) into l from jsonb_array_elements_text($5) with ordinality x(v, o);
+  if coalesce(cardinality(l), 0) <> 4 or exists (select 1 from unnest(l) x where x is null or x !~ '^[a-z]{2,20}$') or (select count(distinct x) from unnest(l || $4) x) <> 5 then perform indiz.bad(400, 'ต้องเลือก SSR อีก 4 องค์ ไม่ซ้ำกัน'); end if;
+  l := array[$4] || l; lock table indiz.banners in share row exclusive mode;
+  if $1 is not null then
+    select * into b from indiz.banners x where x.id = $1; if b.id is null then perform indiz.bad(404, 'ไม่พบตู้นี้'); end if;
+    if b.start <= now() then if b.up <> $4 or not (b.ssr @> l and l @> b.ssr) then perform indiz.bad(400, 'ตู้นี้เปิดแล้ว เปลี่ยนฮีโร่ไม่ได้ ให้ปิดตู้แล้วสร้างใหม่'); end if; s := b.start; l := b.ssr; end if;
+  end if;
+  if $7 is not null and $7 <= greatest(s, now()) then perform indiz.bad(400, 'วันปิดต้องอยู่หลังวันเปิดและยังมาไม่ถึง'); end if;
+  if exists (select 1 from indiz.banners x where x.id is distinct from $1 and x.up = $4 and x.start < coalesce($7, 'infinity') and coalesce(x.stop, 'infinity') > s) then perform indiz.bad(409, 'ฮีโร่เรทอัพตัวนี้มีอีกตู้ที่เปิดช่วงเดียวกัน'); end if;
+  -- เปิดพร้อมกันได้ไม่เกิน 4 ตู้ (แถบซ้ายในเกมมีที่เท่านี้)  นับ ณ เวลาที่แต่ละตู้เริ่มเปิด
+  if exists (select 1 from (select s as t union select x.start from indiz.banners x where x.id is distinct from $1 and x.start > s and x.start < coalesce($7, 'infinity')) p where (select count(*) from indiz.banners y where y.id is distinct from $1 and y.start <= p.t and coalesce(y.stop, 'infinity') > p.t) >= 4) then perform indiz.bad(409, 'เปิดพร้อมกันได้ไม่เกิน 4 ตู้'); end if;
+  if b.id is null then
+    k := 'up_' || $4 || '_' || to_char(s at time zone 'Asia/Bangkok', 'YYMMDD'); while exists (select 1 from indiz.banners x where x.id = k || case when i > 1 then '_' || i else '' end) loop i := i + 1; end loop; k := k || case when i > 1 then '_' || i else '' end;
+    insert into indiz.banners (id, name, en, up, ssr, start, stop) values (k, n, e, $4, l, s, $7);
+  else k := b.id; update indiz.banners x set name = n, en = e, up = $4, ssr = l, start = s, stop = $7, at = now() where x.id = k; end if;
+  insert into indiz.audit (who, act, data) values (a, case when b.id is null then 'banner_new' else 'banner_set' end, jsonb_build_object('banner', k, 'title', n, 'ssr', to_jsonb(l), 'start', s, 'stop', $7)); return jsonb_build_object('id', k);
+end $$;
+-- เปิดอยู่ = ปิดทันที (ผู้เล่นยังรับรางวัลภารกิจที่ครบแล้วได้)  ยังไม่เปิด = ลบทิ้ง
+create or replace function public.indiz_admin_banner_off(id text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a text := indiz.admin(); b indiz.banners;
+begin
+  lock table indiz.banners in share row exclusive mode; select * into b from indiz.banners x where x.id = $1; if b.id is null then perform indiz.bad(404, 'ไม่พบตู้นี้'); end if;
+  if b.start > now() then delete from indiz.banners x where x.id = $1; elsif b.stop is null or b.stop > now() then update indiz.banners x set stop = now(), at = now() where x.id = $1; else perform indiz.bad(409, 'ตู้นี้ปิดไปแล้ว'); end if;
+  insert into indiz.audit (who, act, data) values (a, case when b.start > now() then 'banner_del' else 'banner_off' end, jsonb_build_object('banner', b.id, 'title', b.name)); return '{"ok": true}'::jsonb;
+end $$;
+
 -- Supabase ให้สิทธิ์ฟังก์ชันใหม่ใน public กับ anon เอง จึงต้องถอนตรงๆ
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'indiz\_admin\_%' loop

@@ -18,7 +18,7 @@ Deno.serve(async (q: Request) => {
   const key = q.headers.get('x-ai-key') ?? ''; if (q.method !== 'POST' || key.length < 32) return out(401, { error: 'no key' });
   try {
     const { who, db } = await q.json(), P = db === 'indiz2' ? 'indiz2_' : 'indiz_', b = await rpc(P + 'ai_take', { key, who: String(who ?? '') }); if (!b) return out(200, { skip: true });
-    const libs = await game(); let save = play(libs.Core, { save: b.save, mail: b.mail, name: b.name, min: b.min, now: b.now, style: b.style });
+    const libs = await game(); if (Array.isArray(b.banners)) libs.Core.setBanners?.(b.banners); let save = play(libs.Core, { save: b.save, mail: b.mail, name: b.name, min: b.min, now: b.now, style: b.style });
     await rpc(P + 'ai_put', { key, who: b.email, save }); // เก็บผลที่เล่นไว้ก่อน อารีน่าหรือบอสล่มก็ไม่หาย
     const fail: string[] = []; save = await versus(libs, { save, now: b.now, style: b.style, call: (fn: string, body: object) => rpc(P + fn, { token: b.token, ...body }), log: (e: Error) => { console.error(e); fail.push(e.message); } });
     await rpc(P + 'ai_put', { key, who: b.email, save }); return out(200, { ok: true, best: save.best, arena: [save.arena.n, save.arena.pts], raid: [save.raid.n, save.raid.dmg], fail });

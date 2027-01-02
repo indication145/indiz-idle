@@ -117,5 +117,5 @@ test('ปิดสวิตช์แล้วเริ่มเกมใหม�
   const L = await lab('indiz2', 2), a = await L.member('a@x', rich()); await a.pull(); await a.S.sync(); await L.level(0); await a.S.sync(); const at = await a.S.Member.fresh(); A.equal(at, 2);
   const g = rich({ name: 'ใหม่' }); g.roll = at; const b = L.device('a@x', 'a@x', g); await b.S.Member.ready; await b.S.sync(); await L.one('select indiz2.roll_sync() n'); await L.level(2); const was = [b.s.gems, heroes(b.s)]; await b.S.sync(); A.deepEqual([b.s.gems, heroes(b.s)], was); A.ok(!b.log.includes('kicked')); A.equal((await b.pull()).length, 10);
   await L.level(0); const n = await L.member('n@x', rich()); A.equal(await n.S.Member.fresh(), 0); A.ok(await L.cloud('n@x')); // ไม่เคยสุ่มบนเซิร์ฟเวอร์: แบบเดิม
-  A.match(require('./lab.js').ui, /if \(Member\.email && \(Member\.rolls \|\| Member\.google\)\) \{ resetting/); // ปุ่มเริ่มใหม่ต้องบอกเซิร์ฟเวอร์แม้สวิตช์ปิด
+  A.match(require('./lab.js').ui, /canWipe = \(\) => !Member\.email && !linked\(game\.s\)/); // ผูกบัญชีแล้วไม่มีปุ่มเริ่มใหม่ จึงไม่มีทางเริ่มใหม่โดยเซิร์ฟเวอร์ไม่รู้
 });

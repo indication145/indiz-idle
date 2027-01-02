@@ -284,7 +284,8 @@ const DATA = {
   // ตู้เรทอัพ: ssr = SSR ที่ออกในตู้นี้เท่านั้น (รวมตัว up), up = ตัวที่ออกมากกว่าองค์อื่นในตู้ mul เท่า  id ตู้ห้ามใช้ชื่อฮีโร่ล้วน (เซฟเก่ามีค่านั้นค้างอยู่)
   // ชดเชยฮีโร่ที่ลดเป็น SR: คนที่มี had อยู่ก่อนอัปเดตรับ get 1 ตัว ครั้งเดียว  key = ช่องในเซฟ (ต้องมีใน newSave ด้วย), was = ชื่อเดิมถ้าเปลี่ยนชื่อ
   swaps: [{ key: 'swap', had: 'chandra', get: 'circe' }, { key: 'swap2', had: 'phana', get: 'orion', was: 'โอไรออน' }],
-  banners: { all: { name: 'ประตูแห่งโอลิมปัส' }, 
+  // บนเว็บจริงรายการตู้มาจากหน้าแอดมิน แท็บตู้ (ตาราง banners > Core.setBanners) ตู้เรทอัพข้างล่างใช้เมื่อไม่มีเซิร์ฟเวอร์ และเป็นค่าเริ่มต้นของตาราง  start stop = เวลาเปิดปิด (มิลลิวินาที ไม่มี = ไม่จำกัด)
+  banners: { all: { name: 'ประตูแห่งโอลิมปัส' },
     up_artemis: { name: 'เทพีล่าจันทร์', up: 'artemis', mul: 2, ssr: ['artemis', 'orion', 'selene', 'lycaon', 'suriyan'] },
     up_achilles: { name: 'วีรบุรุษแห่งทรอย', up: 'achilles', mul: 2, ssr: ['achilles', 'tharawadi', 'suriyan', 'orion', 'selene'] } },
   // ภารกิจของตู้เรทอัพ: [สุ่มตู้นั้นครบกี่ครั้ง, แจกฮีโร่ตัวเด่นของตู้กี่ตัว] รับได้ครั้งเดียวต่อตู้ ไม่แตะตัวนับการันตี (ผู้ใช้กำหนด 2026-12-31)
@@ -795,10 +796,20 @@ function cleanAlly(o) {
   if (!o || typeof o !== 'object' || !palCode(o.who) || typeof o.id !== 'string' || !Object.hasOwn(DATA.heroes, o.id) || DATA.heroes[o.id].elf) return null;
   const int = (v, max) => Math.min(max, Math.max(1, Math.floor(+v) || 1)); return { who: o.who, name: cleanName(o.name), id: o.id, lv: int(o.lv, 1e5), star: int(o.star, DATA.maxStar) };
 }
-// ภารกิจของตู้เรทอัพจากภายนอก: เหลือเฉพาะตู้ที่มีอยู่ รับได้ไม่เกินขั้นที่ครบ
+// รายการตู้เรทอัพจากเซิร์ฟเวอร์ แทนของเดิมทั้งหมด (ตู้รวมอยู่เสมอ)  ตู้ที่มีฮีโร่ซึ่งเกมรุ่นนี้ไม่รู้จัก หรือไม่ออกจากกาชา = ข้าม  แก้ในตัวเดิมเพราะหลายที่จำ DATA.banners ไว้  en = ใช้ชื่ออังกฤษ
+const BID = /^up_[a-z0-9_]{1,40}$/;
+function setBanners(list, en) {
+  const B = DATA.banners, ok = id => typeof id === 'string' && Object.hasOwn(DATA.heroes, id) && DATA.heroes[id].rare === 'SSR' && !soulOnly(id), ms = v => Number.isFinite(v) && v > 0 ? v : 0, text = v => typeof v === 'string' ? v.replace(/[<>&"'`]/g, '').trim().slice(0, 40) : '';
+  for (const k of Object.keys(B)) if (k !== 'all') delete B[k];
+  for (const b of Array.isArray(list) ? list : []) {
+    if (!b || typeof b.id !== 'string' || !BID.test(b.id) || !ok(b.up) || !Array.isArray(b.ssr)) continue; const ssr = [...new Set([b.up, ...b.ssr])]; if (ssr.length < 2 || !ssr.every(ok)) continue;
+    B[b.id] = { name: en && text(b.en) || text(b.name) || DATA.heroes[b.up].name, up: b.up, mul: 2, ssr, start: ms(b.start), stop: ms(b.stop) };
+  }
+}
+// ภารกิจของตู้เรทอัพจากภายนอก: รับได้ไม่เกินขั้นที่ครบ  ตู้ที่ยังไม่รู้จักเก็บไว้ก่อน เพราะรายการตู้มาจากเซิร์ฟเวอร์ทีหลังเซฟได้
 function cleanMile(j) {
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, int = (v, max) => typeof v === 'number' && Number.isFinite(v) ? Math.floor(Math.min(max, Math.max(0, v))) : 0;
-  return Object.fromEntries(Object.keys(obj(j)).filter(b => Object.hasOwn(DATA.banners, b) && DATA.banners[b].up).map(b => { const q = obj(j[b]), n = int(q.n, 1e9); return [b, { n, got: int(q.got, DATA.mile.filter(m => m[0] <= n).length) }]; }));
+  return Object.fromEntries(Object.keys(obj(j)).filter(b => BID.test(b)).slice(-300).map(b => { const q = obj(j[b]), n = int(q.n, 1e9); return [b, { n, got: int(q.got, DATA.mile.filter(m => m[0] <= n).length) }]; }));
 }
 // เขาวงกต: รอบที่ค้างอยู่ใช้ได้เฉพาะที่ทีมยังมีครบและทางเดินถูกต้อง ไม่งั้นทิ้งรอบ
 function cleanMaze(j, heroes) {
@@ -1782,7 +1793,7 @@ class Game {
   // จ่ายด้วยอะไร: ฟรีรายวัน > ตั๋ว (ต้องพอทั้งชุด) > เพชร  ไม่พอได้ ''
   // ค่าอัญเชิญ n ครั้ง: ใช้ตั๋วที่มีก่อน ครั้งที่เหลือจ่ายเพชรตามราคาต่อครั้งของชุดนั้น
   pullCost(n) { const ticket = Math.min(n, this.s.ticket); return { ticket, gems: Math.ceil((n === 10 ? DATA.pull.cost10 : DATA.pull.cost1 * n) * (n - ticket) / n) }; }
-  canPull(n, today) { if (n === 1 && today && this.s.freeDay !== today) return 'free'; const c = this.pullCost(n); return this.s.gems < c.gems ? '' : !c.gems ? 'ticket' : c.ticket ? 'mix' : 'gems'; }
+  canPull(n, today) { if (!this.bannerOn(this.s.banner)) return ''; if (n === 1 && today && this.s.freeDay !== today) return 'free'; const c = this.pullCost(n); return this.s.gems < c.gems ? '' : !c.gems ? 'ticket' : c.ticket ? 'mix' : 'gems'; }
   pull(n, today) {
     const how = this.canPull(n, today); if (!how) return null;
     if (how === 'free') this.s.freeDay = today; else { const c = this.pullCost(n); this.s.ticket -= c.ticket; this.s.gems -= c.gems; }
@@ -1801,6 +1812,10 @@ class Game {
     const got = ids.map(get), st = w.st || {}; for (const k of ['pulls', 'pity', 'ssr']) s[k] = n0(st[k]); s.mile = cleanMile(st.mile); s.roll = w.n; this.syncUnits(); this.runeChanged();
     return w.kind === 'pull' ? got : w.kind === 'box' ? { id: ids[0], isNew: !!got[0].isNew } : w.kind === 'mile' ? { id: ids[0], n: ids.length, isNew: got.some(x => x.isNew) } : {};
   }
+  // ตู้เปิดอยู่ไหม (ตู้รวมเปิดตลอด)  bannerList = ตู้ที่ต้องแสดง: เปิดอยู่ หรือปิดแล้วแต่ยังมีรางวัลภารกิจรอรับ  bannerFix = ตู้ที่เลือกไว้หายไปแล้ว กลับไปตู้รวม
+  bannerOn(id, now = api.clock()) { if (!Object.hasOwn(DATA.banners, id)) return false; const b = DATA.banners[id]; return !(b.start && now < b.start) && !(b.stop && now >= b.stop); }
+  bannerList(now = api.clock()) { return Object.keys(DATA.banners).filter(id => this.bannerOn(id, now) || DATA.banners[id].stop && now >= DATA.banners[id].stop && this.mileOf(id).ready > 0); }
+  bannerFix(now = api.clock()) { if (!this.bannerList(now).includes(this.s.banner)) this.s.banner = 'all'; }
   // ภารกิจของตู้เรทอัพ: ready = ขั้นที่ครบแล้วแต่ยังไม่รับ
   mileOf(b) { const q = this.s.mile[b] || { n: 0, got: 0 }; return { n: q.n, got: q.got, ready: DATA.mile.filter(m => m[0] <= q.n).length - q.got }; }
   mileReady() { return Object.keys(DATA.banners).some(b => DATA.banners[b].up && this.mileOf(b).ready > 0); }
@@ -2137,6 +2152,6 @@ function fmt(n) {
 }
 
 // clock = เวลาที่ใช้คิดของรายวัน กุญแจ พรีเมียม  หน้าเกมเปลี่ยนเป็นเวลาเซิร์ฟเวอร์ (Member.clock) ห้ามเรียก Date.now() ตรงๆ ในระบบเกม
-const api = { clock: () => Date.now(), server: 1 /* เซิร์ฟเวอร์ที่เล่นอยู่ (ui.js ตั้งให้) */, cleanMile, cleanMaze, mazeMap, soulOnly, soulGear, cleanAlly, palCode, grow, costTo, skillUps, skillAt, towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, weekWait, arenaSoft, arenaDelta, raidEl, raidPrize };
+const api = { setBanners, clock: () => Date.now(), server: 1 /* เซิร์ฟเวอร์ที่เล่นอยู่ (ui.js ตั้งให้) */, cleanMile, cleanMaze, mazeMap, soulOnly, soulGear, cleanAlly, palCode, grow, costTo, skillUps, skillAt, towerFloor, versus, sceneOf, stageName, DATA, EFFECT, Game, starInfo, fmt, newSave, cleanSave, cleanName, OPS, MAILS, mailFix, applyOps, arenaDay, arenaTier, weekWait, arenaSoft, arenaDelta, raidEl, raidPrize };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : globalThis);

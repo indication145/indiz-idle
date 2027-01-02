@@ -49,7 +49,7 @@ begin
   perform indiz.limit_hits('roll:' || u.email, 300); if $2 is null then perform indiz.bad(400, 'ข้อมูลไม่ถูกต้อง'); end if;
   select * into w from indiz.rolls x where x.email = u.email and x.key = $2; if w.n is not null then return jsonb_build_object('done', indiz.roll_json(w)); end if;
   if coalesce((select c.v from indiz.conf c where c.k = 'roll'), 0) = 0 then perform indiz.bad(409, 'ระบบอัญเชิญปิดปรับปรุงชั่วคราว'); end if;
-  r := indiz.roll_row(u.email); return jsonb_build_object('seq', r.seq, 'st', r.st, 'save', case when indiz.num(u.save->'era') >= indiz.era() then u.save end, 'now', floor(extract(epoch from now()) * 1000));
+  r := indiz.roll_row(u.email); return jsonb_build_object('seq', r.seq, 'st', r.st, 'save', case when indiz.num(u.save->'era') >= indiz.era() then u.save end, 'now', floor(extract(epoch from now()) * 1000), 'banners', indiz.banner_list());
 end $$;
 create or replace function public.indiz_roll_end(token text, key uuid, seq int, kind text, arg jsonb, out_ jsonb, st jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare u indiz.members := indiz.auth($1); r indiz.roll_state; w indiz.rolls;

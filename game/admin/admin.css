@@ -17,7 +17,7 @@ label[hidden]{display:none!important}label{display:grid;gap:4px;align-content:en
 main{max-width:1160px;margin:auto;padding:16px 16px 96px;display:grid;gap:14px;align-content:start;transition:opacity .15s}main[aria-busy]{opacity:.55}
 #top{display:flex;align-items:center;gap:12px;padding:8px 16px;background:var(--deep);border-bottom:1px solid var(--line)}
 .brand{flex:none;font-size:17px;color:var(--gold)}.me{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex:1}#who{color:var(--dim);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#top nav{position:fixed;inset:auto 0 0;z-index:3;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));background:var(--deep);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#top nav{position:fixed;inset:auto 0 0;z-index:3;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));background:var(--deep);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 #top nav button{display:grid;justify-items:center;gap:2px;padding:7px 0;border:0;border-radius:0;background:none;color:var(--dim);font-size:11px}#top nav img{width:26px;height:26px;image-rendering:pixelated;opacity:.7}
 #top nav [aria-current]{color:var(--gold);font-weight:700;box-shadow:inset 0 2px var(--gold)}#top nav [aria-current] img{opacity:1}
 /* จอมือถือ: ให้ที่กับตัวเลือกเซิร์ฟเวอร์ก่อน */
@@ -98,3 +98,8 @@ dialog{width:min(460px,calc(100vw - 24px));padding:20px;border:1px solid var(--l
 .golink{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:8px;background:var(--gold);color:#241a05;font-weight:700;text-decoration:none}#devAdd input{flex:1 1 220px;width:auto}
 .devs>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.devs>div>div{min-width:0;overflow-wrap:anywhere}.devs button{flex:none}.me [aria-current]{color:var(--gold)}
 @media(max-width:599px){#top .me{gap:6px}#top .me button{flex:none;padding:0 9px;font-size:13px}#srv{min-width:0;padding-inline:8px;font-size:14px}}
+
+/* ตู้กาชา */
+.bans{display:grid;gap:14px}.ban{display:grid;gap:10px;padding-top:14px;border-top:1px solid var(--line)}.ban h3,.ban p{margin:0}.banf{display:flex;gap:6px}.banf span{width:56px;text-align:center}.banf img{display:block;width:56px;height:56px;object-fit:cover;border:2px solid var(--line);border-radius:8px}.banf .up img{border-color:var(--gold)}.banf small{display:block;font-size:11px;line-height:1.5;white-space:nowrap}
+.two{display:grid;gap:12px}fieldset{margin:0;padding:0;border:0;min-width:0}legend{padding:0;margin-bottom:6px}.bpick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bpick label{position:relative;display:grid;justify-items:center;gap:2px;padding:6px 2px;font-size:13px;border:2px solid var(--line);border-radius:10px;cursor:pointer}.bpick label[hidden]{display:none}.bpick img{width:52px;height:52px;object-fit:cover;border-radius:8px}.bpick input{position:absolute;left:6px;top:6px;width:18px;height:18px;min-height:0;margin:0}.bpick label:has(:checked){border-color:var(--gold)}.bpick label:has(:disabled:not(:checked)){opacity:.45}
+@media(min-width:900px){.ban{grid-template-columns:auto 1fr auto;align-items:center;gap:20px}}

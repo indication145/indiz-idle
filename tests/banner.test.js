@@ -1,0 +1,18 @@
+// ตู้กาชาที่ตั้งจากหน้าแอดมิน: node --test tests/banner.test.js
+const test = require('node:test'), A = require('node:assert'), fs = require('fs'), path = require('path'), G = path.join(__dirname, '../game/'), src = f => fs.readFileSync(G + f, 'utf8');
+const fresh = () => { const m = { exports: {} }; new Function('module', 'require', src('core.js'))(m, require); return m.exports; }, T = 1.8e12, DAY = 864e5;
+const C0 = fresh(), SSR = Object.keys(C0.DATA.heroes).filter(i => C0.DATA.heroes[i].rare === 'SSR' && !C0.soulOnly(i));
+const mk = (id, up, o = {}) => ({ id, name: 'ชื่อ', en: 'Name', up, ssr: [up, ...SSR.filter(i => i !== up).slice(0, 4)], start: T - DAY, stop: T + DAY, ...o });
+const game = (C, o = {}) => { C.clock = () => T; return new C.Game({ ...C.newSave(), heroes: { suriyan: { lv: 1, star: 1, dup: 0 } }, gems: 1e7, freeDay: 'x', ...o }); };
+test('รายการจากเซิร์ฟเวอร์แทนของเดิม ตู้ผิดรูปถูกข้าม ชื่อไม่มีแท็ก', () => { const C = fresh(), B = C.DATA.banners;
+  C.setBanners([mk('up_a', 'selene', { name: '<b>จันทร์"' }), mk('up_b', 'circe'), mk('up_c', 'pan'), mk('up_d', 'hades'), mk('up_e', 'nobody'), mk('all', 'orion'), mk('__proto__', 'orion'), mk('UP_X', 'orion'), { ...mk('up_f', 'orion'), ssr: ['orion', 'circe'] }, { id: 'up_g' }, null, 5]);
+  A.equal(B, C.DATA.banners); A.deepEqual(Object.keys(B), ['all', 'up_a']); A.equal(B.up_a.name, 'bจันทร์'); A.equal(B.up_a.ssr.length, 5); C.setBanners([mk('up_a', 'selene')], true); A.equal(B.up_a.name, 'Name'); C.setBanners(null); A.deepEqual(Object.keys(B), ['all']); });
+test('อัตราตามฮีโร่ที่ตั้ง: ตัวเด่น 2% องค์อื่น 1% รวม 6%', () => { const C = fresh(); C.setBanners([mk('up_a', 'lycaon')]); const g = game(C), o = g.odds(g.pullIds('up_a'), 'up_a'), l = C.DATA.banners.up_a.ssr; for (const i of SSR) A.ok(Math.abs((o[i] || 0) - (i === 'lycaon' ? 2 : l.includes(i) ? 1 : 0)) < 1e-9, i); });
+test('เปิดปิดตามเวลา ตู้ที่ยังไม่เปิดหรือปิดแล้วสุ่มไม่ได้ ไม่เสียเพชร', () => { const C = fresh(); C.setBanners([mk('up_on', 'selene'), mk('up_wait', 'orion', { start: T + 1, stop: 0 }), mk('up_off', 'artemis', { stop: T }), mk('up_long', 'achilles', { stop: null })]); const g = game(C);
+  A.deepEqual(g.bannerList(), ['all', 'up_on', 'up_long']); for (const [b, ok] of [['up_on', 1], ['up_long', 1], ['all', 1], ['up_wait', 0], ['up_off', 0]]) { g.setBanner(b); const n = g.s.gems; A.equal(!!g.pull(10), !!ok, b); A.equal(g.s.gems < n, !!ok); }
+  g.setBanner('up_off'); g.bannerFix(); A.equal(g.s.banner, 'all'); g.setBanner('up_on'); g.bannerFix(); A.equal(g.s.banner, 'up_on'); });
+test('ตู้ปิดแล้ว รางวัลภารกิจที่ครบยังรับได้ รับแล้วตู้หายไป', () => { const C = fresh(); C.setBanners([mk('up_off', 'artemis', { stop: T - 1 })]); const g = game(C, { mile: { up_off: { n: 100, got: 1 } }, banner: 'up_off' });
+  A.deepEqual(g.bannerList(), ['all', 'up_off']); A.ok(g.mileReady()); A.equal(g.claimMile('up_off').n, 1); A.deepEqual(g.bannerList(), ['all']); });
+test('ภารกิจของตู้ที่ยังไม่รู้จักไม่หายจากเซฟ แต่ชื่อแปลกถูกทิ้ง', () => { const C = fresh(), g = game(C, { mile: { up_new_270201: { n: 120, got: 9 }, 'x<y': { n: 1, got: 0 }, all: { n: 1, got: 0 } } }); A.deepEqual(C.cleanSave(JSON.parse(JSON.stringify(g.s))).mile, { up_new_270201: { n: 120, got: 2 } }); A.equal(g.claimMile('up_new_270201'), null); });
+test('SSR ทุกองค์ที่ตั้งเป็นตู้ได้ มีฉากตู้ ภาพเต็มตัว และรูปหน้า', () => { for (const i of SSR) for (const f of ['gacha/', 'heroes/covers/', 'heroes/faces/']) A.ok(fs.existsSync(`${G}assets/${f}${i}.webp`), f + i); });
+test('หน้าแอดมินไม่ใช้ style="" ในแท็บตู้', () => { const s = src('admin/admin.js'); A.ok(s.includes('async banner()')); A.ok(!/style=\\?"/.test(s)); });

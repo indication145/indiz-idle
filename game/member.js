@@ -25,7 +25,11 @@ async function supabase(name, body, keepalive, jwt) {
 // เวลาของเซิร์ฟเวอร์: มากับทุกคำตอบที่มี now แล้วเดินต่อด้วย performance.now() ปรับนาฬิกาเครื่องจึงไม่มีผล
 const strict = !!SB || !!BASE; let t0 = 0, p0 = 0, loose = !strict;
 function setTime(v) { if (!(v > 1.7e12 && v < 1e14)) return; const first = !t0; t0 = v; p0 = performance.now(); if (first && Member.onClock) Member.onClock(); }
-async function call(...a) { const j = await send(...a); if (j) { setTime(j.now); if (Number.isInteger(j.roll)) Member.rolls = j.roll; if (Number.isInteger(j.era) && j.era !== Member.era) { Member.era = j.era; if (Member.onEra) Member.onEra(); } } return j; }
+// รายการตู้กาชาของเซิร์ฟเวอร์นี้: จำไว้ในเครื่องด้วย เปิดเกมครั้งหน้าจะได้ไม่เห็นตู้เก่าก่อนต่อเซิร์ฟเวอร์ได้
+const BKEY = part('indiz-idle-banners', srv.id); let bans = '', bansAt = 0;
+function setBans(l, keep) { const s = JSON.stringify(l); if (keep) bansAt = performance.now(); if (s === bans) return; bans = s; Core.setBanners(l, !!window.Lang && Lang.id === 'en'); if (!keep) return; try { localStorage.setItem(BKEY, s); } catch (e) { /* จำไม่ได้ */ } if (Member.onBanners) Member.onBanners(); }
+if (SB) { try { const l = JSON.parse(stored(BKEY)); if (Array.isArray(l)) setBans(l, false); } catch (e) { /* รอของใหม่ */ } }
+async function call(...a) { const j = await send(...a); if (j) { setTime(j.now); if (SB && Array.isArray(j.banners)) setBans(j.banners, true); if (Number.isInteger(j.roll)) Member.rolls = j.roll; if (Number.isInteger(j.era) && j.era !== Member.era) { Member.era = j.era; if (Member.onEra) Member.onEra(); } } return j; }
 async function send(name, body, keepalive, jwt) {
   if (SB) return supabase(name, body, keepalive, jwt);
   if (srv.id !== 1) throw new Error('เซิร์ฟเวอร์ Node มีเซิร์ฟเวอร์เดียว'); // ห้ามปนกับข้อมูลของเซิร์ฟเวอร์ 1
@@ -72,6 +76,7 @@ const Member = window.Member = {
   clock() { return t0 ? t0 + performance.now() - p0 : loose ? Date.now() : Member.floor || Date.now(); },
   async time() { try { await call('config'); } catch (e) { /* ลองใหม่รอบหน้า */ } },
   rolls: SB ? null : 0, onRolls: null, adopt: null, // rolls = สวิตช์กาชาบนเซิร์ฟเวอร์ 0 1 2 (supabase/gacha.sql) null = ยังไม่รู้ ห้ามสุ่มหรือแจกในเครื่อง, adopt = เซฟที่เล่นแบบไม่เข้าบัญชีแล้วเพิ่งผูกกับบัญชี (ui.js joined), onRolls(เซฟ, แถว) = ใส่ผลสุ่มที่ขาดลงเซฟ คืน true ถ้าใส่ได้
+  onBanners: null, freshBanners(max = 120e3) { if (SB && (!bansAt || performance.now() - bansAt > max)) { bansAt = performance.now(); Member.time(); } }, // ตู้เปลี่ยน (ตั้งจากหน้าแอดมิน), ถามรายการตู้ใหม่ถ้าของเดิมเก่าเกิน max
   era: null, onEra: null, // era = เลขรอบของเซฟบนเซิร์ฟเวอร์ (null = ยังไม่รู้) เพิ่มขึ้นเมื่อล้างเซฟทั้งเซิร์ฟเวอร์
   stamp(s) { if (s.era < 0 && Member.era !== null) s.era = Member.era; return s; }, // เกมใหม่: ใส่เลขรอบปัจจุบัน
   open: false, hold: false, savedAt: 0, saveNo: 0, onMail: null, onShout: null, banned: '', // hold = กำลังเลือกเซฟ ห้ามบันทึกทับ
