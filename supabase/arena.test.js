@@ -1,7 +1,7 @@
 // ทดสอบ arena.sql กับ PostgreSQL จริง (รัน setup.sql และ arena.sql ก่อน):  PG_URL=postgres://... node --test supabase/arena.test.js   ห้ามชี้ไปโปรเจกต์จริง
 const test = require('node:test'), A = require('node:assert'), { execFileSync } = require('child_process'), Core = require('../game/core.js'), { cleanSnap } = require('../game/arena.js'), login = require('./login.js');
 const { PG_URL } = process.env, o = { skip: PG_URL ? false : 'ไม่ได้ตั้ง PG_URL' };
-const sql = q => execFileSync('psql', [PG_URL, '-qAtc', q], { encoding: 'utf8', stdio: 'pipe' }).trim(), lit = v => v === null ? 'null' : typeof v === 'object' ? `'${JSON.stringify(v).replace(/'/g, "''")}'::jsonb` : typeof v === 'string' ? `'${v}'` : String(v);
+const sql = q => execFileSync('psql', [PG_URL, '-qAtc', q], { encoding: 'utf8', stdio: 'pipe' }).replace(/\r/g, '').trim(), lit = v => v === null ? 'null' : typeof v === 'object' ? `'${JSON.stringify(v).replace(/'/g, "''")}'::jsonb` : typeof v === 'string' ? `'${v}'` : String(v);
 const JUDGE = ['arena_open', 'arena_fight', 'arena_end'], call = (n, ...a) => JSON.parse(sql(`set role ${JUDGE.includes(n) ? 'service_role' : 'anon'}; select public.indiz_${n}(${a.map(lit).join(', ')})`)), bad = (re, n, ...a) => A.throws(() => call(n, ...a), e => re.test(e.stderr), n);
 const tag = 'ar' + process.pid, u = {}, HERO = { lv: 200, star: 3, dup: 1 };
 const join = (k, best = 30, more = {}) => { const j = JSON.parse(sql(login(`${tag}${k}@example.com`))); u[k] = j.token; call('save', j.token, { ...Core.newSave(), heroes: { suriyan: HERO, pan: HERO, chloris: HERO }, team: ['pan', 'suriyan'], name: 'ชื่อ' + k, best, stage: best, ...more }); };
