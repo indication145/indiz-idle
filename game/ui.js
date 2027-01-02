@@ -1544,6 +1544,8 @@ const mazeNews = () => { const Z = DATA.maze, l = Z.prize.flat(), all = { gems: 
     <p class="note">ลองแล้วบอกทีมงานได้เลยว่าระดับไหนง่ายหรือยากไป และชอบพรไหน</p>`; };
 // ประกาศเลข 47: ดันรูนยากขึ้น (ผู้ใช้กำหนด 2027-01-02 lv = ความยากเดิม เท่ากับดันวัตถุดิบ)
 const runeLvNews = () => `<h3 class="shead">ดันเจี้ยนรูนยากขึ้น</h3><p>ดันรูนเดิมผ่านง่ายเกินไป จึงปรับความยากใหม่ทั้ง ${FL.length} ระดับ</p><table class="nlv"><thead><tr><th>ระดับ</th><th>เดิมเท่าด่าน</th><th>ใหม่เท่าด่าน</th></tr></thead><tbody>${FL.map((F, i) => `<tr><td><b>${F.name}</b></td><td>${stg([10, 35, 120, 220][i])}</td><td><b>${stg(F.rune)}</b></td></tr>`).join('')}</tbody></table><ul><li>รางวัลและจำนวนกุญแจเท่าเดิม</li><li>ระดับที่เคยผ่านแล้วยังนับว่าผ่าน ไม่ต้องเริ่มใหม่</li><li>ถ้าสู้ไม่ไหว เลือกระดับที่ต่ำกว่าได้ แพ้แล้วไม่เสียกุญแจ</li></ul>`;
+// ประกาศ 50: ช่อง "เดิม" คิดจากสูตรเก่า
+const towerLvNews = () => `<h3 class="shead">หอคอยโอลิมปัสยากขึ้น</h3><p>ชั้นต้นๆ แทบเท่าเดิม ชั้นยิ่งสูงยิ่งยากขึ้น</p><table class="nlv"><thead><tr><th>ชั้น</th><th>เดิมเท่าด่าน</th><th>ใหม่เท่าด่าน</th></tr></thead><tbody>${[[20, 70], [50, 201], [100, 518], [150, 728], [200, 938]].map(([f, was]) => `<tr><td><b>${f}</b></td><td>${stg(was)}</td><td><b>${stg(DATA.tower.lv(f))}</b></td></tr>`).join('')}</tbody></table><ul><li>ชั้นที่ผ่านแล้วยังนับอยู่ ไม่ต้องเริ่มใหม่</li><li>รางวัลทุกชั้นเท่าเดิม</li><li>แพ้แล้วไม่เสียอะไร อัปทีมแล้วลองใหม่ได้เรื่อยๆ</li></ul>`;
 // ประกาศ 49: ช่อง "เดิม" ใส่เลขตายตัว เพราะค่าใน DATA เปลี่ยนไปแล้ว
 const dgLvNews = () => `<h3 class="shead">ดันวัตถุดิบ ดันทอง และดันเจี้ยนพิเศษยากขึ้น</h3><p>ดันเจี้ยนวัตถุดิบและดันเจี้ยนทอง</p><table class="nlv"><thead><tr><th>ระดับ</th><th>เดิมเท่าด่าน</th><th>ใหม่เท่าด่าน</th></tr></thead><tbody>${FL.map((F, i) => `<tr><td><b>${F.name}</b></td><td>${stg([10, 35, 120, 220][i])}</td><td><b>${stg(F.lv)}</b></td></tr>`).join('')}</tbody></table><p>ดันเจี้ยนพิเศษ <b>${SOUL.s_circe.name}</b> ศัตรูและบอสแข็งแกร่งขึ้น แนะนำให้ใช้ฮีโร่ที่ได้เปรียบในหน้าข้อมูลบุกยึด หรือยืมฮีโร่เพื่อนมาช่วย</p><ul><li>รางวัล จำนวนกุญแจ และโอกาสได้ฮีโร่เท่าเดิม</li><li>ระดับที่เคยผ่านแล้วยังนับว่าผ่าน ไม่ต้องเริ่มใหม่</li><li>แพ้แล้วไม่เสียกุญแจหรือสิทธิ์ของวัน</li></ul>`;
 // ประกาศเลข 46: กวาดล้างเฉพาะพรีเมียม+ (ผู้ใช้กำหนด 2027-01-02)
@@ -1571,7 +1573,9 @@ function newsShow() {
   const foeNew = DATA.biomes.map((b, i) => { const el = DATA.monEl[b.mid], win = Object.keys(EL).find(k => EL[k].beats === el); return `<div class="nz"><img src="assets/map_boss_${b.mid}.png" alt=""><div><b>${b.midName}</b><span>ด่าน ${stg(i * CH + DATA.bossEvery)} ${b.name}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div><span class="nms">${newM[i].map(m => `<i style="background-image:url(assets/m_${m}.png)" role="img" aria-label="${DATA.monsters[m]}"></i>`).join('')}</span></div>`; }).join('');
   const ST = DATA.stun, stunner = Object.keys(H).filter(i => H[i].skills.ult.stun).map(i => { const u = H[i].skills.ult; return `<div class="nz"><img src="${skImg(i, 'ult')}" alt=""><div><small>${H[i].name}</small><b>${u.name}</b><span>มึน${u.do.includes('stunFront') ? 'ตัวหน้าสุด' : 'ทุกตัว'} ${u.stun} วินาที อเวค ${u.awake.stun} วินาที</span></div></div>`; }).join('');
   show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 2 ม.ค. 2027</p>
-    ${dgLvNews()}
+    ${towerLvNews()}
+    <details ${game.s.news < 49 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ดันวัตถุดิบ ทอง และดันเจี้ยนพิเศษยากขึ้น</summary>
+    ${dgLvNews()}</details>
     <details ${game.s.news < 48 ? 'open' : ''}><summary>ประกาศก่อนหน้า: เขาวงกต</summary>
     ${mazeNews()}</details>
     <details ${game.s.news < 47 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ดันเจี้ยนรูนยากขึ้น</summary>
