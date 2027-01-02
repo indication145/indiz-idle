@@ -1252,10 +1252,20 @@ class Game {
   // เปลี่ยนทีมที่ใช้ลงด่าน แล้วเริ่มด่านเดิมใหม่ (ระหว่างสู้ดันเจี้ยนเปลี่ยนไม่ได้)
   setTeam(ids) { return !this.dg && this.setTeams(this.s.teams.map((t, i) => i === this.s.teamNo ? ids : t), this.s.teamNo); }
   // บันทึกทั้ง 3 ทีม  no = ทีมที่ใช้ลงด่าน (ห้ามว่าง) ถ้ากำลังสู้ดันเจี้ยน ทีมใหม่จะลงสนามเมื่อจบ
-  setTeams(teams, no) {
+  // สลับเลเวล: ตัวที่เข้าแทน (to) ได้เลเวลของตัวที่ถูกแทน (from) ส่วน from ได้เลเวลเดิมของ to  ทองรวมเท่าเดิม  ติดเพดานดาว = ส่วนเกินคืนเป็นทอง  null = ไม่ต้องสลับ (to สูงกว่าหรือเท่ากันอยู่แล้ว)
+  lvGive(to, from) {
+    const a = this.s.heroes[to], b = this.s.heroes[from]; if (!a || !b || to === from || b.lv <= a.lv) return null;
+    const lv = Math.min(b.lv, this.lvCap(to)); return lv > a.lv ? { to, from, lv, left: a.lv, back: Math.floor((costTo(b.lv) - costTo(lv)) * DATA.reset.gold) } : null;
+  }
+  lvSwap(list) { const out = []; for (const m of list) { const g = this.lvGive(m.to, m.from); if (g) { this.s.heroes[g.to].lv = g.lv; this.s.heroes[g.from].lv = g.left; out.push(g); } } return out; }
+  // ลองสลับดูโดยไม่แตะเซฟ (หน้าจัดทีมก่อนกดบันทึก)
+  lvTry(list, fn) { const h = this.s.heroes, was = list.flatMap(m => [m.to, m.from]).filter(id => h[id]).map(id => [id, h[id].lv]); try { return fn(this.lvSwap(list)); } finally { for (const [id, lv] of was) h[id].lv = lv; } }
+  // swaps = [{ to, from }] สลับเลเวลตอนเปลี่ยนตัว ทำพร้อมบันทึกทีม  ระหว่างสู้ดันเจี้ยนไม่สลับ
+  setTeams(teams, no, swaps = []) {
     const l = teams.map(t => [...new Set(t)]);
     if (l.length !== this.s.teams.length || !l[no] || !l[no].length || l.some(t => t.length > DATA.slots.length || t.some(id => !this.s.heroes[id] || !DATA.heroes[id]))) return false;
     this.s.teams = l; this.s.teamNo = no;
+    if (swaps.length && !this.dg) { for (const g of this.lvSwap(swaps)) this.s.gold += g.back; this.runeChanged(); }
     if (!this.dg && l[no].join() !== this.s.team.join()) this.startStage(this.s.stage, true);
     return true;
   }

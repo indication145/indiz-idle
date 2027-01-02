@@ -751,26 +751,34 @@ function refresh() {
 // drafts = ทั้ง 3 ทีม, dno = แท็บที่เปิดอยู่, teamFrom = 'ดันเจี้ยน:ชั้น' ถ้าเปิดมาจากหน้าเตรียมลงดันเจี้ยน
 let draft = [], drafts = [], dno = 0, teamFrom = '', dgPick = {};
 const dgTeam = id => (game.s.teams[dgPick[id]] || []).length ? dgPick[id] : game.s.teamNo; // ทีมที่เลือกไว้ของแต่ละดันเจี้ยน
-function teamOpen(no, from = '') { drafts = game.s.teams.map(t => t.slice()); dno = no; draft = drafts[no]; teamFrom = from; tline = ''; teamEdit(); }
+function teamOpen(no, from = '') { drafts = game.s.teams.map(t => t.slice()); dno = no; draft = drafts[no]; teamFrom = from; tline = ''; lvm = []; teamEdit(); }
+// สลับเลเวลตอนลากทับ (ผู้ใช้ให้เพิ่ม 2027-01-02): lvm = [{ to ตัวที่เข้า, from ตัวที่ถูกแทน, t ทีม }] มีผลจริงตอนบันทึกทีม  ตัวเข้าโดนเอาออกหรือตัวเดิมกลับเข้าทีมแล้ว = ยกเลิกคู่นั้น
+let lvm = [];
+const lvFix = () => { lvm = lvm.filter(m => { const t = m.t === dno ? draft : drafts[m.t]; return t.includes(m.to) && !t.includes(m.from); }); };
+function lvNote(l) {
+  if (!l.length) return ''; const g = l[l.length - 1], at = game.s.teams.findIndex((_, i) => (i === dno ? draft : drafts[i]).includes(g.from));
+  return `<div class="lvn" role="status"><p><b>${H[g.to].name} เลเวล ${g.left} → ${g.lv}</b><small>${H[g.from].name} เหลือเลเวล ${g.left}${at >= 0 ? ` (อยู่ทีม ${at + 1} ด้วย)` : ''}</small>${g.back ? `<small>ดาวนี้เลเวลได้ถึง ${g.lv} คืนทอง ${fmt(g.back)}</small>` : ''}${l.length > 1 ? `<small>รวมสลับเลเวล ${l.length} คู่</small>` : ''}</p><button class="plain mini" data-act="lvNo">ไม่สลับ</button></div>`;
+}
 let tline = ''; // สายที่กรองอยู่ในหน้าจัดทีม (แยกจากหน้าฮีโร่)
 const byPower = l => { const p = Object.fromEntries(l.map(id => [id, game.power([id])])); return l.sort((a, b) => p[b] - p[a]); }; // พลังรายตัว ไม่รวมโบนัสทีม ลำดับจึงไม่ขยับระหว่างเลือก
 const tstar = id => stars(game.s.heroes[id].star);
 function teamTab(i) { drafts[dno] = draft; dno = i; draft = drafts[i]; teamDraw(); const b = dlg.querySelector(`[data-tno="${i}"]`); if (b) b.focus({ focusVisible: false, preventScroll: true }); }
 function teamSave(no) {
-  drafts[dno] = draft; if (!game.setTeams(drafts, no)) { toast(`ทีม ${no + 1} ต้องมีฮีโร่อย่างน้อย 1 ตัว`); return false; }
-  heroNo = null; store(); drawSkills(); redraw(); SND.ok(); return true;
+  drafts[dno] = draft; lvFix(); if (!game.setTeams(drafts, no, lvm)) { toast(`ทีม ${no + 1} ต้องมีฮีโร่อย่างน้อย 1 ตัว`); return false; }
+  lvm = []; heroNo = null; store(); drawSkills(); redraw(); SND.ok(); return true;
 }
-function teamEdit(msg = '') {
+function teamEdit(msg = '') { lvFix(); game.lvTry(lvm, l => teamForm(msg, l)); }
+function teamForm(msg, lvs) {
   const n = DATA.slots.length, l = draft, best = game.lineUp(l).join() === l.join(), now = game.s.teamNo, dirty = game.s.teams.some((t, i) => t.join() !== (i === dno ? l : drafts[i]).join()), from = teamFrom.split(':')[0], hint = msg || (game.dg ? 'กำลังสู้ดันเจี้ยนอยู่ ทีมใหม่จะลงสนามเมื่อจบ' : '');
   show('จัดทีม', `<div class="tedit"><div class="tl"><div class="thead"><div class="seg wide tnos" role="group" aria-label="ทีมสำเร็จรูป">${drafts.map((_, i) => `<button data-tno="${i}" aria-pressed="${i === dno}">ทีม ${i + 1}${i === now ? '<small>ลงด่าน</small>' : ''}</button>`).join('')}</div><div class="picks tslots">${DATA.slots.map((_, i) => { const id = l[i], at = i ? i === n - 1 ? 'หลังสุด' : 'ลำดับ ' + (i + 1) : 'หน้าสุด'; return id
-    ? `<button data-pick="${id}" data-pos="${i}" aria-label="${H[id].name} ${at} กดเพื่อเอาออกจากทีม ปุ่มลูกศรซ้ายขวาเพื่อย้ายตำแหน่ง"><div class="tile">${portrait(id)}${rim(id, 1)}${elem(id)}${rar(id)}${raidTag(raidOf(from, id))}</div>${tstar(id)}${H[id].name}<small>${at}</small></button>`
+    ? `<button data-pick="${id}" data-pos="${i}" aria-label="${H[id].name} ${at} กดเพื่อเอาออกจากทีม ปุ่มลูกศรซ้ายขวาเพื่อย้ายตำแหน่ง"><div class="tile">${portrait(id)}${rim(id, 1)}${elem(id)}${rar(id)}${raidTag(raidOf(from, id))}</div>${tstar(id)}${H[id].name}<small>${at}</small><small class="plv">เลเวล ${game.s.heroes[id].lv}</small></button>`
     : `<div class="none"><div class="tile">+</div>ว่าง<small>${at}</small></div>`; }).join('')}</div>
     <div class="row"><span>${l.length}/${n} <small>ลากรูปเพื่อสลับที่</small></span>${best ? '' : '<button class="plain mini" data-act="teamSort">เรียงให้</button>'}<span class="pw">${ico('battle')}พลัง <b>${fmt(game.power(l))}</b></span></div></div>
     <div class="bonds">${bondList(l)}</div>
     <div class="row foerow"><span>${from ? 'ศัตรูในดัน' : 'ศัตรูด่านนี้'} ${foes(from ? from === 'tower' ? Core.towerFloor(+teamFrom.split(':')[1]) : dgOf(from) : DATA.biomes[Math.floor((game.s.stage - 1) / DATA.perBiome) % DATA.biomes.length])}</span></div></div>
     <div class="tr"><div class="seg wide lines tlines" role="group" aria-label="กรองตามสาย">${[['', 'ทั้งหมด', 'hero'], ...Object.keys(DATA.classes).map(k => [k, DATA.classes[k].name, CLS[k]])].map(([k, t, i]) => `<button data-tline="${k}" aria-pressed="${tline === k}">${ico(i)}${t}</button>`).join('')}</div><p class="note tdh">${matchMedia('(hover:hover)').matches ? 'ลากฮีโร่ไปวางในช่องทีมได้เลย' : 'แตะค้างแล้วลากฮีโร่ไปวางในช่องทีมได้เลย'}</p><div class="picks" id="tlist">${byPower(game.owned().filter(id => !tline || H[id].cls === tline)).map(id => `<button data-pick="${id}" aria-pressed="${l.includes(id)}"><div class="tile">${portrait(id)}${rim(id, 1)}${elem(id)}${rar(id)}${raidTag(raidOf(from, id))}</div>${tstar(id)}${H[id].name}<small class="plv">${ico(CLS[H[id].cls])}เลเวล ${game.s.heroes[id].lv}</small><small class="ppw">${ico('battle')}${fmt(game.power([id]))}</small></button>`).join('') || '<p class="note nohero">ยังไม่มีฮีโร่สายนี้</p>'}</div>
-    <p class="note">แตะฮีโร่เพื่อใส่หรือเอาออก ลากรูปในทีมเพื่อสลับตำแหน่ง วางทับคนเดิมคือเปลี่ยนตัว คนหน้าสุดโดนตีก่อน เปลี่ยนทีมหรือตำแหน่งแล้วจะเริ่มด่านนี้ใหม่</p></div></div>
-    <div class="go ${from || dno === now ? '' : 'two'}">${hint ? `<p class="note" role="status"><b>${hint}</b></p>` : ''}${from ? `<button class="btn gold" data-act="teamSave" ${l.length ? '' : 'disabled'}>เลือกทีม ${dno + 1}</button>`
+    <p class="note">แตะฮีโร่เพื่อใส่หรือเอาออก ลากรูปในทีมเพื่อสลับตำแหน่ง วางทับคนเดิมคือเปลี่ยนตัวและสลับเลเวลกัน คนหน้าสุดโดนตีก่อน เปลี่ยนทีมหรือตำแหน่งแล้วจะเริ่มด่านนี้ใหม่</p></div></div>
+    <div class="go ${from || dno === now ? '' : 'two'}">${lvNote(lvs)}${hint ? `<p class="note" role="status"><b>${hint}</b></p>` : ''}${from ? `<button class="btn gold" data-act="teamSave" ${l.length ? '' : 'disabled'}>เลือกทีม ${dno + 1}</button>`
       : dno === now ? `<button class="btn gold" data-act="teamUse" ${dirty && l.length ? '' : 'disabled'}>${dirty || !l.length ? 'บันทึกทีม' : 'ใช้ทีมนี้อยู่'}</button>`
       : `<button class="btn blue" data-act="teamSave" ${dirty ? '' : 'disabled'}>บันทึกไว้</button><button class="btn gold" data-act="teamUse" ${l.length ? '' : 'disabled'}>ใช้ลงด่าน</button>`}</div>`);
 }
@@ -825,7 +833,10 @@ addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) dragEn
 let td = null;
 function teamPut(id, i) {
   const a = draft.indexOf(id), old = draft[i]; if (old === id) return; uiSnd('tap');
-  if (a >= 0) { if (old) { draft[a] = old; draft[i] = id; } else draft.push(draft.splice(a, 1)[0]); } else if (old) draft[i] = id; else draft.push(id);
+  if (a >= 0) { if (old) { draft[a] = old; draft[i] = id; } else draft.push(draft.splice(a, 1)[0]); } else if (old) {
+    draft[i] = id; const m = lvm.find(m => m.t === dno && m.to === old), src = m ? m.from : old; lvm = lvm.filter(k => k !== m); // แทนตัวที่เพิ่งสลับมา = รับเลเวลจากเจ้าของเดิม ตัวกลางได้ของตัวเองคืน
+    if (src !== id && !game.dg && game.lvTry(lvm, () => game.lvGive(id, src))) lvm.push({ to: id, from: src, t: dno });
+  } else draft.push(id);
   teamDraw(); const e = dlg.querySelector(`[data-pos="${draft.indexOf(id)}"]`); if (e) e.classList.add('land'); if (a < 0 && old) toast(`${H[id].name} ลงแทน ${H[old].name}`);
 }
 function tdMove() {
@@ -865,7 +876,7 @@ addEventListener('pointermove', e => {
 });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (mv && e.pointerId === mv.id) { if (mv.on) dragged = performance.now(); mv = null; } });
 addEventListener('resize', () => { if (hasDps()) dpsFit(); });
-dlg.addEventListener('dragstart', e => { if (e.target.closest('.tedit')) e.preventDefault(); }); dlg.addEventListener('close', () => dragEnd(false));
+dlg.addEventListener('dragstart', e => { if (e.target.closest?.('.tedit')) e.preventDefault(); }); dlg.addEventListener('close', () => dragEnd(false));
 dlg.addEventListener('keydown', e => { const el = e.target.closest('[data-pos]'), k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!el || !k || drag) return; e.preventDefault(); const a = +el.dataset.pos, b = a + k; if (draft[b]) teamSwap(a, b); });
 const OK = t => `<button class="btn gold" data-close>${t}</button>`;
 let queue = [], closed = null; dlg.addEventListener('close', () => { queue = []; tapFx = null; Sound.hush(); const f = closed; closed = null; if (f) f(); }); // ปิดกลางคันแล้วเกมต้องเดินต่อ
@@ -2099,6 +2110,7 @@ const ACT = {
   friends() { friendShow(); },
   copyCode() { const t = friends && friends.code, ok = () => { $('frNote').textContent = 'คัดลอกแล้ว ส่งให้เพื่อนได้เลย'; }, no = () => { $('frNote').textContent = 'คัดลอกไม่ได้ จดรหัสแล้วส่งให้เพื่อนแทน'; }; if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, no); else no(); },
   team() { teamOpen(tab === 'heroes' ? seeNo() : game.s.teamNo); },
+  lvNo() { lvm = []; teamDraw(); toast('ไม่สลับเลเวล เปลี่ยนเฉพาะตัว'); },
   teamSort() { draft = game.lineUp(draft); teamDraw(); }, bondInfo() { bondInfo(); infoFocus('bondInfo'); }, runeDg, matDgInfo, goldDg,
   teamUse() { if (teamSave(dno)) { dlg.close(); toast(`ใช้ทีม ${dno + 1} ลงด่านแล้ว`); } },
   teamSave() { if (!teamSave(game.s.teamNo)) return; if (teamFrom) { const [id, f] = teamFrom.split(':'); dgPick[id] = dno; floorInfo(id, +f); } else { teamDraw(); toast(`บันทึกทีม ${dno + 1} แล้ว`); } },

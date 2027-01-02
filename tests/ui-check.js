@@ -56,7 +56,7 @@ const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha
   ['node','nodeInfo(45)'],
   ['profile','pickIcon()'],
   ['naming','naming()'],
-  ['team','teamEdit()'],
+  ['team','teamEdit()'],['team_lv',`teamOpen(0);{const l=game.owned().filter(i=>!draft.includes(i)),o=draft[0];game.s.heroes[o].lv=900;game.s.heroes[l[0]].lv=1;game.s.heroes[l[0]].star=1;teamPut(l[0],0)}`],
   ['bond','bondInfo()'],
   ['cap','capHelp()'],
   ['capUp',`capShow('${hid}')`],
@@ -206,5 +206,5 @@ async function main() {
 // ฟังก์ชันที่เปิดหน้าต่างแต่ไม่ได้เรียกตรงใน PAGES: เข้าผ่านหน้าไหน หรือทำไมไม่ต้องตรวจ
 const SKIP = { mileTap: 'กล่องแบบเดียวกับ swapShow ต้องสุ่มครบก่อน', kicked: 'ข้อความสั้น', joined: 'เลือกเซฟ ต้องมีบัญชีจริง', wakeUp: 'หน้าเดียวกับ greet', mailAll: 'ข้อความจากทีมงาน', pay: 'มีหน้าจ่ายค้าง ข้อความสั้น', slipSend: 'ข้อความสั้น', beat: 'เปิดซ้ำแท็บอื่น ข้อความสั้น', loginShow: 'ตรวจแล้วเป็นหน้า login', swapShow: 'ของชดเชยครั้งเดียว',
   prep: 'aprep rprep', palDuel: 'aprep apal', result: 'awin alose apal rdone', shop: 'ashop', defend: 'adef', help: 'ahelp rhelp', prize: 'rprize', prizeShow: 'aprize', rankShow: 'arank rrank', weekRank: 'arankm rrankm', go: 'afight', weekly: 'aweek rweek' };
-Object.assign(SKIP, { mzHelp: 'maze_help', mzPrize: 'maze_prize', mzBoons: 'maze_boons', mzTeam: 'maze_team' });
+Object.assign(SKIP, { teamForm: 'team', mzHelp: 'maze_help', mzPrize: 'maze_prize', mzBoons: 'maze_boons', mzTeam: 'maze_team' });
 module.exports = { PAGES, SKIP }; if (require.main === module) main();
