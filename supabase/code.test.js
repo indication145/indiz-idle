@@ -12,11 +12,12 @@ test('ไอเทมโค้ด: สร้าง ใช้ จำกัดค�
   let k = 0; const mk = (o = {}) => adm('code_new', o.ops || { add: { gems: 500, ticket: 3 } }, o.title || '', o.note || '', o.key || 'key-number-' + k++, o.code || '', o.n ?? 1, o.top ?? 1, o.days ?? 30), one = async sql => (await db.query(sql)).rows[0];
   // โค้ดเดียวหลายคน: ตั้งชื่อเอง พิมพ์เล็กมีขีดเว้นวรรคได้ คนละครั้ง ครบแล้วหยุด
   A.deepEqual(await mk({ code: 'friend-99', top: 2, title: 'ให้เพื่อน', note: 'ขอบคุณ', key: 'same-key-1' }), { codes: ['FRIEND99'] }); A.deepEqual(await mk({ code: 'other', key: 'same-key-1' }), { codes: ['FRIEND99'], again: true }); await no(mk({ code: 'FRIEND99' }), 'PT409');
-  A.deepEqual(await use('a', ' friend 99 '), { ok: true }); A.match((await use('a', 'FRIEND99')).error, /ไปแล้ว/); A.ok((await use('b', 'FRIEND99')).ok); A.match((await use('c', 'FRIEND99')).error, /ครบแล้ว/);
+  A.deepEqual(await use('a', ' friend 99 '), { ok: true }); A.deepEqual(await use('a', 'FRIEND99'), { ok: true }, 'คำตอบหายแล้วกดใหม่: ของยังรออยู่ในกล่อง'); A.equal((await one('select used from indiz.codes')).used, 1); A.ok((await use('b', 'FRIEND99')).ok); A.match((await use('c', 'FRIEND99')).error, /ครบแล้ว/);
   A.equal((await one("select count(*)::int n from indiz.mail")).n, 2);
   // ของมากับการซิงก์ แล้วเกมกดรับได้จริง
   const s = Core.newSave(); s.heroes = { nyx: { lv: 1, star: 1, dup: 0 } }; const r = await as('anon', '', 'indiz_save', ['indiza', s]), g = new Core.Game(s), was = [g.s.gems, g.s.ticket]; A.equal(r.mail.length, 1); A.deepEqual([r.mail[0].title, r.mail[0].note, r.mail[0].kind], ['ให้เพื่อน', 'ขอบคุณ', 'gift']);
   g.putMail(r.mail); A.ok(g.claimMail(r.mail[0].id)); A.deepEqual([g.s.gems - was[0], g.s.ticket - was[1]], [500, 3]);
+  await as('anon', '', 'indiz_save', ['indiza', g.s]); A.match((await use('a', 'FRIEND99')).error, /ไปแล้ว/, 'รับของแล้วจึงขึ้นว่าใช้ไปแล้ว'); A.equal((await one("select count(*)::int n from indiz.mail where email = 'a@x'")).n, 1);
   // หลายโค้ด โค้ดละคน: ไม่ซ้ำกัน บัญชีหนึ่งใช้ได้ชุดละ 1 โค้ด
   const { codes } = await mk({ n: 200, key: 'batch-key-1' }); A.equal(new Set(codes).size, 200); for (const c of codes) A.match(c, /^[A-HJKMNP-Z2-9]{10}$/); A.ok((await use('a', codes[0])).ok); A.match((await use('a', codes[1])).error, /ไปแล้ว/); A.match((await use('b', codes[0])).error, /ครบแล้ว/); A.ok((await use('b', codes[1])).ok);
   // หมดเวลา ปิด เปิดใหม่ ไม่จำกัดคน

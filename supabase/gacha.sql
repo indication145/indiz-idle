@@ -72,7 +72,7 @@ end $$;
 create or replace function public.indiz_roll_new(token text) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare u indiz.members := indiz.auth($1); r indiz.roll_state;
 begin
-  perform indiz.limit_hits('rollnew:' || u.email, 10); if coalesce((select c.v from indiz.conf c where c.k = 'roll'), 0) = 0 then return '{"n": 0}'::jsonb; end if;
+  perform indiz.limit_hits('rollnew:' || u.email, 10); if coalesce((select c.v from indiz.conf c where c.k = 'roll'), 0) = 0 and not exists (select 1 from indiz.roll_state x where x.email = u.email) then return '{"n": 0}'::jsonb; end if; -- ปิดสวิตช์อยู่แต่มีสมุดแล้ว: ต้องจดว่าเริ่มใหม่ ไม่งั้นเปิดสวิตช์กลับแล้วเกมใหม่ได้ผลสุ่มของเกมเก่า
   r := indiz.roll_row(u.email); perform indiz.backup(u.email);
   insert into indiz.rolls (email, n, key, kind, st) values (u.email, r.seq + 1, gen_random_uuid(), 'new', indiz.roll_of('{}'::jsonb));
   update indiz.roll_state x set seq = r.seq + 1, st = indiz.roll_of('{}'::jsonb) where x.email = u.email; update indiz.members m set save = null, best = 0 where m.email = u.email;

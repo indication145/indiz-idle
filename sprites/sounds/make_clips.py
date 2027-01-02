@@ -7,15 +7,16 @@ PICK = {
     'gacha': {'charge': 3, 'card': 3, 'sr': 3, 'ssr': 3},  # ผู้ใช้เลือก 2026-12-30
     'battle': {'boss': 9, 'win': 1, 'lose': 3},  # ผู้ใช้เลือก 2026-12-30
     'hit': {'blade': 1, 'heavy': 4, 'pierce': 2, 'magic': 8, 'thetis': 2, 'elf_water': 1, 'chloris': 2, 'dionysus': 1, 'chandra': 1, 'selene': 3, 'asteria': 2, 'elf_moon': 3},  # ผู้ใช้เลือก 2026-12-30 กลุ่มอาวุธ แล้วต่อด้วยเสียงเฉพาะตัว (id ฮีโร่)
+    'voice': {'suriyan': 1, 'suriyan_awake': 2},  # เสียงพูด ผู้ใช้เลือก 2027-01-02 (id ฮีโร่ ร่างอเวคต่อท้าย _awake ใช้ไฟล์ชุดเดียวกัน)
     'ult': {'suriyan': 2, 'circe': 1, 'tharawadi': 4, 'achilles': 4, 'orion': 3, 'artemis': 4, 'lycaon': 2, 'selene': 1, 'hades': 1, 'chandra': 1, 'phana': 3, 'pan': 1, 'thetis': 1, 'nyx': 3, 'eos': 1, 'proteus': 1, 'prometheus': 1, 'medea': 3, 'dionysus': 2, 'atlas': 3, 'hephaestus': 4, 'atalanta': 2, 'glaucus': 2, 'asteria': 2, 'chloris': 2, 'triton': 3, 'hestia': 1, 'hypnos': 4},  # ผู้ใช้เลือก 2026-12-30 และ SR R N 2026-12-31 (id ฮีโร่)
 }
-RATE = {'ult': 24000}  # อัลติมีหลายไฟล์และยาว ลดให้โหลดเบา
+RATE = {'ult': 24000, 'voice': 24000}  # อัลติมีหลายไฟล์และยาว ลดให้โหลดเบา
 LOUD = {'battle_boss': .55}  # เบากว่าปกติ ต้องตรงกับเลขความดังใน opts ของ game/admin/sounds.js
 for part, picks in PICK.items():
     if sys.argv[1:] and part not in sys.argv[1:]: continue
     out = {}
     for k, n in picks.items():
-        w = wave.open(os.path.join(HERE, 'eleven', f'{part}_{k}_{n}.wav')); sr = w.getframerate(); assert w.getsampwidth() == 2
+        w = wave.open(os.path.join(HERE, 'eleven', f'{part}_{k[:-6] if k.endswith("_awake") else k}_{n}.wav')); sr = w.getframerate(); assert w.getsampwidth() == 2
         x = np.frombuffer(w.readframes(w.getnframes()), '<i2').reshape(-1, w.getnchannels()).mean(1) / 32768
         # ดังเท่ากับที่ฟังในหน้าแอดมิน: ช่วง .05 วิที่ดังสุด = .1 แต่ยอดไม่เกิน .9
         m = max(np.sqrt((x[i:i + sr // 20] ** 2).mean()) for i in range(0, len(x), sr // 20)); x = x * min(.1 / m, .9 / np.abs(x).max()) * LOUD.get(f'{part}_{k}', 1)

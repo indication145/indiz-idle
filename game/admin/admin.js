@@ -111,7 +111,7 @@ const sndSel = r => { const k = sndPick[r.id]; const now = r.now || null; return
 // [เริ่มวินาทีที่, ความเร็ว, เริ่มจากวินาทีไหนของไฟล์, เล่นนานเท่าไร, ความดัง, ไฟล์อื่น] ท่าที่โดนหลายครั้ง: ครั้งก่อนๆ ดังสั้นและเบา ครั้งสุดท้ายดังเต็ม
 const sndParts = (r, f) => {
   if (r.twice) { const [rate, loud, gap] = r.twice[f]; return r.base.flatMap((k, i) => [[i * .9, 1, 0, 99, 1, k], [i * .9 + .4, 1, 0, 99, 1, k], [i * .9 + .4 + gap, rate, 0, 99, loud, k]]); }
-  if (!r.cut) return [...(r.under || []).map(([f, at]) => [at, 1, 0, 99, 1, f]), ...(r.seq || [[0, 1]]).map(([at, rate]) => [at, rate, 0, 99, 1])]; const [k, gap] = r.hits;
+  if (!r.cut) return [...(r.under || []).map(([f, at, loud = 1]) => [at, 1, 0, 99, loud, f]), ...(r.seq || [[0, 1]]).map(([at, rate]) => [at, rate, 0, 99, 1])]; const [k, gap] = r.hits;
   return [[0, 1, 0, r.cut, 1], ...Array.from({ length: k }, (_, i) => [r.cut + i * gap, 1, r.cut, i < k - 1 ? Math.max(.2, gap) : 99, i < k - 1 ? .6 : 1])];
 };
 let sndSeq = 0; const sndStop = () => { sndSeq++; for (const n of sndNow) { n.onended = null; n.stop(); } sndNow = []; for (const x of document.querySelectorAll('.play.on')) { x.classList.remove('on'); x.textContent = '▶'; } };
@@ -146,7 +146,7 @@ async function slipSee(id) {
   const body = `<p><b>${esc(o.name || o.item)}</b> · ยอดที่ต้องได้ <b class="amt">฿${esc(Number(o.baht).toLocaleString('en-US'))}</b></p><p class="dim">${esc(o.email)} · ส่ง ${when(o.at)}</p>${num(o.same) ? '<p class="bad"><b>รูปนี้ถูกใช้กับรายการอื่นแล้ว</b></p>' : ''}${slipNote(o)}${src ? `<a href="${src}" download="slip-${esc(id.slice(0, 8))}.jpg"><img class="slipimg" src="${src}" alt="สลิปที่ผู้เล่นส่ง"></a>` : '<p class="dim">รูปถูกลบแล้ว (เก็บ 90 วันหลังตรวจ)</p>'}`;
   if (!open) return ask('สลิป', body, 'ปิด', false, async () => $('ask').close());
   ask(again ? 'อนุมัติรายการที่เคยไม่ผ่าน?' : 'ตรวจสลิป', `${body}<label class="tick"><input type="checkbox" id="slipOk"><span>เห็นยอดนี้เข้าบัญชีในแอปธนาคารแล้ว และยังไม่เคยใช้กับรายการอื่น</span></label>${again ? '' : `<label>ถ้าไม่อนุมัติ ใส่เหตุผล (ผู้เล่นเห็น)<input id="slipWhy" maxlength="200" placeholder="เช่น ยังไม่พบยอดเงิน"></label><button type="button" class="danger" data-slipno="${esc(id)}">ไม่อนุมัติ</button>`}`, 'อนุมัติ ให้ของเลย', false, async () => {
-    if (!$('slipOk').checked) throw new Error('ตรวจยอดในแอปธนาคารแล้วติ๊กช่องก่อน'); await slipApi('slip_do', { id, ok: true, why: null }); return done('อนุมัติแล้ว ของเข้าเกมภายใน 1 นาที หรือตอนเข้าเกมครั้งหน้า'); });
+    if (!$('slipOk').checked) throw new Error('ตรวจยอดในแอปธนาคารแล้วติ๊กช่องก่อน'); if (o.ref == null) await slipRead(o, src); await slipApi('slip_do', { id, ok: true, why: null }); return done('อนุมัติแล้ว ของเข้าเกมภายใน 1 นาที หรือตอนเข้าเกมครั้งหน้า'); });
 }
 async function slipBox() {
   const b = await slipApi('slip_box', { srv: srv.id, open: null, name: null, qr: null, pp: null }), src = jpg(b.qr); qrNew = '';
@@ -206,12 +206,15 @@ const opGroup = k => { const [a, id] = k.split('.'); return a === 'hero' ? 'ฮ�
 const opList = () => { const g = {}; for (const k in OPS) (g[opGroup(k)] = g[opGroup(k)] || []).push(k); return Object.entries(g).map(([t, l]) => `<optgroup label="${esc(t)}">${l.map(k => `<option value="${k}">${esc(OPS[k][0])}</option>`).join('')}</optgroup>`).join(''); };
 // ปุ่มลัด [ข้อความ, ช่อง, จำนวน] กดแล้วเข้ารายการทันที ไม่ต้องเลือกช่องเอง
 const QUICK = [['พรีเมียม+ 30 วัน', 'plus', 30], ['พรีเมียม+ 7 วัน', 'plus', 7], ['พรีเมียม 30 วัน', 'premium', 30], ['ตั๋วสุ่ม 10 ใบ', 'ticket', 10], ['กล่องสุ่ม SSR 1 กล่อง', 'box.ssr', 1], ['กล่องเลือก SSR 1 กล่อง', 'box.pick', 1], ...Object.keys(DATA.ur).flatMap(k => [[`UR ${DATA.ur[k].name} (ทดสอบ)`, `hero.${k}.lv`, 1], [`UR ${DATA.ur[k].name} แดง 6 (ทดสอบ)`, `hero.${k}.star`, DATA.maxStar - 1]])]; // ฮีโร่ UR ได้จากตรงนี้ที่เดียว
+// รูนสำเร็จรูป: เกมให้ไม่เกิน 10 เม็ดต่อรายการ (madeAdd ใน core.js) เกินแล้วผู้เล่นได้ไม่ครบ
+const runeBad = (k, h, v) => /^rune4?\./.test(k) && !(h === 'add' && Number.isInteger(v) && v >= 1 && v <= 10) ? 'รูนสำเร็จรูปส่งได้ครั้งละ 1 ถึง 10 เม็ด แบบเพิ่มเท่านั้น' : '';
 const putOp = (k, h, v) => { ops = ops.filter(o => o[0] !== k).concat([[k, h, v]]); };
 // อ่านช่องที่กรอกค้างไว้ คืนข้อความเตือนถ้ายังกรอกไม่ครบ ('' = เข้ารายการแล้วหรือไม่มีอะไรค้าง)
 function takeForm() {
   const raw = $('opV').value.trim(), k = $('opK').value, h = $('opH').value, v = Number(raw);
   if (!raw) return $('opK').selectedIndex > 0 ? `เลือก "${OPS[k][0]}" ไว้แต่ยังไม่ได้ใส่จำนวน` : '';
   if (!Number.isFinite(v) || (h === 'add' && !v)) return 'จำนวนไม่ถูกต้อง';
+  const no = runeBad(k, h, v); if (no) return no;
   putOp(k, h, v); $('opV').value = ''; $('opK').selectedIndex = 0; $('opH').selectedIndex = 0; showOps(); return '';
 }
 // หน้าต่างโค้ดหลังสร้างหรือกดดู: โค้ดเดียวคัดลอกเป็นข้อความพร้อมวิธีใช้ หลายโค้ดคัดลอกบรรทัดละโค้ด

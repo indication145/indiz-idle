@@ -53,3 +53,10 @@ test('โดนเข้าบัญชีจากเครื่องอื�
   const r = run(); A.equal(r.log, 's=kick,reload'); A.ok(r.S.halted && !r.box.k); A.equal(JSON.parse(r.box['k-aside']).best, 9);
   const b = run({ Member: { banned: 'โกง' } }); A.match(b.log, /บัญชีถูกระงับ/); A.ok(!b.log.includes('reload') && b.box.k);
 });
+test('เริ่มเกมใหม่ทั้งหมด: ผูกบัญชีแล้วทำไม่ได้ ไม่ผูกต้องพิมพ์ชื่อให้ตรง', () => {
+  const src = step('const canWipe = ', '\n// ---------- ประกาศ'), link = step('const linked = ', ' //'); A.ok(!ui.includes('data-act="reset"') && !/ reset\(b\)/.test(ui)); A.match(ui, /canWipe\(\) \? '<button class="plain warn wipeb"/);
+  const run = (typed, o = {}) => { const log = [], box = { value: typed }, s = { name: 'Kana', heroes: {}, runes: { list: [] }, shop: { receipts: [] }, ...o.s }, S = { NONAME: 'นักเดินทาง', rolling: false, game: { s }, Member: { email: '' }, $: () => box, esc: t => t, lineOf: () => '', show: () => log.push('show'), anew: n => log.push('anew' + n), redraw() {}, tale: () => log.push('tale'), ...o.S };
+    new Function('S', `with (S) { ${link}; ${src}; wipeShow(); wipeGo(); }`)(S); return log.join(); };
+  A.equal(run('Kana'), 'show,anew0,tale'); A.equal(run(' kana '), 'show,anew0,tale'); for (const v of ['', 'Kan', 'Kana2']) A.equal(run(v), 'show'); A.equal(run('นักเดินทาง', { s: { name: '' } }), 'show,anew0,tale'); A.equal(run('', { s: { name: '' } }), 'show');
+  A.equal(run('Kana', { S: { Member: { email: 'a@x' } } }), ''); A.equal(run('Kana', { s: { acc: true } }), ''); A.equal(run('Kana', { s: { shop: { receipts: ['cbt-gift'] } } }), ''); A.equal(run('Kana', { S: { rolling: true } }), '');
+});

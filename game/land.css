@@ -49,10 +49,10 @@ main{grid-area:2/2}
 .lineup .foot .stars{left:50%;top:-12px;translate:-50% 0;font-size:9px}.lineup .hc .ultic{right:-5px!important;top:-51px;width:27px;height:27px}.lineup .hname{top:-25px;padding:0 3px;font-size:10px;line-height:13px;max-width:100%}
 .lineup .hc .lv{font-size:12px}.hc.empty{font-size:11px;gap:0}.hc.empty .ico{width:26px;height:26px}
 .lineup .hi{inset:-4px}
-.actions,.stack .actions,.tight .actions{position:absolute;z-index:2;right:calc(8px + var(--sr) + 4*64px + 3*9px + 12px);bottom:calc(6px + var(--sb));height:auto;margin:0;translate:none;grid-template-columns:46px 46px;gap:8px}
-.actions .orb.big{width:44px;height:44px;margin:0 0 15px}.actions .orb.big small{top:44px;font-size:11px}
+.actions,.stack .actions,.tight .actions{position:absolute;z-index:2;right:calc(8px + var(--sr) + 4*64px + 3*9px + 12px);bottom:calc(6px + var(--sb));height:auto;margin:0;translate:none;grid-template-columns:repeat(3,46px);gap:8px}.actions.actions>*{grid-area:auto}
+.actions .orb.big{width:38px;height:38px;margin:0 0 15px}.actions .orb.big small{top:38px;font-size:11px}
 #push,.norib #push,.tight #push{left:8px;top:auto;bottom:calc(5px + var(--sb));translate:none;width:190px;height:52px;font-size:17px}
-#cutin{bottom:auto;top:var(--top)}.cut small{display:none}.cut span:last-child{top:68%}.cut b{font-size:20px}
+#cutin{bottom:auto;top:var(--top)}#cutin:has(.cs){inset:0 auto 0 0;width:36%;justify-content:center}.cs b{font-size:26px}.cs:not(:only-child) b{font-size:17px}#cutin:has(.cs+.cs){width:28%}#app:has(.cs) :is(#guide,.strip){opacity:.12}.cut small{display:none}.cut span:last-child{top:68%}.cut b{font-size:20px}
 
 /* ---------- หน้าเมนู: ซ้าย = ชื่อหน้าและเครื่องมือ ขวา = รายการเต็มความสูง ---------- */
 .sheet{inset:4px calc(4px + var(--sr)) calc(4px + var(--sb)) 4px}
@@ -60,7 +60,7 @@ main{grid-area:2/2}
 .sheet>.paper:has(>.side){grid-template-columns:158px minmax(0,1fr);column-gap:16px}
 .sheet>.plaque{position:absolute;left:8px;top:2px;width:178px;min-width:0;margin:0;padding-inline:14px}.sheet>.plaque h2{font-size:17px;white-space:nowrap}
 .sheet:not(:has(.side))>.plaque{position:relative;left:auto;top:auto;margin-bottom:-12px;width:auto;min-width:180px}
-.side{display:flex;flex-direction:column;gap:6px;min-height:0;overflow-y:auto;scrollbar-width:none;padding-top:26px;margin:0 -4px;padding-inline:4px;box-shadow:8px 0 0 -7px var(--pline)}
+.side{display:flex;flex-direction:column;gap:6px;min-height:0;overflow-y:auto;padding-top:26px;margin:0 -4px;padding-inline:4px;box-shadow:8px 0 0 -7px var(--pline)}
 .side>.seg.wide{flex:none;flex-direction:column;margin:0;padding:3px;gap:1px}.side>.seg.wide button{flex:none;min-height:clamp(34px,9.6vh,40px);position:relative;font-size:14px}.side .seg .dot::after{right:8px;top:6px}
 .side>.mtab{grid-template-columns:repeat(2,1fr);gap:4px;margin:0 0 2px}.side .mtab button{min-height:clamp(36px,10.6vh,48px);padding:1px 2px}.side .mtab button::before{border-width:12px;border-image-width:12px}.side .mtab .ico{width:clamp(18px,5.6vh,24px);height:clamp(18px,5.6vh,24px)}.side .mtab b{font-size:13px}.side .mtab i{display:none!important}
 .side>.seg.lines{display:grid;grid-template-columns:4fr 5fr}.side .lines button:first-child{grid-column:1/-1}
@@ -139,7 +139,7 @@ dialog.full{width:100vw}
 dialog:has(.tedit){width:min(860px,calc(100vw - 16px - var(--sl) - var(--sr)));height:calc(100% - 12px)}
 dialog:has(.tedit) #dlgBody{flex:1}dialog:has(.tedit) .paper{flex:1;display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
 .tedit{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);gap:16px}
-.tl,.tr{display:block;min-height:0;overflow-y:auto;scrollbar-width:thin;padding:4px 6px 8px}.tr{border-left:1px solid var(--pline);padding-left:14px}
+.tl,.tr{display:block;min-height:0;overflow-y:auto;padding:4px 6px 8px}.tr{border-left:1px solid var(--pline);padding-left:14px}
 .tedit .thead{position:static;margin:0;padding:0;background:none;box-shadow:none}.tedit .tslots{margin-top:8px;grid-template-columns:repeat(4,minmax(0,1fr))}.tnos{margin-bottom:4px}
 #dlgBody>.paper:has(.tedit){padding-bottom:0}.paper:has(.tedit) .go{margin:0 -16px;padding-bottom:10px;bottom:0;flex:none}.paper:has(.tedit) .go .btn{max-width:none}
 /* เลือกชั้นและเตรียมสู้: ป้ายบอสซ้าย */
@@ -258,3 +258,5 @@ html[lang=en] .prep .squad .picks>*,html[lang=en] .prep .squad .picks b{font-siz
 .mzban .ttl>b{font-size:15px;white-space:nowrap}.mzban .ttl{right:9px;bottom:5px}.mzban .ttl>small{font-size:11.5px}.mzban .tag{font-size:11px;top:-8px;padding:0 18px 1px 8px}html[lang=en] .mzlb b{font-size:13px}html[lang=en] .mzlb :is(small,em){font-size:11.5px}
 .side .mzban .ttl>b{font-size:14px}html[lang=en] .side .mzban .ttl>b{font-size:12px;line-height:1.15;white-space:normal}html[lang=en] .side .mzban .ttl>small{display:none}
 .bcard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:6px 9px;font-size:13px;line-height:1.4}.bcb{flex-direction:column;justify-content:center;gap:4px;margin:0}.bcb .mini{flex:none;min-height:32px;font-size:12.5px}.bct>small{font-size:12px}.bct{align-content:start}.bct>small:nth-of-type(2){display:none}
+/* ชื่อออปชันอังกฤษยาวกว่าช่องในตารางเทียบรูน */
+html[lang=en] #rcp tbody th{font-size:12px;letter-spacing:-.2px}

@@ -17,6 +17,8 @@ begin
   perform indiz.limit_hits('code:' || u.email, 20);
   select * into c from indiz.codes x where x.code = k for update;
   if c.code is null or c.off then return jsonb_build_object('error', 'ไม่พบโค้ดนี้ ตรวจตัวสะกดอีกครั้ง'); end if;
+  -- ใช้โค้ดนี้สำเร็จแล้วแต่คำตอบหาย: ของยังรอในกล่อง ตอบว่าสำเร็จเหมือนเดิม ไม่ส่งของซ้ำ
+  if exists (select 1 from indiz.code_uses x where x.grp = c.grp and x.email = u.email and x.code = c.code) and exists (select 1 from indiz.mail m where m.email = u.email and m.by = 'code:' || c.code and m.done is null and m.until > now()) then return '{"ok": true}'::jsonb; end if;
   if exists (select 1 from indiz.code_uses x where x.grp = c.grp and x.email = u.email) then return jsonb_build_object('error', 'บัญชีนี้ใช้โค้ดของกิจกรรมนี้ไปแล้ว'); end if;
   if c.until <= now() then return jsonb_build_object('error', 'โค้ดนี้หมดเวลาแล้ว'); end if;
   if c.top > 0 and c.used >= c.top then return jsonb_build_object('error', 'โค้ดนี้มีคนใช้ครบแล้ว'); end if;

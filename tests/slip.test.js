@@ -3,6 +3,7 @@ const test = require('node:test'), A = require('node:assert'), fs = require('fs'
 test('ราคาและชื่อแพ็กใน slip.sql ตรงกับ DATA.shop', () => {
   const rows = [...read('supabase/slip.sql').matchAll(/\('(\w+)', '([^']+)', (\d+), (true|false)\)/g)].map(m => [m[1], m[2], +m[3], m[4] === 'true']);
   A.deepEqual(rows.sort(), DATA.shop.map(p => [p.id, p.name, p.baht * 100, !!p.once]).sort());
+  A.deepEqual(read('supabase/slip.sql').match(/set off = id in \(([^)]*)\)/)[1].match(/\w+/g), DATA.shop.filter(p => p.off).map(p => p.id));
   for (const s of DATA.servers) A.match(read('supabase/slip.sql'), new RegExp(`pay_box \\(srv, test\\) values .*\\(${s.id}, `));
 });
 const boot = async reply => {
@@ -22,6 +23,14 @@ test('ปิดร้านสลิปหรือยังไม่ได้�
   const b = await boot({ config: old, indiz_slip_config: { ...cfg, use: false, on: false, waiting: 1 }, indiz_slip_list: { orders: [{ id: 'x', item: 'gem1' }], pending: 0, slips: [] } }); A.deepEqual([b.Pay.mode, b.Pay.owed], ['off', true]); A.equal((await b.Pay.orders('p')).orders.length, 1); // ฟังก์ชัน pay ล่มก็ยังได้
   const c = await boot({ indiz_slip_config: { ...cfg, on: false, test: true } }); A.equal(c.Pay.mode, 'off');
   const d = await boot({ indiz_slip_config: cfg, indiz_slip_send: { code: 'PT409', message: 'ราคาเปลี่ยน' } }); await A.rejects(d.Pay.slipSend('gem1', 'x'), { code: 409, message: 'ราคาเปลี่ยน' });
+});
+test('เปิดร้านสลิปแล้ว รายการจากช่องทางเดิมที่จ่ายค้างยังถูกถาม และรูปเสียต้องไม่ขึ้นว่าส่งแล้ว', async () => {
+  const { Pay, calls } = await boot({ indiz_slip_config: { ...cfg, old: 1 }, indiz_slip_list: { orders: [], pending: 0, slips: [] }, orders: { orders: [{ id: 'o', item: 'gem1' }], pending: 0 }, indiz_slip_send: { error: 'อ่านรูปไม่ได้' } });
+  A.deepEqual(copy(await Pay.orders('p')).orders, [{ id: 'o', item: 'gem1' }]); await Pay.ack('p', ['o']); A.equal(calls.at(-1)[0], 'indiz_slip_ack'); await A.rejects(Pay.slipSend('gem1', 'x'), { code: 400, message: 'อ่านรูปไม่ได้' });
+});
+test('หน้าแอดมิน: รูนสำเร็จรูปส่งได้ครั้งละ 1 ถึง 10 เม็ด แบบเพิ่มเท่านั้น', () => {
+  const s = read('game/admin/admin.js'), bad = new Function(s.match(/const runeBad = .*/)[0] + '; return runeBad;')();
+  for (const k of ['rune.assault.crit_red', 'rune4.x_red.assault']) { for (const v of [1, 10]) A.equal(bad(k, 'add', v), ''); for (const v of [11, 0, -1, 1.5]) A.ok(bad(k, 'add', v)); A.ok(bad(k, 'set', 1)); } A.equal(bad('gems', 'add', 500), ''); A.match(s, /runeBad\(k, h, v\)/);
 });
 test('หน้าแอดมิน: ต้องติ๊กว่าเห็นยอดเข้าก่อนอนุมัติ ใส่เหตุผลก่อนปฏิเสธ แสดงรูป data: ได้', () => {
   const s = read('game/admin/admin.js'); A.match(s, /if \(!\$\('slipOk'\)\.checked\) throw/); A.match(s, /if \(!w\) \{ \$\('askE'\)\.textContent/); A.match(read('game/admin/index.html'), /img-src 'self' data:;/); A.match(read('game/admin/index.html'), /data-tab="slip"/);

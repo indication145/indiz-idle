@@ -23,7 +23,7 @@ const ELEM = Object.fromEntries([...Object.keys(H), ...URS, ...ELVES].map(id => 
 
 // ---------- เสียงสั้นๆ
 const lastPlay = {}; // เสียงอัลติอยู่ใน sound.js ใช้เครื่องเสียงร่วมกัน
-const SNDON = { ui: true, gacha: true, battle: true, fx: false, hit: true, ult: true, music: true }, anySnd = Object.values(SNDON).includes(true); // เสียงแยกเป็นส่วน เปิดทีละส่วนหลังผู้ใช้ approve ตามแผนใน ROADMAP.md หัวข้อ 19  ui = ปุ่มและเมนู (เปิดแล้ว 2026-12-30) gacha = อัญเชิญ  battle = ผลการต่อสู้  fx = เสียงบี๊บเดิมของฉากอัพดาวและบอสโลก  music = เพลงพื้นหลัง
+const SNDON = { ui: true, gacha: true, battle: true, fx: false, hit: true, ult: true, voice: true, music: true }, anySnd = Object.values(SNDON).includes(true); // เสียงแยกเป็นส่วน เปิดทีละส่วนหลังผู้ใช้ approve ตามแผนใน ROADMAP.md หัวข้อ 19  ui = ปุ่มและเมนู (เปิดแล้ว 2026-12-30) gacha = อัญเชิญ  battle = ผลการต่อสู้  fx = เสียงบี๊บเดิมของฉากอัพดาวและบอสโลก  music = เพลงพื้นหลัง
 for (const k of ['pointerup', 'keydown']) addEventListener(k, () => { if (anySnd && game.s.sound) Sound.ctx(); }); // มือถือปลดล็อกเสียงได้เฉพาะตอนแตะจอ
 const beep = (f, d, type = 'square', v = .035, to) => {
   if (!SNDON.fx || !game.s.sound) return; const n = performance.now(); if (n - (lastPlay[f] || 0) < 70) return; lastPlay[f] = n;
@@ -60,7 +60,7 @@ const longSnd = (part, k, rate) => { if (SNDON[part] && game.s.sound && !documen
 // จังหวะต้องตรงกับ seq ใน game/admin/sounds.js ที่ผู้ใช้ฟังแล้วเลือก: คริสตัลเปลี่ยนสีครั้งหนึ่งเสียงสูงขึ้นหนึ่งขั้น  best = ระดับสูงสุดที่ได้
 const GA = { charge: i => gaSnd('charge', [1, 1.12, 1.26, 1.42][i]), open: best => gaSnd({ SR: 'sr', SSR: 'ssr' }[best] || 'card'), card: k => gaSnd(k === 'SSR' ? 'ssr' : 'card') };
 // skill foeult = เสียงอัลติ ดังเฉพาะเอฟเฟกต์ระดับสูง (View.level 2) เพราะระดับอื่นไม่มีภาพท่า  ok = สำเร็จ  gift = ได้ของ  no = ไม่สำเร็จ ใช้กับสิ่งที่ผู้เล่นกดเอง  win lose = ผลการต่อสู้  first boss fail = เหตุการณ์จากเกม ดังเฉพาะตอนเห็นสนามรบ (first ดังเฉพาะด่านบอส)  rise burst (ฉากอัพดาว) ยังไม่มีเสียงใหม่ เงียบไว้
-const SND = { win: () => longSnd('battle', 'win'), lose: () => longSnd('battle', 'lose'), foe: () => longSnd('battle', 'boss'), ok: () => uiSnd('win'), gift: () => uiSnd('reward'), no: () => uiSnd('fail'), dmg: (e, rate) => { if (SNDON.hit && game.s.sound && e.by && !document.hidden && (rate || tab === 'battle')) Sound.hit(View.WEAPON[e.by] || 'slash', e.again, e.by); }, skill: (e, rate) => { if (SNDON.ult && View.level === 2 && game.s.sound && !document.hidden && (rate || tab === 'battle')) Sound.ult(e, View.hitAt(e), { rate: rate || anim() }); }, foeult: e => { if (SNDON.ult && View.level === 2 && game.s.sound && !document.hidden && tab === 'battle') Sound.ult(e, View.hitAt(e), { rate: anim(), vol: .7 }); }, first: e => { if (tab === 'battle' && game.isBossStage(e.st)) SND.win(); }, rise: i => { beep(330 + i * 130, .45, 'triangle', .06, 520 + i * 220); setTimeout(() => beep(700 + i * 260, .25, 'sine', .04), 90); }, burst: k => { beep(140, .6, 'sawtooth', .05, 40); if (k === 'SSR') [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, i === 4 ? .7 : .22, 'triangle', .07), 120 + i * 95)); else setTimeout(() => beep(880, .2), 110); }, fail: () => { if (tab === 'battle') SND.lose(); }, boss: () => { if (tab === 'battle') SND.foe(); } };
+const SND = { win: () => longSnd('battle', 'win'), lose: () => longSnd('battle', 'lose'), foe: () => longSnd('battle', 'boss'), ok: () => uiSnd('win'), gift: () => uiSnd('reward'), no: () => uiSnd('fail'), dmg: (e, rate) => { if (SNDON.hit && game.s.sound && e.by && !document.hidden && (rate || tab === 'battle')) Sound.hit(View.WEAPON[e.by] || 'slash', e.again, e.by); }, skill: (e, rate, foe) => { if (View.level !== 2 || !game.s.sound || document.hidden || !rate && tab !== 'battle') return; if (SNDON.ult) Sound.ult(e, View.hitAt(e), { rate: rate || anim() }); if (SNDON.voice && !foe) Sound.voice(e); }, foeult: e => { if (SNDON.ult && View.level === 2 && game.s.sound && !document.hidden && tab === 'battle') Sound.ult(e, View.hitAt(e), { rate: anim(), vol: .7 }); }, first: e => { if (tab === 'battle' && game.isBossStage(e.st)) SND.win(); }, rise: i => { beep(330 + i * 130, .45, 'triangle', .06, 520 + i * 220); setTimeout(() => beep(700 + i * 260, .25, 'sine', .04), 90); }, burst: k => { beep(140, .6, 'sawtooth', .05, 40); if (k === 'SSR') [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, i === 4 ? .7 : .22, 'triangle', .07), 120 + i * 95)); else setTimeout(() => beep(880, .2), 110); }, fail: () => { if (tab === 'battle') SND.lose(); }, boss: () => { if (tab === 'battle') SND.foe(); } };
 
 // ---------- ภาพฮีโร่และไอคอน
 const ico = n => `<svg class="ico" aria-hidden="true"><use href="#i-${n}"/></svg>`;
@@ -483,7 +483,7 @@ const peerList = draw => { rows = []; rowsBack = draw; }, peerAt = p => rows.pus
 const peerSub = p => p.arena ? p.arena.sub : 'เลเวล ' + p.lv, peerPst = p => p.arena ? p.arena.right : p.tower ? 'ชั้น ' + p.tower : 'ด่าน ' + stg(p.best);
 const peerRow = (p, i, sub = peerSub(p), right = peerPst(p)) => `<button class="prow ${p.me ? 'me1' : ''}" data-peer="${peerAt(p)}">${i ? `<em>${i}</em>` : ''}${facePic(p)}<div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>${sub}</small></div><span class="pst">${right}</span>${ico('next')}</button>`;
 // รายชื่ออันดับ ใช้ทุกหน้าอันดับ (ผู้ใช้ให้เหมือนกันหมด 2027-01-02): เห็นพอดี 10 คน ที่เหลือเลื่อนในกรอบ ความสูงแถวคิดจากกรอบใน style.css  row(p) = [บรรทัดเล็กใต้ชื่อ, ตัวเลขขวา]
-const rankList = (l, by, row = () => []) => { l = l.slice(0, 50); return `<p class="note">${by} 50 คนแรก แตะชื่อเพื่อดูทีม</p><div class="rkl" style="--n:${Math.min(10, l.length)}">${l.map((p, i) => peerRow(p, i + 1, ...row(p))).join('')}</div>${l.length > 10 ? `<p class="note rkm">เลื่อนดูอันดับ 11-${l.length}</p>` : ''}`; };
+const rankList = (l, by, row = () => []) => { l = l.slice(0, 50); return `<p class="note">${by} 50 คนแรก แตะชื่อเพื่อดูทีม</p><div class="rkl" style="--n:${Math.min(10, l.length)}">${l.map((p, i) => peerRow(p, i + 1, ...row(p))).join('')}</div>`; };
 // ส่องรูนของฮีโร่ในทีมคนอื่น: เห็นชุด สี ดาว เลขบวก และโบนัสชุด ไม่บอกออปชัน (ผู้ใช้กำหนด 2026-12-31)
 const lookHtml = u => { const l = u.runes, w = l && l.filter(Boolean), head = `<h4>รูนของ${H[u.id].name}</h4>`; if (!l) return `${head}<p class="note">ยังไม่มีข้อมูลรูน</p>`; if (!w.length) return `${head}<p class="note">ไม่ได้ใส่รูน</p>`;
   return `${head}<div class="rslots">${l.map((r, i) => r ? `<span class="rune ${r.c} s${r.star}${maxed(r)}" role="img" aria-label="${runeName(r)} ${r.star} ดาว +${r.lv}"><img class="gemr" src="assets/rune_${r.set}_${r.c}.png" alt=""><i>${rstar(r.star)}</i>${r.lv ? `<b>+${r.lv}</b>` : ''}</span>` : `<span class="rune ${RU.slots[i]} none" role="img" aria-label="ช่อง${RU.colors[RU.slots[i]].name} ว่าง"></span>`).join('')}</div>${game.runeSets('', w).sort((a, b) => b.on - a.on || b.n - a.n).map(setChip).join('')}`; };
@@ -608,10 +608,10 @@ function fit() {
   view.hud = rib ? Math.max(0, (160 - h) / (cw / 480) + 262) : 0; // แถบบอสอยู่ใต้ปุ่มลุยด่านเสมอ
   view.resize(top); $('cv').style.width = cw + 'px'; $('cv').style.height = cw / 480 * (270 + top) + 'px'; f.style.setProperty('--px', cw / 480 + 'px');
   // ปุ่มออโต้กับความเร็ว: สูงพอ = ซ้อนกันใต้ป้ายขวา, ไม่พอ = วางข้างกันเหนือฉาก, จอเล็กที่จะทับป้าย (tight) = ซ่อนร้านค้า (กดที่เพชรด้านบนได้) แล้ววางแทนที่
-  const B = $('battle'), sky = h - cw / 480 * 262; B.classList.remove('tight'); const ribH = rib ? document.querySelector('.rib.r').offsetHeight : 100, tight = rib && sky < ribH + 70; B.classList.toggle('tight', tight); B.classList.toggle('stack', !tight && sky >= ribH + 130);
+  const B = $('battle'), sky = h - cw / 480 * 262; B.classList.remove('tight'); const ribH = rib ? document.querySelector('.rib.r').offsetHeight : 100, tight = rib && sky < ribH + 70; B.classList.toggle('tight', tight); const shut = rib && ribIsShut('r') && !tight; B.classList.toggle('stack', shut || !tight && sky >= ribH + 130); B.classList.toggle('stack3', shut || !tight && sky >= ribH + 180); // หุบเมนูขวา = สามปุ่มเรียงแถวเดียวใต้ป้ายเมนู
   const lift = tight ? h - document.querySelector('.rib.r').offsetHeight - 118 : Math.min(cw / 480 * 262, h - 165); B.style.setProperty('--lift', lift + 'px');
   // หุบเมนูขวาแล้ว: ปุ่มออโต้กับความเร็วเลื่อนขึ้นไปต่อท้ายป้ายเมนู (ผู้ใช้กำหนด 2026-12-30)
-  const up = rib && ribIsShut('r') && B.classList.contains('stack'), gap = up ? B.querySelector('.actions button').getBoundingClientRect().top - document.querySelector('.rib.r').getBoundingClientRect().bottom - 4 : 0; if (gap > 0) B.style.setProperty('--lift', lift + gap + 'px');
+  const gap = shut ? B.querySelector('.actions button').getBoundingClientRect().top - document.querySelector('.rib.r').getBoundingClientRect().bottom - 4 : 0; if (gap) B.style.setProperty('--lift', lift + gap + 'px');
 }
 new ResizeObserver(fit).observe($('field')); land.addEventListener('change', () => { if (tab !== 'battle') redraw(); });
 
@@ -630,8 +630,31 @@ const FACE = { hades: [.46, .16, 1.5], hades_purple: [.46, .17, 1.5], hades_red:
 const faceAt = (id, f) => f && (FACE[id + '_' + f] || FACE[id + '_form']) || FACE[id] || [.5, .28];
 const portrait = (id, f = game.form(id)) => { const [x, y, z = 1] = faceAt(id, f); return `<span class="pf ${ELEM[id]}" style="--fx:${x};--fy:${y};--fz:${z}">${pic(id, f)}</span>`; };
 // แถบภาพตัวละครพุ่งเข้ามาตอนใช้อัลติ
+// คัตซีนอัลติ (ผู้ใช้ให้เพิ่ม 2027-01-02): ชื่อฮีโร่กับชื่อท่าบนฉากดำ (ฉากดำกับตัวที่เด่นวาดใน stage ของ ult.js) ไม่มีภาพใหญ่ (ผู้ใช้กำหนด) ปล่อยพร้อมกันหลายคน = เรียงชื่อลงมา  ปุ่มอยู่ในสนามรบ จำในเครื่องไม่อยู่ในเซฟ
+const CUTKEY = 'indiz-idle-cutscene'; View.cut = true; try { View.cut = localStorage.getItem(CUTKEY) !== '0'; } catch (e) { /* ใช้แบบเปิด */ }
+const cutOn = () => View.cut && View.level > 1;
+function cutScene(e) {
+  const box = $('cutin'), d = document.createElement('div'), s = Math.max(.95, View.cutLife(e) / anim()); for (const o of [...box.children]) if (!o.matches('.cs') || o.dataset.id === e.id) o.remove();
+  d.className = `cs ${ELEM[e.id]}${e.awake ? ' awake' : ''}`; d.dataset.id = e.id; d.style.cssText = `--s:${s}s`; d.innerHTML = `<span><small>${e.awake ? '<i>อเวค</i> ' : ''}${H[e.id].name}</small><b>${e.name}</b></span>`;
+  box.append(d); setTimeout(() => d.remove(), s * 1000); cutPlace();
+}
+// ชื่อท่าต้องไม่ทับปุ่มคัตซีน ออโต้ ความเร็ว (ผู้ใช้ให้เห็นปุ่มตลอด): ทับแล้วเลื่อนขึ้นไปอยู่เหนือปุ่ม ที่ไม่พอก็เหลือแต่ชื่อท่า (.mini)  ใช้ offset เพราะชื่อกำลังขยับอยู่
+function cutPlace() {
+  const box = $('cutin'), B = $('battle').getBoundingClientRect(); box.style.bottom = ''; box.classList.remove('mini'); if (land.matches) return;
+  const bt = [...document.querySelectorAll('.actions button')].map(b => b.getBoundingClientRect()), up = Math.min(...bt.map(r => r.top)) - 13, o = box.getBoundingClientRect();
+  const hit = [...box.querySelectorAll('.cs')].some(c => { const w = Math.max(...[...c.querySelectorAll('b,small')].map(x => x.offsetWidth)) / 2 + 4, m = o.left + o.width / 2, t = o.top + c.offsetTop; return bt.some(r => m + w > r.left && m - w < r.right && t < r.bottom + 16 && t + c.offsetHeight > r.top - 10); });
+  if (hit) box.style.bottom = parseFloat(getComputedStyle(box).bottom) + o.bottom - up + 'px'; const c = box.querySelector('.cs'); if (c && box.getBoundingClientRect().top + c.offsetTop < B.top + 2) box.classList.add('mini');
+}
+function cutReady() {
+  $('cut').setAttribute('aria-pressed', cutOn()); set('cutText', cutOn() ? 'คัตซีน เปิด' : 'คัตซีน ปิด');
+}
+function cutSet() {
+  View.cut = !cutOn();
+  if (View.cut && View.level < 2) { fxSet(2); toast('เปิดคัตซีนแล้ว เอฟเฟกต์สกิลปรับเป็นระดับสูง'); } try { localStorage.setItem(CUTKEY, +View.cut); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } $('cutin').innerHTML = ''; view.cuts = []; cutReady();
+}
 let cutT; const cutin = e => {
   if (View.level < 2) return view.popup(e.x, 78 + (e.y || 0), e.name, '#ffe07a', 13); // เอฟเฟกต์กลางและต่ำ: บอกแค่ชื่อท่าเหนือหัว
+  if (View.cut) return cutScene(e);
   clearTimeout(cutT); $('cutin').innerHTML = `<div class="cut ${ELEM[e.id]}${e.awake ? ' awake' : ''}">${portrait(e.id)}<span><small>${e.awake ? '<i>อเวค</i> ' : ''}${H[e.id].name}</small><b>${e.name}</b></span></div>`; cutT = setTimeout(() => { $('cutin').innerHTML = ''; }, 1150);
 };
 // ไอคอนและคำอธิบายสกิลตามร่าง: อเวคแล้วใช้ไอคอนแดงทองและชื่อท่าใหม่ ยังไม่อเวคโชว์ของใหม่ให้เห็นก่อน
@@ -660,7 +683,7 @@ function refresh() {
   set('stageName', dg ? dg.id === 'tower' ? 'ชั้น ' + dg.f : dg.id === 'maze' ? `ชั้น ${(dg.fl || 0) + 1} ห้อง ${dg.row + 1}` : game.place().name : 'ด่าน ' + stg(s.stage)); set('biome', dg ? dg.id === 'tower' || dg.id === 'maze' ? game.place().bossName : `${DNAME[game.dgType(dg.id)]} ${dgLv(dg.id, dg.f)}` : Core.sceneOf(s.stage).name);
   drawWaves();
   $('prev').disabled = !!dg || s.stage <= 1; $('next').disabled = !!dg || s.stage >= s.best;
-  $('auto').setAttribute('aria-pressed', s.auto); set('autoText', s.auto ? 'ออโต้ เปิด' : 'ออโต้ ปิด'); $('speed').setAttribute('aria-pressed', game.pace() > 1); $('speed').classList.toggle('x3', game.pace() > 2); set('speedText', 'เร็ว x' + game.pace());
+  cutReady(); $('auto').setAttribute('aria-pressed', s.auto); set('autoText', s.auto ? 'ออโต้ เปิด' : 'ออโต้ ปิด'); $('speed').setAttribute('aria-pressed', game.pace() > 1); $('speed').classList.toggle('x3', game.pace() > 2); set('speedText', 'เร็ว x' + game.pace());
   // ข้อความบนปุ่มบอกสถานะตอนนี้ บรรทัดล่างบอกว่าแตะแล้วเกิดอะไร
   set('pushText', dg ? dg.id === 'tower' ? 'ออกจากหอคอย' : dg.id === 'maze' ? 'ออกจากห้อง' : 'ออกจากดัน' : s.push ? 'กำลังลุยด่าน' : 'วนด่านเดิม'); set('pushSub', dg ? '' : s.push ? 'แตะเพื่อหยุด' : 'แตะเพื่อลุยต่อ'); const pc = dg ? 'leave' : s.push ? 'on' : 'off'; if (!$('push').classList.contains(pc)) $('push').className = pc;
   set('rate', fmt(s.rate || game.killGold() / 3)); set('dpsN', fmt(game.meterSum(game.meter.t < 3 && game.meterOld || game.meter).dps)); dpsDraw();
@@ -1436,7 +1459,7 @@ const stayLabel = () => Stay.on ? 'เปิดอยู่' : 'ปิดอย�
 const stayRow = () => `<div class="row fxl"><span id="stayL">กันหน้าจอดับ</span>${Stay.can() ? `<button class="plain mini" data-act="stay" id="stayBtn" aria-labelledby="stayL stayBtn" aria-pressed="${Stay.on}">${stayLabel()}</button>` : ''}</div><p class="note fxn" id="stayNote">${esc(stayNote())}</p>`;
 Stay.tell = () => { if ($('stayNote')) set('stayNote', stayNote()); };
 // ตัวเลขดาเมจในสนามรบ (num.js) มีตัวอย่างให้เห็นก่อนเลือก
-const NUML = [['ปิด', 'ซ่อนเลขดาเมจและเลขฟื้นชีวิต ยังดูยอดรวมได้ที่ปุ่ม DPS'], ['ปกติ', 'ขาว = ปกติ เขียว ▲ = ธาตุชนะ เทา ▼ = ธาตุแพ้ ส้มมีประกาย = คริ'], ['อลังการ', 'เลขคริเด้งเข้ามาพร้อมแสงแตก คริที่แรงที่สุดได้เลขยักษ์']];
+const NUML = [['ปิด', 'ซ่อนเลขดาเมจและเลขฟื้นชีวิต ยังดูยอดรวมได้ที่ปุ่ม DPS'], ['ปกติ', 'ขาว = ปกติ ชมพู ▲ = ธาตุชนะ เทา ▼ = ธาตุแพ้ ส้มมีประกาย = คริ'], ['อลังการ', 'เลขคริเด้งเข้ามาพร้อมแสงแตก คริที่แรงที่สุดได้เลขยักษ์']];
 const numRow = () => `<div class="row fxl"><span>ตัวเลขดาเมจ</span><div class="seg" role="group" aria-label="ตัวเลขดาเมจ">${[2, 1, 0].map(n => `<button data-act="num${n}" aria-pressed="${Num.mode === n}">${NUML[n][0]}</button>`).join('')}</div></div><canvas id="numPic" class="nump" width="300" height="64" aria-hidden="true"></canvas><p class="note fxn" id="numNote">${NUML[Num.mode][1]}</p>`;
 function numDraw() {
   const cv = $('numPic'), R = Math.min(3, devicePixelRatio || 1); if (!cv) return; cv.width = 300 * R; cv.height = 64 * R; const k = cv.getContext('2d'); if (!Num.mode) return;
@@ -1466,9 +1489,18 @@ function settings(msg = '') {
   show('ตั้งค่า', `<div class="sets"><div>${manySrv ? `<div class="row fxl"><b>${esc(Member.srv.name)}</b><button class="plain mini" data-act="server">เปลี่ยน</button></div>` : ''}${langRow()}${account()}${SNDON.music ? musRow() : ''}${anySnd ? volRow() : ''}
     ${stayRow()}</div><div>${fxRow()}${numRow()}
     ${noCode() ? '' : '<label for="code" class="note">รหัสเซฟ</label><textarea id="code" spellcheck="false"></textarea>'}
-    <div class="setg">${noCode() ? '' : '<button class="plain" data-act="export">คัดลอกรหัสเซฟ</button><button class="plain" data-act="import">โหลดจากรหัส</button>'}${game.noHero() ? '' : '<button class="plain" data-act="mail">กล่องจดหมาย</button><button class="plain" data-act="news">ประกาศล่าสุด</button>'}${codeBtn()}${homeBtn()}<button class="plain warn" data-act="reset">เริ่มเกมใหม่ทั้งหมด</button></div>
-    <p class="note fxn" id="setMsg" role="status">${msg}</p><p class="note fxn">${Member.email ? 'เซฟเก็บทั้งในบัญชีและ' : 'เกมบันทึก'}ในเบราว์เซอร์เครื่องนี้${saveOk ? 'ให้อัตโนมัติ' : `ไม่ได้ กรุณา${noCode() ? 'เข้าบัญชี' : 'คัดลอกรหัสเซฟเก็บไว้'}`} ถ้าย้ายเครื่องให้ใช้${Member.email ? 'อีเมลเดิม' : noCode() ? 'บัญชีอีเมล' : 'รหัสเซฟ'}</p></div></div>`); numDraw();
+    <div class="setg">${noCode() ? '' : '<button class="plain" data-act="export">คัดลอกรหัสเซฟ</button><button class="plain" data-act="import">โหลดจากรหัส</button>'}${game.noHero() ? '' : '<button class="plain" data-act="mail">กล่องจดหมาย</button><button class="plain" data-act="news">ประกาศล่าสุด</button>'}${codeBtn()}${homeBtn()}</div>
+    <p class="note fxn" id="setMsg" role="status">${msg}</p><p class="note fxn">${Member.email ? 'เซฟเก็บทั้งในบัญชีและ' : 'เกมบันทึก'}ในเบราว์เซอร์เครื่องนี้${saveOk ? 'ให้อัตโนมัติ' : `ไม่ได้ กรุณา${noCode() ? 'เข้าบัญชี' : 'คัดลอกรหัสเซฟเก็บไว้'}`} ถ้าย้ายเครื่องให้ใช้${Member.email ? 'อีเมลเดิม' : noCode() ? 'บัญชีอีเมล' : 'รหัสเซฟ'}</p>${canWipe() ? '<button class="plain warn wipeb" data-act="wipe">เริ่มเกมใหม่ทั้งหมด</button>' : ''}</div></div>`); numDraw();
 }
+// เริ่มเกมใหม่ทั้งหมด (ผู้ใช้กำหนด 2027-01-02): มีเฉพาะคนที่ยังไม่ผูกบัญชี ผูกแล้วไม่มีปุ่มนี้เลย  กดแล้วต้องพิมพ์ชื่อผู้เล่นให้ตรงก่อน กันเผลอกด
+const canWipe = () => !Member.email && !linked(game.s), wipeWord = () => game.s.name || NONAME, same = v => v.normalize('NFC').trim().toLowerCase(), wipeOk = () => !!$('wname') && same($('wname').value) === same(wipeWord());
+function wipeShow() {
+  if (!canWipe() || rolling) return; const l = Object.keys(game.s.heroes), top = l.length ? Math.max(...l.map(id => game.s.heroes[id].lv)) : 0;
+  show('เริ่มเกมใหม่ทั้งหมด', `<form id="wipeForm" novalidate><p style="margin:0"><b class="bad">ลบแล้วเอาคืนไม่ได้</b> สิ่งที่จะหายไปทั้งหมด</p><p class="wipel">${lineOf(game.s)}${top ? ` · เลเวลสูงสุด ${top}` : ''} · รูน ${game.s.runes.list.length} เม็ด</p>
+    <label for="wname" class="note">พิมพ์ชื่อผู้เล่น <b>${esc(wipeWord())}</b> เพื่อยืนยัน</label><input id="wname" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+    <div class="go two"><button type="button" class="btn quiet" data-close>ยกเลิก</button><button class="btn red" id="wgo" disabled>ลบทั้งหมด</button></div></form>`);
+}
+function wipeGo() { if (!canWipe() || rolling || !wipeOk()) return; anew(0); redraw(); tale(0); }
 // ---------- ประกาศ: ขึ้นตอนเข้าเกมจนกว่าจะปิดหน้าต่าง 1 ครั้ง ดูซ้ำได้ในตั้งค่า
 // ประกาศใหม่: แก้ข้อความที่นี่ แล้วเพิ่มเลข DATA.news ใน core.js  ตัวเลขอัตราและราคาอ่านจากระบบ ห้ามพิมพ์เอง
 // จบ CBT ล้างเซฟ: บอกทั้งในประกาศ หน้าสมัคร และตอนรับของขวัญ เพราะผู้เล่นใหม่ไม่เห็นประกาศเก่า
@@ -1901,7 +1933,7 @@ const mailLeft = m => { const h = Math.ceil((m.until - now()) / 36e5); return h 
 function mailShow(msg = '') {
   const l = game.mails(), y = dlg.querySelector('.mails') ? dlg.querySelector('.paper').scrollTop : 0;
   show('กล่องจดหมาย', `${msg ? `<p class="rmsg" role="status">${msg}</p>` : ''}<div class="mails">${l.map(m => { const it = game.mailItems(m), loss = game.mailLoss(m); return `<section class="mail ${m.kind}"><p class="mh"><span class="mtype">${Core.MAILS[m.kind]}</span><small>${m.at ? mailDay(m.at) : ''}${m.until ? ` · ${mailLeft(m)}` : ''}</small></p><h3>${esc(m.title)}</h3>${m.note ? `<p class="mnote">${esc(m.note)}</p>` : ''}${it.length ? opTiles(it) : ''}
-    ${loss.length ? `<p class="note warnt">ถ้ารับตอนนี้ของจะล้น: ${loss.map(([k, n]) => `${esc(opName(k))} ได้แค่ +${fmt(n)}`).join(', ')} ใช้ของเดิมก่อนแล้วค่อยรับได้</p>` : ''}<button class="btn ${it.length ? 'gold' : 'blue'}" data-mail="${m.id}">${it.length ? 'รับของ' : 'อ่านแล้ว'}</button></section>`; }).join('') || `<p class="kce">${Member.email ? 'ยังไม่มีจดหมาย' : Member.open ? 'เข้าบัญชีก่อน จึงจะรับของขวัญจากทีมงานได้' : 'กล่องจดหมายใช้ได้เมื่อต่อเซิร์ฟเวอร์'}</p>`}</div>
+    ${game.mailOld(m) ? '<p class="note warnt">ของในฉบับนี้ต้องใช้เกมเวอร์ชันใหม่ โหลดหน้าเกมใหม่แล้วค่อยรับ</p></section>' : `${loss.length ? `<p class="note warnt">ถ้ารับตอนนี้ของจะล้น: ${loss.map(([k, n]) => `${esc(opName(k))} ได้แค่ +${fmt(n)}`).join(', ')} ใช้ของเดิมก่อนแล้วค่อยรับได้</p>` : ''}<button class="btn ${it.length ? 'gold' : 'blue'}" data-mail="${m.id}">${it.length ? 'รับของ' : 'อ่านแล้ว'}</button></section>`}`; }).join('') || `<p class="kce">${Member.email ? 'ยังไม่มีจดหมาย' : Member.open ? 'เข้าบัญชีก่อน จึงจะรับของขวัญจากทีมงานได้' : 'กล่องจดหมายใช้ได้เมื่อต่อเซิร์ฟเวอร์'}</p>`}</div>
     ${l.length ? '<p class="note">รับของก่อนหมดเวลา จดหมายที่หมดเวลาแล้วรับไม่ได้</p>' : ''}${codeBtn()}<div class="go">${l.length > 1 ? '<button class="btn gold" data-act="mailAll">รับทั้งหมด</button>' : !l.length && Member.open && !Member.email ? '<button class="btn gold" data-act="signup">สมัครสมาชิก / เข้าบัญชี</button>' : OK('ปิด')}</div>`);
   dlg.querySelector('.paper').scrollTop = y;
 }
@@ -1921,7 +1953,7 @@ async function codeUse() {
 const mailGot = l => { store(); drawSkills(); redraw(); refresh(); sync(); if (l.some(r => r.list.length)) SND.gift(); };
 const mailSum = l => { const o = {}; for (const r of l) for (const [k, a, b] of r.list) o[k] = (o[k] || 0) + b - a; return Object.entries(o).map(([k, n]) => `${esc(opName(k))} +${fmt(n)}`).join(' · '); };
 function mailTake(id) { const r = game.claimMail(id); if (!r) return mailShow('รับไม่ได้ จดหมายหมดเวลาหรือรับไปแล้ว'); mailGot([r]); mailShow(r.list.length ? 'ได้รับ ' + mailSum([r]) : ''); }
-function mailAll() { const { list, left } = game.claimAll(); if (list.length) mailGot(list); const t = mailSum(list); mailShow([t && 'ได้รับ ' + t, left && `เว้นไว้ ${left} ฉบับ เพราะของจะล้น`].filter(Boolean).join('<br>')); }
+function mailAll() { const { list, left } = game.claimAll(); if (list.length) mailGot(list); const t = mailSum(list); mailShow([t && 'ได้รับ ' + t, left && `เว้นไว้ ${left} ฉบับ ดูเหตุผลในจดหมาย`].filter(Boolean).join('<br>')); }
 // เรียกทุกครั้งที่ซิงก์: รายการแก้ค่าทำทันทีแล้วส่งกลับเพื่อยืนยัน ที่เหลือเข้ากล่อง
 Member.onMail = mail => {
   const { fixed: l, fresh } = game.putMail(mail); refresh(); if (fresh) toast(`มีจดหมายใหม่ ${fresh} ฉบับ`); if (!l.length) return; store(); drawSkills(); sync(); if (dlg.open) return toast('ทีมงานปรับข้อมูลบัญชีของคุณ');
@@ -1967,7 +1999,7 @@ async function shrink(file, side = 1600, max = 600000) {
     throw new Error('รูปใหญ่เกินไป');
   } finally { URL.revokeObjectURL(u); }
 }
-dlg.addEventListener('input', e => { if (e.target.id === 'vol') volSet(+e.target.value); if (e.target.id === 'mus') musSet(+e.target.value); });
+dlg.addEventListener('input', e => { if (e.target.id === 'vol') volSet(+e.target.value); if (e.target.id === 'mus') musSet(+e.target.value); if (e.target.id === 'wname') $('wgo').disabled = !wipeOk(); });
 dlg.addEventListener('change', async e => {
   if (e.target.id === 'mus') return musKeep();
   if (e.target.id === 'vol') { volKeep(); return uiSnd('tap'); } // ปล่อยนิ้วแล้วดังให้ลองฟัง 1 ครั้ง
@@ -2012,6 +2044,7 @@ async function collect(tries = 1) {
       if (i) await new Promise(r => setTimeout(r, 3000));
       let r; try { r = await Pay.orders(player); } catch (e) { continue; }
       if (me() !== player) break; // เปลี่ยนเซฟระหว่างรอ
+      r.orders = r.orders.filter(o => DATA.shop.some(p => p.id === o.item)); // แพ็กที่เกมรุ่นนี้ไม่รู้จัก: ไม่แจ้งว่ารับแล้ว รอเกมรุ่นใหม่
       if (r.orders.length) {
         const got = r.orders.map(o => game.deliver(o.item, o.id)); store(); if (!saveOk) break;
         thanks(got); if (Pay.account) { const t = Member.savedAt; await sync(); if (Member.savedAt === t) return; } // เซฟยังไม่ขึ้นบัญชี = ยังไม่แจ้งว่ารับแล้ว รอบหน้าได้ใหม่โดยไม่ซ้ำ
@@ -2031,7 +2064,7 @@ const arenaUI = ArenaUI({ $, ico, show, open, sheet, toast, portrait, facePic, r
 const raidUI = RaidUI({ $, ico, show, open, sheet, toast, portrait, facePic, rim, elem, stars, esc, SND, dlg, OK, formOf, cleanPeer, weekRank, mapSeg, store, redraw, refresh, sync, after, land, wide, prizes, prizeBox, elk, game: () => game, tab: () => tab });
 // เขาวงกต: หน้าจอทั้งหมดอยู่ใน maze_ui.js
 const mazeUI = MazeUI({ $, ico, show, sheet, toast, portrait, rim, elem, stars, elk, dlg, store, redraw, openTab, mapSeg, stg, byPower, twice, prizes, prizeBox, gift: () => SND.gift(), game: () => game, tab: () => tab });
-let armed = 0, speedTip = false; // speedTip = บอกเรื่อง x3 ไปแล้ว (ครั้งเดียวต่อการเปิดเกม)
+let speedTip = false; // speedTip = บอกเรื่อง x3 ไปแล้ว (ครั้งเดียวต่อการเปิดเกม)
 const ACT = {
   code() { codeShow(); },
   mazeNow() { dlg.close(); openTab('maze'); },
@@ -2072,8 +2105,7 @@ const ACT = {
   music() { musSet(mus ? 0 : 50); musKeep(); },
   export() { store(); const t = $('code'); t.value = btoa(unescape(encodeURIComponent(JSON.stringify(game.s)))); t.select(); const p = navigator.clipboard && navigator.clipboard.writeText(t.value); p ? p.then(() => set('setMsg', 'คัดลอกแล้ว'), () => set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย')) : set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย'); },
   import() { if (noCode()) return; try { const j = Core.cleanSave(JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))))); if (!j) throw 0; const me = game.s.shop.player; swap(j); game.s.shop.player = game.s.shop.player || me; store(); set('setMsg', 'โหลดเซฟแล้ว'); } catch (e) { set('setMsg', 'รหัสไม่ถูกต้อง ลองคัดลอกใหม่ทั้งหมด'); } },
-  async reset(b) { if (rolling) return; if (Date.now() - armed > 4000) { armed = Date.now(); b.textContent = 'กดอีกครั้งเพื่อลบความคืบหน้าทั้งหมด'; return; } armed = 0; let at = 0; if (!await knowRolls()) return; if (Member.email && Member.rolls) { resetting = rolling = true; b.disabled = true; try { at = await Member.fresh(); } finally { resetting = rolling = false; b.disabled = false; } if (at === null) return toast('ต่อเซิร์ฟเวอร์ไม่ได้ ลองอีกครั้ง ถ้าเซิร์ฟเวอร์รับคำสั่งไปแล้ว เกมจะเริ่มใหม่ให้เอง'); } anew(at); redraw();
-    tale(0); },
+  wipe: () => wipeShow(),
   stay(b) { Stay.set(!Stay.on); b.textContent = stayLabel(); b.setAttribute('aria-pressed', Stay.on); set('stayNote', stayNote()); },
   num0: () => numSet(0), num1: () => numSet(1), num2: () => numSet(2),
   lang_th: () => langSet('th'), lang_en: () => langSet('en'), fx0: () => fxSet(0), fx1: () => fxSet(1), fx2: () => fxSet(2),
@@ -2094,6 +2126,29 @@ document.addEventListener('visibilitychange', holdEnd);
 // ไม่ให้ลาก คลิกขวา หรือกดค้างเพื่อเซฟรูปในเกม  ยกเว้นช่องพิมพ์ ลิงก์ และหน้าสแกนจ่าย (.slip) ที่ผู้เล่นต้องบันทึก QR
 const canCopy = e => e.target.closest && e.target.closest('input,textarea,a[href],.slip');
 for (const k of ['contextmenu', 'dragstart']) document.addEventListener(k, e => { if (!canCopy(e)) e.preventDefault(); });
+
+// ปาดเลื่อนด้วยเมาส์ (ผู้ใช้ให้เอาแถบเลื่อนออกทั้งเกม 2027-01-02): จับตรงไหนในรายการก็ลากขึ้นลงได้เหมือนใช้นิ้ว ปล่อยแล้วไหลต่อเล็กน้อย  นิ้วใช้การเลื่อนของเบราว์เซอร์เอง
+// จุดที่ลากทำอย่างอื่นอยู่แล้ว (จัดทีม ย้ายรูน สถิติการต่อสู้) และช่องพิมพ์ ไม่แตะ  ล้อเมาส์ใช้ได้ตามเดิม
+let swipe = null, swipeEnd = -1e3, glide = 0;
+const glideStop = () => { if (!glide) return; cancelAnimationFrame(glide.f); glide.el.style.scrollSnapType = ''; glide = 0; };
+function swipeBox(el, up) { // กล่องใกล้สุดที่เลื่อนแนวนั้นได้จริง
+  for (let q = el; q && q.nodeType === 1; q = q.parentElement) if ((up ? q.scrollHeight - q.clientHeight : q.scrollWidth - q.clientWidth) > 2 && /auto|scroll/.test(getComputedStyle(q)[up ? 'overflowY' : 'overflowX'])) return q; return null;
+}
+function swipeDone() {
+  const s = swipe; swipe = null; if (!s || !s.box) return; document.documentElement.classList.remove('swiping'); swipeEnd = performance.now(); let v = swipeEnd - s.at < 60 ? s.v : 0, last = swipeEnd; const k = s.up ? 'scrollTop' : 'scrollLeft';
+  glide = { el: s.box, f: 0 }; const go = t => { const d = Math.min(40, Math.max(0, t - last)); last = t; s.box[k] += v * d; v *= Math.exp(-d / 180); if (Math.abs(v) < .03 || !s.box.isConnected) return glideStop(); glide.f = requestAnimationFrame(go); }; glide.f = requestAnimationFrame(go);
+}
+document.addEventListener('pointerdown', e => { glideStop(); swipe = e.pointerType === 'mouse' && e.isPrimary && !e.button && !canCopy(e) && !(e.target.closest && e.target.closest('.mycode b')) ? { el: e.target, id: e.pointerId, x: e.clientX, y: e.clientY } : null; });
+addEventListener('pointermove', e => {
+  const s = swipe; if (!s || e.pointerId !== s.id) return; if (!(e.buttons & 1)) return swipeDone(); const dx = e.clientX - s.x, dy = e.clientY - s.y;
+  if (!s.box) {
+    if (Math.hypot(dx, dy) < 8) return; s.up = Math.abs(dy) >= Math.abs(dx); if (drag || td || rd || mv || !(s.box = swipeBox(s.el, s.up))) { swipe = null; return; }
+    holdEnd(); s.from = s.up ? s.box.scrollTop : s.box.scrollLeft; s.p0 = s.up ? s.y : s.x; s.p = s.up ? e.clientY : e.clientX; s.at = performance.now(); s.v = 0; s.box.style.scrollSnapType = 'none'; s.box.setPointerCapture(e.pointerId); document.documentElement.classList.add('swiping'); getSelection().removeAllRanges(); return;
+  }
+  const p = s.up ? e.clientY : e.clientX, t = performance.now(); if (t > s.at) s.v = .6 * s.v + .4 * (s.p - p) / (t - s.at); s.at = t; s.p = p; s.box[s.up ? 'scrollTop' : 'scrollLeft'] = s.from + s.p0 - p;
+});
+for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, swipeDone); addEventListener('wheel', glideStop, { passive: true });
+addEventListener('click', e => { if (performance.now() - swipeEnd < 80) { e.stopPropagation(); e.preventDefault(); } }, true); // ปล่อยหลังปาดไม่นับเป็นแตะ
 
 // ห้ามซูมหน้าเกมด้วยสองนิ้ว  iPhone ไม่ฟังค่าใน viewport จึงต้องกันที่นี่ด้วย เลื่อนด้วยนิ้วเดียวได้ตามเดิม
 // ปัดนิ้วในหน้าฮีโร่ (ผู้ใช้ให้เพิ่ม 2027-01-01): ปัดที่รูป = ฮีโร่ตัวถัดไป/ก่อนหน้า ปัดที่กรอบล่าง = ข้อมูล > รูน > อัพดาว  กดปุ่มเดิมให้ ไม่มีทางลัดแยก
@@ -2222,10 +2277,11 @@ document.addEventListener('click', e => {
   else if (b.id === 'prev') { game.s.push = false; game.goStage(game.s.stage - 1); refresh(); }
   else if (b.id === 'next') { game.goStage(game.s.stage + 1); refresh(); }
   else if (b.id === 'auto') { game.s.auto = !game.s.auto; refresh(); }
+  else if (b.id === 'cut') cutSet();
   else if (b.id === 'speed') { if (!speedTip && !game.plus() && game.pace() === DATA.speed.free && Pay.mode !== 'off') { speedTip = true; toast(`เร็ว x${DATA.speed.plus} ใช้ได้เมื่อมีพรีเมียม+ ดูที่ร้านค้า`); } game.nextSpeed(); refresh(); }
   else if (b.id === 'push') { if (game.dg) game.leaveDungeon(); else { game.setPush(!game.s.push); const r = b.getBoundingClientRect(); toast(game.s.push ? 'ชนะแล้วไปด่านถัดไปเอง' : 'วนสู้เก็บทองที่ด่านนี้', r.bottom + 70 < innerHeight ? r.bottom + 10 : r.top - 60); } refresh(); }
 });
-document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'joinForm') join(); if (e.target.id === 'nameForm') nameSave(); if (e.target.id === 'codeForm') codeUse(); if (e.target.id === 'friendForm') { const c = $('fcode').value.trim().toLowerCase(); if (Core.palCode(c)) friendDo('ask', c); else $('frNote').textContent = 'รหัสเพื่อนมี 8 ตัว เป็นตัวอักษรอังกฤษและตัวเลข'; } });
+document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'joinForm') join(); if (e.target.id === 'nameForm') nameSave(); if (e.target.id === 'codeForm') codeUse(); if (e.target.id === 'wipeForm') wipeGo(); if (e.target.id === 'friendForm') { const c = $('fcode').value.trim().toLowerCase(); if (Core.palCode(c)) friendDo('ask', c); else $('frNote').textContent = 'รหัสเพื่อนมี 8 ตัว เป็นตัวอักษรอังกฤษและตัวเลข'; } });
 $('cv').addEventListener('pointerdown', () => game.tap());
 $('nav').addEventListener('keydown', e => { const l = ['heroes', 'relics', 'battle', 'map', 'gacha'], i = l.indexOf(tab), n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -9; if (n > -9) { openTab(l[(n + 5) % 5]); $('t-' + tab).focus(); } });
 

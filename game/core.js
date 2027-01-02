@@ -1904,7 +1904,7 @@ class Game {
     const out = [], st = this.s.stage, had = this.plus(); if (Array.isArray(mail) && mail.length) for (const k of ['rune', 'mat']) this.keys(k);
     for (const m of Array.isArray(mail) ? mail : []) {
       if (!m || !Number.isSafeInteger(m.id) || m.id < 1 || this.s.mail.includes(m.id)) continue;
-      const r = applyOps(this.s, m.ops); if (!r) continue;
+      if (this.mailOld(m)) continue; const r = applyOps(this.s, m.ops); if (!r) continue;
       for (const k in r.save) if (k !== 'team' && k !== 'teams') this.s[k] = r.save[k];
       this.s.mail = [...this.s.mail, m.id].slice(-200); out.push({ note: typeof m.note === 'string' ? m.note.slice(0, 500) : '', list: r.list });
     }
@@ -1922,6 +1922,8 @@ class Game {
   }
   mails(now = api.clock()) { return (this.box || []).filter(m => !m.until || m.until > now); }
   mailItems(m) { return Object.entries((m.ops && m.ops.add) || {}).filter(([k, v]) => Object.hasOwn(OPS, k) && typeof v === 'number' && Number.isFinite(v) && v > 0); }
+  // มีของที่เกมรุ่นนี้ไม่รู้จัก (หน้าเก่าที่ยังไม่โหลดใหม่): ห้ามรับหรือจดว่ารับแล้ว รอเกมรุ่นใหม่ ไม่งั้นของหาย
+  mailOld(m) { return ['add', 'set'].some(h => Object.keys((m.ops && m.ops[h]) || {}).some(k => !Object.hasOwn(OPS, k))); }
   // ของที่จะล้นถ้ารับตอนนี้ (เช่น กุญแจเต็ม) [[ช่อง, จำนวนที่จะได้จริง]]
   mailLoss(m) {
     this.keys('rune'); this.keys('mat'); const r = applyOps(this.s, m.ops), out = []; if (!r) return out;
@@ -1929,8 +1931,8 @@ class Game {
   }
   // คืนผลที่ได้ หรือ null ถ้าไม่มีจดหมายนี้ หมดอายุ หรือรับไปแล้ว
   claimMail(id, now) { const m = this.mails(now).find(m => m.id === id); if (!m) return null; this.keys('rune'); this.keys('mat'); const r = this.takeMail([m])[0]; if (!r) return null; this.box = this.box.filter(x => x.id !== id); return { ...r, mail: m }; }
-  // รับทั้งหมด เว้นฉบับที่ของจะล้น  คืน { list: ผลแต่ละฉบับ, left: จำนวนที่เว้นไว้ }
-  claimAll(now) { const list = []; let left = 0; for (const m of this.mails(now)) { if (this.mailLoss(m).length) { left++; continue; } const r = this.claimMail(m.id, now); if (r) list.push(r); } return { list, left }; }
+  // รับทั้งหมด เว้นฉบับที่ของจะล้นหรือต้องใช้เกมรุ่นใหม่  คืน { list: ผลแต่ละฉบับ, left: จำนวนที่เว้นไว้ }
+  claimAll(now) { const list = []; let left = 0; for (const m of this.mails(now)) { if (this.mailOld(m) || this.mailLoss(m).length) { left++; continue; } const r = this.claimMail(m.id, now); if (r) list.push(r); } return { list, left }; }
   // ของขวัญ CBT ใช้ใบเสร็จ 'cbt-gift' กันรับซ้ำ คืน null ถ้ารับแล้วหรือปิดแจก
   canGift() { return !!DATA.cbt && !this.s.shop.receipts.includes('cbt-gift'); }
   claimGift(now) { if (!this.canGift()) return null; const o = this.deliver(DATA.cbt.pack, 'cbt-gift', now); this.s.gems += DATA.cbt.gems; return Object.assign(o, { gems: o.gems + DATA.cbt.gems }); }

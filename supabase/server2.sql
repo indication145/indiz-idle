@@ -843,6 +843,8 @@ begin
   perform indiz2.limit_hits('code:' || u.email, 20);
   select * into c from indiz2.codes x where x.code = k for update;
   if c.code is null or c.off then return jsonb_build_object('error', 'ไม่พบโค้ดนี้ ตรวจตัวสะกดอีกครั้ง'); end if;
+  -- ใช้โค้ดนี้สำเร็จแล้วแต่คำตอบหาย: ของยังรอในกล่อง ตอบว่าสำเร็จเหมือนเดิม ไม่ส่งของซ้ำ
+  if exists (select 1 from indiz2.code_uses x where x.grp = c.grp and x.email = u.email and x.code = c.code) and exists (select 1 from indiz2.mail m where m.email = u.email and m.by = 'code:' || c.code and m.done is null and m.until > now()) then return '{"ok": true}'::jsonb; end if;
   if exists (select 1 from indiz2.code_uses x where x.grp = c.grp and x.email = u.email) then return jsonb_build_object('error', 'บัญชีนี้ใช้โค้ดของกิจกรรมนี้ไปแล้ว'); end if;
   if c.until <= now() then return jsonb_build_object('error', 'โค้ดนี้หมดเวลาแล้ว'); end if;
   if c.top > 0 and c.used >= c.top then return jsonb_build_object('error', 'โค้ดนี้มีคนใช้ครบแล้ว'); end if;
@@ -985,7 +987,7 @@ end $$;
 create or replace function public.indiz2_roll_new(token text) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare u indiz2.members := indiz2.auth($1); r indiz2.roll_state;
 begin
-  perform indiz2.limit_hits('rollnew:' || u.email, 10); if coalesce((select c.v from indiz2.conf c where c.k = 'roll'), 0) = 0 then return '{"n": 0}'::jsonb; end if;
+  perform indiz2.limit_hits('rollnew:' || u.email, 10); if coalesce((select c.v from indiz2.conf c where c.k = 'roll'), 0) = 0 and not exists (select 1 from indiz2.roll_state x where x.email = u.email) then return '{"n": 0}'::jsonb; end if; -- ปิดสวิตช์อยู่แต่มีสมุดแล้ว: ต้องจดว่าเริ่มใหม่ ไม่งั้นเปิดสวิตช์กลับแล้วเกมใหม่ได้ผลสุ่มของเกมเก่า
   r := indiz2.roll_row(u.email); perform indiz2.backup(u.email);
   insert into indiz2.rolls (email, n, key, kind, st) values (u.email, r.seq + 1, gen_random_uuid(), 'new', indiz2.roll_of('{}'::jsonb));
   update indiz2.roll_state x set seq = r.seq + 1, st = indiz2.roll_of('{}'::jsonb) where x.email = u.email; update indiz2.members m set save = null, best = 0 where m.email = u.email;

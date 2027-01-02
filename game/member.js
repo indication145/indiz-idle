@@ -74,7 +74,7 @@ const Member = window.Member = {
   rolls: SB ? null : 0, onRolls: null, adopt: null, // rolls = สวิตช์กาชาบนเซิร์ฟเวอร์ 0 1 2 (supabase/gacha.sql) null = ยังไม่รู้ ห้ามสุ่มหรือแจกในเครื่อง, adopt = เซฟที่เล่นแบบไม่เข้าบัญชีแล้วเพิ่งผูกกับบัญชี (ui.js joined), onRolls(เซฟ, แถว) = ใส่ผลสุ่มที่ขาดลงเซฟ คืน true ถ้าใส่ได้
   era: null, onEra: null, // era = เลขรอบของเซฟบนเซิร์ฟเวอร์ (null = ยังไม่รู้) เพิ่มขึ้นเมื่อล้างเซฟทั้งเซิร์ฟเวอร์
   stamp(s) { if (s.era < 0 && Member.era !== null) s.era = Member.era; return s; }, // เกมใหม่: ใส่เลขรอบปัจจุบัน
-  open: false, hold: false, savedAt: 0, onMail: null, onShout: null, banned: '', // hold = กำลังเลือกเซฟ ห้ามบันทึกทับ
+  open: false, hold: false, savedAt: 0, saveNo: 0, onMail: null, onShout: null, banned: '', // hold = กำลังเลือกเซฟ ห้ามบันทึกทับ
   get email() { return me && me.token ? me.email : ''; },
   google: !!SB, coming: !!SB && !!from, goGoogle, back: null, // back = ผลที่เพิ่งกลับมาจาก Google รอให้หน้าเกมหยิบไปใช้  coming = กำลังแลกสิทธิ์หลังกลับมาจาก Google
   ready: !web ? Promise.resolve() : fromGoogle().then(r => { Member.back = r; return call('config'); }).then(c => { Member.open = !!c.open; if (!t0) loose = true; }, () => { /* ไม่มีเซิร์ฟเวอร์ */ }),
@@ -89,9 +89,9 @@ const Member = window.Member = {
   // คืน false = บัญชีถูกใช้ที่เครื่องอื่นแล้ว หรือถูกระงับ (เหตุผลอยู่ใน Member.banned)
   async save(s, leaving, left = 3) {
     if (!me || !me.token || Member.hold || !Object.keys(s.heroes).length) return true; // เซฟที่ยังไม่มีฮีโร่ เซิร์ฟเวอร์ไม่รับ รอส่งหลังอัญเชิญครั้งแรก
-    const token = me.token, body = { token, save: pack(Member.stamp(s)) };
+    const no = ++Member.saveNo, token = me.token, body = { token, save: pack(Member.stamp(s)) };
     // เบราว์เซอร์จำกัดคำขอตอนปิดหน้าไว้ที่ 64KB
-    try { const r = await call('save', body, !!leaving && JSON.stringify(body).length < 6e4); Member.savedAt = Date.now(); if (!leaving && !Member.hold && me && me.token === token && Array.isArray(r.mail) && Member.onMail) Member.onMail(r.mail); if (!leaving && Array.isArray(r.shout) && Member.onShout) Member.onShout(r.shout); }
+    try { const r = await call('save', body, !!leaving && JSON.stringify(body).length < 6e4); if (no === Member.saveNo) Member.savedAt = Date.now(); /* เซฟเก่าที่ค้างส่งเพิ่งไปถึง ไม่นับว่าเซฟล่าสุดขึ้นบัญชีแล้ว */ if (!leaving && !Member.hold && me && me.token === token && Array.isArray(r.mail) && Member.onMail) Member.onMail(r.mail); if (!leaving && Array.isArray(r.shout) && Member.onShout) Member.onShout(r.shout); }
     catch (e) { if ((e.code === 401 || e.code === 403) && me && me.token === token) { keep(null); Member.banned = e.code === 403 ? e.message : ''; return false; } if (e.code === 410) { try { await call('config'); } catch (x) { return true; } if (body.save.era < 0 && !leaving && left) return Member.save(s, false, left - 1); } /* เซฟรอบก่อน: config บอกเลขรอบใหม่แล้ว onEra จัดการต่อ */ if (e.code === 409 && !leaving && left && await Member.catchUp(s)) return Member.save(s, false, left - 1); }
     return true;
   },

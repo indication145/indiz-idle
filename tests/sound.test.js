@@ -34,8 +34,8 @@ test('ตีซ้ำ: ครั้งที่สองบอกเสียง
     for (let i = 0; i < 400 && !(g.phase === 'fight' && g.nearest()); i++) g.tick(.05); const m = g.nearest(); m.hp = m.max = 1e12; const hit = a => { ev.length = 0; g.shots = []; g.swing(g.units[0], m, 1, a); for (const p of g.shots) g.landShot(p); g.shots = []; return ev.map(e => e.again); }; const a = hit(false), b = hit(true); A.ok(a.length && a.every(x => x === false), id); A.ok(b.length && b.every(x => x === true), id); A.equal(g.again, false); }
 });
 test('เปิดเฉพาะส่วนที่ผู้ใช้เลือกแล้ว ส่วนอื่นปิดจนกว่าผู้ใช้จะ approve และทุกที่ที่เรียกต้องผ่านสวิตช์ของส่วนนั้น', () => {
-  const s = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), n = x => s.split(x).length - 1; A.match(s, /const SNDON = \{ ui: true, gacha: true, battle: true, fx: false, hit: true, ult: true, music: true \}/);
-  A.equal(n('Sound.hit('), n('if (SNDON.hit && ')); A.equal(n('Sound.ult('), n('if (SNDON.ult && ')); A.equal(n('createOscillator'), 1); A.match(s, /const beep = [^\n]*\n\s*if \(!SNDON\.fx \|\| /); A.equal(n('Sound.ctx('), 2); A.equal(n('Sound.ui('), 1); A.ok(s.includes('if (SNDON.ui && game.s.sound'));
+  const s = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8'), n = x => s.split(x).length - 1; A.match(s, /const SNDON = \{ ui: true, gacha: true, battle: true, fx: false, hit: true, ult: true, voice: true, music: true \}/);
+  A.equal(n('Sound.hit('), n('if (SNDON.hit && ')); A.equal(n('Sound.ult('), n('if (SNDON.ult')); A.equal(n('createOscillator'), 1); A.match(s, /const beep = [^\n]*\n\s*if \(!SNDON\.fx \|\| /); A.equal(n('Sound.ctx('), 2); A.equal(n('Sound.ui('), 1); A.ok(s.includes('if (SNDON.ui && game.s.sound'));
   for (const f of ['arena_ui.js', 'raid_ui.js', 'summon.js']) A.ok(!/AudioContext|Sound\.|new Audio/.test(fs.readFileSync(path.join(__dirname, '../game', f), 'utf8')), f);
   A.ok(!fs.readFileSync(path.join(__dirname, '../game/index.html'), 'utf8').includes('"sfx.js'), 'เสียงอัลติเดิมไม่ใช้แล้ว ไม่ต้องให้ผู้เล่นโหลด');
 });
@@ -92,6 +92,16 @@ test('เกมใหม่เริ่มแบบเปิดเสียง 5
 });
 test('เสียงอัลติดังเฉพาะเอฟเฟกต์ระดับสูง เสียงตีดังทุกระดับ', () => {
   const src = fs.readFileSync(path.join(__dirname, '../game/ui.js'), 'utf8').match(/^const SND = .*$/m)[0], got = [], View = { level: 2, WEAPON: {}, hitAt: () => 1 };
-  const SND = new Function('SNDON', 'View', 'game', 'document', 'tab', 'anim', 'Sound', 'longSnd', 'uiSnd', 'beep', src + '; return SND;')({ hit: true, ult: true }, View, { s: { sound: true } }, { hidden: false }, 'battle', () => 1, { ult: () => got.push('ult'), hit: () => got.push('hit') });
-  for (const [lv, want] of [[2, ['ult', 'ult', 'ult', 'hit']], [1, ['hit']], [0, ['hit']]]) { got.length = 0; View.level = lv; SND.skill({}); SND.skill({}, 1); SND.foeult({}); SND.dmg({ by: 'circe' }); A.deepEqual(got, want, 'ระดับ ' + lv); }
+  const SND = new Function('SNDON', 'View', 'game', 'document', 'tab', 'anim', 'Sound', 'longSnd', 'uiSnd', 'beep', src + '; return SND;')({ hit: true, ult: true, voice: true }, View, { s: { sound: true } }, { hidden: false }, 'battle', () => 1, { ult: () => got.push('ult'), voice: () => got.push('voice'), hit: () => got.push('hit') });
+  for (const [lv, want] of [[2, ['ult', 'voice', 'ult', 'ult', 'hit']], [1, ['hit']], [0, ['hit']]]) { got.length = 0; View.level = lv; SND.skill({}); SND.skill({}, 1, true); SND.foeult({}); SND.dmg({ by: 'circe' }); A.deepEqual(got, want, 'ระดับ ' + lv); }
+});
+test('เสียงพูดฮีโร่: ตรงกับแบบที่ผู้ใช้เลือก ร่างอเวคใช้ไฟล์ของตัวเอง และพูดทีละคน', () => {
+  const at = f => path.join(__dirname, '../game', f), { VOICESFX } = require('../game/voice_sfx.js'), rows = require('../game/admin/sounds.js').PARTS.find(p => p.id === 'voice').rows; A.deepEqual(Object.keys(VOICESFX).sort(), rows.filter(r => r.now).map(r => r.id.slice(6)).sort());
+  for (const r of rows) { A.equal(r.vol, Sound.VOICEVOL); A.ok(DATA.heroes[r.id.slice(6).replace('_awake', '')], r.id); } A.ok(fs.readFileSync(at('index.html'), 'utf8').includes('src="voice_sfx.js" async')); A.ok(fs.statSync(at('voice_sfx.js')).size < 3e6);
+  const log = [], c = { state: 'running', currentTime: 5, destination: {}, createGain: () => ({ gain: { value: 1, cancelScheduledValues() {} }, connect: n => n }), createBuffer: (ch, n, rate) => ({ duration: n / rate, getChannelData: () => new Float32Array(n) }), createBufferSource: () => ({ connect: n => n, start(t) { log.push([t, this.buffer.duration]); } }) };
+  const f = at('sound.js'), had = globalThis.window; globalThis.AudioContext = function () { return c; }; globalThis.window = globalThis; globalThis.VOICESFX = VOICESFX; delete require.cache[f]; const S = require(f), len = k => VOICESFX[k][1].length * 3 / 8 / VOICESFX[k][0];
+  try {
+    S.voice({ id: 'suriyan' }); S.voice({ id: 'suriyan', awake: true }); A.equal(log.length, 1, 'ไม่พูดทับกัน'); A.ok(Math.abs(log[0][1] - len('suriyan')) < .01); c.currentTime += 3; S.voice({ id: 'suriyan', awake: true }); A.ok(Math.abs(log[1][1] - len('suriyan_awake')) < .01); A.ok(log[1][1] > log[0][1]);
+    c.currentTime += 9; S.voice({ id: 'circe' }); A.equal(log.length, 2, 'ยังไม่มีเสียง = เงียบ'); S.voice({ id: 'suriyan' }); S.stop(); S.voice({ id: 'suriyan' }); A.equal(log.length, 4);
+  } finally { delete require.cache[f]; delete globalThis.AudioContext; delete globalThis.VOICESFX; delete globalThis.Sound; if (had) globalThis.window = had; else delete globalThis.window; }
 });

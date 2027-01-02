@@ -20,7 +20,7 @@ const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha
 ['hero_info',HP(0)],
   ['hero_rune',HP(1)],
   ['hero_star',HP(2)],
-  ['settings','settings()'],
+  ['settings','settings()'], ['wipe', "game.s.name='ผู้เล่นชื่อยาวมากๆ';wipeShow();$('wname').value=game.s.name;$('wname').dispatchEvent(new Event('input',{bubbles:true}))"],
   ['maze_map',MZ(2,'','')],
   ['maze_prize',`game.s.maze.run=null;game.mazeBox().best[2]=14;openTab('maze');mazeUI.click({mz:'prize'})`],['maze_due',MZ(2,'','','game.mazeBox().best[1]=6;')],['maze_out',`game.s.maze.run=null;game.mazeBox().n=9;game.mazeBox().best[1]=6;openTab('maze')`],
   ['maze_squad',`game.s.maze.run=null;openTab('maze');mazeUI.mzSquad()`],
@@ -40,6 +40,7 @@ const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha
   ['fest','festShow()'],
   ['check','checkShow()'],
   ['mail',`game.putMail&&0;mailShow()`],
+  ['mailold',`game.putMail([{id:901,title:'ของขวัญฮีโร่ใหม่',ops:{add:{'hero.newgod.dup':1,gems:500}}},{id:902,title:'ของขวัญ',ops:{add:{gems:500}}}]);mailAll()`],
   ['code','codeShow()'],
   ['news','newsShow()'],
   ['sack','sackShow()'],
@@ -124,7 +125,7 @@ const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha
   ['rfight','raidUI.act.raidPrep();raidUI.act.raidGo()','raid'],
   ['rdone','raidUI.act.raidPrep();raidUI.act.raidGo();raidUI.act.raidSkip()','raid'],
   ['rweek',`game.raidBox();game.raidWon={gems:2500,ticket:3,mat:{soul:120},gold:8.4e14};raidUI.weekly()`],
-  ...[3,15,24,33,46,55,63].map(n=>['map_'+n,MAP(n)])];
+  ...[3,15,24,33,46,55,63].map(n=>['map_'+n,MAP(n)]), ['battle_shut',`if(dlg.open)dlg.close();if(game.dg)game.leaveDungeon();openTab('battle');ribShut('l',true);ribShut('r',true)`]];
 // ขนาดจอ: ตั้งปกติ เล็ก เล็กสุด, นอน 2 ขนาด, อังกฤษจอเล็กทั้งตั้งและนอน
 const V = { P: [390, 844, 'th'], s: [360, 640, 'th'], x: [320, 568, 'th'], L: [844, 340, 'th'], N: [667, 375, 'th'], i: [402, 714, 'th'], se: [360, 640, 'en'], Ne: [667, 375, 'en'] };
 const measure=()=>{ // ในหน้าเกม
