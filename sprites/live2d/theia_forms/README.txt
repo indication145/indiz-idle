@@ -1,4 +1,4 @@
-ชิ้นส่วนภาพใหญ่ธีอาร่างปกติ (base) และร่างม่วง (purple) ทำ 2027-01-02 **รอผู้ใช้ดูคลิปก่อน ยังไม่อยู่ในเกม**
+ชิ้นส่วนภาพใหญ่ธีอาร่างปกติ (base) และร่างม่วง (purple) ทำ 2027-01-02 ผู้ใช้อนุมัติแล้ว อยู่ในเกม
 ใส่ในเกม: python3 entry.py base และ python3 entry.py purple แล้ว node --test tests/puppet.test.js
 (ร่างปกติได้ pup_cover_theia.webp ร่างม่วงได้ pup_art_theia_purple.webp และแถวใน game/pup.js)
 (มาสก์ m2.npz ไม่ได้เก็บไว้เพราะใหญ่ p2 สร้างให้ใหม่ แก้แค่ p5 หรือ entry รันได้เลย)
