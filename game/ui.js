@@ -532,7 +532,7 @@ const RTAB = { stage: ['ด่าน', 'เรียงตามด่านไ�
 let rankTab = 'stage';
 async function rankShow(k = 'stage') {
   if (!Member.email) return signup('เข้าบัญชีก่อน จึงจะเห็นผู้เล่นคนอื่น');
-  if (!RTAB[k]) k = 'stage'; rankTab = k; const [, by, none] = RTAB[k], page = html => { show('อันดับผู้เล่น', `<div class="ranks">${friendBtn()}${Member.google ? `<div class="seg wide" role="group" aria-label="ประเภทอันดับ">${Object.keys(RTAB).map(t => `<button data-rtab="${t}" aria-pressed="${t === k}">${RTAB[t][0]}</button>`).join('')}</div>` : ''}${html}</div>`); };
+  if (!RTAB[k]) k = 'stage'; rankTab = k; const [, by, none] = RTAB[k], page = html => { show('อันดับผู้เล่น', `<div class="ranks">${Member.google ? `<div class="seg wide" role="group" aria-label="ประเภทอันดับ">${Object.keys(RTAB).map(t => `<button data-rtab="${t}" aria-pressed="${t === k}">${RTAB[t][0]}</button>`).join('')}</div>` : ''}${html}</div>`); };
   page('<p class="note" id="rankMsg">กำลังโหลด...</p>'); const l = await getPeers(k === 'stage' ? null : k); if (!dlg.open || !$('rankMsg') || rankTab !== k) return;
   const draw = () => { peerList(draw); page(l ? l.length ? `<p class="note">${by} 50 คนแรก แตะชื่อเพื่อดูทีม</p>${l.map((p, i) => peerRow(p, i + 1)).join('')}` : `<p class="note">${none}</p>` : `<p class="note">ดึงรายชื่อไม่ได้ ลองใหม่อีกครั้ง</p>${OK('ปิด')}`); }; draw();
 }
