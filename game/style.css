@@ -116,9 +116,8 @@ canvas#cv{position:absolute;bottom:0;left:50%;translate:-50% 0;image-rendering:p
 @media (min-height:541px){.strip{min-height:36px}.strip>*{flex:none}.strip>#goal{flex:0 1 auto;min-width:0;white-space:normal;text-align:right;line-height:1.2;text-wrap:balance}}
 @media (max-width:379px) and (min-height:541px){.strip{gap:6px;font-size:13px}.strip>span:first-child{font-size:0}.strip>span:first-child b{font-size:14px;margin-left:4px}.strip>#goal{font-size:12px}#dps{padding:0 8px}}
 /* คัตซีนอัลติ: ชื่อฮีโร่กับชื่อท่าบนฉากดำ เหนือหัวตัวที่เด่น เมนูรอบๆ จางลงชั่วครู่ */
-#cutin:has(.cs){inset:0 0 calc(var(--px,.8px)*206) 0;height:auto;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;z-index:1}
-#battle:has(.cs) :is(.rib,.stagebar,#push,#fest,#firstPack){opacity:.1}#battle :is(.rib,.stagebar,#push,#fest,#firstPack){transition:opacity .15s}
-.cs{--k:.62;flex:none;width:var(--cw,260px)}.cs.cut{position:relative;inset:auto;height:calc(78px*var(--k));clip-path:polygon(0 8%,100% 0,calc(100% - 12px) 92%,0 100%);animation-duration:var(--s)}.cs.cut.cut::after{border-width:2px}.cs.cut::before,.cs.cut .pf,.cs.cut span:last-child{animation-duration:var(--s)}
+#battle:has(.cs) .under{opacity:0}#cutin:has(.cs){inset:0 0 calc(var(--px,.8px)*206 - var(--cy,0px)) 0;height:auto;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;z-index:1}
+.cs{--k:.62;flex:none;width:var(--cw,260px);margin-left:var(--cx,0px)}.cs.cut{position:relative;inset:auto;height:calc(78px*var(--k));clip-path:polygon(0 8%,100% 0,calc(100% - 12px) 92%,0 100%);animation-duration:var(--s)}.cs.cut.cut::after{border-width:2px}.cs.cut::before,.cs.cut .pf,.cs.cut span:last-child{animation-duration:var(--s)}
 .cs.cut .pf{top:calc(-61px*var(--k));width:calc(188px*var(--k));height:calc(188px*var(--k))}.cs.cut span:last-child{right:20px;line-height:1.15;white-space:nowrap}.cs.cut small{font-size:11px}.cs.cut small i{padding:0 5px}.cs.cut b{font-size:18px}
 .cs:not(:only-child){--k:.5}.cs:nth-last-child(4),.cs:nth-last-child(4)~.cs{--k:.43}.cs.cut:not(:only-child) b{font-size:15px}.cs.cut:not(:only-child) small{font-size:10px}
 /* ปุ่มลุยด่าน: กลางบนใต้ป้ายชื่อด่าน ภาพกรอบจาก sprites/ui/make_push.py */

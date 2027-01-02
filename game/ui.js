@@ -638,17 +638,26 @@ const CUTKEY = 'indiz-idle-cutscene'; View.cut = true; try { View.cut = localSto
 function cutScene(e) {
   const box = $('cutin'), d = document.createElement('div'), s = Math.max(.95, View.cutLife(e) / anim()); for (const o of [...box.children]) if (!o.matches('.cs') || o.dataset.id === e.id) o.remove();
   d.className = `cs cut ${ELEM[e.id]}${e.awake ? ' awake' : ''}`; d.dataset.id = e.id; d.style.cssText = `--s:${s}s`; d.innerHTML = `${portrait(e.id)}<span><small>${e.awake ? '<i>อเวค</i> ' : ''}${H[e.id].name}</small><b>${e.name}</b></span>`;
-  box.append(d); setTimeout(() => d.remove(), s * 1000); cutPlace();
+  box.append(d); setTimeout(() => { d.remove(); cutPlace(); }, s * 1000); cutPlace();
 }
-// แถบต้องไม่ทับปุ่มออโต้กับความเร็ว (ผู้ใช้ให้เห็นปุ่มตลอด): กว้างได้ถึงขอบซ้ายของปุ่ม  จอนอนอยู่กลางบน ไม่ชนอะไร
+// ที่วางแถบ: เมนู ป้ายด่าน ปุ่มลุยด่านไม่หรี่ตอนคัตซีน (ผู้ใช้กำหนด 2027-01-02) แถบจึงต้องหลบเอง และห้ามทับปุ่มออโต้กับความเร็ว
+// จอตั้ง: ต่อจากเมนูซ้ายถ้าเมนูยาวลงมาถึง  จอนอน: ใต้แถบภารกิจ ขวามือของปุ่ม DPS  จอเตี้ยมากที่ไม่มีที่ว่างจริงๆ ซ่อนเฉพาะป้ายที่โดนทับ (.under)
 function cutPlace() {
-  const box = $('cutin'), x = Math.min(...[...document.querySelectorAll('.actions button')].map(b => b.getBoundingClientRect().left)) - $('battle').getBoundingClientRect().left; box.style.setProperty('--cw', land.matches ? '250px' : Math.max(170, Math.min(270, x - 10)) + 'px');
+  const box = $('cutin'), at = box.offsetParent.getBoundingClientRect(), R = e => e && e.getBoundingClientRect(), on = e => e && R(e).height > 0, rows = [...box.children].filter(e => e.matches('.cs')), set = (k, v) => box.style.setProperty(k, v + 'px');
+  const tops = [document.querySelector('.stagebar'), $('push')]; for (const e of tops) e.classList.remove('under'); if (!rows.length) return; set('--cy', 0);
+  if (land.matches) {
+    const g = $('guide'), l = Math.max(...[$('dps'), document.querySelector('.rib.l')].filter(on).map(e => R(e).right)) + 6, r = Math.min(...[$('firstPack'), $('fest'), document.querySelector('.rib.r')].filter(on).map(e => R(e).left), at.right) - 6;
+    set('--cl', l - at.left); set('--ct', (on(g) ? R(g).bottom : R(document.querySelector('.stagebar')).bottom) - at.top + 4); set('--cx', 0); return set('--cw', Math.max(150, Math.min(250, r - l)));
+  }
+  const x = Math.min(...[...document.querySelectorAll('.actions button')].map(b => R(b).left)) - at.left, rib = document.querySelector('.rib.l'), top = () => R(rows[0]).top, l = on(rib) && R(rib).bottom > top() ? R(rib).right - at.left + 3 : 0;
+  set('--cx', l); set('--cw', Math.max(150, Math.min(270, x - 10 - l)));
+  set('--cy', Math.max(0, Math.min(22, R($('push')).bottom + 2 - top()))); for (const e of tops) e.classList.toggle('under', on(e) && R(e).bottom > top() + 3);
 }
 function cutReady() {
   $('cut').setAttribute('aria-pressed', View.cut);
 }
 function cutSet() { // ไม่แตะระดับเอฟเฟกต์สกิล (ผู้ใช้ให้แยกกัน 2027-01-02)
-  View.cut = !View.cut; toast(View.cut ? 'คัตซีน เปิด' : 'คัตซีน ปิด'); try { localStorage.setItem(CUTKEY, +View.cut); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } $('cutin').innerHTML = ''; view.cuts = []; cutReady();
+  View.cut = !View.cut; toast(View.cut ? 'คัตซีน เปิด' : 'คัตซีน ปิด'); try { localStorage.setItem(CUTKEY, +View.cut); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } $('cutin').innerHTML = ''; cutPlace(); view.cuts = []; cutReady();
 }
 let cutT; const cutin = e => {
   if (View.cut) return cutScene(e);
