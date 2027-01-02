@@ -7,7 +7,7 @@ const DATA = {
   // dev = เซิร์ฟเวอร์ทดสอบ ผู้เล่นทั่วไปไม่เห็น (ผู้ใช้กำหนด 2027-01-01) ทีมงานเปิดด้วย ?dev=1  ตัวกันจริงคือรายชื่อใน supabase/dev.sql
   servers: [{ id: 1, db: 'indiz', name: 'เซิร์ฟเวอร์ทดสอบ', dev: true }, { id: 2, db: 'indiz2', name: 'เซิร์ฟเวอร์ CBT' }],
   // สกิลอัลติประกอบจาก do: รายชื่อผลใน EFFECT (อยู่ใต้ DATA) ค่าของแต่ละผลเขียนไว้ในสกิลตรงๆ วิธีเขียนทั้งหมดดูที่ EFFECT และ PASSIVE
-  // kind = สีเอฟเฟกต์ (fire water moon leaf), shot = วินาทีที่กระสุนบินถึงเป้า (ตัวตีไกล), look = ภาพเอฟเฟกต์ใน view.js (slash wave meteor rain vines bloom dance firework song eclipse quake moonbeam claw inferno starbow dawn serpent axes anchor starfall)
+  // kind = สีเอฟเฟกต์ (fire water moon leaf), shot = วินาทีที่กระสุนบินถึงเป้า (ตัวตีไกล), look = ภาพเอฟเฟกต์ใน view.js (slash wave meteor rain vines bloom dance firework song eclipse quake moonbeam claw inferno starbow dawn serpent axes anchor starfall prism)
   // rare = ความหายาก (N R SR SSR) มีผลกับอัตราออกของกาชาเท่านั้น
   // awake = ค่าที่เปลี่ยนเมื่อฮีโร่ถึงดาวแดง (สกิลอเวค) ทับค่าเดิมของสกิลนั้น รวมทั้งชื่อท่า (ไอคอนคือ sk_<id>_<ท่า>_red.png)
   // skills: normal = โจมตีปกติ, passive = ทำงานเอง, ult = อัลติ (รอ cd วินาที) ไอคอนคือ assets/sk_<id>_<ชนิด>.png
@@ -167,6 +167,11 @@ const DATA = {
       normal:  { name: 'อักขระเพลิง', text: 'ส่งอักขระไฟใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'อักขระมังกร', text: 'แรงเป็น 1.2 เท่า ไฟลามใส่ตัวอื่น 25%', mul: 1.2, splash: .25 } },
       passive: { name: 'หม้อปรุงยาชุบวัย', text: 'ตีโดนทุกครั้งที่ 4 รักษาคนที่เจ็บหนักสุด 3% และมีโอกาส 20% สาปเป้าให้เจ็บเพิ่ม 8% นาน 4 วินาที', healEvery: 4, healLow: .03, odds: .2, vuln: .08, vulnT: 4, awake: { name: 'คำสาปขนแกะทองคำ', text: 'รักษา 5% โอกาสสาป 35% เจ็บเพิ่ม 14%', healLow: .05, odds: .35, vuln: .14 } },
       ult:     { name: 'คัมภีร์เผาผลาญ', text: 'หน้าคัมภีร์ล้อมเผาศัตรูทุกตัว แรง 2.4 เท่า และทั้งทีมฟื้นชีวิตวินาทีละ 2% นาน 5 วินาที', do: ['hitAll', 'regen'], look: 'grimoire', mul: 2.4, regen: .02, regenT: 5, awake: { name: 'มังกรรัดเพลิง', text: 'แรงเป็น 3.6 เท่า ฟื้นวินาทีละ 3.5%', mul: 3.6, regen: .035 } },
+    } },
+    theia:     { name: 'ธีอา', rare: 'SSR', cls: 'support', role: 'เทพีประกายแสง', element: 'ธาตุไฟ', kind: 'fire', shot: .3, atk: 11, hp: 115, every: 1.5, melee: false, cd: 14, skills: {
+      normal:  { name: 'ลำแสงกระจก', text: 'สะท้อนลำแสงใส่ศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'ลำแสงเจ็ดสี', text: 'แสงกระจายใส่ตัวอื่น 30%', splash: .3 } },
+      passive: { name: 'แสงแห่งมารดา', text: 'เพื่อนใช้อัลติ จะรักษาคนที่เจ็บหนักสุด 4%', allyUlt: .04, awake: { name: 'อ้อมกอดตะวัน', text: 'รักษา 7%', allyUlt: .07 } },
+      ult:     { name: 'ประกายสวรรค์', text: 'รักษาทั้งทีม 18% และลดคูลดาวน์อัลติที่เหลือของเพื่อนทุกคน 25%', do: ['heal', 'rush'], look: 'prism', at: .6, heal: .18, rush: .25, awake: { name: 'มหาปริซึม', text: 'รักษา 30% ลดคูลดาวน์ที่เหลือ 35%', heal: .3, rush: .35 } },
     } },
     dionysus:  { name: 'ไดโอนีซุส', rare: 'SR', cls: 'support', role: 'เทพแห่งเถาองุ่น', element: 'ธาตุไม้', kind: 'leaf', shot: .34, atk: 9, hp: 120, every: 1.45, melee: false, cd: 13, skills: {
       normal:  { name: 'สาดน้ำองุ่น', text: 'สาดน้ำองุ่นใส่ศัตรูตัวหน้าสุด แรง 1 เท่า กระเซ็นใส่ตัวอื่น 20%', mul: 1, splash: .2, awake: { name: 'คลื่นองุ่นทิพย์', text: 'แรงเป็น 1.2 เท่า กระเซ็น 45%', mul: 1.2, splash: .45 } },
@@ -556,7 +561,7 @@ const DATA = {
     need: 10, cap: 10, every: 3600, hp: 3, rage: 25, rageUp: .06, limit: 90, ultGap: .9, // cap = สะสมสิทธิ์ได้กี่ครั้ง, every = คืน 1 ครั้งทุกกี่วินาที (ผู้ใช้กำหนด 2026-12-28 ต้องตรงกับ arena.sql), hp = ชีวิตคูณกี่เท่า, หลัง rage วินาทีดาเมจเพิ่มวินาทีละ rageUp, เกิน limit วินาทีฝ่ายรับชนะ, ultGap = อัลติเว้นกันกี่วินาที
     // tune = ตัวคูณพลังโจมตีและชีวิตรายตัว [ก่อนอเวค, หลังอเวค] ใช้เฉพาะอารีน่า ให้ทุกตัวอัตราชนะใกล้กัน (SSR สูงกว่าเล็กน้อย)
     // เพิ่มฮีโร่หรือแก้สกิล: รัน node tests/arena-tune.js แล้ววางค่าที่ได้ที่นี่
-    tune: { suriyan: [0.89, 0.86], tharawadi: [0.66, 0.64], chandra: [0.93, 0.87], circe: [0.92, 0.92], phana: [1.4, 1.27], orion: [0.96, 0.97], pan: [0.69, 0.72], chloris: [1.2, 1.08], triton: [1.15, 1.22], hestia: [1.51, 1.67], thetis: [1.48, 1.39], nyx: [1.13, 1.08], hephaestus: [0.81, 0.9], selene: [0.67, 0.76], lycaon: [0.92, 1.06], hypnos: [0.76, 0.78], eos: [1.46, 1.16], proteus: [1.17, 1.22], atalanta: [1.07, 1.11], glaucus: [1.03, 1.05], asteria: [1.69, 1.57], artemis: [0.9, 0.99], achilles: [0.88, 0.89], prometheus: [0.64, 0.62], medea: [1.2, 1.31], dionysus: [1.18, 0.96], atlas: [0.7, 0.78], hades: [0.76, 0.63] },
+    tune: { suriyan: [0.87, 0.88], tharawadi: [0.64, 0.63], chandra: [0.96, 0.87], circe: [0.95, 0.93], phana: [1.36, 1.25], orion: [0.95, 0.93], pan: [0.67, 0.72], chloris: [1.21, 1.12], triton: [1.12, 1.18], hestia: [1.5, 1.64], thetis: [1.41, 1.5], nyx: [1.13, 1.04], hephaestus: [0.8, 0.88], selene: [0.68, 0.75], lycaon: [0.89, 1], hypnos: [0.75, 0.75], eos: [1.55, 1.18], proteus: [1.15, 1.2], atalanta: [1.09, 1.1], glaucus: [1.03, 1.03], asteria: [1.7, 1.59], artemis: [0.9, 1], achilles: [0.87, 0.89], prometheus: [0.65, 0.58], medea: [1.18, 1.28], theia: [1.19, 1.23], dionysus: [1.2, 0.99], atlas: [0.67, 0.77], hades: [0.76, 0.63] },
     foes: 6, pool: 12, bots: [-100, -60, -20, 20, 60, 100], // foes = คู่ให้เลือกกี่คน (ผู้ใช้ให้เพิ่มจาก 3 เมื่อ 2026-12-29), pool = สุ่มจากคนที่คะแนนใกล้สุดกี่คน, bots = คะแนนคู่ซ้อมห่างจากเรา  ทั้งสามค่าต้องตรงกับ indiz_arena ใน arena.sql
     pts: 900, floor: 800, win: { gems: 200, coin: 150 }, lose: { gems: 100, coin: 50 }, // เพชรและเหรียญอารีน่าต่อครั้ง (ผู้ใช้กำหนด 2026-12-28)
     // from = คะแนนขั้นต่ำ, coin กับ gems = รางวัลจบสัปดาห์, first = เพชรตอนถึงขั้นนี้ครั้งแรก (ครั้งเดียวต่อเซฟ)  คะแนนปลอมได้ที่เครื่องผู้เล่น ผู้ใช้ให้เพิ่มเพชรจบสัปดาห์อีกรอบ 2026-12-28 อย่าให้มากกว่านี้จนกว่าเซิร์ฟเวอร์จะคิดผลเอง
@@ -628,6 +633,8 @@ const EFFECT = {
   // มึน: หยุดตีและหยุดนับคูลดาวน์อัลตินาน stun วินาที กติกากันล็อกอยู่ที่ DATA.stun
   stun:      (g, u, q) => g.once(q, () => g.alive().forEach(m => g.stun(m, q.stun))),
   stunFront: (g, u, q) => g.once(q, () => g.stun(g.nearest(), q.stun)),
+  // เพื่อน (ไม่รวมตัวเอง): ลดคูลดาวน์อัลติเป็นสัดส่วนของเวลาที่เหลือ คนที่พร้อมอยู่แล้วไม่ได้อะไร จึงวนใช้ไม่รู้จบไม่ได้
+  rush:      (g, u, q) => g.once(q, () => g.up().forEach(w => { if (w === u || !(w.sk > 0)) return; w.sk *= 1 - q.rush; g.emit('rush', { x: w.x, y: w.y }); })),
 };
 // ค่าที่ใส่ในพาสซีฟได้ (ผสมกันได้ ไม่ต้องมี do)
 //   every + mul           โจมตีปกติทุกครั้งที่ every แรง mul เท่า
@@ -665,7 +672,7 @@ const hallTeam = (f, prey) => {
   return { heroes: l.sort((a, b) => !!H[b].melee - !!H[a].melee), lead, runes, duel: { hp: G.hp, atk: G.atk }, star: DATA.maxStar, boss: null, bossName: 'ทีม' + H[lead].name, el: H[lead].kind };
 };
 // อัลติของฮีโร่ฝั่งศัตรู: แปลงผลใน EFFECT เป็นแบบง่าย  ตี = เท่าของโจมตีปกติ, heal shield = สัดส่วนชีวิต
-const FOE_ULT = { hitAll: { all: 1.5 }, hitFront: { front: 3.2 }, hitRandom: { rand: 1.3, n: 4 }, heal: { heal: .15 }, regen: { heal: .1 }, revive: { heal: .1 }, shield: { shield: .15 }, shieldSelf: { self: .25 }, taunt: { self: .15 }, buff: { buff: .25 } };
+const FOE_ULT = { hitAll: { all: 1.5 }, hitFront: { front: 3.2 }, hitRandom: { rand: 1.3, n: 4 }, heal: { heal: .15 }, regen: { heal: .1 }, revive: { heal: .1 }, shield: { shield: .15 }, shieldSelf: { self: .25 }, taunt: { self: .15 }, buff: { buff: .25 }, rush: { rush: .25 } };
 // ดันเจี้ยนพิเศษ: ข้อมูลของตู้ในรูปเดียวกับ DATA.dungeons (มี heroes = บอสเป็นฮีโร่ แบบทีมประลองในหอคอย)
 const SOUL = DATA.souls.list; for (const k in SOUL) { const d = SOUL[k], h = DATA.heroes[d.hero]; Object.assign(d, { heroes: [d.hero], lead: d.hero, el: h.kind, boss: null, bossName: `${h.name} ${h.role}`, soul: true }); }
 // รูนก่อนปรับค่าออปชัน 2026-12-29 (ไม่มี g): เพิ่มค่าตามสัดส่วนใหม่ครั้งเดียว ไม่ให้เม็ดเก่าอ่อนกว่าเม็ดใหม่  จำไว้ที่ตัวรูน เพราะเซิร์ฟเวอร์ส่งรูนของคู่ต่อสู้มาเป็นรายเม็ด
@@ -1490,7 +1497,7 @@ class Game {
       for (const f of fx) {
         if (f.all) up.forEach(u => this.wound(u, m, m.atk * f.all, true)); else if (f.front) this.wound(up.find(u => u.tauntT > 0) || up[0], m, m.atk * f.front, true);
         else if (f.rand) for (let i = 0; i < f.n; i++) this.later(i * .12, () => { const l = this.up(); if (l.length) this.wound(l[Math.floor(this.rnd() * l.length)], m, m.atk * f.rand, true); });
-        if (f.heal) this.alive().forEach(w => { w.hp = Math.min(w.max, w.hp + w.max * f.heal * care); }); if (f.shield) guard(this.alive(), f.shield * care); if (f.self) guard([m], f.self * care); if (f.buff) this.alive().forEach(w => { w.buff = f.buff; w.buffT = 6; });
+        if (f.heal) this.alive().forEach(w => { w.hp = Math.min(w.max, w.hp + w.max * f.heal * care); }); if (f.shield) guard(this.alive(), f.shield * care); if (f.self) guard([m], f.self * care); if (f.buff) this.alive().forEach(w => { w.buff = f.buff; w.buffT = 6; }); if (f.rush) this.alive().forEach(w => { if (w !== m && w.sk > 0) w.sk *= 1 - f.rush; });
       } });
   }
   // ฮีโร่ 1 ตัวในสนาม: เดินเข้าระยะ ตี และใช้อัลติ (อารีน่าใช้ร่วมกัน ใน arena.js)

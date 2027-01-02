@@ -112,6 +112,28 @@ const DRAW = {
   },
   // ดาวตก: ภาพ star ร่วงเฉียงจากซ้ายบน ถึงพื้นตอนจบ (s = ขนาด, w = ชื่อภาพ)
   fallstar(v, p, f, k, c) { const e = f * f, L = p.L || 230, x = p.x - (1 - e) * L * .55, y = p.y - (1 - e) * L, s = p.s || 1; glow(k, c[0], x, y, 40 * s, .8); View.pic(k, p.w, x, y, 0, Math.min(1, f * 6), 0, .74, .74, s); if (Math.random() < .5) v.add({ k: 'dot', x: x + rnd(-8, 4), y: y - rnd(0, 20), vx: rnd(-30, 5), vy: -20, life: .45, c: c[Math.random() * 3 | 0], r: 2 }); },
+  // ลำแสงสะท้อนเป็นเส้นหักผ่านจุดใน p.l ทีละช่วง ถึงจุดสุดท้ายที่ p.hit (w = ความหนา)
+  ray(v, p, f, k, c) {
+    const L = p.l, n = L.length - 1, g = Math.min(1, p.t / p.hit) * n, a = Math.min(1, (p.life - p.t) * 4), i = Math.min(n - 1, g | 0), u = Math.min(1, g - i), X = L[i][0] + (L[i + 1][0] - L[i][0]) * u, Y = L[i][1] + (L[i + 1][1] - L[i][1]) * u, w = p.w * (1 + sin(p.t * 40) * .12);
+    k.save(); k.globalCompositeOperation = 'lighter'; k.lineJoin = k.lineCap = 'round'; for (const [q, m, o] of [[c[1], 2.6, .22], ['#ffd24a', 1.3, .6], ['#fffbe6', .55, 1]]) { k.globalAlpha = a * o; k.strokeStyle = q; k.lineWidth = w * m; k.beginPath(); k.moveTo(L[0][0], L[0][1]); for (let j = 1; j <= i; j++) k.lineTo(L[j][0], L[j][1]); k.lineTo(X, Y); k.stroke(); } k.restore();
+    if (g < n) glow(k, '#fff3b0', X, Y, w * 4.5, a * .8); if (g < n) for (let j = 0; j < 2; j++) v.add({ k: 'dot', x: X, y: Y, vx: rnd(-70, 70), vy: rnd(-70, 50), g: 160, life: .4, c: c[j * 2], r: 2 + j });
+  },
+  // กระจกทองลอย: ผุดขึ้นก่อนลำแสงมาถึง แล้ววาบตอนโดนแสงที่ p.hit
+  glass(v, p, f, k, c) { const g = 1 - (1 - Math.min(1, p.t / .16)) ** 3, a = Math.min(1, p.t * 9, (p.life - p.t) * 4), h = p.t > p.hit ? Math.max(0, 1 - (p.t - p.hit) / .35) : 0, y = p.y - 6 * g + 6 + sin(p.t * 5 + p.x) * 1.5; glow(k, c[0], p.x, y, p.w * (.75 + h * .6), a * (.3 + h * .35)); View.pic(k, p.n, p.x, y, p.w * g * (1 + h * .16), a, sin(p.t * 4 + p.x) * .1); },
+  // นาฬิกาแสงบนพื้นรอบเพื่อน: 12 ขีดติดทีละขีด เข็มกวาดเร็วครบรอบ = คูลดาวน์ลดลง
+  dial(v, p, f, k, c) {
+    const g = 1 - (1 - Math.min(1, p.t / .2)) ** 3, a = env(f, .12, .35), r = p.r * g, s = calm.matches ? 1 : Math.min(1, p.t / p.spin), h = s * PI * 2 * (p.n || 1) - PI / 2; glow(k, c[1], p.x, p.y, r * 1.5, a * .5, r * .5);
+    k.save(); k.translate(p.x, p.y); k.scale(1, .32); k.globalAlpha = a; for (const [q, w, R] of [['#5a2410', 5, 1], ['#ffd24a', 3, 1], ['#fff3b0', 1, .78]]) { k.strokeStyle = q; k.lineWidth = w; k.beginPath(); k.arc(0, 0, r * R, 0, 7); k.stroke(); }
+    k.globalAlpha = a * .35; k.fillStyle = c[0]; k.beginPath(); k.moveTo(0, 0); k.arc(0, 0, r * .76, -PI / 2, Math.min(h, PI * 1.5)); k.fill(); k.globalAlpha = a;
+    for (let i = 0; i < 12; i++) { const b = i * PI / 6 - PI / 2, on = s * 12 * (p.n || 1) >= i; k.strokeStyle = on ? '#fffbe6' : '#b07a2a'; k.lineWidth = i % 3 ? 3 : 5; k.beginPath(); k.moveTo(cos(b) * r * .84, sin(b) * r * .84); k.lineTo(cos(b) * r * .97, sin(b) * r * .97); k.stroke(); }
+    k.strokeStyle = '#fffbe6'; k.lineWidth = 4; k.beginPath(); k.moveTo(0, 0); k.lineTo(cos(h) * r * .74, sin(h) * r * .74); k.stroke(); k.restore();
+  },
+  // เส้นแสงสีโค้งจากปริซึมไปหาเพื่อน (cx, cy = จุดดัดโค้ง, hue = สี 3 ระดับ)
+  hue(v, p, f, k) {
+    const e = Math.min(1, p.t / p.hit), s = e * e * (3 - 2 * e), tail = Math.max(0, (p.t - p.hit) / (p.life - p.hit)), at = u => { const q = 1 - u; return [q * q * p.x + 2 * q * u * p.cx + u * u * p.tx, q * q * p.y + 2 * q * u * p.cy + u * u * p.ty]; }, N = 26, h = p.hue;
+    k.save(); k.lineCap = 'round'; for (const [q, w, o] of [[h[1], 11, .45], [h[0], 6, 1], [h[2], 2, 1]]) { k.strokeStyle = q; k.lineWidth = w * (1 - tail * .7); k.globalAlpha = o * (1 - tail); k.beginPath(); for (let i = 0; i <= N; i++) { const [x, y] = at(tail + (s - tail) * i / N); k[i ? 'lineTo' : 'moveTo'](x, y); } k.stroke(); } k.restore();
+    const [x, y] = at(s); glow(k, h[0], x, y, 17, (1 - tail) * .7); if (e < 1 && Math.random() < .3) v.add({ k: 'dot', x: x + rnd(-4, 4), y: y + rnd(-4, 4), vx: rnd(-25, 25), vy: rnd(-30, 20), life: .45, c: h[Math.random() * 3 | 0], r: 2 + (Math.random() * 2 | 0) });
+  },
   // แสงรุ่งอรุณ: ครึ่งดวงอาทิตย์โผล่จากพื้น แผ่ลำแสงเป็นพัด
   sunrise(v, p, f, k, c) {
     const a = env(f, .2, .35) * (p.a || .8), r = p.r * Math.min(1, f * 3), R = r * 4.2, s = calm.matches ? 0 : p.t * .35; glow(k, c[1], p.x, p.y, r * 3.2, a * .55); glow(k, KIND.petal[0], p.x, p.y - r, r * 2.4, a * .3);
@@ -290,6 +312,14 @@ const ULT = {
     if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
     const [x, r] = span(v, 46); v.add({ k: 'lift', n: 'starglobe', x: e.x, y: GY - 84, tx: x, ty: GY - 142, w: 46, hit: .4, life: 1.1, kind }); v.add({ k: 'sky', x, y: GY + 12, r, h: 146, delay: .4, life: 1, kind }); v.add({ k: 'shock', x, y: GY + 8, r: r + 14, kind, delay: .62, life: .5 }); cheer(v, .62, kind, 6);
   },
+  // ธีอา: ลำแสงจากกระจกในมือสะท้อนกระจกลอยหักไปมาผ่านเพื่อนทีละคน คนที่โดนแสงมีนาฬิกาแสงหมุนใต้เท้า
+  prism(v, e, kind, big) {
+    if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
+    const l = team(v).slice().sort((a, b) => b.x - a.x), T = .58, P = [[e.x + 24, GY + (e.y || 0) - 52]]; l.forEach((u, i) => { P.push([i ? (l[i - 1].x + u.x) / 2 : u.x + 34, GY - 148 + i % 2 * 12], [u.x, GY + u.y - 44]); });
+    const n = P.length - 1, w = d => .08 + d / n * (T - .08); v.add({ k: 'ray', l: P, w: 3.4, hit: T - .08, delay: .08, life: .82, kind });
+    l.forEach((u, i) => { const [x, y] = P[i * 2 + 1], d = w(i * 2 + 1), q = w(i * 2 + 2); v.add({ k: 'glass', n: 'sunmirror_s', x, y, w: 30, hit: d, delay: 0, life: 1.1, kind }); v.add({ k: 'dial', x: u.x, y: GY + u.y + 4, r: 34, spin: .5, delay: q, life: .95, kind }); v.add({ k: 'glow', x: u.x, y: GY + u.y - 44, r: 34, c: '#ffe08a', a: .4, delay: q, life: .4 }); });
+    cheer(v, T, kind, 6);
+  },
   // ไดโอนีซุส: จอกทองลอยข้างตัว สายน้ำองุ่นไหลพลิ้วผ่านเพื่อนทุกคนแล้วสาดใส่ศัตรู พวงองุ่นแตกเป็นละอองรักษา
   revel(v, e, kind, big) {
     if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
@@ -361,7 +391,7 @@ const ULT = {
 // ท่าที่มีดวงดาวใหญ่ลอยหลังฉาก
 // ร่างปกติ: ภาพเล็กลอยหลังตัว [ภาพ, สูงจากเท้า] (ร่างอเวคใช้ SPIRIT ใน awake.js ตัวใหญ่กว่า) ใช้แทนดวงดาวใน ORB
 const MINI = { eos: ['sun_s', 138], asteria: ['astrolabe_s', 138], selene: ['moonwing_s', 138], hypnos: ['ram_s', 152], thetis: ['lyre_s', 142], chloris: ['flower_s', 132], orion: ['bow_s', 122] };
-const CARE = ['bloom', 'song', 'moonbeam', 'vines', 'dawn', 'revel', 'firmament']; // ท่าช่วยทีม
+const CARE = ['bloom', 'song', 'moonbeam', 'vines', 'dawn', 'revel', 'firmament', 'prism']; // ท่าช่วยทีม
 const ORB = { slash: 'sun', meteor: 'moon', eclipse: 'dark', moonbeam: 'moon', claw: 'moon', inferno: 'sun', dawn: 'sun' };
 
 View.fx = { DRAW, hands, chains, potion, cheer, tipsy, WINE, span, GY, glow, crescent, env, rnd, team, hitX, first, boomAt };

@@ -6,7 +6,7 @@ const { KIND } = View, { DRAW, hands, chains, potion, cheer, tipsy, WINE, span, 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const REALM = { fire: ['#2a0710', '#8f1f12', '#ff9a3a'], water: ['#04123a', '#0d4a8f', '#5fd0ff'], moon: ['#0d0530', '#4a1f96', '#c08cff'], leaf: ['#04261f', '#1b6b3c', '#c8f07a'] };
 const SIDES = { fire: 5, water: 6, moon: 8, leaf: 4 };
-const CARE = ['bloom', 'song', 'moonbeam', 'vines', 'dawn', 'revel', 'firmament']; // ท่าช่วยทีม: แสงนุ่ม ไม่มีแรงระเบิด
+const CARE = ['bloom', 'song', 'moonbeam', 'vines', 'dawn', 'revel', 'firmament', 'prism']; // ท่าช่วยทีม: แสงนุ่ม ไม่มีแรงระเบิด
 const poly = (k, l) => { k.beginPath(); l.forEach(([x, y], i) => k[i ? 'lineTo' : 'moveTo'](x, y)); k.closePath(); };
 
 // ---------- อาวุธยักษ์เป็นภาพ fx_<ชื่อ> (ปลายอยู่ล่างสุดของภาพ ปักที่ p.x, p.y)
@@ -222,6 +222,20 @@ const FINISH = {
     for (let i = 0; i < 26; i++) v.add({ k: 'dot', x: e.x + rnd(-14, 14), y: GY - rnd(30, 70), vx: rnd(-170, 170), vy: rnd(-190, -30), g: 420, floor: GY + 8, delay: .12, life: rnd(.5, .9), c: i % 2 ? '#ffd24a' : '#a86a10', r: 2 + i % 3 });
     v.add({ k: 'crack', x: x - r * .6, y: GY + 9, n: Math.max(8, r / 9 | 0), delay: .06, life: 1, kind }); for (const d of [0, .12]) v.add({ k: 'shock', x, y: GY + 8, r: r + 20 + d * 200, kind, delay: t + .2 + d, life: .55 }); cheer(v, t + .16, kind, 12);
   },
+  // ธีอา: ปริซึมยักษ์ผุดจากพื้นหลังทีม รับลำแสงขาวจากกระจก แล้วแตกเป็นแสง 4 สีของธาตุโค้งเข้าหาเพื่อน นาฬิกาสุริยะยักษ์หมุนใต้เท้าทั้งทีม
+  prism(v, e, kind, t) {
+    const l = team(v).slice().sort((a, b) => a.x - b.x), [x, r] = span(v, 48), q = v.ult, c = KIND[kind], i0 = View.img.fx_prism, z = i0 && i0.width ? i0.height / i0.width : 1.7, H = Math.min(150 * z, GY + v.top - 4), W = H / z, top = GY + 10 - H * .74, hit = t * .5, R = Math.max(96, r);
+    q.floor = k => {
+      const a = Math.min(1, q.t * 6, Math.max(0, (t + .95 - q.t) * 3)), g = 1 - (1 - Math.min(1, q.t / .3)) ** 3, lit = q.t > hit ? Math.max(0, 1 - (q.t - hit) / .6) : 0; if (a <= 0) return;
+      ground(k, 'sunclock', x, R * g, c[0], a, q.t * q.t * 2.6); glow(k, c[0], x, top + 20, 90 + lit * 30, a * (.3 + lit * .25));
+      k.save(); k.beginPath(); k.rect(x - W, GY - 520, W * 2, 528); k.clip(); View.pic(k, 'prism', x, GY + 10 + (1 - g) * H, W * (1 + lit * .05), a, 0, .5, 1); k.restore();
+    };
+    v.add({ k: 'glass', n: 'sunmirror', x: e.x + 34, y: GY + (e.y || 0) - 62, w: 40, hit: .16, delay: 0, life: t + .4, kind }); v.add({ k: 'ray', l: [[e.x + 30, GY + (e.y || 0) - 62], [x, top]], w: 5, hit: hit - .14, delay: .14, life: t - .1, kind });
+    for (let j = 0; j < 9; j++) v.add({ k: 'spark', x: x + rnd(-36, 36), y: top + rnd(-40, 60), r: rnd(5, 12), delay: hit + rnd(0, .5), life: rnd(.25, .45), c: '#fffbe6' });
+    const hues = ['fire', 'water', 'leaf', 'moon'], n = Math.max(4, l.length); for (let j = 0; j < n; j++) { const u = l[j % l.length], s = (j - (n - 1) / 2) / n; v.add({ k: 'hue', x, y: top, cx: (x + u.x) / 2 + s * 300, cy: top - 50 + Math.abs(s) * 50, tx: u.x, ty: GY + u.y - 46, hit: t - hit, delay: hit, life: t - hit + .45, hue: KIND[hues[j % 4]] }); }
+    l.forEach((u, j) => { const h = KIND[hues[j % 4]]; v.add({ k: 'glow', x: u.x, y: GY + u.y - 46, r: 42, c: h[0], a: .45, delay: t, life: .45 }); v.add({ k: 'dial', x: u.x, y: GY + u.y + 4, r: 30, spin: .45, n: 2, delay: t - .05, life: .95, kind }); for (let m = 0; m < 10; m++) v.add({ k: 'dot', x: u.x + rnd(-22, 22), y: GY + u.y - rnd(0, 30), vx: rnd(-12, 12), vy: rnd(-95, -45), delay: t + rnd(0, .3), life: rnd(.6, 1), c: h[m % 3], r: 2 + m % 2 }); });
+    for (const d of [0, .14]) v.add({ k: 'shock', x, y: GY + 8, r: R + 20 + d * 160, kind, delay: t + d, life: .55 }); cheer(v, t, kind, 6);
+  },
   // ไดโอนีซุส: เสือดาววิญญาณวิ่งล้อมทีมหนึ่งรอบ (หน้าแล้วอ้อมหลัง) เถาองุ่นงอกตามรอยเท้า แล้วกระโจนข้ามไปสลายเป็นละอองม่วงใส่ศัตรู
   revel(v, e, kind, t) {
     const l = team(v), xs = l.map(u => u.x), x = hitX(v), q = v.ult, o = { cx: (Math.min(...xs) + Math.max(...xs)) / 2, r: (Math.max(...xs) - Math.min(...xs)) / 2 + 58, to: x, hit: t };
@@ -289,7 +303,7 @@ const FINISH = {
   },
 };
 // เวลาที่ดาเมจก้อนหลัก/ก้อนสุดท้ายออก
-const hitAt = e => ({ meteor: .46 + (e.n - 1) * .22, dance: .45 + (e.n - 1) * .12, claw: .45 + (e.n - 1) * .12, axes: .45 + (e.n - 1) * .14, crescent: .5 + (e.n - 1) * .25, aegis: .5 + (e.n - 1) * .3, underworld: .5 + (e.n - 1) * .3, shackle: .62, grimoire: .72, revel: .8, firmament: .66, rain: .3 + e.n * .09 })[e.look] || .5;
+const hitAt = e => ({ meteor: .46 + (e.n - 1) * .22, dance: .45 + (e.n - 1) * .12, claw: .45 + (e.n - 1) * .12, axes: .45 + (e.n - 1) * .14, crescent: .5 + (e.n - 1) * .25, aegis: .5 + (e.n - 1) * .3, underworld: .5 + (e.n - 1) * .3, shackle: .62, grimoire: .72, revel: .8, prism: .6, firmament: .66, rain: .3 + e.n * .09 })[e.look] || .5;
 View.hitAt = hitAt;
 View.awakeStart = function (v, e, q, kind) {
   const t = hitAt(e), care = CARE.includes(e.look); q.life = Math.max(1.75, t + .85); q.id = e.id; q.hit = t; q.stars = Array.from({ length: 46 }, () => [Math.random(), Math.random(), Math.random()]);
@@ -308,7 +322,7 @@ const SPIRIT = {
   suriyan: { n: 'lavadragon', dx: -62, c: '#c8321a', a: .3, solo: 1, clean: 1 }, tharawadi: { n: 'hippocampus', dx: -50, a: .35, solo: 1, clean: 1 }, chandra: { n: 'moon', up: 128, solo: 1 }, phana: { n: 'stag' }, orion: { n: 'bow', hide: 1, solo: 1, clean: 1 }, circe: { n: 'sunsigil', up: 126, m: .5, solo: 1, clean: 1 },
   pan: { n: 'treant' }, chloris: { n: 'flower', up: 118, c: '#ff8fc0' }, triton: { n: 'shark', up: 80 }, hestia: { n: 'brazier' }, thetis: { n: 'lyre', up: 122 }, nyx: { n: 'owl', up: 96 },
   hephaestus: { n: 'golem', dx: -88, a: .35, clean: 1 }, selene: { n: 'moonwing', up: 128, m: .52, solo: 1, c: '#fff1b8', clean: 1 }, lycaon: { n: 'wolf', m: .62, dx: -66, c: '#ff4f5c', a: .35, clean: 1 }, hypnos: { n: 'ram', up: 158, dx: -44 },
-  eos: { n: 'sun', up: 140, c: '#ff8fc0' }, proteus: { n: 'dragon_back', dx: -6 }, atalanta: { n: 'bear', dx: 6, c: '#ffd24a' }, glaucus: { n: 'whale', dx: -84, a: .35, clean: 1 }, asteria: { n: 'astrolabe', up: 128, solo: 1, c: '#fff1b8' }, artemis: { n: 'spiritstag', hide: 1, solo: 1, clean: 1 }, achilles: { n: 'tideshield', hide: 1, solo: 1, clean: 1 }, prometheus: { n: 'fireeagle', hide: 1, solo: 1, clean: 1 }, medea: { n: 'grimoire', hide: 1, solo: 1, clean: 1 }, dionysus: { n: 'vineleopard', hide: 1, solo: 1, clean: 1 }, atlas: { n: 'skytitan', hide: 1, solo: 1, clean: 1 }, hades: { n: 'hellgate', hide: 1, solo: 1, clean: 1 },
+  eos: { n: 'sun', up: 140, c: '#ff8fc0' }, proteus: { n: 'dragon_back', dx: -6 }, atalanta: { n: 'bear', dx: 6, c: '#ffd24a' }, glaucus: { n: 'whale', dx: -84, a: .35, clean: 1 }, asteria: { n: 'astrolabe', up: 128, solo: 1, c: '#fff1b8' }, artemis: { n: 'spiritstag', hide: 1, solo: 1, clean: 1 }, achilles: { n: 'tideshield', hide: 1, solo: 1, clean: 1 }, prometheus: { n: 'fireeagle', hide: 1, solo: 1, clean: 1 }, medea: { n: 'grimoire', hide: 1, solo: 1, clean: 1 }, theia: { n: 'prism', hide: 1, solo: 1, clean: 1 }, dionysus: { n: 'vineleopard', hide: 1, solo: 1, clean: 1 }, atlas: { n: 'skytitan', hide: 1, solo: 1, clean: 1 }, hades: { n: 'hellgate', hide: 1, solo: 1, clean: 1 },
 };
 View.clean = id => !!(SPIRIT[id] && SPIRIT[id].clean);
 const spirit = (v, k, q, S, g, a, c) => {
@@ -331,7 +345,7 @@ View.awakeBack = function (v, k, q, dt) {
   }
   q.top = () => { // วาดหลังดวงดาวใหญ่ ก่อนตัวละคร  q.floor = ภาพบนพื้นของท่านั้น (ตั้งใน FINISH)
     const S = SPIRIT[q.id], own = S && View.img['fx_' + S.n]; if (own && own.width) { q.solo = S.solo; if (!S.hide) spirit(v, k, q, S, g, a, c); }
-    if (q.floor) q.floor(k, a);
+    if (q.floor) q.floor(k, a); k.globalAlpha = 1; // ความโปร่งของดาวบนฟ้าค้างอยู่ ไม่คืนแล้วตัวละครจะโปร่งแสงตาม
     const u = v.g.units.find(u => u.id === q.id); if (u && !(own && own.width)) v.spirit(u, 2.3 * g, a * .55, c[0]);
   };
 };

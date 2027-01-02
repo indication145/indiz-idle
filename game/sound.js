@@ -4,7 +4,7 @@
 // HIT = เสียงของแต่ละ look, MUSIC = ดนตรีของแต่ละธาตุ (ทุกธาตุอยู่ในบันไดเสียงเดียวกัน ออกซ้อนกันได้ไม่เพี้ยน)
 (function () {
 'use strict';
-const CARE = ['bloom', 'song', 'moonbeam', 'vines', 'dawn', 'revel', 'firmament']; // ท่าช่วยทีม: เสียงนุ่ม ไม่มีแรงระเบิด
+const CARE = ['bloom', 'song', 'moonbeam', 'vines', 'dawn', 'revel', 'firmament', 'prism']; // ท่าช่วยทีม: เสียงนุ่ม ไม่มีแรงระเบิด
 const hz = m => 440 * 2 ** ((m - 69) / 12); // เลขโน้ต MIDI > ความถี่
 
 // ---------- ปุ่มความดังรวม (แถบลากในตั้งค่า): ทุกเสียงต้องต่อเข้า outOf(c) ห้ามต่อเข้า c.destination ตรงๆ
@@ -108,6 +108,8 @@ const HIT = {
   quake(k, e, T, big) { k.steel(T - .1, 1.2, 620); k.boom(T, 1); for (let i = 0; i < (big ? 10 : 7); i++) k.thud(T + .06 + i * .045, .4); k.hiss(T, 1.2, .35, 220, 70, { type: 'lowpass' }); k.fire(T, .8, .8); },
   vines(k, e, T) { k.clip(T, 'cure3', .4); for (let i = 0; i < 7; i++) k.hiss(.1 + i * .06, .14, .13, 700 + i * 90, 1700, { q: 3 }); k.thud(T, .6); k.hiss(T, .9, .07, 4200, 2600, { q: .7, a: .2 }); },
   bloom(k, e, T) { k.hiss(.2, 1, .06, 5200, 3000, { q: .7, a: .3 }); if (!k.clip(T, 'cure1', .5)) [72, 76, 79, 84, 88].forEach((m, i) => k.bell(.25 + i * .07, m, .5, .9)); k.tone(T, 130, .5, .16, { to: 65 }); },
+  // แสงสะท้อนทีละจุด แล้วระฆังไล่ขึ้น
+  prism(k, e, T) { for (let i = 0; i < 6; i++) k.tone(.08 + i * T / 7, 900 + i * 160, .08, .06); [76, 79, 83, 88].forEach((m, i) => k.bell(T + i * .07, m, .5, 1)); k.tone(T, 147, .5, .14, { to: 73 }); },
   dawn(k, e, T) { k.hiss(.15, 1.1, .06, 1200, 4800, { q: .7, a: .5 }); if (!k.clip(T, 'cure1', .5)) [74, 77, 81, 86].forEach((m, i) => k.bell(.25 + i * .08, m, .5, 1)); k.tone(T, 147, .6, .16, { to: 73 }); },
   serpent(k, e, T, big) { k.clip(.24, 'growl', .4, .65); k.splash(.1, .8, .9); k.clip(T + .03, 'splash3', .7); k.boom(T, .8); for (let i = 0; i < (big ? 6 : 4); i++) k.thud(T + .06 + i * .05, .4); },
   axes(k, e, T) { for (let i = 0; i < e.n; i++) { const d = .45 + i * .14; k.swish(d - .16, .8, 4200); k.swish(d - .04, .7, 5600); k.steel(d, .7, i % 2 ? 1700 : 1450); k.thud(d, .5); } k.boom(T, .75); },

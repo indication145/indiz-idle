@@ -74,6 +74,16 @@ test('ศัตรูโจมตีเบาลง และเจ็บเพ�
   m.weakT = 0; const full = sum(); g.weaken(m, { weak: .15, weakT: 99 }); near(sum() / full, .85, .03);
   g.cast('hestia'); run(g, .7); assert.ok(g.mons.every(x => x.vuln === .1 && x.vulnT > 0 && lost(x) > 0));
 });
+test('ลดคูลดาวน์เพื่อนเป็นสัดส่วนของเวลาที่เหลือ ไม่รวมตัวเองและคนที่ล้ม (ธีอา)', () => {
+  const U = DATA.heroes.theia.skills.ult; for (const [star, s] of [[1, U], [10, { ...U, ...U.awake }]]) {
+    assert.ok(s.text.includes(`${Math.round(s.rush * 100)}%`) && s.text.includes(`${Math.round(s.heal * 100)}%`));
+    const g = arena(['suriyan', 'theia', 'chandra', 'pan'], star), me = unit(g, 'theia'), a = unit(g, 'suriyan'), b = unit(g, 'chandra'), c = unit(g, 'pan'); a.sk = 8; b.sk = 0; c.sk = 8; c.dead = true; c.hp = 0; a.hp = a.max * .3;
+    const cd = g.stat('theia').cd; assert.ok(g.cast('theia')); run(g, s.at - .02); near(a.sk, 8 - s.at, .01); run(g, .06); near(a.sk, (8 - s.at) * (1 - s.rush), .01); assert.equal(b.sk, 0); assert.ok(c.sk > 7); near(me.sk, cd - s.at, .01);
+    near(a.hp / a.max, .3 + g.sk('theia', 'ult').heal, .02);
+  }
+  const g = arena(['theia', 'selene', 'eos', 'pan'], 15); g.s.auto = true; for (const u of g.units) u.sk = 0; let n = 0; const cast = g.cast.bind(g); g.cast = id => { const r = cast(id); if (r && id === 'theia') n++; return r; };
+  for (const u of g.units) u.hp = u.max * .5; run(g, 60); assert.ok(n >= 3 && n <= 6, 'อัลติของตัวเองไม่ถี่ขึ้น ใช้ไป ' + n);
+});
 test('ชุบชีวิต และออโต้รอจนจำเป็น (เซเลเน่)', () => {
   const g = arena(['selene', 'suriyan', 'chandra']), s = unit(g, 'suriyan'), c = unit(g, 'chandra'), me = unit(g, 'selene');
   assert.equal(g.wantUlt(me), false);

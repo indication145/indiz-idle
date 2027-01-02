@@ -18,7 +18,7 @@ let got = 0; // ภาพที่โหลดเสร็จแล้ว บอ
 const ready = Promise.all(names.map(n => new Promise(r => { const i = img[n] = new Image(); i.onload = i.onerror = () => { got++; if (window.Boot) Boot.pics(got / names.length); r(); }; i.src = `assets/${n}.png`; })));
 for (const n of late) (img[n] = new Image()).src = `assets/${n}.png`;
 // ภาพเอฟเฟกต์อัลติ (sprites/fx/make_fx.py) โหลดตามหลัง ไม่ให้หน้าเข้าเกมรอนาน
-const FX = 'cerberus hellgate soulhand axe axe_s dragon dragon_s dragon_back bear sun sunblade lavaspike lavadragon tidelance whirl icespout forgehammer slab sunsigil stararrow shadowwolf wing moonpool hammer arrow scythe saber bow meteor lava hippocampus moon stag treant flower shark brazier lyre owl golem moonwing ram wolf phoenix slash wave flame vine blossom bomb burst claws sword_s trident_s hammer_s arrow_s scythe_s saber_s bow_s anchor anchor_s whale astrolabe astrolabe_s star star_s meteor_s moonwing_s ram_s lyre_s sun_s flower_s nscythe scales chain orb judge moonblade spiritstag tideshield tideshield_s pelionspear pelionspear_s wavehorse fireeagle titanshield titanshield_s grimoire grimoire_s drakehead runepage vineleopard chalice chalice_s grapes skytitan eclipseglobe starglobe'.split(' ');
+const FX = 'prism sunmirror sunmirror_s sunclock cerberus hellgate soulhand axe axe_s dragon dragon_s dragon_back bear sun sunblade lavaspike lavadragon tidelance whirl icespout forgehammer slab sunsigil stararrow shadowwolf wing moonpool hammer arrow scythe saber bow meteor lava hippocampus moon stag treant flower shark brazier lyre owl golem moonwing ram wolf phoenix slash wave flame vine blossom bomb burst claws sword_s trident_s hammer_s arrow_s scythe_s saber_s bow_s anchor anchor_s whale astrolabe astrolabe_s star star_s meteor_s moonwing_s ram_s lyre_s sun_s flower_s nscythe scales chain orb judge moonblade spiritstag tideshield tideshield_s pelionspear pelionspear_s wavehorse fireeagle titanshield titanshield_s grimoire grimoire_s drakehead runepage vineleopard chalice chalice_s grapes skytitan eclipseglobe starglobe'.split(' ');
 ready.then(() => { for (const n of FX) (img['fx_' + n] = new Image()).src = `assets/fx_${n}.webp`; });
 
 // แถวและจำนวนเฟรมในสไปรต์ชีต  [แถว, จำนวนเฟรม, วินาทีต่อเฟรม]
@@ -49,6 +49,7 @@ const SHEET = {
   prometheus: { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .08], h: 122 },
   medea:     { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .075], h: 120 },
   dionysus:  { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .075], h: 124 },
+  theia:     { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .08], h: 132 },
   hades:     { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .08], h: 130 },
   atlas:     { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .08], h: 126 },
   // ภูตธาตุ (sprites/elf/make_elf.py)
@@ -183,6 +184,7 @@ class View {
         if (DATA.souls.list[e.id]) { this.banner = { text: DATA.souls.list[e.id].name, sub: 'ดันเจี้ยนพิเศษ ระดับ' + DATA.souls.name, t: 0, c: '#ffb691' }; break; }
         this.banner = { text: DATA.dungeons[e.id].name, sub: (DATA.dungeons[e.id].gold ? 'ดันเจี้ยนทอง ระดับ' : DATA.dungeons[e.id].mat ? 'ดันเจี้ยนวัตถุดิบ ระดับ' : 'ดันเจี้ยนรูน ระดับ') + DATA.dungeon.floors[e.f - 1].name, t: 0, c: '#d6b4ff' }; break;
       case 'stun': this.popup(e.x, y - 104, 'มึน!', '#ffe97a', 14); break;
+      case 'rush': this.popup(e.x, y - 126, 'ลดคูลดาวน์', '#ffe08a', 11); this.burst(e.x, y - 50, 'fire', 5, 40); break;
       case 'proc': this.popup(e.x, y - 118, e.text, '#9beeff', 12); break;
       case 'fail': this.banner = { text: e.why, sub: e.dg ? e.dg.id === 'tower' ? 'ไม่เสียอะไร อัปทีมแล้วลองใหม่' : e.dg.id === 'maze' ? 'ทีมที่ลงล้มแล้ว ใช้คนที่เหลือสู้ต่อ' : DATA.souls.list[e.dg.id] ? 'ไม่เสียรอบ จัดทีมตามข้อมูลบุกยึดแล้วลองใหม่' : DATA.dungeons[e.dg.id].gold ? 'ไม่เสียสิทธิ์ อัปทีมแล้วลองใหม่' : 'ไม่เสียกุญแจ อัปทีมแล้วลองใหม่' : 'ถอยไปเก็บทองก่อน แล้วค่อยลุยใหม่', t: 0, c: '#ffb3a4' }; break;
     }

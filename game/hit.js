@@ -6,7 +6,7 @@ const S = 96, N = 7, MAX = 10; // S = ขนาดผืนของรอย, N
 const WEAPON = {
   suriyan: 'slash', proteus: 'slash', nyx: 'reap', triton: 'cross', artemis: 'cross', atalanta: 'chop', lycaon: 'claw', tharawadi: 'pierce', achilles: 'pierce', hades: 'fork',
   hephaestus: 'smash', glaucus: 'smash', prometheus: 'smash', atlas: 'smash', pan: 'bash', hypnos: 'bash', phana: 'arrow', orion: 'arrow',
-  chandra: 'magic', circe: 'magic', medea: 'magic', selene: 'light', eos: 'light', asteria: 'light', chloris: 'petal', hestia: 'blast', thetis: 'sound', dionysus: 'splash',
+  chandra: 'magic', circe: 'magic', medea: 'magic', selene: 'light', eos: 'light', theia: 'light', asteria: 'light', chloris: 'petal', hestia: 'blast', thetis: 'sound', dionysus: 'splash',
   elf_fire: 'blast', elf_water: 'splash', elf_leaf: 'bash', elf_moon: 'light',
 };
 const COLOR = { fire: ['#c8321a', '#ff7a2a', '#ffd24a', '#fffbe0'], water: ['#1c62b8', '#2a9fe8', '#7be8ff', '#ffffff'], leaf: ['#2f7a3c', '#5cb84e', '#b8ec6a', '#fbffe6'], moon: ['#5a32b8', '#8f62f0', '#d3b4ff', '#fffbe0'], petal: ['#b8326e', '#ff7fb0', '#ffc2da', '#ffffff'], grape: ['#5e2390', '#a044d8', '#d99aff', '#fff4ff'] };
