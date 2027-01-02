@@ -196,3 +196,7 @@ test('แถว 4: มีผลในอารีน่า ทรหดลดด
   const { Arena, bot } = require('../game/arena.js'), a = bot(1300, 5), b = bot(1300, 9), X = DATA.runes.row4.kinds; const up = s => ({ ...s, runes: s.runes.map(r => ({ ...r, star: 6, x: X.tough.colors.includes(r.c) ? ['tough', 4] : ['blade', 4] })) }), base = s => ({ ...s, runes: s.runes.map(r => ({ ...r, star: 6 })) });
   const wins = (p, q) => { let n = 0; for (let i = 1; i <= 30; i++) n += new Arena(p, q, i * 97).run() + !new Arena(q, p, i * 97).run(); return n; }; assert.ok(wins(up(a), base(b)) >= wins(base(a), base(b)));
 });
+test('ดันรูนยากกว่าดันอื่นทุกระดับ และตอนสู้ใช้เลขเดียวกับที่หน้าจอบอก', () => {
+  const g = new Game({ stage: 900, best: 900, heroes: { suriyan: { lv: 5, star: 1, dup: 0 } }, team: ['suriyan'] }); let was = 0;
+  DATA.dungeon.floors.forEach((F, i) => { const f = i + 1; assert.ok(F.rune > F.lv && F.rune > was); was = F.rune; for (const id of Object.keys(DATA.dungeons)) { g.s.runes.floor[id] = f; const v = g.dgType(id) === 'rune' ? F.rune : F.lv; assert.equal(g.floorLv(id, f), v); assert.ok(g.enterDungeon(id, f)); assert.equal(g.level(), v); g.leaveDungeon(); } });
+});

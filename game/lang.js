@@ -23,6 +23,7 @@ var ERR = {
   'ระบบอัญเชิญปิดปรับปรุงชั่วคราว': 'Summoning is under maintenance',
   'บัญชีนี้มีผลอัญเชิญที่ยังไม่เข้าเซฟ โหลดหน้าเกมใหม่': 'This account has a summon that is not in your save yet. Reload the game',
   'ต้องเข้าด้วยบัญชี Google': 'Please sign in with a Google account',
+  'เครื่องนี้ต้องเข้าด้วย Google อีกครั้ง': 'Please sign in with Google again on this device',
   'ทีมนี้ยังไม่มีฮีโร่': 'This team has no heroes yet',
   'นี่คือรหัสของคุณเอง': 'This is your own code',
   'บัญชีนี้ถูกเปิดที่เครื่องอื่น': 'This account was opened on another device',

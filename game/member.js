@@ -33,6 +33,10 @@ async function send(name, body, keepalive, jwt) {
   const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(said(j.error) || 'ติดต่อเซิร์ฟเวอร์ไม่ได้'), { code: r.status }); return j;
 }
 let me = null; try { me = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* ใช้แบบไม่มีบัญชี */ }
+// กุญแจของเครื่องนี้ { email, dev }: ได้ตอนเข้าด้วย Google ใช้กลับมาเล่นต่อได้โดยไม่ต้องเข้า Google ใหม่ (indiz_resume)  ออกจากบัญชีแล้วลบทิ้ง
+const VKEY = part('indiz-idle-device', srv.id); let dev = null; try { dev = JSON.parse(localStorage.getItem(VKEY)); } catch (e) { /* ยังไม่เคยเข้าที่เครื่องนี้ */ }
+const keepDev = v => { dev = v; try { v ? localStorage.setItem(VKEY, JSON.stringify(v)) : localStorage.removeItem(VKEY); } catch (e) { /* ใช้ได้เฉพาะรอบนี้ */ } };
+const forget = (k, others = false) => SB && k ? call('forget', { dev: k, others }) : Promise.resolve(null);
 const keep = v => { me = v; try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch (e) { /* เข้าได้เฉพาะรอบนี้ */ } };
 // ---------- เข้าด้วย Google (PKCE): ไปหน้า Google แล้วกลับมาพร้อม ?code= ใช้ได้เฉพาะเบราว์เซอร์ที่กดเข้าเอง (มีรหัสลับ GKEY)
 const b64 = u => btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -71,7 +75,12 @@ const Member = window.Member = {
   google: !!SB, coming: !!SB && !!from, goGoogle, back: null, // back = ผลที่เพิ่งกลับมาจาก Google รอให้หน้าเกมหยิบไปใช้  coming = กำลังแลกสิทธิ์หลังกลับมาจาก Google
   ready: !web ? Promise.resolve() : fromGoogle().then(r => { Member.back = r; return call('config'); }).then(c => { Member.open = !!c.open; if (!t0) loose = true; }, () => { /* ไม่มีเซิร์ฟเวอร์ */ }),
   join: email => call('join', { email }), // -> { email, token, isNew, save }  เฉพาะเซิร์ฟเวอร์ Node
-  use(r) { keep({ email: r.email, token: r.token }); }, // เลือกเซฟแล้วจึงถือว่าเข้าบัญชี ไม่งั้นเซฟเครื่องนี้จะทับเซฟในบัญชี
+  use(r) { keep({ email: r.email, token: r.token }); if (r.dev) { const o = dev && dev.dev; keepDev({ email: r.email, dev: r.dev }); if (o) forget(o).catch(() => {}); } }, // เข้า Google ซ้ำที่เครื่องเดิม: กุญแจเก่าทิ้ง
+  get device() { return SB && dev && dev.dev ? dev.email : ''; }, // อีเมลของบัญชีที่เครื่องนี้กลับมาเล่นต่อได้ ('' = ต้องเข้า Google)
+  async resume() { try { return await call('resume', { dev: dev.dev }); } catch (e) { if (e.code === 401) keepDev(null); throw e; } }, // ผลเหมือนเข้าด้วย Google
+  async forgetMe() { const k = dev && dev.dev; keepDev(null); await forget(k).catch(() => {}); },
+  forgetNew: r => forget(r.dev).catch(() => {}), // เข้า Google แล้วแต่ไม่เลือกเซฟ = ไม่จำเครื่อง
+  async forgetOthers() { try { const r = await forget(dev && dev.dev, true); return r && r.ok ? r.n : null; } catch (e) { return null; } }, // เลือกเซฟแล้วจึงถือว่าเข้าบัญชี ไม่งั้นเซฟเครื่องนี้จะทับเซฟในบัญชี
   // คืน false = บัญชีถูกใช้ที่เครื่องอื่นแล้ว หรือถูกระงับ (เหตุผลอยู่ใน Member.banned)
   async save(s, leaving, left = 3) {
     if (!me || !me.token || Member.hold || !Object.keys(s.heroes).length) return true; // เซฟที่ยังไม่มีฮีโร่ เซิร์ฟเวอร์ไม่รับ รอส่งหลังอัญเชิญครั้งแรก

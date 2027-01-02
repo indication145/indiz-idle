@@ -2,6 +2,7 @@
 // ทำภารกิจวัน สัปดาห์ เดือน และรับเพชรดาวฮีโร่ (ปิด: DEEDS=0) อารีน่าวันละ 10 ครั้ง ชนะ 60% (ปิด: ARENA=0 สู้จำนวนอื่น: ARENA=24)
 // ลงดันเจี้ยนทองครบทุกวัน (ปิด: GOLD=0) เช็คอินทุกวัน (ปิด: CHECK=0) ขึ้นหอคอยเมื่อด่านตันจนแพ้ (ปิด: TOWER=0) แต่ละรอบจำลองรันขนานกัน
 const Core = require('../game/core.js'), { Game, DATA, towerFloor, raidPrize, fmt } = Core, T0 = Date.parse('2027-01-04T05:00:00Z'), MIN = +process.argv[2] || 60, DAYS = +process.argv[3] || 30, DG = +process.argv[4] || 0, RUNS = 4, N = Object.keys(DATA.heroes).length, log = {}, done = [];
+require('../game/core.js').DATA.plus.sweep = false; // ใช้ sweep() แทนการลงสู้เอง (ในเกมจริงเฉพาะพรีเมียม+)
 if (process.env.LVCAP === '0') DATA.lvCap.base = [1e6, 1e6, 1e6]; else if (process.env.LVCAP) Object.assign(DATA.lvCap, JSON.parse(process.env.LVCAP)); // ลองเพดานเลเวลอื่น: LVCAP='{"gold":2}' ปิด: LVCAP=0
 // อีเวนต์: FEST=1 เริ่มวันแรกของการจำลอง ทำครบทุกอย่างทุกวัน แลกตั๋วกับหินก่อน (ไม่ใส่ = ปิด)
 DATA.fest.start = { 1: process.env.FEST ? new Date(T0 + (process.env.FEST - 1) * 864e5).toISOString().slice(0, 10) : '' };
@@ -19,12 +20,12 @@ function run(k) {
     if (process.env.MAZE !== '0' && d % 7 === 0 && g.mazeReady()) for (const q of DATA.maze.prize.flat()) g.gain(q); // เขาวงกต รับครบทุกขั้น (ปิด: MAZE=0)
     
     // ฟาร์มดันเจี้ยนชั้นที่ไหวให้ฮีโร่ดาวสูงสุด แล้วอัพดาว
-    const top = () => g.owned().sort((a, b) => g.s.heroes[b].star % DATA.maxStar - g.s.heroes[a].star % DATA.maxStar)[0], fl = DATA.dungeon.floors.filter(f => f.lv <= g.s.best * .8).length;
+    const top = () => g.owned().sort((a, b) => g.s.heroes[b].star % DATA.maxStar - g.s.heroes[a].star % DATA.maxStar)[0], fl = DATA.dungeon.floors.filter(f => f.lv <= g.s.best * .8).length, rl = DATA.dungeon.floors.filter(f => f.rune <= g.s.best * .8).length;
     for (let i = 0; i < DG && fl; i++) { const h = top(), w = g.s.heroes[h].star >= 9 || g.mat(DATA.heroes[h].kind) + g.meltList().reduce((a, x) => a + (x.mat === DATA.heroes[h].kind ? x.spare * x.val : 0), 0) >= 700 ? 'soul' : DATA.heroes[h].kind, id = 'm_' + w; g.s.runes.floor[id] = fl; g.s.matKeys.keys = 5; g.sweep(id, fl); }
     if (process.env.GOLD !== '0' && fl) { g.s.runes.floor.g_gold = fl; g.s.goldRun.n = 0; for (let i = 0; i < DATA.dungeon.goldDaily; i++) g.sweep('g_gold', fl); }
     // ดันรูนครบกุญแจ ใส่ให้ทีม แยกเม็ดที่ไม่ใช้เป็นหิน แล้วตีบวกด้วยทองในลูปซื้อของข้างล่าง (ปิด: RUNE=0)
-    if (process.env.RUNE !== '0' && fl) {
-      const R = Object.keys(DATA.dungeons).filter(k => g.dgType(k) === 'rune'); for (let i = 0; i < DATA.dungeon.keyCap; i++) { const id = R[i % R.length]; g.s.runes.floor[id] = fl; g.s.runes.keys = 5; g.sweep(id, fl); }
+    if (process.env.RUNE !== '0' && rl) {
+      const R = Object.keys(DATA.dungeons).filter(k => g.dgType(k) === 'rune'); for (let i = 0; i < DATA.dungeon.keyCap; i++) { const id = R[i % R.length]; g.s.runes.floor[id] = rl; g.s.runes.keys = 5; g.sweep(id, rl); }
       for (const id of g.s.team) g.autoEquip(id); g.salvage(g.s.runes.list.filter(r => !r.by && r.star < 6).map(r => r.id)); g.salvage(g.s.runes.list.filter(r => !r.by).slice(0, -80).map(r => r.id));
     }
     while (g.meltFor(top()), g.starUp(top())); for (const id of g.owned()) while (g.starCost(id) && !g.starCost(id).mat && g.starUp(id)); // ทุ่มให้ตัวหลัก ตัวอื่นขึ้นแค่ดาวเหลือง
@@ -39,7 +40,7 @@ function run(k) {
         if (g.towerOk(nf, tm)) { const ts = g.s.teams.slice(); ts[1] = tm; g.setTeams(ts, g.s.teamNo); { for (let q = 0; q < 400; q++) { const c = tm.filter(id => g.cost(id) < g.s.gold * .2).sort((a, b) => g.cost(a) - g.cost(b))[0]; if (!c || !g.levelUp(c, 1)) break; } g.enterDungeon('tower', nf, 1); } }
       }
       if (!g.dg && !g.s.push && i % 2400 === 0) g.setPush(true);
-      if (g.festBox()) for (const k of ['ticket', 'soul', 'frame', 'keys', 'card', 'hero']) while (g.festCan(k) && (k !== 'keys' || fl)) if (g.festBuy(k).key) { const R = Object.keys(DATA.dungeons).filter(q => g.dgType(q) === 'rune'); for (let j = 0; j < 5; j++) { g.s.runes.floor[R[j % 3]] = fl; g.sweep(R[j % 3], fl); } }
+      if (g.festBox()) for (const k of ['ticket', 'soul', 'frame', 'keys', 'card', 'hero']) while (g.festCan(k) && (k !== 'keys' || rl)) if (g.festBuy(k).key) { const R = Object.keys(DATA.dungeons).filter(q => g.dgType(q) === 'rune'); for (let j = 0; j < 5; j++) { g.s.runes.floor[R[j % 3]] = rl; g.sweep(R[j % 3], rl); } }
       while (g.canPull(1, t)) g.pull(1, t); // สุ่มทันทีที่พอ
       if (process.env.DEEDS !== '0') g.claimDeeds(t); g.claimGuide(); g.claimBook(); g.claimBook();
       const best = g.owned().sort((a, b) => g.power([b]) - g.power([a])).slice(0, 4); if (!g.dg && best.some(i => !g.s.team.includes(i))) g.setTeam(g.lineUp(best));

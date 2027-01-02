@@ -1,5 +1,6 @@
 // ตรวจเซฟผิดปกติ (game/admin/guard.js): คนเล่นตามกติกาต้องไม่โดนเตือน คนแก้เซฟต้องโดน  ฐานข้อมูลทดสอบใน supabase/guard.test.js
 const test = require('node:test'), A = require('node:assert'), fs = require('fs'), path = require('path'), Core = require('../game/core.js'), G = require('../game/admin/guard.js'), { DATA, Game } = Core;
+require('../game/core.js').DATA.plus.sweep = false; // ใช้ sweep() แทนการลงสู้เอง (ในเกมจริงเฉพาะพรีเมียม+)
 const T0 = Date.parse('2027-02-01T05:00:00Z'), iso = d => new Date(T0 + d * 864e5).toISOString(), copy = o => JSON.parse(JSON.stringify(o)), R = DATA.runes;
 const pick = s => { const o = copy(s), l = o.runes.list; o.next = o.runes.next; const top = {}; let over = 0; for (const r of l) { over = Math.max(over, r.sub.reduce((a, q) => a + (q[2] || 1), 0) - 3 - Math.floor(r.lv / R.subEvery)); for (const q of r.sub) top[q[0]] = Math.max(top[q[0]] || 0, q[1] / r.star / (q[2] || 1 + Math.floor(r.lv / R.subEvery))); } o.runes = { n: l.length, star: Math.max(0, ...l.map(r => r.star)), lv: Math.max(0, ...l.map(r => r.lv)), top, over }; return o; };
 // คนขยันสุด 10 วัน: เคลียร์ภารกิจ ดันครบ อารีน่าชนะทุกครั้ง สุ่มหมด ตีบวกรูน อัพดาว
