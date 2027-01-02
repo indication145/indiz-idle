@@ -14,4 +14,13 @@ test('เซิร์ฟเวอร์ทดสอบเข้าได้เ�
   await db.exec("update indiz.members set best = 78 where email = 'out@x.com'"); // ทีมงานแก้ช่องอื่นของคนนอกได้
   for (const r of ['anon', 'authenticated']) { await db.exec('set role ' + r); await A.rejects(db.query('select * from indiz.devs')); await db.exec('reset role'); }
   await db.exec("insert into indiz.devs (email) values ('out@x.com')"); A.equal((await enter('out@x.com')).save.best, 77);
+  // หน้าทีมงานในหน้าแอดมิน
+  const boss = `insert into auth.users (id, email) values (md5('boss')::uuid, 'Boss@gmail.com') on conflict do nothing`; await db.exec(boss); await db.exec("insert into indiz.admins (uid, email) values (md5('boss')::uuid, 'Boss@gmail.com'); insert into indiz.devs (email) values ('boss@gmail.com')");
+  const as = async (uid, q, role = 'authenticated') => { await db.exec(`select set_config('request.uid', ${uid}, false); set role ${role}`); try { return (await one(q)).r; } finally { await db.exec('reset role'); } }, B = "md5('boss')::uuid::text", bad = (p, c) => A.rejects(p, e => e.code === c || A.fail(e.code + ' ' + e.message));
+  const list = async () => (await as(B, 'select public.indiz_admin_devs() r')).list, set = (e, on) => as(B, `select public.indiz_admin_dev('${e}', ${on}) r`);
+  await bad(as("md5('out@x.com')::uuid::text", 'select public.indiz_admin_devs() r'), 'PT403'); await bad(as("md5('out@x.com')::uuid::text", "select public.indiz_admin_dev('z@x.com', true) r"), 'PT403'); await bad(as(B, 'select public.indiz_admin_devs() r', 'anon'), '42501');
+  const l = await list(); A.equal(l.length, 3); A.ok(l.find(d => d.email === 'boss@gmail.com').boss); A.ok(l.find(d => d.email === 'out@x.com').seen); A.ok(!JSON.stringify(l).includes('token'));
+  await bad(set('ไม่ใช่อีเมล', true), 'PT400'); await bad(set('d.e.v.one@gmail.com', true), 'PT409'); await bad(set('no@x.com', false), 'PT404'); await bad(set('b.oss@gmail.com', false), 'PT403');
+  await set(' New@X.com ', true); await enter('new@x.com'); await set('new@x.com', false); A.equal((await one("select token from indiz.members where email = 'new@x.com'")).token, null); await no(enter('new@x.com')); A.ok((await one("select token from indiz2.members where email = 'new@x.com'")).token);
+  A.deepEqual((await db.query("select act, data->>'who' w from indiz.audit where act like 'dev%' order by id")).rows, [{ act: 'dev_add', w: 'new@x.com' }, { act: 'dev_del', w: 'new@x.com' }]);
 });
