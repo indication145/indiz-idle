@@ -273,3 +273,9 @@ lycaon_awake
   zie bcdIY58WBBzAMmef52NW say: [cool, calm, confident young warrior, clear voice] ราชันหมาป่า มาแล้ว!
   tent Kc5ZqCsKkGCOr0HsRKFC say: [cool, calm, confident young warrior, clear voice] ราชันหมาป่า มาแล้ว!
   ake JTfQv1rq84UdcXVunY5m say: [cool, calm, confident young warrior, clear voice] ราชันหมาป่า มาแล้ว!
+
+== เสียงพูดอาร์เทมิส รอบ 3 2027-01-02 ผู้ใช้ขอโทนแบบเซอร์ซี (อย่างละ 3 เทค seed 1-3 CRY=1) แบบ 9-20 ไม่ใช้แล้ว
+  21-26 ปกติ 30-35 อเวค = marwell fDkWFUaAfGHOA27ybIHw (คนเดียวกับเซอร์ซีแบบ 11-12) เรียง say cry ทีละประโยค  27-29 และ 36-38 = ploy 0sPnRRCWw7m7D9d32tp5 say อย่างเดียว
+  say: [bright, energetic, excited battle cry] <ประโยค>  cry: [bright energetic battle shout] ย้า! [pause] [excited, powerful] <ประโยค>
+  ปกติ: ดาบจันทร์ จงร่ายรำ! / เล็งไว้แล้ว ไม่พลาดแน่! / ตามข้ามา ออกล่ากัน!
+  อเวค: กวางเทพ จงพุ่งทะยาน! / พงไพร จงขานรับข้า! / หนีไม่พ้น หรอกนะ!
