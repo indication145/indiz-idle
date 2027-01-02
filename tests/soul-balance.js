@@ -1,6 +1,6 @@
 // จำลองดันเจี้ยนพิเศษ: node tests/soul-balance.js [เลเวลฮีโร่] [รูนรวม 0-1] [รอบ]   ตัวเลข = % ที่ชนะ
 // เลเวลอ้างอิงจาก tests/gems.js 60: วันที่ 7 14 21 = 310 420 490 (ด่าน 200 260 300)  ลองค่าอื่น: HP= ATK= (duel ของบอส)
-// เกณฑ์ที่ผู้ใช้กำหนด (วันที่ 14-21): น้ำเงินครบม่วง 1 ผ่าน, ขาดตัวดาเมจต้องม่วง 6, ไม่มีน้ำเงินม่วง 6 พอผ่าน
+// เกณฑ์เดิมตอนความยาก 300 (ตอนนี้ 400 ดู CLAUDE.md) (วันที่ 14-21): น้ำเงินครบม่วง 1 ผ่าน, ขาดตัวดาเมจต้องม่วง 6, ไม่มีน้ำเงินม่วง 6 พอผ่าน
 const C = require('../game/core.js'), { Game, DATA } = C, ID = process.env.SOUL || Object.keys(DATA.souls.list)[0], S = DATA.souls.list[ID];
 const LV = +process.argv[2] || 420, RUNE = +(process.argv[3] ?? .3), N = +process.argv[4] || 20;
 if (process.env.HP) S.duel.hp = +process.env.HP; if (process.env.ATK) S.duel.atk = +process.env.ATK;
