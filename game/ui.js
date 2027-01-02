@@ -630,19 +630,16 @@ const FACE = { hades: [.46, .16, 1.5], hades_purple: [.46, .17, 1.5], hades_red:
 const faceAt = (id, f) => f && (FACE[id + '_' + f] || FACE[id + '_form']) || FACE[id] || [.5, .28];
 const portrait = (id, f = game.form(id)) => { const [x, y, z = 1] = faceAt(id, f); return `<span class="pf ${ELEM[id]}" style="--fx:${x};--fy:${y};--fz:${z}">${pic(id, f)}</span>`; };
 // แถบภาพตัวละครพุ่งเข้ามาตอนใช้อัลติ
-// คัตซีนอัลติ (ผู้ใช้ให้เพิ่ม 2027-01-02): ชื่อฮีโร่กับชื่อท่าบนฉากดำ (ฉากดำกับตัวที่เด่นวาดใน stage ของ ult.js) ไม่มีภาพใหญ่ (ผู้ใช้กำหนด) ปล่อยพร้อมกันหลายคน = เรียงชื่อลงมา  ปุ่มอยู่ในสนามรบ จำในเครื่องไม่อยู่ในเซฟ
+// คัตซีนอัลติ (ผู้ใช้ให้เพิ่ม 2027-01-02): ชื่อฮีโร่กับชื่อท่าบนฉากดำ (ฉากดำกับตัวที่เด่นวาดใน stage ของ ult.js) เป็นแถบเล็กมีหน้าตัวละคร ชิดซ้าย (ผู้ใช้กำหนด) ปล่อยพร้อมกันหลายคน = เรียงแถบลงมา  ปุ่มอยู่ในสนามรบ จำในเครื่องไม่อยู่ในเซฟ
 const CUTKEY = 'indiz-idle-cutscene'; View.cut = true; try { View.cut = localStorage.getItem(CUTKEY) !== '0'; } catch (e) { /* ใช้แบบเปิด */ }
 function cutScene(e) {
   const box = $('cutin'), d = document.createElement('div'), s = Math.max(.95, View.cutLife(e) / anim()); for (const o of [...box.children]) if (!o.matches('.cs') || o.dataset.id === e.id) o.remove();
-  d.className = `cs ${ELEM[e.id]}${e.awake ? ' awake' : ''}`; d.dataset.id = e.id; d.style.cssText = `--s:${s}s`; d.innerHTML = `<span><small>${e.awake ? '<i>อเวค</i> ' : ''}${H[e.id].name}</small><b>${e.name}</b></span>`;
+  d.className = `cs cut ${ELEM[e.id]}${e.awake ? ' awake' : ''}`; d.dataset.id = e.id; d.style.cssText = `--s:${s}s`; d.innerHTML = `${portrait(e.id)}<span><small>${e.awake ? '<i>อเวค</i> ' : ''}${H[e.id].name}</small><b>${e.name}</b></span>`;
   box.append(d); setTimeout(() => d.remove(), s * 1000); cutPlace();
 }
-// ชื่อท่าต้องไม่ทับปุ่มคัตซีน ออโต้ ความเร็ว (ผู้ใช้ให้เห็นปุ่มตลอด): ทับแล้วเลื่อนขึ้นไปอยู่เหนือปุ่ม ที่ไม่พอก็เหลือแต่ชื่อท่า (.mini)  ใช้ offset เพราะชื่อกำลังขยับอยู่
+// แถบต้องไม่ทับปุ่มออโต้กับความเร็ว (ผู้ใช้ให้เห็นปุ่มตลอด): กว้างได้ถึงขอบซ้ายของปุ่ม  จอนอนอยู่กลางบน ไม่ชนอะไร
 function cutPlace() {
-  const box = $('cutin'), B = $('battle').getBoundingClientRect(); box.style.bottom = ''; box.classList.remove('mini'); if (land.matches) return;
-  const bt = [...document.querySelectorAll('.actions button')].map(b => b.getBoundingClientRect()), up = Math.min(...bt.map(r => r.top)) - 13, o = box.getBoundingClientRect();
-  const hit = [...box.querySelectorAll('.cs')].some(c => { const w = Math.max(...[...c.querySelectorAll('b,small')].map(x => x.offsetWidth)) / 2 + 4, m = o.left + o.width / 2, t = o.top + c.offsetTop; return bt.some(r => m + w > r.left && m - w < r.right && t < r.bottom + 16 && t + c.offsetHeight > r.top - 10); });
-  if (hit) box.style.bottom = parseFloat(getComputedStyle(box).bottom) + o.bottom - up + 'px'; const c = box.querySelector('.cs'); if (c && box.getBoundingClientRect().top + c.offsetTop < B.top + 2) box.classList.add('mini');
+  const box = $('cutin'), x = Math.min(...[...document.querySelectorAll('.actions button')].map(b => b.getBoundingClientRect().left)) - $('battle').getBoundingClientRect().left; box.style.setProperty('--cw', land.matches ? '250px' : Math.max(170, Math.min(270, x - 10)) + 'px');
 }
 function cutReady() {
   $('cut').setAttribute('aria-pressed', View.cut);
