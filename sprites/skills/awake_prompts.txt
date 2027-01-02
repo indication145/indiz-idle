@@ -69,3 +69,4 @@ artemis_normal = one ornate golden crescent moon shaped sickle blade with emeral
 artemis_passive = golden stag skull emblem with huge antlers and crescent moon, glowing eyes
 artemis_ult = majestic glowing golden stag head with huge antlers charging, crescent moon behind
 theia_* ทั้งร่างปกติและอเวค: prompt อยู่ใน art/novelai/fx/gen_theia.py
+heracles_* ทั้งร่างปกติและอเวค: prompt อยู่ใน art/novelai/fx/gen_heracles.py

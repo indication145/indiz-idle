@@ -84,6 +84,16 @@ test('ลดคูลดาวน์เพื่อนเป็นสัดส�
   const g = arena(['theia', 'selene', 'eos', 'pan'], 15); g.s.auto = true; for (const u of g.units) u.sk = 0; let n = 0; const cast = g.cast.bind(g); g.cast = id => { const r = cast(id); if (r && id === 'theia') n++; return r; };
   for (const u of g.units) u.hp = u.max * .5; run(g, 60); assert.ok(n >= 3 && n <= 6, 'อัลติของตัวเองไม่ถี่ขึ้น ใช้ไป ' + n);
 });
+test('ล้มครั้งแรกแล้วลุกเอง ด่านละครั้ง ชุบแล้วไม่ได้สิทธิ์ใหม่ (เฮราคลีส)', () => {
+  const P = DATA.heroes.heracles.skills.passive; for (const [star, v] of [[1, P.rise], [10, P.awake.rise]]) {
+    assert.ok((star > 9 ? P.awake : P).text.includes(`${v * 100}%`) && skillAt('heracles', 'passive', star).rise >= v); const g = arena(['heracles', 'selene'], star), u = unit(g, 'heracles'), m = g.nearest(), R = skillAt('heracles', 'passive', star).rise;
+    g.ev.length = 0; g.wound(u, m, u.max * 50); assert.ok(!u.dead); near(u.hp / u.max, R, 1e-9); assert.ok(g.ev.some(e => e.type === 'rise') && !g.ev.some(e => e.type === 'down'));
+    g.wound(u, m, u.max * 50); assert.ok(u.dead); g.revive(u, .4); assert.ok(!u.dead); g.wound(u, m, u.max * 50); assert.ok(u.dead, 'ชุบแล้วล้มอีก ไม่ลุกเอง');
+    g.startStage(g.s.stage); g.phase = 'fight'; g.spawn(); g.wound(u, g.mons[0], u.max * 50); assert.ok(!u.dead, 'ด่านใหม่ได้สิทธิ์ใหม่');
+    const w = unit(g, 'selene'); g.wound(w, g.mons[0], w.max * 50); assert.ok(w.dead);
+  }
+  const g = arena(['heracles']), u = unit(g, 'heracles'); assert.ok(g.cast('heracles')); run(g, .6); assert.ok(g.mons.every(m => lost(m) >= g.stat('heracles').atk * 2.2 * .9)); near(u.shield / u.max, .2, .01); assert.ok(u.tauntT > 3.5);
+});
 test('ชุบชีวิต และออโต้รอจนจำเป็น (เซเลเน่)', () => {
   const g = arena(['selene', 'suriyan', 'chandra']), s = unit(g, 'suriyan'), c = unit(g, 'chandra'), me = unit(g, 'selene');
   assert.equal(g.wantUlt(me), false);

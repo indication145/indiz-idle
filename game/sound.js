@@ -109,6 +109,7 @@ const HIT = {
   vines(k, e, T) { k.clip(T, 'cure3', .4); for (let i = 0; i < 7; i++) k.hiss(.1 + i * .06, .14, .13, 700 + i * 90, 1700, { q: 3 }); k.thud(T, .6); k.hiss(T, .9, .07, 4200, 2600, { q: .7, a: .2 }); },
   bloom(k, e, T) { k.hiss(.2, 1, .06, 5200, 3000, { q: .7, a: .3 }); if (!k.clip(T, 'cure1', .5)) [72, 76, 79, 84, 88].forEach((m, i) => k.bell(.25 + i * .07, m, .5, .9)); k.tone(T, 130, .5, .16, { to: 65 }); },
   // แสงสะท้อนทีละจุด แล้วระฆังไล่ขึ้น
+  lion(k, e, T, big) { k.tone(T - .12, 190, .55, .3, { to: 82, type: 'sawtooth' }); k.hiss(T - .1, .7, .4, 700, 180, { type: 'lowpass' }); k.boom(T, big ? 1 : .8); if (big) for (let i = 0; i < 6; i++) k.thud(T + .05 + i * .05, .4); },
   prism(k, e, T) { for (let i = 0; i < 6; i++) k.tone(.08 + i * T / 7, 900 + i * 160, .08, .06); [76, 79, 83, 88].forEach((m, i) => k.bell(T + i * .07, m, .5, 1)); k.tone(T, 147, .5, .14, { to: 73 }); },
   dawn(k, e, T) { k.hiss(.15, 1.1, .06, 1200, 4800, { q: .7, a: .5 }); if (!k.clip(T, 'cure1', .5)) [74, 77, 81, 86].forEach((m, i) => k.bell(.25 + i * .08, m, .5, 1)); k.tone(T, 147, .6, .16, { to: 73 }); },
   serpent(k, e, T, big) { k.clip(.24, 'growl', .4, .65); k.splash(.1, .8, .9); k.clip(T + .03, 'splash3', .7); k.boom(T, .8); for (let i = 0; i < (big ? 6 : 4); i++) k.thud(T + .06 + i * .05, .4); },

@@ -21,6 +21,7 @@ FX = {'axe': (170, 0, 0), 'axe_s': (54, 0, 0), 'dragon': (310, 60, 0), 'dragon_s
       'grimoire': (132, 0, 0), 'grimoire_s': (52, 0, 0), 'drakehead': (120, 0, 0), 'runepage': (26, 0, 0),  # เมเดีย
       'vineleopard': (170, 0, 0), 'chalice': (110, 0, 0), 'chalice_s': (44, 0, 0), 'grapes': (30, 0, 0),  # ไดโอนีซุส
       'skytitan': (260, 0, 0), 'eclipseglobe': (96, 0, 0), 'starglobe': (56, 0, 0),  # แอตลาส
+      'lionroar': (196, 0, 0), 'lionroar_s': (112, 0, 0), 'laborseal': (27, 0, 0),  # เฮราคลีส
       'prism': (150, 0, 0), 'sunmirror': (54, 0, 0), 'sunmirror_s': (30, 0, 0), 'sunclock': (230, 0, 0),  # ธีอา
       'cerberus': (230, 0, 0), 'hellgate': (128, 0, 0), 'soulhand': (54, 0, 0),  # ฮาเดส
       # สกิลบอสโลก (raid)

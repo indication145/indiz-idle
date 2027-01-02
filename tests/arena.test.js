@@ -29,6 +29,10 @@ test('ยั่วยุดึงเป้า และอัลติไม่�
   const f = new Arena(snap(T), snap(T), 5); while (f.t < 1) f.step(); f.foe.units[2].tauntT = 3; A.equal(f.me.nearest().id, f.foe.units[2].id); f.foe.units[2].tauntT = 0; A.equal(f.me.nearest().id, f.foe.units[0].id);
   const at = []; while (!f.result) { f.step(); for (const s of [f.me, f.foe]) { for (const e of s.ev) if (e.type === 'skill') at.push(f.t); s.ev.length = 0; } } A.ok(at.length > 3); for (let i = 1; i < at.length; i++) A.ok(at[i] - at[i - 1] > D.ultGap - .05);
 });
+test('เฮราคลีสลุกเองไฟต์ละครั้ง ทั้งสองฝั่ง', () => {
+  for (const star of [1, 12]) { const f = new Arena(snap(['heracles', 'suriyan'], star), snap(['heracles', 'chandra'], star), 4); f.run(); const P = DATA.heroes.heracles.skills.passive; let n = 0;
+    const g = new Arena(snap(['heracles', 'suriyan'], star), snap(['heracles', 'chandra'], star), 4); while (!g.t) g.step(); for (const [s, o] of [[g.me, g.foe], [g.foe, g.me]]) { const u = s.units[0], m = o.mons[0]; s.ev.length = 0; o.hit(m, u.max * 99, {}); A.ok(!u.dead && u.hp >= u.max * (star > 9 ? P.awake.rise : P.rise) - 1e-9); A.ok(s.ev.some(e => e.type === 'rise' && e.x === u.x)); o.hit(m, u.max * 99, {}); A.ok(u.dead); n++; } A.equal(n, 2); A.equal(f.result, new Arena(f.me.snap, f.foe.snap, 4).run() ? 'win' : 'lose'); }
+});
 test('ปรับสมดุลรายตัว: มีค่าครบทุกฮีโร่ เปลี่ยนตามอเวค และไม่กระทบนอกอารีน่า', () => {
   A.deepEqual(Object.keys(D.tune).sort(), [...ids, ...Object.keys(DATA.ur), ...Object.keys(DATA.soon)].sort()); for (const v of Object.values(D.tune)) A.ok(v.length === 2 && v.every(k => k >= .5 && k <= 2));
   for (const [star, z] of [[9, 0], [10, 1]]) { const f = new Arena(snap(T, star), snap(T, star), 1).me, g = new Game({ heroes: Object.fromEntries(T.map(id => [id, hero(star)])), team: T }); for (const id of T) { A.ok(Math.abs(f.stat(id).atk / g.stat(id).atk * g.redMul(id) - D.tune[id][z]) < 1e-9); A.ok(Math.abs(f.stat(id).hp / g.stat(id).hp * g.redMul(id) - D.hp * D.tune[id][z]) < 1e-9); } }

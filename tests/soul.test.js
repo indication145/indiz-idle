@@ -79,3 +79,9 @@ test('ยืมฮีโร่เพื่อน: ข้อมูลปลอม
   assert.ok(!g.enterDungeon('tower', 1, 0, PAL)); assert.ok(!g.enterDungeon('g_gold', 1, 0, PAL)); const c = Core.cleanAlly({ ...PAL, star: 99, lv: 1e9, name: '<b>'.repeat(99) }); assert.equal(c.star, DATA.maxStar); assert.equal(c.lv, 1e5); assert.ok(c.name.length <= 16);
   for (const id in DATA.heroes) if (!T.includes(id) && !DATA.heroes[id].elf) { const h = make({}, 7); assert.ok(h.enterDungeon(ID, 1, 0, { ...PAL, id })); for (let i = 0; i < 900 && h.dg; i++) h.tick(.05); } // ทุกตัวยืมได้ไม่พัง
 });
+test('ดันเฮราคลีส: บอสลุกเองครั้งเดียวแล้วจึงแพ้ ชนะได้ฮีโร่ ยังไม่เปิดก็ไม่เห็น', () => {
+  const Q = L.s_heracles, team = ['prometheus', 'suriyan', 'medea', 'theia'], g = make({ team, heroes: Object.fromEntries(team.map(id => [id, { lv: 3000, star: 15, dup: 0 }])) }), was = Q.start; Q.start = { 1: '', 2: '' }; at(0); assert.ok(!g.soulList().includes('s_heracles') && !g.canEnter('s_heracles', 1));
+  Q.start = { 1: '2027-02-01', 2: '' }; assert.ok(g.enterDungeon('s_heracles', 1)); assert.ok(Math.abs(g.raidSum('atk', 'fire') - .6) < 1e-9 && Math.abs(g.raidSum('ult') - .8) < 1e-9); let rise = 0, got = null;
+  for (let i = 0; i < 20000 && !got; i++) { g.tick(.05); for (const e of g.ev) { if (e.type === 'rise') { rise++; const m = g.mons.find(m => m.hero); assert.ok(m.hp > 0 && m.risen && m.hp <= m.max * .67); } if (e.type === 'loot' || e.type === 'fail') got = e; } g.ev.length = 0; }
+  assert.equal(got && got.type, 'loot'); assert.equal(rise, 1); assert.equal(got.hero.id, 'heracles'); assert.ok(g.s.heroes.heracles); assert.ok(new Game(cleanSave(copy(g.s))).s.heroes.heracles, 'โหลดเซฟแล้วฮีโร่ยังอยู่'); Q.start = was;
+});

@@ -7,7 +7,7 @@ const DATA = {
   // dev = เซิร์ฟเวอร์ทดสอบ ผู้เล่นทั่วไปไม่เห็น (ผู้ใช้กำหนด 2027-01-01) ทีมงานเปิดด้วย ?dev=1  ตัวกันจริงคือรายชื่อใน supabase/dev.sql
   servers: [{ id: 1, db: 'indiz', name: 'เซิร์ฟเวอร์ทดสอบ', dev: true }, { id: 2, db: 'indiz2', name: 'เซิร์ฟเวอร์ CBT' }],
   // สกิลอัลติประกอบจาก do: รายชื่อผลใน EFFECT (อยู่ใต้ DATA) ค่าของแต่ละผลเขียนไว้ในสกิลตรงๆ วิธีเขียนทั้งหมดดูที่ EFFECT และ PASSIVE
-  // kind = สีเอฟเฟกต์ (fire water moon leaf), shot = วินาทีที่กระสุนบินถึงเป้า (ตัวตีไกล), look = ภาพเอฟเฟกต์ใน view.js (slash wave meteor rain vines bloom dance firework song eclipse quake moonbeam claw inferno starbow dawn serpent axes anchor starfall prism)
+  // kind = สีเอฟเฟกต์ (fire water moon leaf), shot = วินาทีที่กระสุนบินถึงเป้า (ตัวตีไกล), look = ภาพเอฟเฟกต์ใน view.js (slash wave meteor rain vines bloom dance firework song eclipse quake moonbeam claw inferno starbow dawn serpent axes anchor starfall prism lion)
   // rare = ความหายาก (N R SR SSR) มีผลกับอัตราออกของกาชาเท่านั้น
   // awake = ค่าที่เปลี่ยนเมื่อฮีโร่ถึงดาวแดง (สกิลอเวค) ทับค่าเดิมของสกิลนั้น รวมทั้งชื่อท่า (ไอคอนคือ skills/<id>_<ท่า>_red.png)
   // skills: normal = โจมตีปกติ, passive = ทำงานเอง, ult = อัลติ (รอ cd วินาที) ไอคอนคือ assets/skills/<id>_<ชนิด>.png
@@ -15,7 +15,7 @@ const DATA = {
   // ดาวแดงให้คุณสมบัติพิเศษตามสาย: ค่าใน normal บวกเข้าโจมตีปกติ (multi = โอกาสตีซ้ำ, crit = โอกาสคริ, weak = ทำให้เป้าตีเบาลง)  ค่าใน ult เป็นผลเสริมหลังอัลติ (do ใช้ชื่อใน EFFECT, refund = ลดคูลดาวน์รอบถัดไป)
   skillUp: {
     at: { normal: 2, passive: 4, ult: 6 },
-    keys: { normal: ['mul'], passive: ['mul', 'critMul', 'execMul', 'counterMul', 'haste', 'guard', 'lowGuard', 'vuln', 'weak', 'healLow', 'allyUlt', 'waveShield'], ult: ['mul', 'heal', 'regen', 'shield', 'revive', 'buff', 'vuln', 'weak'] },
+    keys: { normal: ['mul'], passive: ['mul', 'critMul', 'execMul', 'counterMul', 'haste', 'guard', 'lowGuard', 'vuln', 'weak', 'healLow', 'allyUlt', 'waveShield', 'rise'], ult: ['mul', 'heal', 'regen', 'shield', 'revive', 'buff', 'vuln', 'weak'] },
     purple: { normal: { up: .1 }, passive: { up: .1 }, ult: { up: .1 } },
     red: {
       passive: { up: .2 },
@@ -285,7 +285,13 @@ const DATA = {
   // ชดเชยฮีโร่ที่ลดเป็น SR: คนที่มี had อยู่ก่อนอัปเดตรับ get 1 ตัว ครั้งเดียว  key = ช่องในเซฟ (ต้องมีใน newSave ด้วย), was = ชื่อเดิมถ้าเปลี่ยนชื่อ
   swaps: [{ key: 'swap', had: 'chandra', get: 'circe' }, { key: 'swap2', had: 'phana', get: 'orion', was: 'โอไรออน' }],
   // ฮีโร่ที่ทำเสร็จแล้วแต่ยังไม่เปิดตัว: ได้จากตู้เรทอัพที่แอดมินใส่ไว้เท่านั้น ยังไม่เข้าตู้รวม กล่อง เช็คชื่อ หอคอย คู่ซ้อม สมุด (ซ่อนด้วยวิธีเดียวกับ ur)  เข้าตู้รวมถาวร = ย้ายแถวไปไว้ใน heroes
-  soon: {},
+  soon: {
+    heracles:  { name: 'เฮราคลีส', rare: 'SSR', cls: 'defense', role: 'ผู้พิชิตราชสีห์', element: 'ธาตุไม้', kind: 'leaf', atk: 9, hp: 225, every: 1.5, melee: true, reach: 64, cd: 13, skills: {
+      normal:  { name: 'กระบองมะกอก', text: 'ฟาดศัตรูตัวหน้าสุด แรง 1 เท่า', mul: 1, awake: { name: 'กระบองสะท้านปฐพี', text: 'แรงกระแทกกระจายใส่ตัวอื่น 40%', splash: .4 } },
+      passive: { name: 'ไม่มีวันล้ม', text: 'ล้มครั้งแรกของด่าน ลุกขึ้นเองด้วยชีวิต 30%', rise: .3, awake: { name: 'วีรบุรุษอมตะ', text: 'ลุกขึ้นด้วยชีวิต 50%', rise: .5 } },
+      ult:     { name: 'ราชสีห์คำราม', text: 'ตีศัตรูทุกตัว แรง 2.2 เท่า ได้โล่ 20% ของชีวิตตัวเอง นาน 5 วินาที และยั่วยุ 4 วินาที', do: ['hitAll', 'shieldSelf', 'taunt'], look: 'lion', mul: 2.2, shield: .2, shieldT: 5, taunt: 4, awake: { name: 'สิบสองภารกิจ', text: 'แรงเป็น 3.4 เท่า โล่ 30% ยั่วยุ 5 วินาที', mul: 3.4, shield: .3, taunt: 5 } },
+    } },
+  },
   // บนเว็บจริงรายการตู้มาจากหน้าแอดมิน แท็บตู้ (ตาราง banners > Core.setBanners) ตู้เรทอัพข้างล่างใช้เมื่อไม่มีเซิร์ฟเวอร์ และเป็นค่าเริ่มต้นของตาราง  start stop = เวลาเปิดปิด (มิลลิวินาที ไม่มี = ไม่จำกัด)
   banners: { all: { name: 'ประตูแห่งโอลิมปัส' },
     up_artemis: { name: 'เทพีล่าจันทร์', up: 'artemis', mul: 2, ssr: ['artemis', 'orion', 'selene', 'lycaon', 'suriyan'] },
@@ -305,6 +311,11 @@ const DATA = {
       { id: 'tharawadi', stat: 'atk', el: 'water', v: .6 }, { id: 'proteus', stat: 'ult', v: .5 }, { id: 'triton', stat: 'atk', el: 'water', v: .3 },
       { id: 'thetis', stat: 'care', v: .5 }, { id: 'glaucus', stat: 'hp', el: 'water', v: .5 }, { id: 'hypnos', stat: 'hp', v: .3 }, { id: 'nyx', stat: 'atk', v: .3 },
       { id: 'orion', stat: 'atk', v: -.5 }, { id: 'atalanta', stat: 'hp', v: -.3 }] },
+    // ผู้ใช้ยืนยันบุกยึดชุดนี้ 2027-01-02 วันเปิดผู้ใช้กำหนดเอง  ตอนเปิดต้องย้ายเฮราคลีสจาก DATA.soon ไป DATA.heroes
+    s_heracles: { name: 'ป่าราชสีห์คลั่ง', hero: 'heracles', start: { 1: '', 2: '' }, scene: 8, mons: ['stump', 'harpy'], star: 15, duel: { hp: .8, atk: 1.3, time: Infinity }, raid: [
+      { id: 'suriyan', stat: 'atk', el: 'fire', v: .6 }, { id: 'theia', stat: 'ult', v: .3 }, { id: 'medea', stat: 'ult', v: .5 }, { id: 'eos', stat: 'care', v: .5 },
+      { id: 'prometheus', stat: 'hp', el: 'fire', v: .3 }, { id: 'hephaestus', stat: 'hp', el: 'fire', v: .5 }, { id: 'hestia', stat: 'atk', el: 'fire', v: .3 }, { id: 'hypnos', stat: 'hp', v: .3 },
+      { id: 'artemis', stat: 'atk', v: -.5 }, { id: 'atlas', stat: 'hp', v: -.3 }] },
   } },
   // อีเวนต์จำกัดเวลา (ปีใหม่ 2027 ผู้ใช้อนุมัติกติกา 2026-12-30): ทำกิจกรรมได้พลุ (coin) เอาไปแลกของ  เปิดใหม่คราวหน้าเปลี่ยน id start และของในร้าน
   // start = วันแรกแยกตามเซิร์ฟเวอร์ เริ่ม resetHour ของคืนก่อนหน้า ('' = ปิด), days = เก็บพลุได้กี่วัน, after = ร้านเปิดต่ออีกกี่วัน
@@ -564,7 +575,7 @@ const DATA = {
     need: 10, cap: 10, every: 3600, hp: 3, rage: 25, rageUp: .06, limit: 90, ultGap: .9, // cap = สะสมสิทธิ์ได้กี่ครั้ง, every = คืน 1 ครั้งทุกกี่วินาที (ผู้ใช้กำหนด 2026-12-28 ต้องตรงกับ arena.sql), hp = ชีวิตคูณกี่เท่า, หลัง rage วินาทีดาเมจเพิ่มวินาทีละ rageUp, เกิน limit วินาทีฝ่ายรับชนะ, ultGap = อัลติเว้นกันกี่วินาที
     // tune = ตัวคูณพลังโจมตีและชีวิตรายตัว [ก่อนอเวค, หลังอเวค] ใช้เฉพาะอารีน่า ให้ทุกตัวอัตราชนะใกล้กัน (SSR สูงกว่าเล็กน้อย)
     // เพิ่มฮีโร่หรือแก้สกิล: รัน node tests/arena-tune.js แล้ววางค่าที่ได้ที่นี่
-    tune: { suriyan: [0.87, 0.88], tharawadi: [0.64, 0.63], chandra: [0.96, 0.87], circe: [0.95, 0.93], phana: [1.36, 1.25], orion: [0.95, 0.93], pan: [0.67, 0.72], chloris: [1.21, 1.12], triton: [1.12, 1.18], hestia: [1.5, 1.64], thetis: [1.41, 1.5], nyx: [1.13, 1.04], hephaestus: [0.8, 0.88], selene: [0.68, 0.75], lycaon: [0.89, 1], hypnos: [0.75, 0.75], eos: [1.55, 1.18], proteus: [1.15, 1.2], atalanta: [1.09, 1.1], glaucus: [1.03, 1.03], asteria: [1.7, 1.59], artemis: [0.9, 1], achilles: [0.87, 0.89], prometheus: [0.65, 0.58], medea: [1.18, 1.28], theia: [1.19, 1.23], dionysus: [1.2, 0.99], atlas: [0.67, 0.77], hades: [0.76, 0.63] },
+    tune: { suriyan: [0.87, 0.88], tharawadi: [0.64, 0.63], chandra: [0.96, 0.87], circe: [0.95, 0.93], phana: [1.36, 1.25], orion: [0.95, 0.93], pan: [0.67, 0.72], chloris: [1.21, 1.12], triton: [1.12, 1.18], hestia: [1.5, 1.64], thetis: [1.41, 1.5], nyx: [1.13, 1.04], hephaestus: [0.8, 0.88], selene: [0.68, 0.75], lycaon: [0.89, 1], hypnos: [0.75, 0.75], eos: [1.55, 1.18], proteus: [1.15, 1.2], atalanta: [1.09, 1.1], glaucus: [1.03, 1.03], asteria: [1.7, 1.59], artemis: [0.9, 1], achilles: [0.87, 0.89], prometheus: [0.65, 0.58], medea: [1.18, 1.28], theia: [1.19, 1.23], dionysus: [1.2, 0.99], atlas: [0.67, 0.77], heracles: [0.69, 0.79], hades: [0.76, 0.63] },
     foes: 6, pool: 12, bots: [-100, -60, -20, 20, 60, 100], // foes = คู่ให้เลือกกี่คน (ผู้ใช้ให้เพิ่มจาก 3 เมื่อ 2026-12-29), pool = สุ่มจากคนที่คะแนนใกล้สุดกี่คน, bots = คะแนนคู่ซ้อมห่างจากเรา  ทั้งสามค่าต้องตรงกับ indiz_arena ใน arena.sql
     pts: 900, floor: 800, win: { gems: 200, coin: 150 }, lose: { gems: 100, coin: 50 }, // เพชรและเหรียญอารีน่าต่อครั้ง (ผู้ใช้กำหนด 2026-12-28)
     // from = คะแนนขั้นต่ำ, coin กับ gems = รางวัลจบสัปดาห์, first = เพชรตอนถึงขั้นนี้ครั้งแรก (ครั้งเดียวต่อเซฟ)  คะแนนปลอมได้ที่เครื่องผู้เล่น ผู้ใช้ให้เพิ่มเพชรจบสัปดาห์อีกรอบ 2026-12-28 อย่าให้มากกว่านี้จนกว่าเซิร์ฟเวอร์จะคิดผลเอง
@@ -651,6 +662,7 @@ const EFFECT = {
 //   waveShield            เริ่มคลื่นศัตรูใหม่ ทั้งทีมได้โล่
 //   counter + counterMul  โดนตีแล้วมีโอกาสสวนกลับ
 //   lowAt + lowGuard      ชีวิตตัวเองต่ำกว่า lowAt เจ็บน้อยลง
+//   rise                  ล้มครั้งแรกของด่าน ลุกเองด้วยชีวิตสัดส่วนนี้ (บอสดันเจี้ยนพิเศษก็ใช้)
 // ค่าที่ใส่ในโจมตีปกติได้: mul, splash (กระจาย), healSelf, healLow, multi, crit, weak + weakT
 // ค่าที่ใส่ในอัลติเพิ่มได้: need = อัลติออโต้จะรอจนมีคนล้มหรือชีวิตต่ำกว่า need (ใช้กับอัลติช่วยทีม)
 
@@ -677,7 +689,7 @@ const hallTeam = (f, prey) => {
 // อัลติของฮีโร่ฝั่งศัตรู: แปลงผลใน EFFECT เป็นแบบง่าย  ตี = เท่าของโจมตีปกติ, heal shield = สัดส่วนชีวิต
 const FOE_ULT = { hitAll: { all: 1.5 }, hitFront: { front: 3.2 }, hitRandom: { rand: 1.3, n: 4 }, heal: { heal: .15 }, regen: { heal: .1 }, revive: { heal: .1 }, shield: { shield: .15 }, shieldSelf: { self: .25 }, taunt: { self: .15 }, buff: { buff: .25 }, rush: { rush: .25 } };
 // ดันเจี้ยนพิเศษ: ข้อมูลของตู้ในรูปเดียวกับ DATA.dungeons (มี heroes = บอสเป็นฮีโร่ แบบทีมประลองในหอคอย)
-const SOUL = DATA.souls.list; for (const k in SOUL) { const d = SOUL[k], h = DATA.heroes[d.hero]; Object.assign(d, { heroes: [d.hero], lead: d.hero, el: h.kind, boss: null, bossName: `${h.name} ${h.role}`, soul: true }); }
+const SOUL = DATA.souls.list; for (const k in SOUL) { const d = SOUL[k], h = DATA.heroes[d.hero] || DATA.soon[d.hero]; Object.assign(d, { heroes: [d.hero], lead: d.hero, el: h.kind, boss: null, bossName: `${h.name} ${h.role}`, soul: true }); }
 // รูนก่อนปรับค่าออปชัน 2026-12-29 (ไม่มี g): เพิ่มค่าตามสัดส่วนใหม่ครั้งเดียว ไม่ให้เม็ดเก่าอ่อนกว่าเม็ดใหม่  จำไว้ที่ตัวรูน เพราะเซิร์ฟเวอร์ส่งรูนของคู่ต่อสู้มาเป็นรายเม็ด
 const runeUp = r => { if (r.g === 2) return r; const R = DATA.runes; r.g = 2; for (const q of r.sub || []) { const s = R.stats[q[0]]; if (s && s.was) q[1] = Math.min(q[1] * s.per / s.was, s.per * r.star * (q[2] || 1 + Math.floor(r.lv / R.subEvery))); } return r; };
 const soulOnly = id => Object.values(SOUL).some(d => d.hero === id);
@@ -1257,7 +1269,7 @@ class Game {
     this.meterNew(st, dg);
     this.dg = dg; this.s.stage = st; this.wave = 0; this.mons = []; this.shots = []; this.jobs = [];
     this.stageT = 0; this.stageGold = 0; this.boss = null; this.duel = false;
-    for (const u of this.units) { u.max = this.stat(u.id).hp; u.hp = u.max; this.clearFx(u); if (u.dead) { u.dead = false; u.x = -60; } }
+    for (const u of this.units) { u.max = this.stat(u.id).hp; u.hp = u.max; u.risen = false; this.clearFx(u); if (u.dead) { u.dead = false; u.x = -60; } }
     if (dg && dg.id === 'tower') { this.wave = DATA.wavesPerStage - 1; this.units.forEach((u, i) => { u.sk = Math.min(u.sk, DATA.tower.ready + i * .7); }); } // หอคอยเข้าฉากบอสทันที อัลติเกือบพร้อมทุกคน
     if (mz) this.mazeEnter(dg);
     for (const u of this.units) { const v = this.runeStat(u.id).charge; if (v) u.sk = Math.max(0, u.sk - this.stat(u.id).cd * v); } // รูนแถว 4 ร่ายไว
@@ -1324,6 +1336,7 @@ class Game {
     if (m.shield > 0) { const k = Math.min(m.shield, dmg); m.shield -= k; dmg -= k; }
     m.hp -= dmg; m.hurt = .16;
     this.emit('dmg', { x: m.x, y: m.y, v: dmg, crit, boss: m.boss || !!m.hero, man: !!m.hero, kind: o.kind, adv: o.adv || 0, by: o.mark ? o.by : '', again: !!(o.mark && this.again) }); // by = ใครโจมตีปกติ ใช้วาดรอยอาวุธ (hit.js) อัลติไม่ใส่  again = ครั้งที่สองของตีซ้ำ (เสียง)
+    if (m.hp <= 0 && m.lord) this.riseUp(null, m);
     if (m.hp <= 0) {
       m.hp = 0; m.die = .45; this.s.kills++; this.count('kill'); if (m.boss) this.count('boss'); this.levelGems();
       const g = this.killGold() * (m.boss ? DATA.bossGold : 1);
@@ -1353,6 +1366,8 @@ class Game {
   // โล่ไม่บวกทบ ใช้อันที่หนากว่า
   shield(w, part, t = 1e9, by = '') { const v = w.max * part * this.careOf(by); if (v < (w.shield || 0)) return; w.shield = v; w.shieldT = t; this.emit('shield', { x: w.x, y: w.y }); }
   revive(w, part, by) { Object.assign(w, { dead: false, hp: 0, act: null, t: 0 }); this.mend(w, w.max * part, by); this.emit('revive', { x: w.x, y: w.y }); }
+  // พาสซีฟ rise: ชีวิตหมดครั้งแรกของด่านแล้วลุกทันที ไม่นับว่าล้ม (โดนชุบแล้วก็ไม่ได้สิทธิ์ใหม่)  m = บอสดันเจี้ยนพิเศษที่มีพาสซีฟนี้
+  riseUp(u, m) { const v = (m ? skillAt(m.hero, 'passive', m.star) : this.sk(u.id, 'passive')).rise, w = m || u; if (!v || w.risen) return false; w.risen = true; w.hp = w.max * Math.min(1, v); this.emit('rise', { x: w.x, y: w.y, v: w.hp }); return true; }
   // ดีบัฟไม่บวกทบ อันที่แรงกว่าชนะ
   weaken(m, q) { for (const k of ['vuln', 'weak']) if (q[k] && !(m[k + 'T'] > 0 && m[k] > q[k])) { m[k] = q[k]; m[k + 'T'] = q[k + 'T']; } }
   // m = มอนสเตอร์ หรือฮีโร่อีกฝั่งในอารีน่า (บอสโลก noStun = ไม่ติดมึน)
@@ -1483,6 +1498,7 @@ class Game {
         if (block) u.shield -= block;
         u.hp -= dmg - block; u.hurt = .18;
         if (block >= dmg) this.emit('block', { x: u.x, y: u.y, v: block }); else this.emit('ouch', { x: u.x, y: u.y, v: block ? dmg - block : atk * g, guard: this.guard() < 1 || low < 1, adv: versus(m.el, el) });
+        if (u.hp <= 0) this.riseUp(u);
         if (u.hp <= 0 && this.mz && this.mz.rise && !this.mz.used) { this.mz.used = true; u.hp = u.max * this.mz.rise; this.emit('proc', { x: u.x, y: u.y, text: 'ยังไม่ถึงคราว!' }); } // พรฮาเดส ห้องละครั้ง
         if (u.hp <= 0) { u.hp = 0; u.dead = true; u.act = null; u.moving = false; this.emit('down', { x: u.x, y: u.y, id: u.id }); }
         if (u.dead || ult) return;

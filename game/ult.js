@@ -135,6 +135,15 @@ const DRAW = {
     const [x, y] = at(s); glow(k, h[0], x, y, 17, (1 - tail) * .7); if (e < 1 && Math.random() < .3) v.add({ k: 'dot', x: x + rnd(-4, 4), y: y + rnd(-4, 4), vx: rnd(-25, 25), vy: rnd(-30, 20), life: .45, c: h[Math.random() * 3 | 0], r: 2 + (Math.random() * 2 | 0) });
   },
   // แสงรุ่งอรุณ: ครึ่งดวงอาทิตย์โผล่จากพื้น แผ่ลำแสงเป็นพัด
+  // หัวราชสีห์เงาคำราม: ลอยขึ้นหลังตัว อ้าปากโตขึ้นที่ p.hit แล้วจางไปข้างหน้า (n = ภาพ w = กว้าง)  up = ผุดจากพื้น ส่วนใต้พื้นมองไม่เห็น
+  roar(v, p, f, k, c) {
+    const g = 1 - (1 - Math.min(1, p.t / .2)) ** 3, h = Math.max(0, 1 - Math.abs(p.t - p.hit) / .2), a = Math.min(1, p.t * 8, (p.life - p.t) * 3.5) * (p.a || 1), s = (.72 + .28 * g) * (1 + h * .14), o = calm.matches ? 0 : sin(p.t * 70) * h * 2.5, y = p.y + (p.up || 0) * (1 - g);
+    k.save(); if (p.up) { k.beginPath(); k.rect(-v.ox - 20, -v.top - 20, 1600, GY + 10 + v.top + 20); k.clip(); } glow(k, c[1], p.x, y, p.w * .6 * s, a * .5); if (h > .3) View.pic(k, p.n, p.x - 7, y, p.w, a * .3, 0, .5, .5, s * 1.08); View.pic(k, p.n, p.x + o + Math.max(0, p.t - p.hit) * 40, y + o * .5, p.w, a, 0, .5, .5, s); k.restore();
+  },
+  // คลื่นเสียงโค้ง ))) พุ่งแนวนอนจากปากสิงโตไปหาศัตรู
+  howl(v, p, f, k, c) { const e = f * (2 - f), x = p.x + p.go * e, y = p.y + (p.ty - p.y) * e, r = p.r * (.35 + .65 * e), a = Math.min(1, f * 8, (1 - f) * 2.6); k.save(); k.globalCompositeOperation = 'lighter'; k.lineCap = 'round'; for (const [w, q, o] of [[9, c[1], .35], [4, c[0], .75], [1.6, c[2], 1]]) { k.globalAlpha = a * o; k.strokeStyle = q; k.lineWidth = w * (1 - f * .5); k.beginPath(); k.ellipse(x - r * .55, y, r * .55, r, 0, -1.05, 1.05); k.stroke(); } k.restore(); },
+  // ใบมะกอกปลิวหมุน
+  olive(v, p, f, k, c) { const x = p.x0 + p.vx * p.t, y = p.y + sin(p.t * 9 + p.s) * 7 + (p.vy || 0) * p.t; k.save(); k.globalAlpha = Math.min(1, f * 8, (1 - f) * 3); k.translate(x, y); k.rotate(p.t * 7 + p.s); k.fillStyle = '#2c5a2c'; k.beginPath(); k.ellipse(0, 0, p.r + 1, p.r * .42 + 1, 0, 0, 7); k.fill(); k.fillStyle = p.s % 2 > 1 ? '#7cc04a' : '#b8d86a'; k.beginPath(); k.ellipse(0, 0, p.r, p.r * .42, 0, 0, 7); k.fill(); k.fillStyle = '#f4ffd0'; k.fillRect(-p.r * .7, 0, p.r * 1.4, 1); k.restore(); },
   sunrise(v, p, f, k, c) {
     const a = env(f, .2, .35) * (p.a || .8), r = p.r * Math.min(1, f * 3), R = r * 4.2, s = calm.matches ? 0 : p.t * .35; glow(k, c[1], p.x, p.y, r * 3.2, a * .55); glow(k, KIND.petal[0], p.x, p.y - r, r * 2.4, a * .3);
     k.save(); k.translate(p.x, p.y); k.beginPath(); k.rect(-R, -R, R * 2, R); k.clip(); k.globalCompositeOperation = 'lighter';
@@ -258,6 +267,8 @@ const potion = (v, t, kind, n) => { for (const u of team(v)) { v.add({ k: 'shock
 const chains = (v, x, t, kind, s, h) => { [[-112, 62, 1], [112, -62, 1], [-78, 96, .55], [78, -96, .55]].forEach(([a, b, q], i) => { const d = .06 + i * .05; v.add({ k: 'bind', x: x + a, y: GY + 12 - i % 2 * 6, tx: x + b, ty: GY - h * q, s, hit: t - d, delay: d, life: t - d + .5, kind }); v.add({ k: 'shock', x: x + a, y: GY + 10, r: 34, kind, delay: d, life: .35 }); }); };
 // มือวิญญาณรอบ x: ระลอกที่ i คว้าตอน .5 + i * .3 แล้วฉุดลงพื้น
 const hands = (v, x, n, m, s, kind) => { for (let i = 0; i < n; i++) { const d = .5 + i * .3; for (let j = 0; j < m; j++) { const o = j - (m - 1) / 2; v.add({ k: 'grasp', x: x + o * 44 + (i % 2 ? 20 : 0), y: GY + 8 + j % 2 * 6, s: s * (1.15 - Math.abs(o) * .12), m: j % 2 ? -1 : 1, hit: .3, delay: d - .3, life: .62, kind }); } v.add({ k: 'shock', x, y: GY + 8, r: 130, kind, delay: d, life: .45 }); for (let j = 0; j < 9; j++) v.add({ k: 'dot', x: x + rnd(-90, 90), y: GY - rnd(0, 40), vx: rnd(-30, 30), vy: rnd(-120, -40), delay: d, life: rnd(.5, .9), c: KIND[kind][j % 3], r: 2 + j % 2 }); } };
+// ใบมะกอกปลิวจาก x ไปทางขวาระยะ go เริ่มที่ t จำนวน n
+const olives = (v, x, go, t, n) => { for (let i = 0; i < n; i++) { const life = rnd(.45, .7); v.add({ k: 'olive', x, x0: x + rnd(-10, 20), y: GY - rnd(20, 104), vx: go / life * rnd(.8, 1.15), vy: rnd(-10, 50), s: rnd(0, 6), r: rnd(4, 7), delay: t + rnd(0, .25), life }); } };
 const ULT = {
   slash(v, e, kind, big) {
     const clean = big && View.clean(e.id), n = clean ? 0 : big ? 5 : 3; for (let i = 0; i < n; i++) v.add({ k: 'arc', x: e.x + 24 + i * 14, y: GY - 50 - (i % 2) * 8, go: 250, r: 52 + i * 7, a: (i % 2 ? .28 : -.22), delay: .38 + i * .08, life: .5, kind, n: 'slash' }); if (!big) mini(v, 'sword_s', hitX(v), .5, kind);
@@ -348,6 +359,14 @@ const ULT = {
     v.add({ k: 'pierce', n: 'pelionspear_s', x: e.x + 40, y, go: x + 60 - e.x, w: 150, hit: .24, delay: T - .24, life: .5, kind }); v.add({ k: 'cut', x, y, r: 150, h: 8, a: 0, delay: T, life: .32, kind }); v.add({ k: 'shock', x, y: GY + 6, r: 110, kind, delay: T, life: .45 });
   },
   // กลุ่มดาวเหนือศัตรู ศรแสงทะลุทั้งแถว 3 ระลอก ดาวตกตาม
+  // เฮราคลีส: เงาหัวราชสีห์คำรามหลังตัว คลื่นเสียงกับใบมะกอกพุ่งแนวนอนกวาดศัตรูทั้งแถว
+  lion(v, e, kind, big) {
+    if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
+    const x = hitX(v), X = e.x + 46, y = GY + (e.y || 0) - 92, c = KIND[kind], go = Math.max(90, x - X + 40); v.add({ k: 'roar', n: 'lionroar_s', x: e.x + 8, y, w: 112, hit: .42, delay: .02, life: .95, kind });
+    for (let i = 0; i < 5; i++) v.add({ k: 'howl', x: X, y, ty: GY - 42, go, r: 62, delay: .3 + i * .075, life: .36, kind });
+    olives(v, X, go, .32, 16); v.add({ k: 'shock', x, y: GY + 6, r: 130, kind, delay: .5, life: .5 }); v.add({ k: 'cut', x, y: GY - 42, r: 130, h: 9, a: 0, delay: .5, life: .3, kind });
+    for (let i = 0; i < 16; i++) v.add({ k: 'dot', x: x + rnd(-60, 50), y: GY - rnd(4, 70), vx: rnd(40, 240), vy: rnd(-140, 10), g: 240, delay: .5 + rnd(0, .1), life: rnd(.4, .7), c: c[i % 3], r: 2 + i % 3 });
+  },
   starbow(v, e, kind, big) {
     if (big && View.clean(e.id)) return; // ร่างอเวคใช้ท่าใน awake.js
     const x = hitX(v), y = GY - 150 - Math.min(40, v.top * .15); v.add({ k: 'constel', x: x - 10, y, r: big ? 66 : 56, delay: .04, life: 1.1, kind });
@@ -394,7 +413,7 @@ const MINI = { eos: ['sun_s', 138], asteria: ['astrolabe_s', 138], selene: ['moo
 const CARE = ['bloom', 'song', 'moonbeam', 'vines', 'dawn', 'revel', 'firmament', 'prism']; // ท่าช่วยทีม
 const ORB = { slash: 'sun', meteor: 'moon', eclipse: 'dark', moonbeam: 'moon', claw: 'moon', inferno: 'sun', dawn: 'sun' };
 
-View.fx = { DRAW, hands, chains, potion, cheer, tipsy, WINE, span, GY, glow, crescent, env, rnd, team, hitX, first, boomAt };
+View.fx = { DRAW, olives, hands, chains, potion, cheer, tipsy, WINE, span, GY, glow, crescent, env, rnd, team, hitX, first, boomAt };
 
 // วงแสงที่ตัวและจุดที่โดน แทนภาพท่า ใช้ตอนตั้งต่ำ (มีแค่นี้) และกลาง (บวกแสงระเบิดกับประกาย)
 const plain = (v, e, kind) => {

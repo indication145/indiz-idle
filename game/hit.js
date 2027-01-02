@@ -5,7 +5,7 @@
 const S = 96, N = 7, MAX = 10; // S = ขนาดผืนของรอย, N = จำนวนเฟรม, MAX = รอยพร้อมกันบนจอ
 const WEAPON = {
   suriyan: 'slash', proteus: 'slash', nyx: 'reap', triton: 'cross', artemis: 'cross', atalanta: 'chop', lycaon: 'claw', tharawadi: 'pierce', achilles: 'pierce', hades: 'fork',
-  hephaestus: 'smash', glaucus: 'smash', prometheus: 'smash', atlas: 'smash', pan: 'bash', hypnos: 'bash', phana: 'arrow', orion: 'arrow',
+  hephaestus: 'smash', glaucus: 'smash', prometheus: 'smash', atlas: 'smash', heracles: 'smash', pan: 'bash', hypnos: 'bash', phana: 'arrow', orion: 'arrow',
   chandra: 'magic', circe: 'magic', medea: 'magic', selene: 'light', eos: 'light', theia: 'light', asteria: 'light', chloris: 'petal', hestia: 'blast', thetis: 'sound', dionysus: 'splash',
   elf_fire: 'blast', elf_water: 'splash', elf_leaf: 'bash', elf_moon: 'light',
 };
