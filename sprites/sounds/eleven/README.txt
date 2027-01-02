@@ -217,3 +217,23 @@ cry (แบบ 2 4 6 8): [short battle shout] ย้า! [pause] [commanding, po
 say: [bright, energetic, excited battle cry] สมุทร จงคำราม!
 cry: [bright energetic battle shout] ย้า! [pause] [excited, powerful] สมุทร จงคำราม!
 9-10 khem, 11-12 bamboo scgU6ZJiWEWXd0MseTzb, 13-14 chompoo 94SpWO3E5QCOpUNn5J05, 15-16 marwell fDkWFUaAfGHOA27ybIHw, 17-18 rung 9q4mbZC1oAEl3JVyElmO
+
+== เสียงพูด SSR ที่เหลือ 2027-01-02 (ค่าเดียวกับแอมฟิไทรต์ นักพากย์ละ 2 แบบ เรียง say cry อย่างละ 3 เทค เซอร์ซี seed 21-23 ตัวอื่น 1-3) เซอร์ซีกับเซเลเน่ตัดด้วย CRY=1
+circe aries eQDXPUgffowqnRiLHp1M, orn wwyecXqn9Jcny1iriCQT, joy qNP8gcHfBoprid4FG5u6, zazee cDwJWdbT69YDz7FxcN7I, ploy 0sPnRRCWw7m7D9d32tp5, marwell fDkWFUaAfGHOA27ybIHw
+  say: [seductive, confident, powerful witch casting a spell] เพลิงสุริยะ จงผลาญ!  cry: [short wicked laugh] ฮะฮ่า! [pause] [commanding, powerful witch] เพลิงสุริยะ จงผลาญ!
+  ploy กับ marwell say: [bright, energetic, excited battle cry] ...  cry: [bright energetic battle shout] ย้า! [pause] [excited, powerful] ...
+orion natta HavG8CbRfwbBGr7ODoef, jeera gIp818B2RBqPaQprWki6, punya SgSoBOUAh0Dya9ECa1vz, pure mAO6sZf8ouScdUAF5UCh
+  say: [cool, confident, heroic battle cry] ดวงดาว จงร่วงหล่น!
+  cry: [short battle shout] ฮ่า! [pause] [confident, powerful] ดวงดาว จงร่วงหล่น!
+lycaon dara sicANd5TI81O5vEUpbE9, thanakarn aTRclOLKHVr9IdEjKoBd, mek SM3E1sNg6mdrBZPBWDDr, ham KweYBDvFRBxyw4W6LgGm
+  say: [feral, savage, growling battle cry] ฉีกกระชาก ให้ขาดวิ่น!
+  cry: [fierce beast roar] ก๊าซ! [pause] [savage, growling, powerful] ฉีกกระชาก ให้ขาดวิ่น!
+achilles duang jucSqawHKM1rUNf78oZQ, mogul k4CUDwtFMTKqVsr4eWgx, zie bcdIY58WBBzAMmef52NW, film zJMi1TMBhFwUON5PDPXl
+  say: [proud, heroic, powerful battle cry] ข้าคือ ผู้ไร้พ่าย!
+  cry: [short battle shout] ย้า! [pause] [proud, heroic, powerful] ข้าคือ ผู้ไร้พ่าย!
+selene luna qnMcmMhtPAuyxmKOREwd, aoi xjNxaM8K3j5cMpd9di17, noon 32zqQlhck0djKKcStLSB, nora YxiiCYXeYiHk51qIs59P
+  say: [gentle, holy, graceful, clear] จันทรา จงเยียวยา!
+  cry: [gentle, tender] ตื่นเถิด [pause] [holy, graceful, uplifting] จันทรา จงเยียวยา!
+artemis rung 9q4mbZC1oAEl3JVyElmO, khem En81wtoi0r2WEiUlDTwo, beam UjBxWv1V7fV0cO58n675, thrisha X7TtRynXWwJOYbYkfL7B
+  say: [fierce, bright, confident huntress battle cry] การล่า เริ่มแล้ว!
+  cry: [bright energetic battle shout] ย้า! [pause] [fierce, confident] การล่า เริ่มแล้ว!
