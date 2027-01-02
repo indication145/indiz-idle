@@ -5,12 +5,12 @@
   const { sin, cos, exp, sqrt, hypot, abs, max, min, floor, round } = Math, cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); }, rnd = v => (v = sin(v) * 43758.5453, v - floor(v));
   const F = 10; // ช่องต่อจุด: ตำแหน่ง 2, ภาพ 2, หน้ากาก 3 (x y ชนิด), ความเข้ม, แสง, ว่าง
   const VS = 'attribute vec2 p,u;attribute vec3 m,e;varying vec2 v;varying vec3 k,x;uniform vec2 s;void main(){v=u;k=m;x=e;gl_Position=vec4(p.x/s.x*2.-1.,1.-p.y/s.y*2.,0.,1.);}';
-  // k.z: 0 = ปกติ, 1 = ตัดขอบด้วยตาขาว, 2 = ละอองไฟ   x.y = ชิ้นที่ลาวาหรือไฟเรืองตามจังหวะ
+  // k.z: 0 = ปกติ, 1 = ตัดขอบด้วยตาขาว, 2 = ละอองไฟ (x.y 1 = สีเขียว ตั้งที่ hue)   x.y = ชิ้นที่เรืองตามจังหวะ 1 = ลาวาหรือไฟ 2 = มรกตหรือรอยแสงเขียว
   const FS = `precision highp float;varying vec2 v;varying vec3 k,x;uniform sampler2D t;uniform float g;
 void main(){
-  if(k.z>1.5){float r=length(v);vec3 c=vec3(1.,.55,.16)*pow(max(0.,1.-r),2.2)+vec3(1.,.9,.6)*pow(max(0.,1.-r*2.6),2.);gl_FragColor=vec4(c*x.x,pow(max(0.,1.-r),2.2)*x.x*.25);return;}
+  if(k.z>1.5){float r=length(v);vec3 c=mix(vec3(1.,.55,.16),vec3(.2,1.,.42),x.y)*pow(max(0.,1.-r),2.2)+mix(vec3(1.,.9,.6),vec3(.8,1.,.7),x.y)*pow(max(0.,1.-r*2.6),2.);gl_FragColor=vec4(c*x.x,pow(max(0.,1.-r),2.2)*x.x*.25);return;}
   vec4 c=texture2D(t,v);if(k.z>.5)c*=texture2D(t,k.xy).a;c*=x.x;
-  if(x.y>0.){float h=smoothstep(.28,.62,c.r-c.b)*smoothstep(.5,.85,c.r)*smoothstep(.08,.3,c.g+c.r-1.);c.rgb=min(c.rgb+h*x.y*g*vec3(.34,.2,.05)*c.a,c.a);}
+  if(x.y>1.5){float h=smoothstep(.22,.5,c.g-c.r)*smoothstep(.5,.9,c.g);c.rgb=min(c.rgb+h*g*vec3(.2,.3,.2)*c.a,c.a);}else if(x.y>0.){float h=smoothstep(.28,.62,c.r-c.b)*smoothstep(.5,.85,c.r)*smoothstep(.08,.3,c.g+c.r-1.);c.rgb=min(c.rgb+h*x.y*g*vec3(.34,.2,.05)*c.a,c.a);}
   gl_FragColor=c;
 }`;
   // ---------- การขยับล้วน ไม่ยุ่งกับหน้าจอ
@@ -72,10 +72,10 @@ void main(){
     embers(front) {
       const H = this.o.size[1], t = this.T; (this.o.embers || []).forEach(([a, b], k) => { for (let i = 0; i < 13; i++) {
         const q = i * 2 + k; if (q % 3 === 0 !== front) continue; const r = n => rnd(q * 127.1 + n * 311.7), z = t / (3.4 + r(1) * 3) + r(2), c = z - floor(z), x = a + (b - a) * rnd(floor(z) * 12.9 + q * 78.2) + sin(t * 1.3 + q) * 16 * c + (k ? 26 : -26) * c, y = H - 26 - c * (520 + r(3) * 420), al = ss(0, .12, c) * ss(1, .55, c) * (.6 + .4 * sin(t * 9 + q * 3)), l = (5 + r(4) * 8) * (front ? 1.25 : 1), s = this.n;
-        for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) this.put(x + u * l, y + v * l, u, v, 0, 0, 2, al, 0); this.grid(s, 1, 1); } });
+        for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) this.put(x + u * l, y + v * l, u, v, 0, 0, 2, al, this.o.hue || 0); this.grid(s, 1, 1); } });
     }
     // แสงวาบบนของวิเศษ [ชิ้น, x, y, รัศมี]
-    flare() { const [k, x, y, r] = this.o.flare, p = this.at(k, x, y), t = this.T, al = .42 + .2 * sin(t * 1.9) + .08 * sin(t * 5.3), s = this.n; for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) this.put(p[0] + u * r, p[1] + v * r, u, v, 0, 0, 2, al, 0); this.grid(s, 1, 1); }
+    flare() { const [k, x, y, r] = this.o.flare, p = this.at(k, x, y), t = this.T, al = .42 + .2 * sin(t * 1.9) + .08 * sin(t * 5.3), s = this.n; for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) this.put(p[0] + u * r, p[1] + v * r, u, v, 0, 0, 2, al, this.o.hue || 0); this.grid(s, 1, 1); }
     build() { this.n = this.m = 0; this.embers(false); for (const k of this.o.order) k === '@eyes' ? this.eyes() : k === '@mouth' ? this.mouth() : k === '@flare' ? this.flare() : this.mesh(k); this.embers(true); }
   }
   // ---------- วาดลงหน้าฮีโร่ ใช้ผืนเดียว หน้าถูกวาดใหม่แล้วขยับต่อ ไม่เริ่มใหม่

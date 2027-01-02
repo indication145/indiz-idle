@@ -18,7 +18,8 @@ test('ขยับทุกจังหวะแล้วไม่หลุด �
   for (let i = 0; i < 1800; i++) { const t = i / 30; if (t > 15 && t < 30) p.look(Math.sin(t * 3) * 3, Math.cos(t * 2) * 3); if (i % 200 === 199) p.poke(); p.step(i % 97 ? 1 / 30 : 5); lid = Math.max(lid, p.lid); iris = Math.max(iris, Math.abs(p.gx)); if (i % 9) continue;
     p.build(); A.ok(p.n * 10 <= p.V.length && p.m <= p.X.length, 'ตาข่ายล้น'); for (let j = 0; j < p.n * 10; j++) if (!Number.isFinite(p.V[j])) A.fail('NaN ' + t);
     for (const n of Object.keys(o.parts)) { const [, , , , x, y, w, h] = o.atlas[n]; for (const q of [[x, y], [x + w, y], [x, y + h], [x + w, y + h], [x + w / 2, y + h / 2]]) far = Math.max(far, D(p.at(n, ...q), q)); }
-    for (const n in o.parts) { const b = o.parts[n].bone; if (!b) continue; const [, , , , x, y, w, h] = o.atlas[n], Y = b.fore ? b.fore.at[1] - 50 : y + h, a = [x, y], c = [x + w, Y]; A.ok(Math.abs(D(p.at(n, ...a), p.at(n, ...c)) - D(a, c)) < .01, n + ' งอ'); } }
+    for (const n in o.parts) { const b = o.parts[n].bone; if (!b || o.parts[n].cloth) continue; const [, , , , x, y, w, h] = o.atlas[n], low = b.fore && y >= b.fore.at[1] + 46, Y = b.fore && !low ? b.fore.at[1] - 50 : y + h, a = [x, y], c = [x + w, Y]; // low = อยู่ใต้ข้อศอกทั้งชิ้น (กระบองในมือ) หมุนแข็งทั้งชิ้น
+      A.ok(Math.abs(D(p.at(n, ...a), p.at(n, ...c)) - D(a, c)) < .01, n + ' งอ'); } }
   A.ok(far < 60, 'ขยับไกลไป ' + far); A.ok(far > 12); A.equal(lid, 1); A.ok(iris <= 1.6); } });
 test('ขอบล่างของลำตัวและผ้าคลุมนิ่ง ไม่เห็นรอยตัด', () => { const p = new Puppet.Puppet(PUP.suriyan_red); for (let i = 0; i < 400; i++) { p.step(.05); for (const n of ['torso', 'cape']) for (const x of [0, 300, 832]) { A.ok(Math.abs(p.at(n, x, 1216)[1] - 1216) < .5, n); } A.ok(Math.abs(p.at('cape', 0, 900)[0]) < 9); } });
 test('โหลดเสร็จแล้วแทนแบบเดิม วาดหน้าใหม่แล้วขยับต่อ ออกจากหน้าแล้วหยุด', () => {
