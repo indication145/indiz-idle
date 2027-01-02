@@ -39,7 +39,7 @@ main{grid-area:2/2}
 .tray{position:absolute;z-index:2;right:calc(8px + var(--sr));bottom:calc(5px + var(--sb));padding:0;background:none;border:0;box-shadow:none}
 .strip{position:fixed;left:calc(var(--rail) + 68px);top:calc(var(--top) + 4px);padding:1px 10px;gap:12px;border-radius:10px;background:#120a22a8;font-size:12.5px;line-height:1.5;display:grid;max-width:150px;gap:0}.strip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #app:has(#guide:not([hidden])) .strip{padding:0;background:none;top:calc(var(--top) + 46px)}#app:has(#guide:not([hidden])) .strip>span{display:none}
-#dps{justify-self:start;min-height:28px;margin:2px 0;padding:0 8px;font-size:12.5px}
+#cut{width:28px;height:28px}#dps{min-height:28px;margin:2px 0;padding:0 8px;font-size:12.5px}
 .pwr{grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:4px 16px;align-items:start}.pwx{grid-column:2;grid-row:1/3;padding-right:28px}.pwh{grid-column:1}.pwi{padding:5px 0}.pwi:first-child{padding-top:0}.pwi .tile{width:46px;height:46px}
 #app:has(#battle:not([hidden])) #guide{grid-area:2/2;align-self:start;margin:4px 0 0 66px;width:min(360px,56%);padding-right:8px;border:1px solid var(--gold2);border-radius:19px}#app:has(#battle:not([hidden])) .gtext{display:grid;gap:0;line-height:1.2}#app:has(#battle:not([hidden])) .gtext small{display:none}#app:has(#battle:not([hidden])) .gtext b{font-size:13px;white-space:normal}#app:has(#battle:not([hidden])) .gget{padding:3px 8px;font-size:13px}
 .lineup{grid-template-columns:repeat(4,64px);gap:9px;padding:0}
@@ -49,10 +49,10 @@ main{grid-area:2/2}
 .lineup .foot .stars{left:50%;top:-12px;translate:-50% 0;font-size:9px}.lineup .hc .ultic{right:-5px!important;top:-51px;width:27px;height:27px}.lineup .hname{top:-25px;padding:0 3px;font-size:10px;line-height:13px;max-width:100%}
 .lineup .hc .lv{font-size:12px}.hc.empty{font-size:11px;gap:0}.hc.empty .ico{width:26px;height:26px}
 .lineup .hi{inset:-4px}
-.actions,.stack .actions,.tight .actions{position:absolute;z-index:2;right:calc(8px + var(--sr) + 4*64px + 3*9px + 12px);bottom:calc(6px + var(--sb));height:auto;margin:0;translate:none;grid-template-columns:repeat(3,46px);gap:8px}.actions.actions>*{grid-area:auto}
+.actions,.stack .actions,.tight .actions{position:absolute;z-index:2;right:calc(8px + var(--sr) + 4*64px + 3*9px + 12px);bottom:calc(6px + var(--sb));height:auto;margin:0;translate:none;grid-template-columns:46px 46px;gap:8px}
 .actions .orb.big{width:38px;height:38px;margin:0 0 15px}.actions .orb.big small{top:38px;font-size:11px}
 #push,.norib #push,.tight #push{left:8px;top:auto;bottom:calc(5px + var(--sb));translate:none;width:190px;height:52px;font-size:17px}
-#cutin{bottom:auto;top:var(--top)}#cutin:has(.cs){inset:0 auto 0 0;width:36%;justify-content:center}.cs b{font-size:26px}.cs:not(:only-child) b{font-size:17px}#cutin:has(.cs+.cs){width:28%}#app:has(.cs) :is(#guide,.strip){opacity:.12}.cut small{display:none}.cut span:last-child{top:68%}.cut b{font-size:20px}
+#cutin{bottom:auto;top:var(--top)}#cutin:has(.cs){inset:0 auto 0 0;width:36%;justify-content:center}.cs b{font-size:26px}.cs:not(:only-child) b{font-size:17px}#cutin:has(.cs+.cs){width:28%}#app:has(.cs) :is(#guide,.strip>span,#dps){opacity:.12}.cut small{display:none}.cut span:last-child{top:68%}.cut b{font-size:20px}
 
 /* ---------- หน้าเมนู: ซ้าย = ชื่อหน้าและเครื่องมือ ขวา = รายการเต็มความสูง ---------- */
 .sheet{inset:4px calc(4px + var(--sr)) calc(4px + var(--sb)) 4px}

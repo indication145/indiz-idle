@@ -608,16 +608,12 @@ function fit() {
   view.hud = rib ? Math.max(0, (160 - h) / (cw / 480) + 262) : 0; // แถบบอสอยู่ใต้ปุ่มลุยด่านเสมอ
   view.resize(top); $('cv').style.width = cw + 'px'; $('cv').style.height = cw / 480 * (270 + top) + 'px'; f.style.setProperty('--px', cw / 480 + 'px');
   // ปุ่มออโต้กับความเร็ว: สูงพอ = ซ้อนกันใต้ป้ายขวา, ไม่พอ = วางข้างกันเหนือฉาก, จอเล็กที่จะทับป้าย (tight) = ซ่อนร้านค้า (กดที่เพชรด้านบนได้) แล้ววางแทนที่
-  const B = $('battle'), sky = h - cw / 480 * 262; B.classList.remove('tight'); const ribH = rib ? document.querySelector('.rib.r').offsetHeight : 100, tight = rib && sky < ribH + 70; B.classList.toggle('tight', tight); const shut = rib && ribIsShut('r') && !tight; B.classList.toggle('stack', shut || !tight && sky >= ribH + 130); B.classList.toggle('stack3', shut || !tight && sky >= ribH + 180); // หุบเมนูขวา = สามปุ่มเรียงแถวเดียวใต้ป้ายเมนู
+  const B = $('battle'), sky = h - cw / 480 * 262; B.classList.remove('tight'); const ribH = rib ? document.querySelector('.rib.r').offsetHeight : 100, tight = rib && sky < ribH + 70; B.classList.toggle('tight', tight); const shut = rib && ribIsShut('r') && !tight; B.classList.toggle('stack', shut || !tight && sky >= ribH + 130);
   const lift = tight ? h - document.querySelector('.rib.r').offsetHeight - 118 : Math.min(cw / 480 * 262, h - 165); B.style.setProperty('--lift', lift + 'px');
   // หุบเมนูขวาแล้ว: ปุ่มออโต้กับความเร็วเลื่อนขึ้นไปต่อท้ายป้ายเมนู (ผู้ใช้กำหนด 2026-12-30)
   const gap = shut ? B.querySelector('.actions button').getBoundingClientRect().top - document.querySelector('.rib.r').getBoundingClientRect().bottom - 4 : 0; if (gap) B.style.setProperty('--lift', lift + gap + 'px');
-  // ปุ่มคัตซีนอยู่กลางใต้ปุ่มลุยด่าน (ผู้ใช้กำหนด 2027-01-02) ฟ้าเหนือหัวตัวละครไม่พอ = กลับไปอยู่กับปุ่มออโต้และความเร็ว
-  const up = $('push').offsetTop + $('push').offsetHeight + 3, cutUp = up + 54 <= h - cw / 480 * (rib ? 206 : 252); B.classList.toggle('cutup', cutUp); // ในดันเจี้ยนเผื่อแถบเลือดบอสด้วย
-  if (cutUp && rib) view.hud = Math.max(view.hud, (up + 46 - h) / (cw / 480) + 262);
-  if (cutUp) { const o = B.querySelector('.actions').getBoundingClientRect(), p = $('push').getBoundingClientRect(), c = $('cut').style; c.setProperty('--cx', p.left + p.width / 2 - o.left + 'px'); c.setProperty('--cy', p.bottom + 3 - o.top + 'px'); }
 }
-const fitRo = new ResizeObserver(fit); fitRo.observe($('field')); fitRo.observe($('push')); // ปุ่มลุยด่านเปลี่ยนขนาดเมื่อไอคอนแพ็กหรืออีเวนต์โผล่หรือหาย land.addEventListener('change', () => { if (tab !== 'battle') redraw(); });
+new ResizeObserver(fit).observe($('field')); land.addEventListener('change', () => { if (tab !== 'battle') redraw(); });
 
 // แถบคลื่นใต้ชื่อด่าน: ผ่านแล้ว = ถูกทอง กำลังสู้ = ดาบไขว้ ยังไม่ถึง = ตัวเลข คลื่นบอส = หน้าบอส  เส้นเชื่อมเต็มขึ้นตามเลือดศัตรูที่ลดไป
 function drawWaves() {
@@ -650,11 +646,11 @@ function cutPlace() {
   if (hit) box.style.bottom = parseFloat(getComputedStyle(box).bottom) + o.bottom - up + 'px'; const c = box.querySelector('.cs'); if (c && box.getBoundingClientRect().top + c.offsetTop < B.top + 2) box.classList.add('mini');
 }
 function cutReady() {
-  $('cut').setAttribute('aria-pressed', cutOn()); set('cutText', cutOn() ? 'คัตซีน เปิด' : 'คัตซีน ปิด');
+  $('cut').setAttribute('aria-pressed', cutOn());
 }
 function cutSet() {
   View.cut = !cutOn();
-  if (View.cut && View.level < 2) { fxSet(2); toast('เปิดคัตซีนแล้ว เอฟเฟกต์สกิลปรับเป็นระดับสูง'); } try { localStorage.setItem(CUTKEY, +View.cut); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } $('cutin').innerHTML = ''; view.cuts = []; cutReady();
+  if (View.cut && View.level < 2) { fxSet(2); toast('เปิดคัตซีนแล้ว เอฟเฟกต์สกิลปรับเป็นระดับสูง'); } else toast(View.cut ? 'คัตซีน เปิด' : 'คัตซีน ปิด'); try { localStorage.setItem(CUTKEY, +View.cut); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } $('cutin').innerHTML = ''; view.cuts = []; cutReady();
 }
 let cutT; const cutin = e => {
   if (View.level < 2) return view.popup(e.x, 78 + (e.y || 0), e.name, '#ffe07a', 13); // เอฟเฟกต์กลางและต่ำ: บอกแค่ชื่อท่าเหนือหัว

@@ -108,10 +108,13 @@ canvas#cv{position:absolute;bottom:0;left:50%;translate:-50% 0;image-rendering:p
 /* ปุ่มออโต้ ลุยด่าน ความเร็ว ลอยบนสนามรบ ความสูงจากขอบล่างคือ --lift ตั้งใน fit() */
 .actions{position:relative;z-index:2;flex:none;height:0;margin:0 8px;display:grid;grid-template-columns:58px 58px;gap:6px;justify-content:end;align-items:end;align-content:end;pointer-events:none;translate:0 calc(var(--lift,200px)*-1)}
 .actions button{pointer-events:auto}.actions small{color:#fff!important;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 5px #000}
-.stack .actions{gap:0}:is(.stack,.tight) #speed{grid-column:2}.stack #auto,.tight #auto{grid-column:2}:is(.stack,.tight) #cut{grid-area:1/1}.stack.stack3 .actions{grid-template-columns:56px}.stack.stack3 :is(#auto,#speed,#cut){grid-area:auto}
-.actions{grid-template-columns:repeat(3,54px)}.stack .actions{grid-template-columns:56px 56px}
-/* คัตซีนย้ายไปใต้ปุ่มลุยด่าน (ตำแหน่งคิดใน fit()) */
-.cutup .actions{grid-template-columns:repeat(2,54px)}.cutup.stack .actions,.cutup.tight .actions{grid-template-columns:56px}.cutup.cutup :is(#auto,#speed){grid-area:auto}#battle.cutup #cut{position:absolute;grid-area:auto;left:var(--cx);top:var(--cy);margin:0;translate:-50% 0}
+.actions{grid-template-columns:54px 54px}.stack .actions{grid-template-columns:56px;gap:0}
+/* ปุ่มคัตซีน: วงกลมเล็กข้าง DPS (ผู้ใช้กำหนดจุด 2027-01-02) ทอง = เปิด หม่นมีขีดคาด = ปิด */
+.dpw{display:flex;align-items:center;gap:8px}#cut{position:relative;flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;color:var(--dark);background:radial-gradient(circle at 50% 28%,#fff3c4,#e0ac48 75%);border:1px solid var(--gold)}#cut .ico{width:18px;height:18px}#cut::after{content:"";position:absolute;inset:-7px -4px -7px -8px}
+#cut[aria-pressed=false]{color:var(--dim);background:#2a1b50;border-color:var(--line)}#cut[aria-pressed=false] .ico{opacity:.6}#cut[aria-pressed=false]::before{content:"";position:absolute;z-index:1;width:22px;height:2px;rotate:-45deg;background:#ff8d7a;box-shadow:0 0 0 1px #150e28}
+/* แถวนี้ที่ไม่พอ: ข้อความขวาขึ้นสองบรรทัด จอแคบซ่อนคำว่า /วินาที */
+@media (min-height:541px){.strip{min-height:36px}.strip>*{flex:none}.strip>#goal{flex:0 1 auto;min-width:0;white-space:normal;text-align:right;line-height:1.2;text-wrap:balance}}
+@media (max-width:379px) and (min-height:541px){.strip{gap:6px;font-size:13px}.strip>span:first-child{font-size:0}.strip>span:first-child b{font-size:14px;margin-left:4px}.strip>#goal{font-size:12px}#dps{padding:0 8px}}
 /* คัตซีนอัลติ: ชื่อฮีโร่กับชื่อท่าบนฉากดำ เหนือหัวตัวที่เด่น เมนูรอบๆ จางลงชั่วครู่ */
 #cutin:has(.cs){inset:0 0 calc(var(--px,.8px)*206) 0;height:auto;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;z-index:1}
 #battle:has(.cs) :is(.rib,.stagebar,#push,#fest,#firstPack){opacity:.1}#battle :is(.rib,.stagebar,#push,#fest,#firstPack){transition:opacity .15s}
@@ -618,7 +621,7 @@ dialog.full #dlgBody{flex:1}
 @media (max-height:1000px){.rib{width:52px;gap:0;padding-top:4px}.rib button{min-height:46px;font-size:11px;gap:1px}.rib button>i{width:28px;height:28px}.rib .ico{width:22px;height:22px}#battle:not(.norib) .rib.r button{min-height:41px;gap:0}#battle:not(.norib) .rib.r button>i{width:26px;height:26px}}
 
 /* จอเล็ก: ปุ่มกลมซ้อนกันแทนที่ป้ายร้านค้า */
-.tight .rib.r [data-tab=shop]{display:none}.tight .actions{grid-template-columns:50px 50px;gap:15px;margin-right:9px}.tight .actions .orb{width:38px;height:38px;margin:0 auto}.tight .actions small{top:41px;font-size:11px}.tight #push{top:92px;width:184px;height:50px;font-size:16px}
+.tight .rib.r [data-tab=shop]{display:none}.tight .actions{grid-template-columns:50px;gap:15px;margin-right:9px}.tight .actions .orb{width:38px;height:38px;margin:0 auto}.tight .actions small{top:41px;font-size:11px}.tight #push{top:92px;width:184px;height:50px;font-size:16px}
 #battle:not(.norib) .plaque strong{white-space:nowrap}@media (max-width:374px){#battle:not(.norib) .plaque{padding-inline:22px}}
 /* หน้าแผนที่: ภาพทั้งบทพร้อมเลขด่าน */
 .cland{position:relative;aspect-ratio:896/1152;margin:0 2px 6px;border:2px solid var(--gold2);box-shadow:0 0 0 2px var(--dark);background:50%/100% 100% no-repeat;overflow:hidden;overflow:clip;color:#fff}
