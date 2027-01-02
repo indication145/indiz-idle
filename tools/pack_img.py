@@ -1,5 +1,5 @@
 """ย่อภาพก่อนขึ้นเว็บ (ผู้ใช้ให้ทำ 2027-01-02 ให้เปิดเกมครั้งแรกเร็วขึ้น): python3 tools/pack_img.py <โฟลเดอร์เกม>
-สร้าง assets/<ชื่อ>.webp แบบไม่เสียรายละเอียดจาก .png ทุกไฟล์ แล้วเปลี่ยนที่เรียกใช้ในโค้ดเป็น .webp
+สร้าง .webp ข้างไฟล์เดิมใน assets/ ทุกโฟลเดอร์ย่อย แบบไม่เสียรายละเอียดจาก .png ทุกไฟล์ แล้วเปลี่ยนที่เรียกใช้ในโค้ดเป็น .webp
 deploy.yml รันให้เอง ในโปรเจกต์ใช้ .png ตามเดิม ห้ามรันกับโฟลเดอร์ game/ จริง (โค้ดจะถูกแก้) ลองในเครื่องให้ก๊อปโฟลเดอร์ไปก่อน
 ไฟล์ .png ยังอยู่บนเว็บ คนที่เปิดเกมรุ่นเก่าค้างไว้ภาพจะไม่หาย  ไอคอนแอป (icon*.png) ไม่แปลง เพราะระบบมือถือต้องการ PNG
 พลาดไฟล์ไหน = ยกเลิกทั้งหมด โค้ดยังเรียก .png เกมใช้ได้ตามปกติ แค่โหลดช้ากว่า"""
@@ -8,7 +8,7 @@ from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageChops
 
 SKIP = re.compile(r'icon[a-z0-9_]*$')
-REF = re.compile(r'(?<!icon)(?<!icon_app192)(?<!icon_app512)\.png\b')
+REF = re.compile(r'(?<!icon)(?<!icon_app)(?<!icon_app192)(?<!icon_app512)\.png\b')
 
 
 def same(a, b):  # เท่ากันทุกพิกเซลที่มองเห็น (สีของจุดที่ใสสนิทไม่นับ)
@@ -31,7 +31,7 @@ def pack(png):
 
 
 def main(game):
-    pngs = [p for p in sorted(glob.glob(f'{game}/assets/*.png')) if not SKIP.match(os.path.basename(p)[:-4])]
+    pngs = [p for p in sorted(glob.glob(f'{game}/assets/**/*.png', recursive=True)) if not SKIP.match(os.path.basename(p)[:-4])]
     outs = [p[:-4] + '.webp' for p in pngs]
     clash = [o for o in outs if os.path.exists(o)]
     if clash or not pngs:

@@ -1,4 +1,4 @@
-"""ประกอบสไปรต์บอสตัวใหญ่ (รุ่น 2) -> game/assets/b_<id>.png ช่อง 208x208 เท้า y=196 แถว 0 idle แถว 1 attack
+"""ประกอบสไปรต์บอสตัวใหญ่ (รุ่น 2) -> game/assets/enemies/bosses/<id>.png ช่อง 208x208 เท้า y=196 แถว 0 idle แถว 1 attack
 ต้นฉบับ PixelLab ใน boss/: <id>_base.png ภาพนิ่ง (edit-image-pixen จากภาพรุ่นเก่า), <id>_attack.png และ <id>_idle.png เฟรมเรียงแนวนอน (animate-with-text-v3)
 รัน: py sprites/monsters/make_bosses.py [id ...]   แล้วใส่จำนวนเฟรมที่พิมพ์ออกมาในตาราง MON ใน game/view.js
 """
@@ -105,5 +105,5 @@ for mid in sys.argv[1:] or PICK:
     for r, l in enumerate(rows):
         for n, (s, k, *up) in enumerate(l):
             f = Image.new('RGBA', (C, C)); f.paste(breath(frame(s, k), up[0] if up else 0, b[1], b[3]), (dx, dy)); out.paste(enlarge(f, z, cell) if z > 1 else f, (n * cell, r * cell))
-    out.quantize(255, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(OUT / f'b_{mid}.png', optimize=True)
+    out.quantize(255, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(OUT / f'enemies/bosses/{mid}.png', optimize=True)
     print(mid, 'idle', len(rows[0]), 'attack', len(rows[1]), 'h', round((b[3] - b[1]) * z), flush=True)

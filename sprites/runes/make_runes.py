@@ -1,4 +1,4 @@
-# ตัดรูน 8 ชุดจาก pixellab_sheet.png (สีแดง) แล้วย้อมเป็นน้ำเงินและเขียว -> game/assets/rune_<ชุด>_<สี>.png 60x60
+# ตัดรูน 8 ชุดจาก pixellab_sheet.png (สีแดง) แล้วย้อมเป็นน้ำเงินและเขียว -> game/assets/items/runes/<ชุด>_<สี>.png 60x60
 # รัน: py sprites/runes/make_runes.py   เปลี่ยนแบบ: แก้ ROW เป็น 0 (สองแถวบน) หรือ 2 (สองแถวล่าง)
 import colorsys
 from pathlib import Path
@@ -23,9 +23,9 @@ for i, n in enumerate(SETS):
                     h, s, v = colorsys.rgb_to_hsv(r / 255, gg / 255, bb / 255)
                     d = (h + .5) % 1 - .5  # ระยะจากสีแดง เก็บไว้ให้เฉดยังไล่เหมือนเดิม
                     q[X, Y] = (*(round(z * 255) for z in colorsys.hsv_to_rgb((k[0] + d * .6) % 1, min(1, s * k[1]), min(1, v * (1 + (k[2] - 1) * s)))), a)
-        o.save(HERE.parents[1] / f'game/assets/rune_{n}_{c}.png', optimize=True)
+        o.save(HERE.parents[1] / f'game/assets/items/runes/{n}_{c}.png', optimize=True)
 
-# ตราชุดรูน: ดึงสัญลักษณ์ขาวกลางเม็ดออกมาเป็นไอคอน -> game/assets/ic_s-<ชุด>.png (แดง = ใส ขาว = ทึบ)
+# ตราชุดรูน: ดึงสัญลักษณ์ขาวกลางเม็ดออกมาเป็นไอคอน -> game/assets/ui/icons/s-<ชุด>.png (แดง = ใส ขาว = ทึบ)
 for i, n in enumerate(SETS):
     x, y = i % 4 * C, (ROW + i // 4) * C
     t = im.crop((x, y, x + C, y + C)); b = t.getbbox(); cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
@@ -42,4 +42,4 @@ for i, n in enumerate(SETS):
     if n == 'assault': o = Image.merge('RGBA', [Image.new('L', o.size, 255)] * 3 + [o.getchannel('A').filter(ImageFilter.MaxFilter(3))])
     g = o.crop(o.getbbox()); s = max(g.size) + 2
     q = Image.new('RGBA', (s, s)); q.paste(g, ((s - g.width) // 2, (s - g.height) // 2))
-    q.save(HERE.parents[1] / f'game/assets/ic_s-{n}.png', optimize=True)
+    q.save(HERE.parents[1] / f'game/assets/ui/icons/s-{n}.png', optimize=True)

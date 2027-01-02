@@ -99,4 +99,4 @@ for i in IDS or TALL:
         al = sheet.getchannel('A'); sheet = sheet.convert('RGB').quantize(160, kmeans=3, dither=0).convert('RGBA'); sheet.putalpha(al); a = np.array(sheet); a[a[..., 3] == 0] = 0; sheet = Image.fromarray(blue(a) if (i, form) == ('glaucus', 'red') else a)
         tag = i if form == 'base' else f'{i}_{form}'; out = R / 'sprites' / i / ('' if form == 'base' else form); out.mkdir(parents=True, exist_ok=True)
         for r, act in enumerate(ACT): sheet.crop((0, r * 192, 192 * len(ACT[act]), r * 192 + 192)).save(out / f'{tag}_{act}.png')
-        sheet.save(out / f'{tag}_sheet.png'); sheet.save(R / f'game/assets/h_{tag}.png', optimize=True); print(tag, round(s0, 3))
+        sheet.save(out / f'{tag}_sheet.png'); sheet.save(R / f'game/assets/heroes/sprites/{tag}.png', optimize=True); print(tag, round(s0, 3))

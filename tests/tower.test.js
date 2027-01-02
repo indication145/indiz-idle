@@ -11,7 +11,7 @@ test('เช็คอิน: วันละครั้ง ขาดวัน�
 });
 test('หอคอย: ทุกชั้นมีบอส ฉาก ของรางวัล และทำตามกติกาได้', () => {
   const has = f => fs.existsSync(`${__dirname}/../game/assets/${f}`), g = make(); let was = 0;
-  for (let f = 1; f <= T.max; f++) { const F = towerFloor(f); assert.ok(F.heroes || has(`b_${F.boss}.png`) && has(`map_boss_${F.boss}.png`), F.boss); if (f >= T.hall) assert.ok(F.heroes && !F.boss, f); assert.ok(DATA.elements[F.el]); assert.ok(F.bossName && F.scene && F.mons.length && Object.keys(F.prize).length, f);
+  for (let f = 1; f <= T.max; f++) { const F = towerFloor(f); assert.ok(F.heroes || has(`enemies/bosses/${F.boss}.png`) && has(`enemies/boss_faces/${F.boss}.png`), F.boss); if (f >= T.hall) assert.ok(F.heroes && !F.boss, f); assert.ok(DATA.elements[F.el]); assert.ok(F.bossName && F.scene && F.mons.length && Object.keys(F.prize).length, f);
     if (F.rule && F.rule.el && DATA.elements[F.rule.el].beats) { if (F.heroes) assert.ok(F.heroes.every(id => DATA.heroes[id].kind === DATA.elements[F.rule.el].beats), f); else assert.equal(DATA.monEl[F.boss], DATA.elements[F.rule.el].beats); }
     if (!F.rule) { assert.ok(F.lv > was); was = F.lv; } else { const fit = Object.keys(DATA.heroes).filter(id => F.rule.el ? DATA.heroes[id].kind === F.rule.el : F.rule.cls ? DATA.heroes[id].cls === F.rule.cls : DATA.heroes[id].rare !== 'SSR'), no = Object.keys(DATA.heroes).filter(id => !fit.includes(id)); assert.ok(fit.length >= 2); assert.ok(g.towerOk(f, fit.slice(0, 2))); assert.ok(!g.towerOk(f, no.slice(0, 4)), f); } }
   assert.ok(!g.towerOk(1, []));

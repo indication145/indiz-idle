@@ -1,4 +1,4 @@
-# ไอคอนประตูดันเจี้ยน (ปากถ้ำซุ้มหิน คบไฟสองข้าง) -> game/assets/ic_gate.png  วาดด้วยโค้ดแบบพิกเซล ช่องละ 2 จุด เท่าไอคอนอื่น
+# ไอคอนประตูดันเจี้ยน (ปากถ้ำซุ้มหิน คบไฟสองข้าง) -> game/assets/ui/icons/gate.png  วาดด้วยโค้ดแบบพิกเซล ช่องละ 2 จุด เท่าไอคอนอื่น
 # รัน: py sprites/ui/make_gate.py แล้วรัน make_icons.py ต่อ
 import math
 from pathlib import Path
@@ -34,4 +34,4 @@ for left in (0, 26):                                     # คบไฟ
     for y, row in enumerate(FIRE):
         for x, ch in enumerate(row if left == 0 else row[::-1]):
             if ch != '.': put(x + left, y + 13, dict(k=INK, r='#f2401c', o='#ff9a1f', y='#fff08a', b='#a8691f')[ch])
-o.resize((64, 64), Image.NEAREST).save(Path(__file__).resolve().parents[2] / 'game/assets/ic_gate.png', optimize=True)
+o.resize((64, 64), Image.NEAREST).save(Path(__file__).resolve().parents[2] / 'game/assets/ui/icons/gate.png', optimize=True)

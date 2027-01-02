@@ -11,8 +11,8 @@
   "background_color": "#1a1130",
   "theme_color": "#1a1130",
   "icons": [
-    { "src": "assets/icon_app192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "assets/icon_app512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "assets/icon_app512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "assets/app/icon_app192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app/icon_app512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app/icon_app512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

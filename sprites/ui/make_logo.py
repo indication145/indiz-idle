@@ -1,7 +1,7 @@
 """โลโก้เกม: วาดจากเส้นในไฟล์นี้ (พิกัดตามแบบที่ผู้ใช้ส่ง art/poster/logo_ref.png กว้าง 319)
 รัน: py sprites/ui/make_logo.py
-ได้  art/poster/logo.png (ใหญ่ พื้นใส)  game/assets/logo.webp (ในเกม)
-     game/assets/icon.png (แท็บเบราว์เซอร์)  game/assets/icon_app.png (ไอคอนบนจอมือถือ)
+ได้  art/poster/logo.png (ใหญ่ พื้นใส)  game/assets/screens/logo.webp (ในเกม)
+     game/assets/app/icon.png (แท็บเบราว์เซอร์)  game/assets/app/icon_app.png (ไอคอนบนจอมือถือ)
 ต้องมี numpy กับ Pillow"""
 import re, random
 from pathlib import Path
@@ -250,7 +250,7 @@ def icon(n, app=False):
 if __name__ == '__main__':
     im = build().resize((W*S//2, H*S//2), Image.LANCZOS)
     im.save(ROOT/'art/poster/logo.png')
-    g = im.resize((1040, round(1040*H/W)), Image.LANCZOS); g.save(ROOT/'game/assets/logo.webp', quality=88, method=6)
-    print(im.size, g.size, (ROOT/'game/assets/logo.webp').stat().st_size//1024, 'KB')
-    icon(96).save(ROOT/'game/assets/icon.png', optimize=True)
-    for n, f in ((180, ''), (192, '192'), (512, '512')): icon(n, True).convert('RGB').save(ROOT/f'game/assets/icon_app{f}.png', optimize=True) # 180 = iPhone, 192 512 = Android (game/manifest.json)
+    g = im.resize((1040, round(1040*H/W)), Image.LANCZOS); g.save(ROOT/'game/assets/screens/logo.webp', quality=88, method=6)
+    print(im.size, g.size, (ROOT/'game/assets/screens/logo.webp').stat().st_size//1024, 'KB')
+    icon(96).save(ROOT/'game/assets/app/icon.png', optimize=True)
+    for n, f in ((180, ''), (192, '192'), (512, '512')): icon(n, True).convert('RGB').save(ROOT/f'game/assets/app/icon_app{f}.png', optimize=True) # 180 = iPhone, 192 512 = Android (game/manifest.json)

@@ -16,6 +16,6 @@ test('ได้กล่องจากจดหมายและรางว�
   g.gain({ box: { ssr: 2 } }); A.deepEqual(copy(cleanSave(copy(g.s)).boxes), { pick: 1, ssr: 2 }); A.deepEqual(copy(cleanSave({ ...copy(g.s), boxes: { ssr: -5, x: 3 } }).boxes), { ssr: 0 });
 });
 test('ภาพและปุ่มครบ เปิดกล่องแล้วส่งเซฟทันที', () => {
-  const G = path.join(__dirname, '../game/'), ui = fs.readFileSync(G + 'ui.js', 'utf8'), html = fs.readFileSync(G + 'index.html', 'utf8'); for (const k in DATA.boxes) A.ok(fs.existsSync(`${G}assets/box_${k}.webp`));
-  A.ok(fs.existsSync(G + 'assets/ic_bag.png')); A.match(html, /id="ribSack"/); A.match(html, /id="i-bag"/); A.match(ui, /function boxOpen\([^\n]+\n[^\n]*await roll\(g => g\.openBox/);
+  const G = path.join(__dirname, '../game/'), ui = fs.readFileSync(G + 'ui.js', 'utf8'), html = fs.readFileSync(G + 'index.html', 'utf8'); for (const k in DATA.boxes) A.ok(fs.existsSync(`${G}assets/items/box_${k}.webp`));
+  A.ok(fs.existsSync(G + 'assets/ui/icons/bag.png')); A.match(html, /id="ribSack"/); A.match(html, /id="i-bag"/); A.match(ui, /function boxOpen\([^\n]+\n[^\n]*await roll\(g => g\.openBox/);
 });

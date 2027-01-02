@@ -9,8 +9,8 @@ const DATA = {
   // สกิลอัลติประกอบจาก do: รายชื่อผลใน EFFECT (อยู่ใต้ DATA) ค่าของแต่ละผลเขียนไว้ในสกิลตรงๆ วิธีเขียนทั้งหมดดูที่ EFFECT และ PASSIVE
   // kind = สีเอฟเฟกต์ (fire water moon leaf), shot = วินาทีที่กระสุนบินถึงเป้า (ตัวตีไกล), look = ภาพเอฟเฟกต์ใน view.js (slash wave meteor rain vines bloom dance firework song eclipse quake moonbeam claw inferno starbow dawn serpent axes anchor starfall)
   // rare = ความหายาก (N R SR SSR) มีผลกับอัตราออกของกาชาเท่านั้น
-  // awake = ค่าที่เปลี่ยนเมื่อฮีโร่ถึงดาวแดง (สกิลอเวค) ทับค่าเดิมของสกิลนั้น รวมทั้งชื่อท่า (ไอคอนคือ sk_<id>_<ท่า>_red.png)
-  // skills: normal = โจมตีปกติ, passive = ทำงานเอง, ult = อัลติ (รอ cd วินาที) ไอคอนคือ assets/sk_<id>_<ชนิด>.png
+  // awake = ค่าที่เปลี่ยนเมื่อฮีโร่ถึงดาวแดง (สกิลอเวค) ทับค่าเดิมของสกิลนั้น รวมทั้งชื่อท่า (ไอคอนคือ skills/<id>_<ท่า>_red.png)
+  // skills: normal = โจมตีปกติ, passive = ทำงานเอง, ult = อัลติ (รอ cd วินาที) ไอคอนคือ assets/skills/<id>_<ชนิด>.png
   // สกิลแรงขึ้นตามดาว: ดาวม่วงและดาวแดงดวงที่ at[สกิล] (ผู้ใช้กำหนด 2026-12-26)  up = ค่าใน keys แรงขึ้นกี่ส่วน (คูณทับค่าอเวคด้วย)
   // ดาวแดงให้คุณสมบัติพิเศษตามสาย: ค่าใน normal บวกเข้าโจมตีปกติ (multi = โอกาสตีซ้ำ, crit = โอกาสคริ, weak = ทำให้เป้าตีเบาลง)  ค่าใน ult เป็นผลเสริมหลังอัลติ (do ใช้ชื่อใน EFFECT, refund = ลดคูลดาวน์รอบถัดไป)
   skillUp: {
@@ -318,7 +318,7 @@ const DATA = {
       hero:   { cost: 100, max: 1, get: { hero: 'SSR' } },
     },
   },
-  frames: { ny2027: { name: 'ปีใหม่ 2027', from: 'อีเวนต์ปีใหม่' } }, // กรอบรูปที่ได้มาแล้วใช้ได้ตลอด (s.frames) ภาพ vip_<id>.webp  id ใหม่ต้องเพิ่มใน indiz.face_frame และ .vfr ใน style.css ด้วย
+  frames: { ny2027: { name: 'ปีใหม่ 2027', from: 'อีเวนต์ปีใหม่' } }, // กรอบรูปที่ได้มาแล้วใช้ได้ตลอด (s.frames) ภาพ ui/frames/vip_<id>.webp  id ใหม่ต้องเพิ่มใน indiz.face_frame และ .vfr ใน style.css ด้วย
   // ภารกิจรายวัน: ทำครบ n แล้วกดรับเพชร เริ่มนับใหม่ทุกวัน
   quests: {
     kill: { text: 'กำจัดมอนสเตอร์', n: 300, gems: 300 },

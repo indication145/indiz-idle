@@ -1,4 +1,4 @@
-"""ฉากบท 4-7 จากภาพ PixelLab (pixellab/<ฉาก>.png 768x272) -> game/assets/bg_<ฉาก>_<ชั้น>.png
+"""ฉากบท 4-7 จากภาพ PixelLab (pixellab/<ฉาก>.png 768x272) -> game/assets/world/stages/<ฉาก>_<ชั้น>.png
 ใช้:  py sprites/scenes/make_zones.py [desert snow forge olympus]
 ภาพ PixelLab เป็นชั้น mid: ลบฟ้าออก แล้วต่อขอบซ้ายขวาด้วยรอยตัดที่ต่างกันน้อยที่สุด (กว้างจึงไม่เท่า 960) ชั้นอื่นวาดด้วยโค้ดชุดเดียวกับ make_scenes.py
 """

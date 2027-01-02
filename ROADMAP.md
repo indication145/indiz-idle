@@ -187,7 +187,7 @@
 - ข้อสังเกต: ด่านปกติติดที่เวลาสู้บอส ทีมดาเมจจึงไปไกลกว่าทีมรักษา
 
 ### ข้อมูลภาพของขั้น 4-5
-- เธทิส นิกซ์ เฮเฟสตัส เซเลเน่ มีครบใน `game/assets/`: `h_` 3 ร่าง, `cover_`, `art_` 3 ภาพ, `sk_` 3 ไอคอน ไม่ต้องสร้างภาพเพิ่ม
+- เธทิส นิกซ์ เฮเฟสตัส เซเลเน่ มีครบใน `game/assets/`: `heroes/sprites/` 3 ร่าง, `heroes/covers/`, `heroes/art/` 3 ภาพ, `skills/` 3 ไอคอน ไม่ต้องสร้างภาพเพิ่ม
 - `SHEET` ทั้ง 3 ร่างจำนวนเฟรมเท่ากัน: `thetis` `nyx` `hephaestus` idle 4, run 6, attack 9 / `selene` idle 4, run 6, attack 6
 - เฟรมที่โดนเป้า: นิกซ์ เฮเฟสตัส เฟรม 6 (.48 วิ) เซเลเน่ เธทิส ปล่อยพลังเฟรม 3 (.24 วิ)
 - ความสูงตัวละครในช่อง (ไว้ตั้ง `h` แถบเลือด): เธทิส 117, นิกซ์ 124, เฮเฟสตัส 110, เซเลเน่ 112
@@ -195,7 +195,7 @@
 
 ### สิ่งที่ต้องทำต่อฮีโร่ 1 ตัว
 - สไปรต์ 3 ร่าง (ปกติ ม่วง แดง) ร่างละ idle, run, attack
-- ภาพใหญ่ 3 ภาพ: `cover_<id>.webp`, `art_<id>_purple.webp`, `art_<id>_red.webp`
+- ภาพใหญ่ 3 ภาพ: `heroes/covers/<id>.webp`, `heroes/art/<id>_purple.webp`, `heroes/art/<id>_red.webp`
 - ไอคอนสกิล 3 รูป
 - ข้อมูลใน `DATA.heroes` , `SHEET`, `FACE`
 
@@ -241,8 +241,8 @@ PixelLab: E `1ac5807b-4e49-4c38-b2bb-79a96300fc43` F `ab63c6ae-d957-40c7-93cd-6a
 **ผู้ใช้เลือกแบบ E** ม่วง = คนเดิม มงกุฎเงิน ไฟม่วงที่แขน แดง = คนเดิม ชุดดำแดง โซ่ขาด กรงเล็บแดง
 PixelLab ร่างม่วง `7763bd2d-8be6-48ca-bf0a-b73ad9cf10dd` แดง `01c45e5a-01e3-44bf-a734-544300045cbd`
 
-- [x] สไปรต์ 3 ร่าง 3 ท่า `game/assets/h_lycaon*.png` ประกอบด้วย `py sprites/lycaon/make_lycaon.py` (ลบหางที่เกินให้ในตัว)
-- [x] ไอคอนสกิล `sk_lycaon_*.png` ต้นฉบับ `sprites/skills/lycaon_*.png`
+- [x] สไปรต์ 3 ร่าง 3 ท่า `game/assets/heroes/sprites/lycaon*.png` ประกอบด้วย `py sprites/lycaon/make_lycaon.py` (ลบหางที่เกินให้ในตัว)
+- [x] ไอคอนสกิล `skills/lycaon_*.png` ต้นฉบับ `sprites/skills/lycaon_*.png`
 - [x] ภาพใหญ่ 3 ร่างและฉากตู้กาชา: เจนผ่าน NovelAI API prompt อยู่ในข้อมูลของไฟล์ png
 - [x] ใส่เกม: `DATA.heroes` `DATA.banners` (ชื่อตู้ "ราชันหมาป่าต้องสาป") `FACE` `REAL` และ `SHEET`: `lycaon: { idle: [0, 4, .2], run: [1, 6, .09], attack: [2, 9, .05], h: 128 }` อัลติใช้ `look: 'claw'` (รอยกรงเล็บ ทำแล้วใน `ult.js`)
 

@@ -1,5 +1,5 @@
 """มอนสเตอร์และบอสกลางบทจากภาพ NovelAI ภาพเดียวต่อตัว art/novelai/foe/<m|b>_<id>.png (หันซ้าย พื้นขาว)
-ผลลัพธ์ game/assets/m_<id>.png ช่อง 96 เท้า y=86, b_<id>.png ช่อง 208 เท้า y=196  แถว 0 idle 6 เฟรม แถว 1 attack 9 เฟรม (โดนเป้าเฟรม 5)
+ผลลัพธ์ game/assets/enemies/monsters/<id>.png ช่อง 96 เท้า y=86, enemies/bosses/<id>.png ช่อง 208 เท้า y=196  แถว 0 idle 6 เฟรม แถว 1 attack 9 เฟรม (โดนเป้าเฟรม 5)
 ท่าทำจากการยืด เอียง และบิดเฉพาะส่วน (ปีก หาง หอก หัว)  รัน: py sprites/monsters/make_foes.py [id ...]
 """
 import sys
@@ -81,7 +81,7 @@ def make(k):
             f = pose(im, tall, cell, foot, rig, p, r, opt.get('amp', 1 if boss else 1.5), opt.get('x', 0)); sheet[r * cell:(r + 1) * cell, n * cell:(n + 1) * cell] = f
             if f[:, [0, -1], 3].any() or f[0, :, 3].any(): bad.append((r, n))
     o = Image.fromarray(sheet, 'RGBA'); al = o.getchannel('A'); q = o.convert('RGB').filter(ImageFilter.UnsharpMask(.6, 70, 0)).quantize(128 if boss else 48, kmeans=2, dither=0).convert('RGBA'); q.putalpha(al)
-    a = np.array(q); a[a[..., 3] == 0] = 0; Image.fromarray(a).quantize(255, method=Image.Quantize.FASTOCTREE, dither=0).save(OUT / f'{k}.png', optimize=True)
+    a = np.array(q); a[a[..., 3] == 0] = 0; Image.fromarray(a).quantize(255, method=Image.Quantize.FASTOCTREE, dither=0).save(OUT / f"enemies/{'bosses' if k[0] == 'b' else 'monsters'}/{k[2:]}.png", optimize=True)
     return f'{k} กว้าง {im.shape[1] // Z}' + (f' ล้นช่อง {bad}' if bad else '')
 if __name__ == '__main__':
     with ProcessPoolExecutor(4) as x:

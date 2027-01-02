@@ -1,4 +1,4 @@
-# กรอบปุ่มแท็บหน้าแผนที่ (ด่าน ดันเจี้ยน หอคอย อารีน่า) -> game/assets/ui_tab_<on|off>.svg ใช้เป็น border-image (ตัดมุม 22) ใช้: py sprites/ui/make_tabs.py
+# กรอบปุ่มแท็บหน้าแผนที่ (ด่าน ดันเจี้ยน หอคอย อารีน่า) -> game/assets/ui/panels/tab_<on|off>.svg ใช้เป็น border-image (ตัดมุม 22) ใช้: py sprites/ui/make_tabs.py
 from pathlib import Path
 OUT = Path(__file__).resolve().parents[2] / 'game/assets'
 SKIN = {  # กรอบ เส้นใน พื้น(บน กลาง ล่าง) อัญมณีมุม(สว่าง เข้ม) ความทึบเส้นใน
@@ -15,5 +15,5 @@ for name, (g, line, b, j, o) in SKIN.items():
 <path d="{cut(5.5, 11)}" fill="url(#b)" stroke="#1a0d22" stroke-width="1.6" stroke-linejoin="round"/>
 <path d="{cut(9.5, 10)}" fill="none" stroke="{line}" stroke-width="1.1" opacity="{o}"/>
 {gem(7, 7)}{gem(89, 7)}{gem(7, 57)}{gem(89, 57)}</svg>'''
-    (OUT / f'ui_tab_{name}.svg').write_text(svg, encoding='utf8')
+    (OUT / f'ui/panels/tab_{name}.svg').write_text(svg, encoding='utf8')
 print('ok')

@@ -1,4 +1,4 @@
-"""สร้างฉากหลังพิกเซลอาร์ตของทุกโซน -> game/assets/bg_<ฉาก>_<ชั้น>.png
+"""สร้างฉากหลังพิกเซลอาร์ตของทุกโซน -> game/assets/world/stages/<ฉาก>_<ชั้น>.png
 ใช้:  py sprites/scenes/make_scenes.py [ชื่อฉาก ...]     (ต้องมี pillow, numpy)
 ชั้นภาพเรียงหลังไปหน้า: sky, cloud, far, hill, mid, gr, fg   ทุกชั้นต่อขอบซ้ายขวาได้พอดี
 """
@@ -63,7 +63,7 @@ class Layer:
             f = i / max(1, n - 1)
             for j in range(t): s.px(x0 + (x1 - x0) * f + j, y0 + (y1 - y0) * f, c)
     def save(s, name):
-        Image.fromarray(s.a).save(OUT / f'bg_{name}.png', optimize=True)
+        Image.fromarray(s.a).save(OUT / f'world/stages/{name}.png', optimize=True)
 
 
 # ---------- ท้องฟ้าและเมฆ

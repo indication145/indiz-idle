@@ -34,7 +34,7 @@ main{max-width:1160px;margin:auto;padding:16px 16px 96px;display:grid;gap:14px;a
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#find input{flex:1 1 220px;width:auto}#find select{flex:0 1 auto;width:auto}.pager{justify-content:center}
 
 /* ล็อกอิน */
-#top[hidden]~main{max-width:none;min-height:100vh;min-height:100dvh;padding:16px;place-content:center;grid-template-columns:minmax(0,380px);background:linear-gradient(#0d0918b0,#0d0918d8),url(../assets/bg_login_wide.webp) center/cover}
+#top[hidden]~main{max-width:none;min-height:100vh;min-height:100dvh;padding:16px;place-content:center;grid-template-columns:minmax(0,380px);background:linear-gradient(#0d0918b0,#0d0918d8),url(../assets/screens/login_bg_wide.webp) center/cover}
 .login{padding:24px;box-shadow:0 20px 60px #0009}.login .bad:empty,#opMsg:empty,#askE:empty{display:none}
 
 /* ตัวเลขสรุป */

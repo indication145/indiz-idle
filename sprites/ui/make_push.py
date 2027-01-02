@@ -1,4 +1,4 @@
-# ปุ่มลุยด่านบนหน้าผจญภัย -> game/assets/ui_push_<red|quiet>.svg (240x64) ใช้: py sprites/ui/make_push.py
+# ปุ่มลุยด่านบนหน้าผจญภัย -> game/assets/ui/panels/push_<red|quiet>.svg (240x64) ใช้: py sprites/ui/make_push.py
 from pathlib import Path
 OUT = Path(__file__).resolve().parents[2] / 'game/assets'
 GOLD, GOLDL = ('#fff6d0', '#f0c257', '#a86a1c', '#ffe08a'), '#ffe9a6'
@@ -21,5 +21,5 @@ for name, (g, line, b, glow, j) in SKIN.items():
 <path d="M36 18H102L110 13H130L138 18H204L213 27L218 32L213 37L204 46H138L130 51H110L102 46H36L27 37L22 32L27 27Z" fill="none" stroke="{line}" stroke-width="1" opacity=".75"/>
 <g fill="none" stroke="{line}" stroke-width="1.3" stroke-linecap="round" opacity=".6">{curl}<g transform="matrix(-1 0 0 1 240 0)">{curl}</g></g>
 {gem(12, 32, 8, 11)}{gem(228, 32, 8, 11)}{gem(120, 6, 8, 5.5)}{gem(120, 58, 6, 4.5)}</svg>'''
-    (OUT / f'ui_push_{name}.svg').write_text(svg, encoding='utf8')
+    (OUT / f'ui/panels/push_{name}.svg').write_text(svg, encoding='utf8')
 print('ok')

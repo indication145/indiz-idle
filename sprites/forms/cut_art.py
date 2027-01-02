@@ -1,5 +1,5 @@
 # ภาพใหญ่ 3 ร่างจากภาพ NovelAI พื้นขาว (อีออส โพรทูส อตาลันตา กลอคัส): ตัดขอบเนียน เจาะช่องขาวที่ถูกล้อมเอง แสงฟุ้งโปร่ง
-# ใช้: py sprites/forms/cut_art.py [id]  อ่าน art/novelai/<id>_<ร่าง>.png ได้ cover_<id>.webp art_<id>[_<form>].webp แล้วรัน make_card.py ต่อ
+# ใช้: py sprites/forms/cut_art.py [id]  อ่าน art/novelai/<id>_<ร่าง>.png ได้ heroes/covers/<id>.webp heroes/art/<id>[_<form>].webp แล้วรัน make_card.py ต่อ
 # KEEP = จุดหรือกรอบในช่องขาวที่ห้ามเจาะ (ผ้า แสง ฟองคลื่น), SMALL = กรอบที่เจาะช่องเล็กด้วย (ช่องระหว่างปอยผม), GLOW = กรอบแสงฟุ้งที่ให้โปร่ง  พิกัดภาพ 832x1216
 import sys
 from pathlib import Path
@@ -54,6 +54,6 @@ if __name__ == '__main__':
         for form in ('red',) if i in ('tharawadi', 'phana') else ('base', 'purple', 'red'):  # แอมฟิไทรต์กับแอ็กทีออนใช้ไฟล์นี้เฉพาะร่างแดง
             c, al = cut(i, form); pre = np.dstack([c * al[..., None], al * 255]); fit = lambda w, h: np.dstack([np.array(Image.fromarray(pre[..., j].astype(np.float32), 'F').resize((w, h), Image.LANCZOS)) for j in range(4)]).clip(0, 255)
             q = fit(560, 818)
-            if form == 'base': Image.fromarray((q[..., :3] + 255 - q[..., 3:]).clip(0, 255).astype(np.uint8)).save(A / f'art_{i}.webp', quality=88, method=6)
-            else: save_clear(q, A / f'art_{i}_{form}.webp')
-            if form == 'base': p = fit(684, 1000); k = np.maximum(p[..., 3:], 1) / 255; Image.fromarray(np.dstack([np.clip(p[..., :3] / k, 0, 255), p[..., 3]]).astype(np.uint8), 'RGBA').save(A / f'cover_{i}.webp', quality=90, method=6)
+            if form == 'base': Image.fromarray((q[..., :3] + 255 - q[..., 3:]).clip(0, 255).astype(np.uint8)).save(A / f'heroes/art/{i}.webp', quality=88, method=6)
+            else: save_clear(q, A / f'heroes/art/{i}_{form}.webp')
+            if form == 'base': p = fit(684, 1000); k = np.maximum(p[..., 3:], 1) / 255; Image.fromarray(np.dstack([np.clip(p[..., :3] / k, 0, 255), p[..., 3]]).astype(np.uint8), 'RGBA').save(A / f'heroes/covers/{i}.webp', quality=90, method=6)

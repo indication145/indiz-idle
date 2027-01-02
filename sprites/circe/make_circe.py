@@ -66,4 +66,4 @@ for form in ('base', 'purple', 'red'):
                 c = sheet.crop((i * 192, r * 192, i * 192 + 192, r * 192 + 192)); flare(ImageDraw.Draw(c), *p, fl, FL[form]); sheet.paste(c, (i * 192, r * 192))
     tag = 'circe' if form == 'base' else f'circe_{form}'; out = R / 'sprites/circe' / ('' if form == 'base' else form)
     for r, act in enumerate(ACT): sheet.crop((0, r * 192, 192 * len(ACT[act]), r * 192 + 192)).save(out / f'{tag}_{act}.png')
-    sheet.save(out / f'{tag}_sheet.png'); sheet.save(R / f'game/assets/h_{tag}.png', optimize=True); print(tag, round(s, 3), {k: v[1:] for k, v in P.items()})
+    sheet.save(out / f'{tag}_sheet.png'); sheet.save(R / f'game/assets/heroes/sprites/{tag}.png', optimize=True); print(tag, round(s, 3), {k: v[1:] for k, v in P.items()})

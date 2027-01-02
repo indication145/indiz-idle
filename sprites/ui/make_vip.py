@@ -1,5 +1,5 @@
 """กรอบรูปโปรไฟล์ VIP (พรีเมียม) และ VIP+ (พรีเมียม+) จากภาพ NovelAI พื้นใส art/novelai/frame_vip.png, frame_vip_plus.png และกรอบอีเวนต์ frame_ny2027.png
-รัน: py sprites/ui/make_vip.py   ได้ game/assets/vip_<vip|plus|ny2027>.webp และไอคอนพลุ fest_firework.webp
+รัน: py sprites/ui/make_vip.py   ได้ game/assets/ui/frames/vip_<vip|plus|ny2027>.webp และไอคอนพลุ items/fest_firework.webp
 ช่องรูปถูกจัดให้อยู่กลางภาพ ลายล้นออกด้านละ OVER % ของรูป ต้องตรงกับ inset ของ .v-vip .v-plus ใน style.css
 แบบสำรองอยู่ที่ art/novelai/alt/frame_<vip|plus>_<เลข>.png
 """
@@ -26,9 +26,9 @@ for name, src in (('vip', 'frame_vip'), ('plus', 'frame_vip_plus'), ('ny2027', '
     l, t, r, b = hole(im); kx, ky = SIZE * (r - l) / HOLE / 2, SIZE * (b - t) / HOLE / 2; cx, cy = (l + r) / 2, (t + b) / 2
     pad = 400; big = Image.new('RGBA', (im.width + pad * 2, im.height + pad * 2)); big.paste(im, (pad, pad))
     out = big.convert('RGBa').resize((SIZE, SIZE), Image.LANCZOS, (cx - kx + pad, cy - ky + pad, cx + kx + pad, cy + ky + pad)).convert('RGBA')
-    f = ROOT / 'game' / 'assets' / f'vip_{name}.webp'; out.save(f, quality=90, method=6)
+    f = ROOT / 'game' / 'assets' / f'ui/frames/vip_{name}.webp'; out.save(f, quality=90, method=6)
     print(f.name, f.stat().st_size, 'ช่อง', (l, t, r, b), 'ลาย', out.getchannel('A').point(lambda v: 255 * (v > 60)).getbbox())
 
 im = Image.open(ROOT / 'art' / 'novelai' / 'fest_firework.png').convert('RGBA'); im = im.crop(im.getchannel('A').point(lambda v: 255 * (v > 40)).getbbox())
 s = max(im.size); sq = Image.new('RGBA', (s, s)); sq.paste(im, ((s - im.width) // 2, (s - im.height) // 2))
-f = ROOT / 'game' / 'assets' / 'fest_firework.webp'; sq.convert('RGBa').resize((144, 144), Image.LANCZOS).convert('RGBA').save(f, quality=90, method=6); print(f.name, f.stat().st_size)
+f = ROOT / 'game' / 'assets' / 'items/fest_firework.webp'; sq.convert('RGBa').resize((144, 144), Image.LANCZOS).convert('RGBA').save(f, quality=90, method=6); print(f.name, f.stat().st_size)

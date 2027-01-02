@@ -8,7 +8,7 @@ const play = g => { assert.ok(g.enterDungeon(ID, 1)); g.ev.length = 0; for (let 
 
 test('ข้อมูลตู้ครบ: ฮีโร่ บุกยึด ภาพ มอนสเตอร์', () => {
   for (const [id, d] of Object.entries(L)) {
-    assert.ok(!DATA.dungeons[id] && id !== 'tower'); assert.equal(DATA.heroes[d.hero].rare, 'SSR'); assert.ok(fs.existsSync(`${__dirname}/../game/assets/dg_soul_${d.hero}.webp`));
+    assert.ok(!DATA.dungeons[id] && id !== 'tower'); assert.equal(DATA.heroes[d.hero].rare, 'SSR'); assert.ok(fs.existsSync(`${__dirname}/../game/assets/dungeons/soul_${d.hero}.webp`));
     for (const m of d.mons) assert.ok(DATA.monEl[m]); for (const r of d.raid) { assert.ok(DATA.heroes[r.id] && ['atk', 'hp', 'ult', 'care'].includes(r.stat) && r.v); assert.notEqual(r.id, d.hero); }
     const up = d.raid.filter(r => r.v > 0); assert.ok(up.length >= 6 && up.length <= 8); assert.ok(up.some(r => 'NR'.includes(DATA.heroes[r.id].rare))); assert.ok(d.raid.some(r => r.v < 0));
   }

@@ -2,6 +2,8 @@
 (function () {
 'use strict';
 const { DATA, fmt } = Core, W = 480, H = 270, GY = 228, FOOT = 159, CELL = 192;
+// ชื่อภาพในโค้ด > ที่อยู่ไฟล์ เช่น h_suriyan_red > assets/heroes/sprites/suriyan_red.png
+const DIR = { h: 'heroes/sprites', sk: 'skills', m: 'enemies/monsters', b: 'enemies/bosses', bg: 'world/stages' }, src = n => { const i = n.indexOf('_'); return `assets/${DIR[n.slice(0, i)]}/${n.slice(i + 1)}.png`; };
 const names = [];
 names.push(...Scene.names);
 // มอนสเตอร์ที่ใช้ตั้งแต่บทที่ 2 และบอสกลางบท โหลดพร้อมกันแต่ไม่ให้หน้าเข้าเกมรอ
@@ -15,11 +17,11 @@ for (const k in DATA.elves) names.push('h_elf_' + k);
 for (const h in DATA.ur) { late.push(...['', '_purple', '_red'].map(f => 'h_' + h + f), ...['normal', 'passive', 'ult', 'passive_red'].map(s => `sk_${h}_${s}`)); } // ฮีโร่ UR ไม่ให้หน้าเข้าเกมรอ
 const img = {};
 let got = 0; // ภาพที่โหลดเสร็จแล้ว บอกหลอดโหลดหน้าเข้าเกม (load.js)
-const ready = Promise.all(names.map(n => new Promise(r => { const i = img[n] = new Image(); i.onload = i.onerror = () => { got++; if (window.Boot) Boot.pics(got / names.length); r(); }; i.src = `assets/${n}.png`; })));
-for (const n of late) (img[n] = new Image()).src = `assets/${n}.png`;
+const ready = Promise.all(names.map(n => new Promise(r => { const i = img[n] = new Image(); i.onload = i.onerror = () => { got++; if (window.Boot) Boot.pics(got / names.length); r(); }; i.src = src(n); })));
+for (const n of late) (img[n] = new Image()).src = src(n);
 // ภาพเอฟเฟกต์อัลติ (sprites/fx/make_fx.py) โหลดตามหลัง ไม่ให้หน้าเข้าเกมรอนาน
 const FX = 'cerberus hellgate soulhand axe axe_s dragon dragon_s dragon_back bear sun sunblade lavaspike lavadragon tidelance whirl icespout forgehammer slab sunsigil stararrow shadowwolf wing moonpool hammer arrow scythe saber bow meteor lava hippocampus moon stag treant flower shark brazier lyre owl golem moonwing ram wolf phoenix slash wave flame vine blossom bomb burst claws sword_s trident_s hammer_s arrow_s scythe_s saber_s bow_s anchor anchor_s whale astrolabe astrolabe_s star star_s meteor_s moonwing_s ram_s lyre_s sun_s flower_s nscythe scales chain orb judge moonblade spiritstag tideshield tideshield_s pelionspear pelionspear_s wavehorse fireeagle titanshield titanshield_s grimoire grimoire_s drakehead runepage vineleopard chalice chalice_s grapes skytitan eclipseglobe starglobe'.split(' ');
-ready.then(() => { for (const n of FX) (img['fx_' + n] = new Image()).src = `assets/fx_${n}.webp`; });
+ready.then(() => { for (const n of FX) (img['fx_' + n] = new Image()).src = `assets/effects/${n}.webp`; });
 
 // แถวและจำนวนเฟรมในสไปรต์ชีต  [แถว, จำนวนเฟรม, วินาทีต่อเฟรม]
 const SHEET = {

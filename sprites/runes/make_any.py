@@ -1,4 +1,4 @@
-# รูป "รูนสุ่มชุด" ของรางวัล: เม็ดรูนจริงของเกม ลบตราออกแล้วใส่ ? แทน -> game/assets/rune_any.png
+# รูป "รูนสุ่มชุด" ของรางวัล: เม็ดรูนจริงของเกม ลบตราออกแล้วใส่ ? แทน -> game/assets/items/runes/any.png
 # รัน: py sprites/runes/make_any.py [แบบ]   ไม่ใส่ = แบบที่ผู้ใช้เลือก (PICK)   ใส่โฟลเดอร์ = วาดทุกแบบลงโฟลเดอร์นั้นไว้เทียบ
 import colorsys, sys
 from pathlib import Path
@@ -10,7 +10,7 @@ Q = ['..######..', '.########.', '###....###', '###....###', '.......###', '....
 
 def blank(c):
     """เม็ดเปล่าไม่มีตรา: จุดที่เป็นตรา (สว่างหรือเพี้ยนจากสีหน้าตัด) ถมด้วยสีหน้าตัด"""
-    m = Image.open(A / f'rune_ruin_{c}.png').convert('RGBA'); p = m.load(); face = max(m.crop((16, 14, 44, 46)).getcolors(4000))[1]
+    m = Image.open(A / f'items/runes/ruin_{c}.png').convert('RGBA'); p = m.load(); face = max(m.crop((16, 14, 44, 46)).getcolors(4000))[1]
     for y in range(10, 49):
         for x in range(12, 49):
             if abs(x - 30) < 16 and abs(y - 29) < 19 and abs(x - 30) + abs(y - 29) < 27 and p[x, y][3]: p[x, y] = face
@@ -61,4 +61,4 @@ if __name__ == '__main__':
     a = sys.argv[1] if len(sys.argv) > 1 else ''
     if a and not a.isdigit():
         for n in MAKE: out(n).save(Path(a) / f'rune_any_{n}.png')
-    else: out(int(a or PICK)).save(A / 'rune_any.png', optimize=True)
+    else: out(int(a or PICK)).save(A / 'items/runes/any.png', optimize=True)
