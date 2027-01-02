@@ -15,6 +15,7 @@ CARD = {('circe', ''): (.2, 0, .62), ('circe', 'purple'): (.16, .01, .67), ('cir
         ('atlas', ''): (.14, 0, .6), ('atlas', 'purple'): (.27, 0, .6), ('atlas', 'red'): (.1, 0, .6),
         ('dionysus', ''): (.22, .01, .6), ('dionysus', 'purple'): (.235, .01, .6), ('dionysus', 'red'): (.25, 0, .6),
         ('medea', ''): (.19, 0, .6), ('medea', 'purple'): (.168, 0, .6), ('medea', 'red'): (.263, 0, .6),
+        ('theia', ''): (.21, 0, .6), ('theia', 'purple'): (.24, 0, .6), ('theia', 'red'): (.25, 0, .6),
         ('phana', 'red'): (.2, 0, .6), ('tharawadi', 'red'): (.25, .03, .52)}  # แอมฟิไทรต์กับแอ็กทีออนมีเฉพาะร่างแดง (ใน BUST เขียน tharawadi_red phana_red)
 for (i, f), (x, y, w) in CARD.items():
     im = Image.open(A / (f'art_{i}_{f}.webp' if f else f'cover_{i}.webp')); W, H = im.size
