@@ -5,6 +5,8 @@
   --gold:#f3d27c;--gold2:#b98a3c;--ember:#d8452a;--ember2:#8f1f1c;--ink:#f6f1ff;--dim:#bcb0dc;--dark:#1a1230;
   --lac2:#4a0d1a;--purple:#b06cf5;--red:#ff4d4d}
 *{box-sizing:border-box;min-width:0}
+/* ไม่มีแถบเลื่อนทั้งเกม ปาดขึ้นลงแทน (ผู้ใช้กำหนด 2027-01-02) เมาส์ปาดได้ด้วย swipe ใน ui.js */
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none}html.swiping *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
 html,body{height:100%;touch-action:pan-x pan-y}
 body{margin:0;background:var(--night);color:var(--ink);font:600 15px/1.45 Trirong,serif;overflow:hidden}
 button{font:inherit;color:inherit;border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation}
@@ -163,7 +165,7 @@ nav [aria-selected=true] .ico{filter:drop-shadow(0 0 5px #ffd77acc);transform:tr
 .sheet>.plaque{align-self:center;z-index:2;margin-bottom:-14px;min-width:190px}
 .paper{color:var(--pink);background:linear-gradient(160deg,#eceaf4,var(--paper) 45%,var(--paper2)) border-box}
 .sheet>.paper{flex:1;min-height:0;display:flex;flex-direction:column;border:20px solid;border-image:url(assets/ui_frame.svg) 40/40px;padding:4px 0 0}
-.scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -10px;padding:4px 6px 8px;scrollbar-width:thin;scrollbar-color:var(--violet2) #0000}
+.scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -10px;padding:4px 6px 8px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 0 6px}
 .seg{display:flex;padding:4px;color:var(--dim);border:0 solid;border-image:url(assets/ui_btn_night.svg) 16 fill/13px}
 .seg button{min-height:40px;min-width:50px;padding:0 8px;border-radius:3px}.seg button[aria-pressed=true]{color:#3a2208;border:0 solid;border-image:url(assets/ui_btn_on.svg) 16 fill/11px}
@@ -252,7 +254,7 @@ nav [aria-selected=true] .ico{filter:drop-shadow(0 0 5px #ffd77acc);transform:tr
 .stand .arrow{position:absolute;top:50%}.stand .arrow[data-step="-1"]{left:4px}.stand .arrow[data-step="1"]{right:4px}
 .sheetd{position:relative;flex:none;padding:10px 14px 12px;background:linear-gradient(#241940f5,#100a1e);border-top:3px solid var(--line);box-shadow:0 -3px 0 var(--dark)}
 /* สูงตามเนื้อหา ไม่ต้องเลื่อน (ภาพฮีโร่ด้านบนหดให้เอง) max-height กันไว้เผื่อเนื้อหายาวผิดปกติ */
-.sub{min-height:180px;max-height:52dvh;padding-bottom:1px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--violet2) #0000}
+.sub{min-height:180px;max-height:52dvh;padding-bottom:1px;overflow-y:auto}
 .sub:has(>.hst){max-height:36dvh}
 .hst{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;font-size:14px;line-height:1.3}.hst p{margin:0}.hst span{color:var(--dim);font-weight:500}.hst em{color:#8fe08a;font-style:normal;font-weight:600}.hst b{font-variant-numeric:tabular-nums}
 .hst .kin{grid-column:1/-1;padding-right:10px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px}.hst .kin span{display:inline-flex;align-items:center;gap:5px;color:var(--ink)}.hst .kin small{color:var(--dim);font-size:13px}.hst .ico{flex:none;width:20px;height:20px;color:var(--gold)}
@@ -286,6 +288,7 @@ span.gemr{display:grid;place-items:center;width:66%;aspect-ratio:1/1.1;font-size
 .rslots .face{display:none}
 .rune.none{border-style:dashed}.rune.none .gemr{opacity:.55;margin:0}
 .rslots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;padding:4px 10px 4px 4px}
+#wipeForm .bad{color:#a3201c}.wipeb{display:block;width:100%;margin-top:14px}.wipel{margin:8px 0;padding:8px 10px;border-radius:6px;background:#a3201c1c;font-weight:700}#wname{width:100%;box-sizing:border-box;min-height:48px;margin-top:4px;padding:8px 12px;font:600 18px/1.3 Trirong,serif;color:#1c1230;background:#fff;border:2px solid var(--violet2);border-radius:6px}#wname:focus{outline:3px solid var(--gold)}
 .sets{display:grid;gap:4px;margin-top:8px}.sets .skt{margin:0}
 .rset{display:flex;align-items:center;gap:7px;min-height:28px;padding:1px 9px 1px 6px;font-size:13px;line-height:1.3;color:var(--dim);background:#0d0819;border-left:3px solid var(--violet2)}.rset .ico{width:18px;height:18px;opacity:.6}.rset>span:last-child{margin-left:auto;text-align:right}
 .rset.on{color:var(--gold);border-color:var(--gold);background:linear-gradient(90deg,#4a3410,#0d0819 75%)}.rset.on .ico{opacity:1}
@@ -640,10 +643,10 @@ dialog.full #dlgBody{flex:1}
 .prow{width:100%;color:inherit;text-align:left;display:flex;align-items:center;gap:10px;padding:6px 4px;border-bottom:1px solid #0002}.prow em{flex:none;width:24px;text-align:center;font-style:normal;font-weight:700}.prow .ppic{width:40px;height:40px;border-color:var(--violet2)}.prow>div{flex:1;min-width:0}.prow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prow small{font-size:13px;color:var(--pdim)}.pst{flex:none;font-size:14px;font-weight:700}.prow>.ico{flex:none;width:14px;height:14px;opacity:.55}.prow.me1{background:#ffcf5a55;border-radius:4px}
 .plist{max-height:210px;overflow-y:auto}
 /* หน้าอันดับทุกแบบ: เห็นพอดี 10 แถว (--n) แถวสูงตามกรอบ ไม่ต่ำกว่า 38px ที่เหลือเลื่อนในกรอบ */
-#dlgBody>.paper:has(>.ranks){display:flex;flex-direction:column;overflow:hidden}.ranks{display:flex;flex-direction:column;min-height:0;gap:6px}.ranks>*{flex:none}#dlgBody .ranks>.note{margin:0}.ranks>.rkm{text-align:center}
+#dlgBody>.paper:has(>.ranks){display:flex;flex-direction:column;overflow:hidden}.ranks{display:flex;flex-direction:column;min-height:0;gap:6px}.ranks>*{flex:none}#dlgBody .ranks>.note{margin:0}
 .ranks>.rkl{flex:0 1 calc(var(--n)*59px);min-height:0;container-type:size;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y proximity}
 .rkl .prow{--r:max(38px,100cqh/var(--n));height:var(--r);padding:0 4px;scroll-snap-align:start;line-height:1.3}.rkl .prow .ppic{width:calc(var(--r)*.68);height:calc(var(--r)*.68)}#dlgBody .rkl .ppic.framed{width:calc(var(--r)*.57);height:calc(var(--r)*.57);margin:calc(var(--r)*.11) calc(var(--r)*.15) calc(var(--r)*.1) calc(var(--r)*.05)}#dlgBody .rkl .ppic.framed:has(.v-plus,.v-ny2027){width:calc(var(--r)*.5);height:calc(var(--r)*.5);margin:calc(var(--r)*.15) calc(var(--r)*.18) calc(var(--r)*.12) calc(var(--r)*.08)}
-@media (max-height:600px){.ranks>.rkm{display:none}.ranks{gap:4px}.rkl .prow{line-height:1.2}}@media (max-width:340px){#dlgBody .ranks>.note{font-size:12px}#dlgBody>.paper:has(>.ranks){padding:22px 14px 10px}#dlgBody .ranks>.btn{min-height:44px}.rkl .prow{gap:5px;padding:0 1px;font-size:14px}.rkl .prow em{width:20px}.rkl .prow small{font-size:12px}.rkl .pst{font-size:12.5px}}
+@media (max-height:600px){.ranks{gap:4px}.rkl .prow{line-height:1.2}}@media (max-width:340px){#dlgBody .ranks>.note{font-size:12px}#dlgBody>.paper:has(>.ranks){padding:22px 14px 10px}#dlgBody .ranks>.btn{min-height:44px}.rkl .prow{gap:5px;padding:0 1px;font-size:14px}.rkl .prow em{width:20px}.rkl .prow small{font-size:12px}.rkl .pst{font-size:12.5px}}
 /* ดาวบนการ์ดในสนามรบ อยู่แถวเดียวกับไอคอนอัลติ ย่อตามความกว้างการ์ด */
 /* การ์ดในสนามรบ: วงอัลติ > ชื่อ > ดาว > หลอดเลือด (จอนอนดู land.css)  ใช้อัลติเฉพาะแตะในวงกลม ที่เหลือเปิดข้อมูล (ผู้ใช้กำหนด 2026-12-31) ::after = เผื่อนิ้ว 4px */
 .lineup .foot{z-index:3;pointer-events:none}.lineup .hu{pointer-events:auto}.lineup .hu::after{content:"";position:absolute;inset:-6px;border-radius:50%}.lineup .ultic{top:-43px}@media (max-height:700px){.lineup .ultic{top:-38px}}

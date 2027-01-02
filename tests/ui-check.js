@@ -20,7 +20,7 @@ const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha
 ['hero_info',HP(0)],
   ['hero_rune',HP(1)],
   ['hero_star',HP(2)],
-  ['settings','settings()'],
+  ['settings','settings()'], ['wipe', "game.s.name='ผู้เล่นชื่อยาวมากๆ';wipeShow();$('wname').value=game.s.name;$('wname').dispatchEvent(new Event('input',{bubbles:true}))"],
   ['maze_map',MZ(2,'','')],
   ['maze_prize',`game.s.maze.run=null;game.mazeBox().best[2]=14;openTab('maze');mazeUI.click({mz:'prize'})`],['maze_due',MZ(2,'','','game.mazeBox().best[1]=6;')],['maze_out',`game.s.maze.run=null;game.mazeBox().n=9;game.mazeBox().best[1]=6;openTab('maze')`],
   ['maze_squad',`game.s.maze.run=null;openTab('maze');mazeUI.mzSquad()`],

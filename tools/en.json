@@ -1951,7 +1951,7 @@
 "ไม่ได้ กรุณา{0}": " is not working. Please {0}",
 "อีเมลเดิม": "the same email",
 "บัญชีอีเมล": "an email account",
-"เริ่มเกมใหม่ทั้งหมด": "Restart the whole game",
+"เริ่มเกมใหม่ทั้งหมด": "Restart Game",
 "{0}ในเบราว์เซอร์เครื่องนี้{1} ถ้าย้ายเครื่องให้ใช้{2}": "{0}in this browser{1}. To move to another device, use {2}",
 "<b>ช่วง CBT เป็นช่วงทดสอบ</b> จบ CBT แล้วเซฟทุกคนจะถูกล้าง รวมถึงเพชรของขวัญ แจ้งวันล่วงหน้าอย่างน้อย {0} วัน": "<b>The CBT is a test period.</b> When it ends, every save will be wiped, including gift gems. We will tell you at least {0} days ahead",
 "เปิดแล้ว": "Open now",
@@ -2245,7 +2245,6 @@
 "เลือกข้อความในช่องแล้วคัดลอกเองได้เลย": "Select the text in the box and copy it yourself",
 "โหลดเซฟแล้ว": "Save loaded",
 "รหัสไม่ถูกต้อง ลองคัดลอกใหม่ทั้งหมด": "Invalid code. Copy the whole code and try again",
-"กดอีกครั้งเพื่อลบความคืบหน้าทั้งหมด": "Tap again to erase all progress",
 "{0} ของ {1} ยืมมาเฉพาะรอบนี้": "{0} from {1} is borrowed for this run only",
 "กดอีกครั้งเพื่อออกจากดัน": "Tap again to leave the dungeon",
 "ใส่รูนใหม่ {0} เม็ด": "Equipped {0} new runes",
@@ -2623,10 +2622,14 @@
   "ไว้ทีหลัง": "Later",
   "ต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง": "Cannot reach the server. Please try again",
   "เครื่องอื่นต้องเข้าด้วย Google ใหม่แล้ว": "Other devices must now sign in with Google again",
-  "เลื่อนดูอันดับ 11-{0}": "Scroll to see ranks 11-{0}",
   "เรียงตามดาเมจรวม": "Ranked by total damage",
   "ประกาศก่อนหน้า: ดันเจี้ยนรูนยากขึ้น": "Previously: Harder rune dungeons",
   "ออกจากเกมแล้ว": "Logged Out",
   "บัญชีนี้ถูกเข้าเล่นจากเครื่องอื่น เครื่องนี้จึงออกจากเกม": "This account was opened on another device, so you have been logged out here.",
-  "ถ้าจะเล่นที่เครื่องนี้ แตะเริ่มเกมแล้วเข้าสู่ระบบอีกครั้ง": "To play on this device, tap to start and log in again."
+  "ถ้าจะเล่นที่เครื่องนี้ แตะเริ่มเกมแล้วเข้าสู่ระบบอีกครั้ง": "To play on this device, tap to start and log in again.",
+"· เลเวลสูงสุด {0}": "\u00b7 Highest level {0}",
+"<b class=\"bad\">ลบแล้วเอาคืนไม่ได้</b> สิ่งที่จะหายไปทั้งหมด": "<b class=\"bad\">This cannot be undone.</b> You will lose all of this",
+"{0}{1} · รูน {2} เม็ด": "{0}{1} \u00b7 {2} runes",
+"พิมพ์ชื่อผู้เล่น <b>{0}</b> เพื่อยืนยัน": "Type your player name <b>{0}</b> to confirm",
+"ลบทั้งหมด": "Erase all"
 }

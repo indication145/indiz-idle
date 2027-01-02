@@ -483,7 +483,7 @@ const peerList = draw => { rows = []; rowsBack = draw; }, peerAt = p => rows.pus
 const peerSub = p => p.arena ? p.arena.sub : 'เลเวล ' + p.lv, peerPst = p => p.arena ? p.arena.right : p.tower ? 'ชั้น ' + p.tower : 'ด่าน ' + stg(p.best);
 const peerRow = (p, i, sub = peerSub(p), right = peerPst(p)) => `<button class="prow ${p.me ? 'me1' : ''}" data-peer="${peerAt(p)}">${i ? `<em>${i}</em>` : ''}${facePic(p)}<div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>${sub}</small></div><span class="pst">${right}</span>${ico('next')}</button>`;
 // รายชื่ออันดับ ใช้ทุกหน้าอันดับ (ผู้ใช้ให้เหมือนกันหมด 2027-01-02): เห็นพอดี 10 คน ที่เหลือเลื่อนในกรอบ ความสูงแถวคิดจากกรอบใน style.css  row(p) = [บรรทัดเล็กใต้ชื่อ, ตัวเลขขวา]
-const rankList = (l, by, row = () => []) => { l = l.slice(0, 50); return `<p class="note">${by} 50 คนแรก แตะชื่อเพื่อดูทีม</p><div class="rkl" style="--n:${Math.min(10, l.length)}">${l.map((p, i) => peerRow(p, i + 1, ...row(p))).join('')}</div>${l.length > 10 ? `<p class="note rkm">เลื่อนดูอันดับ 11-${l.length}</p>` : ''}`; };
+const rankList = (l, by, row = () => []) => { l = l.slice(0, 50); return `<p class="note">${by} 50 คนแรก แตะชื่อเพื่อดูทีม</p><div class="rkl" style="--n:${Math.min(10, l.length)}">${l.map((p, i) => peerRow(p, i + 1, ...row(p))).join('')}</div>`; };
 // ส่องรูนของฮีโร่ในทีมคนอื่น: เห็นชุด สี ดาว เลขบวก และโบนัสชุด ไม่บอกออปชัน (ผู้ใช้กำหนด 2026-12-31)
 const lookHtml = u => { const l = u.runes, w = l && l.filter(Boolean), head = `<h4>รูนของ${H[u.id].name}</h4>`; if (!l) return `${head}<p class="note">ยังไม่มีข้อมูลรูน</p>`; if (!w.length) return `${head}<p class="note">ไม่ได้ใส่รูน</p>`;
   return `${head}<div class="rslots">${l.map((r, i) => r ? `<span class="rune ${r.c} s${r.star}${maxed(r)}" role="img" aria-label="${runeName(r)} ${r.star} ดาว +${r.lv}"><img class="gemr" src="assets/rune_${r.set}_${r.c}.png" alt=""><i>${rstar(r.star)}</i>${r.lv ? `<b>+${r.lv}</b>` : ''}</span>` : `<span class="rune ${RU.slots[i]} none" role="img" aria-label="ช่อง${RU.colors[RU.slots[i]].name} ว่าง"></span>`).join('')}</div>${game.runeSets('', w).sort((a, b) => b.on - a.on || b.n - a.n).map(setChip).join('')}`; };
@@ -1466,9 +1466,18 @@ function settings(msg = '') {
   show('ตั้งค่า', `<div class="sets"><div>${manySrv ? `<div class="row fxl"><b>${esc(Member.srv.name)}</b><button class="plain mini" data-act="server">เปลี่ยน</button></div>` : ''}${langRow()}${account()}${SNDON.music ? musRow() : ''}${anySnd ? volRow() : ''}
     ${stayRow()}</div><div>${fxRow()}${numRow()}
     ${noCode() ? '' : '<label for="code" class="note">รหัสเซฟ</label><textarea id="code" spellcheck="false"></textarea>'}
-    <div class="setg">${noCode() ? '' : '<button class="plain" data-act="export">คัดลอกรหัสเซฟ</button><button class="plain" data-act="import">โหลดจากรหัส</button>'}${game.noHero() ? '' : '<button class="plain" data-act="mail">กล่องจดหมาย</button><button class="plain" data-act="news">ประกาศล่าสุด</button>'}${codeBtn()}${homeBtn()}<button class="plain warn" data-act="reset">เริ่มเกมใหม่ทั้งหมด</button></div>
-    <p class="note fxn" id="setMsg" role="status">${msg}</p><p class="note fxn">${Member.email ? 'เซฟเก็บทั้งในบัญชีและ' : 'เกมบันทึก'}ในเบราว์เซอร์เครื่องนี้${saveOk ? 'ให้อัตโนมัติ' : `ไม่ได้ กรุณา${noCode() ? 'เข้าบัญชี' : 'คัดลอกรหัสเซฟเก็บไว้'}`} ถ้าย้ายเครื่องให้ใช้${Member.email ? 'อีเมลเดิม' : noCode() ? 'บัญชีอีเมล' : 'รหัสเซฟ'}</p></div></div>`); numDraw();
+    <div class="setg">${noCode() ? '' : '<button class="plain" data-act="export">คัดลอกรหัสเซฟ</button><button class="plain" data-act="import">โหลดจากรหัส</button>'}${game.noHero() ? '' : '<button class="plain" data-act="mail">กล่องจดหมาย</button><button class="plain" data-act="news">ประกาศล่าสุด</button>'}${codeBtn()}${homeBtn()}</div>
+    <p class="note fxn" id="setMsg" role="status">${msg}</p><p class="note fxn">${Member.email ? 'เซฟเก็บทั้งในบัญชีและ' : 'เกมบันทึก'}ในเบราว์เซอร์เครื่องนี้${saveOk ? 'ให้อัตโนมัติ' : `ไม่ได้ กรุณา${noCode() ? 'เข้าบัญชี' : 'คัดลอกรหัสเซฟเก็บไว้'}`} ถ้าย้ายเครื่องให้ใช้${Member.email ? 'อีเมลเดิม' : noCode() ? 'บัญชีอีเมล' : 'รหัสเซฟ'}</p>${canWipe() ? '<button class="plain warn wipeb" data-act="wipe">เริ่มเกมใหม่ทั้งหมด</button>' : ''}</div></div>`); numDraw();
 }
+// เริ่มเกมใหม่ทั้งหมด (ผู้ใช้กำหนด 2027-01-02): มีเฉพาะคนที่ยังไม่ผูกบัญชี ผูกแล้วไม่มีปุ่มนี้เลย  กดแล้วต้องพิมพ์ชื่อผู้เล่นให้ตรงก่อน กันเผลอกด
+const canWipe = () => !Member.email && !linked(game.s), wipeWord = () => game.s.name || NONAME, same = v => v.normalize('NFC').trim().toLowerCase(), wipeOk = () => !!$('wname') && same($('wname').value) === same(wipeWord());
+function wipeShow() {
+  if (!canWipe() || rolling) return; const l = Object.keys(game.s.heroes), top = l.length ? Math.max(...l.map(id => game.s.heroes[id].lv)) : 0;
+  show('เริ่มเกมใหม่ทั้งหมด', `<form id="wipeForm" novalidate><p style="margin:0"><b class="bad">ลบแล้วเอาคืนไม่ได้</b> สิ่งที่จะหายไปทั้งหมด</p><p class="wipel">${lineOf(game.s)}${top ? ` · เลเวลสูงสุด ${top}` : ''} · รูน ${game.s.runes.list.length} เม็ด</p>
+    <label for="wname" class="note">พิมพ์ชื่อผู้เล่น <b>${esc(wipeWord())}</b> เพื่อยืนยัน</label><input id="wname" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+    <div class="go two"><button type="button" class="btn quiet" data-close>ยกเลิก</button><button class="btn red" id="wgo" disabled>ลบทั้งหมด</button></div></form>`);
+}
+function wipeGo() { if (!canWipe() || rolling || !wipeOk()) return; anew(0); redraw(); tale(0); }
 // ---------- ประกาศ: ขึ้นตอนเข้าเกมจนกว่าจะปิดหน้าต่าง 1 ครั้ง ดูซ้ำได้ในตั้งค่า
 // ประกาศใหม่: แก้ข้อความที่นี่ แล้วเพิ่มเลข DATA.news ใน core.js  ตัวเลขอัตราและราคาอ่านจากระบบ ห้ามพิมพ์เอง
 // จบ CBT ล้างเซฟ: บอกทั้งในประกาศ หน้าสมัคร และตอนรับของขวัญ เพราะผู้เล่นใหม่ไม่เห็นประกาศเก่า
@@ -1967,7 +1976,7 @@ async function shrink(file, side = 1600, max = 600000) {
     throw new Error('รูปใหญ่เกินไป');
   } finally { URL.revokeObjectURL(u); }
 }
-dlg.addEventListener('input', e => { if (e.target.id === 'vol') volSet(+e.target.value); if (e.target.id === 'mus') musSet(+e.target.value); });
+dlg.addEventListener('input', e => { if (e.target.id === 'vol') volSet(+e.target.value); if (e.target.id === 'mus') musSet(+e.target.value); if (e.target.id === 'wname') $('wgo').disabled = !wipeOk(); });
 dlg.addEventListener('change', async e => {
   if (e.target.id === 'mus') return musKeep();
   if (e.target.id === 'vol') { volKeep(); return uiSnd('tap'); } // ปล่อยนิ้วแล้วดังให้ลองฟัง 1 ครั้ง
@@ -2032,7 +2041,7 @@ const arenaUI = ArenaUI({ $, ico, show, open, sheet, toast, portrait, facePic, r
 const raidUI = RaidUI({ $, ico, show, open, sheet, toast, portrait, facePic, rim, elem, stars, esc, SND, dlg, OK, formOf, cleanPeer, weekRank, mapSeg, store, redraw, refresh, sync, after, land, wide, prizes, prizeBox, elk, game: () => game, tab: () => tab });
 // เขาวงกต: หน้าจอทั้งหมดอยู่ใน maze_ui.js
 const mazeUI = MazeUI({ $, ico, show, sheet, toast, portrait, rim, elem, stars, elk, dlg, store, redraw, openTab, mapSeg, stg, byPower, twice, prizes, prizeBox, gift: () => SND.gift(), game: () => game, tab: () => tab });
-let armed = 0, speedTip = false; // speedTip = บอกเรื่อง x3 ไปแล้ว (ครั้งเดียวต่อการเปิดเกม)
+let speedTip = false; // speedTip = บอกเรื่อง x3 ไปแล้ว (ครั้งเดียวต่อการเปิดเกม)
 const ACT = {
   code() { codeShow(); },
   mazeNow() { dlg.close(); openTab('maze'); },
@@ -2073,8 +2082,7 @@ const ACT = {
   music() { musSet(mus ? 0 : 50); musKeep(); },
   export() { store(); const t = $('code'); t.value = btoa(unescape(encodeURIComponent(JSON.stringify(game.s)))); t.select(); const p = navigator.clipboard && navigator.clipboard.writeText(t.value); p ? p.then(() => set('setMsg', 'คัดลอกแล้ว'), () => set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย')) : set('setMsg', 'เลือกข้อความในช่องแล้วคัดลอกเองได้เลย'); },
   import() { if (noCode()) return; try { const j = Core.cleanSave(JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))))); if (!j) throw 0; const me = game.s.shop.player; swap(j); game.s.shop.player = game.s.shop.player || me; store(); set('setMsg', 'โหลดเซฟแล้ว'); } catch (e) { set('setMsg', 'รหัสไม่ถูกต้อง ลองคัดลอกใหม่ทั้งหมด'); } },
-  async reset(b) { if (rolling) return; if (Date.now() - armed > 4000) { armed = Date.now(); b.textContent = 'กดอีกครั้งเพื่อลบความคืบหน้าทั้งหมด'; return; } armed = 0; let at = 0; if (!await knowRolls()) return; if (Member.email && (Member.rolls || Member.google)) { resetting = rolling = true; b.disabled = true; try { at = await Member.fresh(); } finally { resetting = rolling = false; b.disabled = false; } if (at === null) return toast('ต่อเซิร์ฟเวอร์ไม่ได้ ลองอีกครั้ง ถ้าเซิร์ฟเวอร์รับคำสั่งไปแล้ว เกมจะเริ่มใหม่ให้เอง'); } anew(at); redraw();
-    tale(0); },
+  wipe: () => wipeShow(),
   stay(b) { Stay.set(!Stay.on); b.textContent = stayLabel(); b.setAttribute('aria-pressed', Stay.on); set('stayNote', stayNote()); },
   num0: () => numSet(0), num1: () => numSet(1), num2: () => numSet(2),
   lang_th: () => langSet('th'), lang_en: () => langSet('en'), fx0: () => fxSet(0), fx1: () => fxSet(1), fx2: () => fxSet(2),
@@ -2095,6 +2103,29 @@ document.addEventListener('visibilitychange', holdEnd);
 // ไม่ให้ลาก คลิกขวา หรือกดค้างเพื่อเซฟรูปในเกม  ยกเว้นช่องพิมพ์ ลิงก์ และหน้าสแกนจ่าย (.slip) ที่ผู้เล่นต้องบันทึก QR
 const canCopy = e => e.target.closest && e.target.closest('input,textarea,a[href],.slip');
 for (const k of ['contextmenu', 'dragstart']) document.addEventListener(k, e => { if (!canCopy(e)) e.preventDefault(); });
+
+// ปาดเลื่อนด้วยเมาส์ (ผู้ใช้ให้เอาแถบเลื่อนออกทั้งเกม 2027-01-02): จับตรงไหนในรายการก็ลากขึ้นลงได้เหมือนใช้นิ้ว ปล่อยแล้วไหลต่อเล็กน้อย  นิ้วใช้การเลื่อนของเบราว์เซอร์เอง
+// จุดที่ลากทำอย่างอื่นอยู่แล้ว (จัดทีม ย้ายรูน สถิติการต่อสู้) และช่องพิมพ์ ไม่แตะ  ล้อเมาส์ใช้ได้ตามเดิม
+let swipe = null, swipeEnd = -1e3, glide = 0;
+const glideStop = () => { if (!glide) return; cancelAnimationFrame(glide.f); glide.el.style.scrollSnapType = ''; glide = 0; };
+function swipeBox(el, up) { // กล่องใกล้สุดที่เลื่อนแนวนั้นได้จริง
+  for (let q = el; q && q.nodeType === 1; q = q.parentElement) if ((up ? q.scrollHeight - q.clientHeight : q.scrollWidth - q.clientWidth) > 2 && /auto|scroll/.test(getComputedStyle(q)[up ? 'overflowY' : 'overflowX'])) return q; return null;
+}
+function swipeDone() {
+  const s = swipe; swipe = null; if (!s || !s.box) return; document.documentElement.classList.remove('swiping'); swipeEnd = performance.now(); let v = swipeEnd - s.at < 60 ? s.v : 0, last = swipeEnd; const k = s.up ? 'scrollTop' : 'scrollLeft';
+  glide = { el: s.box, f: 0 }; const go = t => { const d = Math.min(40, Math.max(0, t - last)); last = t; s.box[k] += v * d; v *= Math.exp(-d / 180); if (Math.abs(v) < .03 || !s.box.isConnected) return glideStop(); glide.f = requestAnimationFrame(go); }; glide.f = requestAnimationFrame(go);
+}
+document.addEventListener('pointerdown', e => { glideStop(); swipe = e.pointerType === 'mouse' && e.isPrimary && !e.button && !canCopy(e) && !(e.target.closest && e.target.closest('.mycode b')) ? { el: e.target, id: e.pointerId, x: e.clientX, y: e.clientY } : null; });
+addEventListener('pointermove', e => {
+  const s = swipe; if (!s || e.pointerId !== s.id) return; if (!(e.buttons & 1)) return swipeDone(); const dx = e.clientX - s.x, dy = e.clientY - s.y;
+  if (!s.box) {
+    if (Math.hypot(dx, dy) < 8) return; s.up = Math.abs(dy) >= Math.abs(dx); if (drag || td || rd || mv || !(s.box = swipeBox(s.el, s.up))) { swipe = null; return; }
+    holdEnd(); s.from = s.up ? s.box.scrollTop : s.box.scrollLeft; s.p0 = s.up ? s.y : s.x; s.p = s.up ? e.clientY : e.clientX; s.at = performance.now(); s.v = 0; s.box.style.scrollSnapType = 'none'; s.box.setPointerCapture(e.pointerId); document.documentElement.classList.add('swiping'); getSelection().removeAllRanges(); return;
+  }
+  const p = s.up ? e.clientY : e.clientX, t = performance.now(); if (t > s.at) s.v = .6 * s.v + .4 * (s.p - p) / (t - s.at); s.at = t; s.p = p; s.box[s.up ? 'scrollTop' : 'scrollLeft'] = s.from + s.p0 - p;
+});
+for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, swipeDone); addEventListener('wheel', glideStop, { passive: true });
+addEventListener('click', e => { if (performance.now() - swipeEnd < 80) { e.stopPropagation(); e.preventDefault(); } }, true); // ปล่อยหลังปาดไม่นับเป็นแตะ
 
 // ห้ามซูมหน้าเกมด้วยสองนิ้ว  iPhone ไม่ฟังค่าใน viewport จึงต้องกันที่นี่ด้วย เลื่อนด้วยนิ้วเดียวได้ตามเดิม
 // ปัดนิ้วในหน้าฮีโร่ (ผู้ใช้ให้เพิ่ม 2027-01-01): ปัดที่รูป = ฮีโร่ตัวถัดไป/ก่อนหน้า ปัดที่กรอบล่าง = ข้อมูล > รูน > อัพดาว  กดปุ่มเดิมให้ ไม่มีทางลัดแยก
@@ -2226,7 +2257,7 @@ document.addEventListener('click', e => {
   else if (b.id === 'speed') { if (!speedTip && !game.plus() && game.pace() === DATA.speed.free && Pay.mode !== 'off') { speedTip = true; toast(`เร็ว x${DATA.speed.plus} ใช้ได้เมื่อมีพรีเมียม+ ดูที่ร้านค้า`); } game.nextSpeed(); refresh(); }
   else if (b.id === 'push') { if (game.dg) game.leaveDungeon(); else { game.setPush(!game.s.push); const r = b.getBoundingClientRect(); toast(game.s.push ? 'ชนะแล้วไปด่านถัดไปเอง' : 'วนสู้เก็บทองที่ด่านนี้', r.bottom + 70 < innerHeight ? r.bottom + 10 : r.top - 60); } refresh(); }
 });
-document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'joinForm') join(); if (e.target.id === 'nameForm') nameSave(); if (e.target.id === 'codeForm') codeUse(); if (e.target.id === 'friendForm') { const c = $('fcode').value.trim().toLowerCase(); if (Core.palCode(c)) friendDo('ask', c); else $('frNote').textContent = 'รหัสเพื่อนมี 8 ตัว เป็นตัวอักษรอังกฤษและตัวเลข'; } });
+document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'joinForm') join(); if (e.target.id === 'nameForm') nameSave(); if (e.target.id === 'codeForm') codeUse(); if (e.target.id === 'wipeForm') wipeGo(); if (e.target.id === 'friendForm') { const c = $('fcode').value.trim().toLowerCase(); if (Core.palCode(c)) friendDo('ask', c); else $('frNote').textContent = 'รหัสเพื่อนมี 8 ตัว เป็นตัวอักษรอังกฤษและตัวเลข'; } });
 $('cv').addEventListener('pointerdown', () => game.tap());
 $('nav').addEventListener('keydown', e => { const l = ['heroes', 'relics', 'battle', 'map', 'gacha'], i = l.indexOf(tab), n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -9; if (n > -9) { openTab(l[(n + 5) % 5]); $('t-' + tab).focus(); } });
 

@@ -12,3 +12,7 @@ test('หน้าเกมซูมด้วยสองนิ้วไม่�
   const u = read('ui.js'); A.ok(u.includes("e.touches.length > 1 && e.cancelable") && u.includes("'gesturestart'"));
   for (const f of ['terms.html', 'privacy.html']) A.doesNotMatch(read(f), /user-scalable|maximum-scale/);
 });
+test('ไม่มีแถบเลื่อนทั้งเกม และเมาส์ปาดเลื่อนได้', () => {
+  const s = read('style.css'), l = read('land.css'), u = read('ui.js'); A.ok(s.includes('*{scrollbar-width:none}*::-webkit-scrollbar{display:none}')); A.equal((s + l).match(/scrollbar-(width|color)/g).length, 1);
+  A.ok(u.includes("swipe = e.pointerType === 'mouse'") && u.includes('if (drag || td || rd || mv ||')); // นิ้วใช้การเลื่อนของเบราว์เซอร์ ที่ลากทำอย่างอื่นไม่โดนแย่ง
+});
