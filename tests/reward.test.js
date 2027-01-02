@@ -1,5 +1,6 @@
 // เช็คชื่อ 28 วัน ภารกิจวัน/สัปดาห์/เดือน รางวัลอารีน่า และเพชรเลเวลฮีโร่: node --test tests/reward.test.js
 const { test } = require('node:test'), A = require('node:assert/strict'), Core = require('../game/core.js'), { Game, DATA, cleanSave } = Core;
+require('../game/core.js').DATA.plus.sweep = false; // ใช้ sweep() แทนการลงสู้เอง (ในเกมจริงเฉพาะพรีเมียม+)
 const copy = s => cleanSave(JSON.parse(JSON.stringify(s))), T = s => Date.parse(s), H = { suriyan: { lv: 60, star: 1, dup: 0 }, pan: { lv: 1, star: 1, dup: 0 } };
 const make = (o = {}) => new Game({ v: 1, eco: 2, starGift: {}, guide: 7, gems: 0, best: 30, stage: 30, heroes: JSON.parse(JSON.stringify(H)), ...o }, () => .5);
 const at = (t, now) => { const was = Core.clock; t.after(() => { Core.clock = was; }); Core.clock = () => now.v; };

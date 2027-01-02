@@ -1,5 +1,6 @@
 // ระบบอัพดาว: node --test tests/star.test.js
 const { test } = require('node:test'), assert = require('node:assert'), { Game, DATA, cleanSave, starInfo } = require('../game/core.js');
+require('../game/core.js').DATA.plus.sweep = false; // ใช้ sweep() แทนการลงสู้เอง (ในเกมจริงเฉพาะพรีเมียม+)
 const make = (star, o = {}) => new Game({ eco: 2, stage: 60, best: 60, heroes: { suriyan: { lv: 20, star, dup: 0 } }, team: ['suriyan'], ...o }, () => .5);
 const ALL = { fire: 1e4, water: 1e4, leaf: 1e4, moon: 1e4, soul: 1e4 }, U = DATA.starUp;
 test('ได้ตัวใหม่เริ่มที่เหลือง 4 ทุกระดับ สูงสุดสีละ 6 ดาว', () => {

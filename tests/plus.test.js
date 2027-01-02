@@ -51,3 +51,8 @@ test('กรอบรูป VIP: ตามสิทธิ์ที่มี เ�
   g.deliver('plus', 'b'); A.equal(g.frame(), 'plus'); g.s.frame = 'vip'; A.equal(g.frame(), 'vip'); A.equal(copy(g.s).frame, 'vip'); g.s.frame = ''; A.equal(g.frame(), ''); A.equal(copy(g.s).frame, '');
   g.s.frame = 'plus'; g.s.shop.plus = T - 1; A.equal(g.frame(), 'vip'); g.s.shop.until = T - 1; A.equal(g.frame(), ''); A.equal(cleanSave({ ...g.s, frame: 'x"><b>' }).frame, undefined);
 });
+test('กวาดล้างได้เฉพาะพรีเมียม+ หมดสิทธิ์แล้วใช้ไม่ได้ กุญแจไม่หาย และลงสู้เองได้เหมือนเดิม', () => {
+  const g = make({ stage: 300, best: 300 }); g.s.runes.floor.golem = 1; const k = g.keys('rune'); A.ok(!g.canSweep()); A.equal(g.sweep('golem', 1), null); A.equal(g.keys('rune'), k);
+  g.deliver('premium', 'a'); A.equal(g.sweep('golem', 1), null); g.deliver('plus', 'b'); const n = g.keys('rune'); A.equal(g.sweep('golem', 1).runes.length % DATA.dungeon.runeN, 0); A.equal(g.keys('rune'), n - 1); A.equal(g.sweep('golem', 2), null);
+  g.s.shop.plus = T - 1; A.equal(g.sweep('golem', 1), null); A.ok(g.enterDungeon('golem', 1));
+});

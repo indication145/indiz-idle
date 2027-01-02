@@ -274,7 +274,7 @@ const DATA = {
   // กาชาออกฮีโร่ทุกครั้ง  pity = ถ้ายังไม่ครบทุกตัว ได้ตัวใหม่แน่นอนภายในกี่ครั้ง (ครั้งแรกสุดได้ตัวใหม่เสมอ)
   // rates = โอกาสออกของแต่ละระดับ (%) รวมกันต้องได้ 100 ในระดับเดียวกันทุกตัวออกเท่ากัน  ssr = ได้ SSR แน่นอนภายในกี่ครั้ง
   resetHour: 23, // ขึ้นวันใหม่กี่โมง (เวลาไทย): รอบดันเจี้ยนและอารีน่ากลับมาเต็ม ภารกิจ เช็คอิน และสุ่มฟรีเริ่มใหม่
-  news: 45, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
+  news: 46, // เลขประกาศล่าสุด (ข้อความอยู่ใน newsShow ของ ui.js) เพิ่มทีละ 1 เมื่อมีประกาศใหม่ ผู้เล่นเดิมจะเห็นตอนเข้าเกมครั้งถัดไป
   // ตู้กาชา: SSR รวม 6% เท่ากันทุกตู้ N R SR ออกได้ครบทุกตู้ (ฮีโร่ประจำดันเจี้ยนพิเศษใน souls ไม่ออก)
   // ตู้เรทอัพ: ssr = SSR ที่ออกในตู้นี้เท่านั้น (รวมตัว up), up = ตัวที่ออกมากกว่าองค์อื่นในตู้ mul เท่า  id ตู้ห้ามใช้ชื่อฮีโร่ล้วน (เซฟเก่ามีค่านั้นค้างอยู่)
   // ชดเชยฮีโร่ที่ลดเป็น SR: คนที่มี had อยู่ก่อนอัปเดตรับ get 1 ตัว ครั้งเดียว  key = ช่องในเซฟ (ต้องมีใน newSave ด้วย), was = ชื่อเดิมถ้าเปลี่ยนชื่อ
@@ -438,7 +438,7 @@ const DATA = {
   stun: { boss: .5, gap: 6 },
   // สิทธิ์ระหว่างเป็นพรีเมียม: เพชรรายวัน ทองเพิ่ม และเวลาเก็บทองออฟไลน์
   premium: { daily: 100, gold: .2, offlineCap: 12 * 3600 },
-  plus: { ticket: 3, keys: 2, gold: 1, offline: 2 }, // offline = ทองออฟไลน์กี่เท่า (ความเร็ว x3 ไม่มีผลตอนปิดเกม)  ที่เหลือคือสิทธิ์เพิ่มของพรีเมียม+ ต่อวัน: ตั๋วสุ่ม (กดรับพร้อมเพชร) กุญแจดันรูนและวัตถุดิบอย่างละกี่ดอก ดันทองกี่ครั้ง (รวมในยอดเต็ม)
+  plus: { ticket: 3, keys: 2, gold: 1, offline: 2, sweep: true }, // sweep = กวาดล้างดันเจี้ยนได้เฉพาะพรีเมียม+ (false = ทุกคน ใช้ในตัวจำลอง)  offline = ทองออฟไลน์กี่เท่า (ความเร็ว x3 ไม่มีผลตอนปิดเกม)  ที่เหลือคือสิทธิ์เพิ่มของพรีเมียม+ ต่อวัน: ตั๋วสุ่ม (กดรับพร้อมเพชร) กุญแจดันรูนและวัตถุดิบอย่างละกี่ดอก ดันทองกี่ครั้ง (รวมในยอดเต็ม)
   speed: { free: 2, plus: 3 }, // ความเร็วสูงสุด: ทุกคน / พรีเมียม+
   // รูน: ฮีโร่ตัวละ 6 ช่อง สีละ 2 (แดง=โจมตี น้ำเงิน=ป้องกัน เขียว=ชีวิต) แต่ละเม็ดมีออปชันรอง 3 อย่าง ซ้ำกันได้ (ผู้ใช้กำหนด 2026-12-29)
   // ออปชันหลัก = ดาว x main x (1 + mainLv x เลเวลตีบวก)  ออปชันรองต่อครั้ง = ดาว x per x (0.7 ถึง 1) เพิ่มสุ่ม 1 อย่างทุก subEvery เลเวล
@@ -1586,8 +1586,9 @@ class Game {
   canEnter(id, f) { if (id === 'tower') return this.dungeonOpen() && !this.dg && f > 0 && f === this.towerNext(); if (SOUL[id]) return this.dungeonOpen() && !this.dg && f === 1 && this.soulLeft(id) > 0; return !!DATA.dungeons[id] && this.dungeonOpen() && !this.dg && f >= 1 && f <= this.floorTop(id) && this.keys(this.dgType(id)) > 0; }
   enterDungeon(id, f, no = this.s.teamNo, ally = null) { if (ally && this.allyWhy(id, ally, this.s.teams[no] || [])) return false; if (!this.canEnter(id, f) || !(this.s.teams[no] || []).length || id === 'tower' && !this.towerOk(f, this.s.teams[no])) return false; this.startStage(this.s.stage, true, { id, f, team: no, ally: cleanAlly(ally) }); return true; }
   leaveDungeon() { if (this.dg) this.startStage(this.s.stage); }
-  // เก็บของทันทีจากชั้นที่เคยผ่านแล้ว
-  sweep(id, f) { return id !== 'tower' && !SOUL[id] && this.canEnter(id, f) && f <= (this.s.runes.floor[id] || 0) ? this.loot(id, f, false) : null; }
+  // กวาดล้าง: เก็บของจากระดับที่เคยผ่านแล้วโดยไม่ต้องสู้ เฉพาะพรีเมียม+ (ผู้ใช้กำหนด 2027-01-02)
+  canSweep() { return !DATA.plus.sweep || this.plus(); }
+  sweep(id, f) { return this.canSweep() && id !== 'tower' && !SOUL[id] && this.canEnter(id, f) && f <= (this.s.runes.floor[id] || 0) ? this.loot(id, f, false) : null; }
   winDungeon(id, f) {
     if (id === 'maze') return this.mazeWin();
     if (id === 'tower') { if (f === this.towerNext()) { this.s.tower = f; this.s.used.tower = this.s.team.slice(); this.emit('loot', { id, f, first: true, prize: this.gain(towerFloor(f).prize) }); } return; }

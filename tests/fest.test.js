@@ -1,5 +1,6 @@
 // อีเวนต์จำกัดเวลา (DATA.fest): node --test tests/fest.test.js
 const { test } = require('node:test'), A = require('node:assert'), fs = require('fs'), path = require('path'), Core = require('../game/core.js'), { Game, DATA, cleanSave } = Core, F = DATA.fest;
+require('../game/core.js').DATA.plus.sweep = false; // ใช้ sweep() แทนการลงสู้เอง (ในเกมจริงเฉพาะพรีเมียม+)
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), T0 = Date.parse(F.start[1] + 'T00:00:00+07:00') - 36e5 * (24 - DATA.resetHour), DAY = 864e5, at = t => { Core.clock = () => t; };
 const make = o => new Game(cleanSave({ v: 1, eco: 2, stage: 200, best: 200, heroes: { pan: { lv: 5, star: 1, dup: 0 } }, team: ['pan'], news: DATA.news, ...o }));
 const copy = g => new Game(cleanSave(JSON.parse(JSON.stringify(g.s))));

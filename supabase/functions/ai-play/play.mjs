@@ -54,7 +54,7 @@ export function play(Core, { save, mail = [], name, min, now, rnd, style }) {
     const b = s().runes; if (b.list.length > DATA.runes.bag * .8) g.salvage(b.list.filter(r => !r.by && !r.lock && r.star < 6).sort((a, c) => a.star - c.star).slice(0, 80).map(r => r.id));
     for (const r of b.list.filter(r => r.by && s().team.includes(r.by)).sort((a, c) => c.star - a.star)) for (let i = 0; i < 3 && r.lv < (r.star < 4 ? Math.min(6, S.rune[0]) : S.rune[0]) && g.runeCost(r).gold < s().gold * S.rune[1] && g.enhance(r.id); i++);
   };
-  // ดันเจี้ยน: ระดับที่เคยผ่านเก็บของทันที ระดับใหม่ต้องสู้จริง  แพ้แล้วไม่ลองซ้ำในรอบนี้
+  // ดันเจี้ยน: ระดับที่เคยผ่านกวาดล้าง (พรีเมียม+) หรือลงสู้ซ้ำ ระดับใหม่ต้องสู้จริง  แพ้แล้วไม่ลองซ้ำในรอบนี้
   const lost = new Set();
   const dungeon = () => {
     if (!g.dungeonOpen() || g.dg) return false;
@@ -65,7 +65,8 @@ export function play(Core, { save, mail = [], name, min, now, rnd, style }) {
       for (let i = 0; i < 20 && g.keys(type) > 0; i++) {
         const done = s().runes.floor[id] || 0, f = Math.max(done, Math.min(g.floorTop(id), D.floors.filter(x => x.lv <= s().best * 1.1).length)); if (!f) break;
         if (f > done && !lost.has(id + f)) { lost.add(id + f); if (g.enterDungeon(id, f)) return true; } // แพ้แล้วกลับไปเก็บระดับที่เคยผ่าน กุญแจไม่ค้าง
-        if (!done || !g.sweep(id, done)) break;
+        if (!done) break; if (g.canSweep && !g.canSweep()) { const k = id + 'x' + g.keys(type); if (lost.has(k)) break; lost.add(k); if (g.enterDungeon(id, done)) return true; break; } // กวาดล้างเฉพาะพรีเมียม+ นอกนั้นลงสู้เองเหมือนผู้เล่น แพ้ (กุญแจไม่ลด) แล้วพัก
+        if (!g.sweep(id, done)) break;
       }
     }
     return false;

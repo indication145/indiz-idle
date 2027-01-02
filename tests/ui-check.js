@@ -77,7 +77,7 @@ const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha
   ['runesGot','runesGot({runes:game.s.runes.list.slice(0,5),gems:300})'],
   ['dgInfo',`dgInfo(Object.keys(DATA.dungeons)[0])`],
   ['dgInfoM',`dgInfo('m_fire')`],
-  ['floor',`floorInfo(Object.keys(DATA.dungeons)[0],3)`],
+  ['floor',`{const k=Object.keys(DATA.dungeons)[0];game.s.runes.floor[k]=3;floorInfo(k,3)}`], ['floor_plus',`{const k=Object.keys(DATA.dungeons)[0],w=game.s.shop,o=[w.plus,w.until];game.s.runes.floor[k]=3;w.plus=w.until=now()+864e5;floorInfo(k,3);[w.plus,w.until]=o}`], ['sweep',`sweepAsk(Object.keys(DATA.dungeons)[0],3)`],
   ['towerI','towerInfo(45)'],
   ['towerI2','towerInfo(130)'],
   ['towerWon','towerWon({f:44,prize:{gems:500,ticket:10}})'],

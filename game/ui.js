@@ -363,7 +363,7 @@ const PANEL = {
     return sheet('ร้านค้า', `${off ? '<p class="shopnote">ร้านค้ายังไม่เปิดขาย</p>' : Pay.mode === 'test' ? '<p class="shopnote">โหมดทดสอบ: กดซื้อได้ แต่ไม่ตัดเงินจริง</p>' : `<p class="shopnote">${Pay.sandbox ? 'โหมดทดสอบระบบจ่ายเงิน: ไม่ตัดเงินจริง' : Pay.slip ? 'สแกน QR โอนเงินแล้วแนบสลิป ของเข้าเมื่อทีมงานตรวจแล้ว' : Pay.ways.includes('card') ? 'จ่ายด้วยพร้อมเพย์หรือบัตร' : 'จ่ายด้วยพร้อมเพย์ สแกน QR ได้ทุกแอปธนาคาร'}</p>${paidWipe()}`}<div id="slips">${slipRows()}</div>
       <div class="pack prem"><h3>${ico('form')}${month.name}</h3><ul><li>รับทันที <i class="gem"></i> <b>${fmt(month.gems)}</b></li><li>รับทุกวัน <i class="gem"></i> <b>${P.daily}</b> (กดรับวันละครั้ง)</li><li>กรอบรูปโปรไฟล์ <b>VIP</b></li><li>ทองจากมอนสเตอร์ <b>+${pct(P.gold)}</b></li><li>เก็บทองออฟไลน์ได้ <b>${P.offlineCap / 3600} ชั่วโมง</b> (ปกติ ${DATA.offlineCap / 3600})</li></ul>
         ${prem ? `<p class="left">เหลือ ${Math.ceil((w.until - now()) / 864e5)} วัน</p><button class="btn blue" data-act="daily" ${game.canDaily(calDay()) ? '' : 'disabled'}>${game.canDaily(calDay()) ? giftText(game.dailyGift(calDay())) : 'รับของวันนี้แล้ว'}</button>` : ''}${buy(month)}<small>${month.days} วันต่อการซื้อ 1 ครั้ง ไม่ต่ออายุหรือตัดเงินเอง${prem ? ' ซื้อเพิ่ม = ต่อวัน' : ''}</small></div>
-      <div class="pack prem pplus"><h3>${ico('plus')}${plus.name}</h3><ul><li>ความเร็ว <b>x${DATA.speed.plus}</b> ทุกสนาม (ปกติสูงสุด x${DATA.speed.free}) มีผลเฉพาะตอนเปิดเกม</li><li>ทองออฟไลน์ <b>x${DATA.plus.offline}</b> ตอนปิดเกม</li><li>รับทันที <i class="gem"></i> <b>${fmt(plus.gems)}</b></li><li>รับทุกวัน ${ico('ticket')} ตั๋วสุ่ม <b>${DATA.plus.ticket} ใบ</b> (กดรับวันละครั้ง)</li><li>กุญแจดันรูน <b>+${DATA.plus.keys}</b> และวัตถุดิบ <b>+${DATA.plus.keys}</b> ต่อวัน</li><li>ดันเจี้ยนทอง <b>+${DATA.plus.gold}</b> ครั้งต่อวัน</li><li>กรอบรูปโปรไฟล์ <b>VIP+</b></li><li>ได้สิทธิ์พรีเมียมรายเดือน<b>ครบทุกข้อ</b></li></ul>
+      <div class="pack prem pplus"><h3>${ico('plus')}${plus.name}</h3><ul><li><b>กวาดล้างดันเจี้ยน</b> เก็บของจากระดับที่ผ่านแล้วทันที ไม่ต้องลงสู้</li><li>ความเร็ว <b>x${DATA.speed.plus}</b> ทุกสนาม (ปกติสูงสุด x${DATA.speed.free}) มีผลเฉพาะตอนเปิดเกม</li><li>ทองออฟไลน์ <b>x${DATA.plus.offline}</b> ตอนปิดเกม</li><li>รับทันที <i class="gem"></i> <b>${fmt(plus.gems)}</b></li><li>รับทุกวัน ${ico('ticket')} ตั๋วสุ่ม <b>${DATA.plus.ticket} ใบ</b> (กดรับวันละครั้ง)</li><li>กุญแจดันรูน <b>+${DATA.plus.keys}</b> และวัตถุดิบ <b>+${DATA.plus.keys}</b> ต่อวัน</li><li>ดันเจี้ยนทอง <b>+${DATA.plus.gold}</b> ครั้งต่อวัน</li><li>กรอบรูปโปรไฟล์ <b>VIP+</b></li><li>ได้สิทธิ์พรีเมียมรายเดือน<b>ครบทุกข้อ</b></li></ul>
         ${isPlus ? `<p class="left">เหลือ ${Math.ceil((w.plus - now()) / 864e5)} วัน</p>` : ''}${buy(plus)}<small>${plus.days} วันต่อการซื้อ 1 ครั้ง ไม่ต่ออายุหรือตัดเงินเอง${prem && !isPlus ? ' วันพรีเมียมเดิมไม่หาย ใช้ต่อหลังหมดพรีเมียม+' : ''}</small></div>
       <div class="gems">${gems.map((p, i) => `<div class="pack"><i class="gem" style="width:${34 + i * 9}px;height:${34 + i * 9}px"></i><b>${fmt(p.gems)}</b><span>${p.name}</span>${buy(p)}</div>`).join('')}</div>${TERMS}`); },
   // แผนที่ทั้งบท: หมุดวาดด้วย nodesHtml แตะหมุดดูข้อมูลด่าน
@@ -1034,6 +1034,10 @@ function x4Info(back) {
 }
 let bagBack = ''; // ดันเจี้ยนที่จะกลับไปหลังแยกรูนตอนคลังเต็ม
 const bagStop = (d, id) => !d.ok && game.dgType(id) === 'rune' && game.bagFull();
+// กวาดล้างใช้ได้เฉพาะพรีเมียม+ (ผู้ใช้กำหนด 2027-01-02) คนที่ไม่มีแตะแล้วเห็นหน้านี้ ลงสู้เองได้ของเท่ากัน
+function sweepAsk(id, f) {
+  show('กวาดล้าง', `<p class="rmsg">${ico('plus')} <b>สิทธิ์ของพรีเมียม+</b></p><p>เก็บของจากระดับที่ผ่านแล้วได้ทันที ไม่ต้องลงสู้ ใช้กุญแจและได้ของเท่ากับลงสู้เอง</p><div class="go two">${Pay.mode === 'off' ? `<button class="btn quiet" data-floor="${id}:${f}">กลับ</button>` : '<button class="btn gold" data-tab="shop">ไปร้านค้า</button>'}<button class="btn red" data-enter="${id}:${f}">เข้าสู้</button></div>`);
+}
 // คลังรูนเต็ม ถามก่อนลงดันรูน ไม่ให้รูนถูกแยกโดยไม่รู้ตัว (ผู้ใช้แจ้ง 2026-12-29)
 function bagAsk(id, f, go) {
   show('คลังรูนเต็ม', `<p class="rmsg">${ico('runebag')} <b>${game.bagN()}/${RU.bag}</b> เม็ด</p><p>รูนที่ได้รอบนี้จะไม่เข้าคลัง แต่ถูกแยกเป็นหินเสริมรูนทั้งหมด แยกหรือแปลงรูนที่ไม่ใช้ก่อน แล้วค่อยลงดันเจี้ยน</p><div class="go two"><button class="btn quiet" data-${go}="${id}:${f}" data-ok="1">ลงต่อ<small>รูนกลายเป็นหิน</small></button><button class="btn gold" data-bulk="${id}:${f}">แยกรูนก่อน</button></div>`);
@@ -1124,14 +1128,14 @@ function floorInfo(id, f) {
     ${squad(id, f, el)}
     <table><tbody><tr><td>ความยาก</td><td>เท่ากับด่าน ${stg(F.lv)}</td></tr><tr><td>ธาตุบอส</td><td>${EL[el].name}${loses(el) ? ` (แพ้ธาตุ${EL[loses(el)].name})` : ''}</td></tr>${drop}</tbody></table>
     ${done ? '' : `<p class="note">ผ่านครั้งแรกได้${d.gold ? 'ทอง 2 เท่าแน่นอน' : heroDg(id) ? 'ตัวละคร 2 เท่าแน่นอน' : d.mat ? 'วัตถุดิบ 2 เท่าแน่นอน' : 'รูน 2 เท่าแน่นอน'}</p>`}${no ? `<p class="note"><b>${game.dg ? 'กำลังสู้ในดันเจี้ยนอยู่' : d.gold ? `วันนี้ครบแล้ว กลับมาเต็มเวลา ${DATA.resetHour}:00 น.` : `กุญแจหมด กลับมาเต็มเวลา ${DATA.resetHour}:00 น.`}</b></p>` : ''}
-    <div class="${done ? 'two' : ''} go">${done ? `<button class="btn blue" data-sweep="${id}:${f}" ${no ? 'disabled' : ''}>เก็บทันที<small>${keyCost(type)}</small></button>` : ''}<button class="btn red" data-enter="${id}:${f}" ${no ? 'disabled' : ''}>เข้าสู้<small>${keyCost(type)}</small></button></div></div>`);
+    <div class="${done ? 'two' : ''} go">${done ? `<button class="btn ${game.canSweep() ? 'blue' : 'quiet'}" data-sweep="${id}:${f}" ${game.canSweep() ? '' : 'aria-label="กวาดล้าง ต้องมีพรีเมียม+"'} ${no ? 'disabled' : ''}>กวาดล้าง<small>${game.canSweep() ? keyCost(type) : ico('plus')}</small></button>` : ''}<button class="btn red" data-enter="${id}:${f}" ${no ? 'disabled' : ''}>เข้าสู้<small>${keyCost(type)}</small></button></div></div>`);
 }
 function lootShow(o) {
   if (o.id === 'tower') return towerWon(o); if (o.soul) return soulWon(o);
   const f = o.f, next = o.first && f < FL.length ? f + 1 : f, type = game.dgType(o.id); at = null;
   show(o.first ? 'ผ่านครั้งแรก!' : o.gold ? 'ได้รับทอง' : o.heroes ? 'ได้รับตัวละคร' : o.mat ? 'ได้รับวัตถุดิบ' : 'ได้รับรูน', (o.gold ? `<div class="matwon"><i class="coin big"></i><b>ทอง +${fmt(o.gold)}</b>${o.lucky ? '<em>โชคดี ได้ 2 เท่า!</em>' : ''}<small>วันนี้เหลืออีก ${game.keys('gold')} ครั้ง</small></div>` : o.heroes ? `${o.lucky ? '<p class="rmsg">โชคดี ได้ 2 เท่า!</p>' : ''}<div class="bag won hwon">${o.heroes.map(q => `<div><span class="tile">${portrait(q.id, '')}${rim(q.id, 1)}${rar(q.id)}</span><b>${H[q.id].name}</b><small>${q.isNew ? '<em>ฮีโร่ใหม่!</em>' : `ตัวซ้ำ มี ${game.s.heroes[q.id].dup}`}</small></div>`).join('')}</div><button class="plain mini" data-act="melt">ย่อยเป็นหินธาตุ</button>` : o.mat ? `<div class="matwon"><img src="assets/mat_${o.mat}.png" alt=""><b>${DATA.mats[o.mat]} +${o.n}</b>${o.lucky ? '<em>โชคดี ได้ 2 เท่า!</em>' : ''}<small>มีทั้งหมด ${fmt(game.mat(o.mat))}</small></div>`
     : `${o.lucky ? '<p class="rmsg">โชคดี ได้รูน 2 เท่า!</p>' : ''}${o.runes.filter(r => r.x).map(r => `<div class="x4w"><h3>ได้รูนดาวม่วง มีแถว 4!</h3><div class="rgi">${tile(r)}<div><b>${runeName(r)}</b>${r.sub.map(q => `<p><span>${RU.stats[q[0]].name}</span><span>+${p2(q[1])}</span></p>`).join('')}${x4Line(r)}</div></div><small>ล็อกไว้ให้แล้ว กันเผลอแยก</small></div>`).join('')}<div class="bag won many">${o.runes.map(r => `<div>${tile(r, r.melted ? 'disabled' : undefined)}<b>${RU.sets[r.set].name}</b>${r.melted ? '<small>คลังเต็ม แยกแล้ว</small>' : ''}</div>`).join('')}</div><p class="rmsg">${ico('stone')} หินเสริมรูน +${o.stone}</p>`) + `
-    ${o.heroes ? `<div class="go ${game.canEnter(o.id, next) ? 'two' : ''}">` : ''}${game.canEnter(o.id, next) ? next > f ? `<button class="btn red" data-enter="${o.id}:${next}">ไประดับ${FL[next - 1].name}</button>` : `<button class="btn blue" data-sweep="${o.id}:${f}">${o.heroes ? 'เก็บอีก' : 'เก็บอีกครั้ง'}<small>${type === 'gold' ? '' : keyIco(type) + '1 '}(เหลือ ${game.keys(type)})</small></button>` : ''}<button class="btn gold" data-close>ตกลง</button>${o.heroes ? '</div>' : ''}`);
+    ${o.heroes ? `<div class="go ${game.canEnter(o.id, next) ? 'two' : ''}">` : ''}${game.canEnter(o.id, next) ? next > f ? `<button class="btn red" data-enter="${o.id}:${next}">ไประดับ${FL[next - 1].name}</button>` : `<button class="btn ${game.canSweep() ? 'blue' : 'red'}" data-${game.canSweep() ? 'sweep' : 'enter'}="${o.id}:${f}">${game.canSweep() ? 'กวาดล้างอีก' : 'สู้อีกครั้ง'}<small>${type === 'gold' ? '' : keyIco(type) + '1 '}(เหลือ ${game.keys(type)})</small></button>` : ''}<button class="btn gold" data-close>ตกลง</button>${o.heroes ? '</div>' : ''}`);
 }
 // แตะครั้งแรกถามยืนยัน แตะซ้ำใน 4 วินาทีจึงทำจริง
 let sure = { b: null, t: 0 };
@@ -1503,6 +1507,8 @@ const NYC = { code: 'NEWYEAR2027', srv: 2, end: Date.parse('2027-01-31T23:59:00+
 const codeNews = () => { const on = now() < NYC.end, here = Member.srv.id === NYC.srv;
   return `<h3 class="shead">สวัสดีปีใหม่ 2027 แจกไอเทมโค้ด</h3><p>ขอบคุณที่ร่วมผจญภัยด้วยกัน ขอให้ปีใหม่นี้สุ่มได้แต่ตัวที่อยากได้ กรอกโค้ดนี้รับของขวัญได้เลย</p><p class="nycode">${NYC.code}</p>${prizeBox(NYC.prize)}
   ${on && here && codeBtn() ? '<div class="nygo"><button class="btn gold" data-act="codeNY">ใช้โค้ดนี้เลย</button></div>' : ''}<ul><li>ใช้ได้ที่ <b>${DATA.servers.find(s => s.id === NYC.srv).name}</b> บัญชีละ 1 ครั้ง</li><li>${on ? 'ใช้ได้ถึง <b>31 ม.ค. 2027 เวลา 23:59 น.</b>' : 'โค้ดนี้หมดเวลาแล้ว'}</li><li>หรือกรอกเองที่ <b>ตั้งค่า</b> แล้วกด <b>กรอกไอเทมโค้ด</b></li><li>ของเข้ากล่องจดหมาย อย่าลืมกดรับภายใน 30 วัน</li></ul>`; };
+// ประกาศเลข 46: กวาดล้างเฉพาะพรีเมียม+ (ผู้ใช้กำหนด 2027-01-02)
+const sweepNews = () => `<h3 class="shead">ปรับระบบกวาดล้างดันเจี้ยน</h3><p>ปุ่ม "เก็บทันที" เปลี่ยนชื่อเป็น <b>กวาดล้าง</b> และเป็นสิทธิ์ของ <b>พรีเมียม+</b></p><ul><li>มีพรีเมียม+: กดกวาดล้างระดับที่ผ่านแล้ว ได้ของทันทีเหมือนเดิม</li><li>ไม่มีพรีเมียม+: กด <b>เข้าสู้</b> ได้ตามปกติ ใช้กุญแจและได้ของเท่ากันทุกอย่าง</li><li>ชนะแล้วกด <b>สู้อีกครั้ง</b> เพื่อลงรอบต่อไปได้เลย</li><li>ใช้กับดันเจี้ยนรูน วัตถุดิบ และทอง</li></ul>`;
 // ประกาศเลข 45: เขาวงกตรุ่นทดลอง (ผู้ใช้ให้เขียน 2027-01-01 ตัวเลขอ่านจาก DATA.maze)
 const mazeNews = () => { const Z = DATA.maze;
   return `<h3 class="shead">ระบบใหม่ ${Z.name} (รุ่นทดลอง)</h3><div class="dgb mzban"><span class="ban"><span class="art" style="background-image:url(assets/dg_maze.webp)"></span><span class="ttl"><b>${Z.name}</b><small>ผังใหม่ทุกสัปดาห์</small></span></span></div>
@@ -1531,8 +1537,10 @@ function newsShow() {
   const oldM = new Set(Object.values(DG).flatMap(d => d.mons)), newM = DATA.biomes.map(b => b.mons.filter(m => !oldM.has(m))); // มอนสเตอร์ใหม่ = ตัวที่ดันเจี้ยนไม่ได้ใช้
   const foeNew = DATA.biomes.map((b, i) => { const el = DATA.monEl[b.mid], win = Object.keys(EL).find(k => EL[k].beats === el); return `<div class="nz"><img src="assets/map_boss_${b.mid}.png" alt=""><div><b>${b.midName}</b><span>ด่าน ${stg(i * CH + DATA.bossEvery)} ${b.name}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div><span class="nms">${newM[i].map(m => `<i style="background-image:url(assets/m_${m}.png)" role="img" aria-label="${DATA.monsters[m]}"></i>`).join('')}</span></div>`; }).join('');
   const ST = DATA.stun, stunner = Object.keys(H).filter(i => H[i].skills.ult.stun).map(i => { const u = H[i].skills.ult; return `<div class="nz"><img src="${skImg(i, 'ult')}" alt=""><div><small>${H[i].name}</small><b>${u.name}</b><span>มึน${u.do.includes('stunFront') ? 'ตัวหน้าสุด' : 'ทุกตัว'} ${u.stun} วินาที อเวค ${u.awake.stun} วินาที</span></div></div>`; }).join('');
-  show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 1 ม.ค. 2027</p>
-    ${mazeNews()}
+  show('ประกาศ', `<div class="news"><p class="note" style="margin:0">อัปเดต 2 ม.ค. 2027</p>
+    ${sweepNews()}
+    <details ${game.s.news < 45 ? 'open' : ''}><summary>ประกาศก่อนหน้า: เขาวงกตรุ่นทดลอง</summary>
+    ${mazeNews()}</details>
     <details ${game.s.news < 44 ? 'open' : ''}><summary>ประกาศก่อนหน้า: แจกไอเทมโค้ดปีใหม่</summary>
     ${codeNews()}</details>
     <details ${game.s.news < 43 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ภารกิจใหม่ของตู้เรทอัพ</summary>
@@ -2143,7 +2151,7 @@ document.addEventListener('click', e => {
   else if (d.floor) { const [id, f] = d.floor.split(':'); floorInfo(id, +f); }
   else if (d.bulk) { bagBack = d.bulk; runeBulk(); }
   else if (d.enter) { const [id, f] = d.enter.split(':'); if (bagStop(d, id)) bagAsk(id, f, 'enter'); else if (game.enterDungeon(id, +f, dgTeam(id), SOUL[id] ? palOf(id) : null)) { dlg.close(); openTab('battle'); } }
-  else if (d.sweep) { const [id, f] = d.sweep.split(':'), stop = bagStop(d, id), o = stop ? null : game.sweep(id, +f); if (stop) bagAsk(id, f, 'sweep'); else if (o) { SND.gift(); after(); lootShow(o); } }
+  else if (d.sweep) { const [id, f] = d.sweep.split(':'); if (!game.canSweep()) return sweepAsk(id, f); const stop = bagStop(d, id), o = stop ? null : game.sweep(id, +f); if (stop) bagAsk(id, f, 'sweep'); else if (o) { SND.gift(); after(); lootShow(o); } }
   else if (d.page) toPage(+d.page);
   else if (d.qty) { qty = +d.qty; redraw(); }
   else if (d.up) { if (held && e.detail) held = false; else levelBtn(d.up); }
