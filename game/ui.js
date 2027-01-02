@@ -1793,6 +1793,9 @@ function joined(r) {
 }
 let choose = null, away = 0;
 // ส่งเซฟขึ้นบัญชี ถ้าเครื่องอื่นเข้าบัญชีนี้ไปแล้วจะหยุดส่งและแจ้ง
+// มีสัญญาณว่าเครื่องอื่นเข้าบัญชีนี้ (signal.js) หรือเพิ่งกลับมาที่หน้าเกม: ส่งเซฟเพื่อถามว่ายังเป็นเครื่องล่าสุดไหม  ไม่ถี่กว่า 5 วินาที กันสัญญาณปลอมรัวๆ
+let rcAt = -1e9, rcT = 0;
+function recheck() { if (rcT || halted || !Member.email) return; const w = rcAt + 5000 - performance.now(), go = () => { rcT = 0; if (rolling) { rcT = setTimeout(go, 1000); return; } rcAt = performance.now(); sync(); }; if (w > 0) rcT = setTimeout(go, w); else go(); }
 async function sync(leaving) {
   if (halted || rolling) return; // กำลังรอผลสุ่ม ห้ามส่งเซฟก่อนสุ่มไปทับ
   if (Member.email) game.s.acc = true;
@@ -2264,8 +2267,8 @@ function wakeUp() {
   try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 1000)'], { type: 'text/javascript' }))); w.onmessage = beat; w.onerror = () => setInterval(beat, 1000); } catch (e) { setInterval(beat, 1000); }
 }
 // เปิดหลายแท็บ: แท็บล่าสุดได้เล่น แท็บเก่าหยุด ไม่งั้นสองแท็บจะบันทึกทับกัน
-addEventListener('storage', e => { if (e.key !== TABKEY || !e.newValue || !started || halted) return; halted = true; Stay.stop(); closed = () => location.reload(); show('เกมเปิดอยู่ในแท็บอื่น', '<p style="margin:0">แท็บนี้หยุดแล้ว เซฟอยู่กับแท็บที่เปิดล่าสุด</p><button class="btn gold" data-close>เล่นในแท็บนี้แทน</button>'); });
-document.addEventListener('visibilitychange', () => { if (started && document.hidden) { store(); sync(true); } else if (started && Member.strict) Member.time(); }); addEventListener('pagehide', () => { if (started && !document.hidden) store(); }); // ปิดแท็บที่ซ่อนอยู่: คงเวลาเดิมไว้ ทองออฟไลน์จะได้ไม่หาย
+addEventListener('storage', e => { if (e.key !== TABKEY || !e.newValue || !started || halted) return; halted = true; Member.deaf(); Stay.stop(); closed = () => location.reload(); show('เกมเปิดอยู่ในแท็บอื่น', '<p style="margin:0">แท็บนี้หยุดแล้ว เซฟอยู่กับแท็บที่เปิดล่าสุด</p><button class="btn gold" data-close>เล่นในแท็บนี้แทน</button>'); });
+document.addEventListener('visibilitychange', () => { if (started && document.hidden) { store(); sync(true); } else if (started && Member.strict) { Member.time(); if (window.Signal) Signal.poke(); if (Member.email) recheck(); } }); addEventListener('pagehide', () => { if (started && !document.hidden) store(); }); // ปิดแท็บที่ซ่อนอยู่: คงเวลาเดิมไว้ ทองออฟไลน์จะได้ไม่หาย
 // หน้าปก: เกมเริ่มเดินเมื่อกดเริ่มเท่านั้น เวลาที่ค้างหน้าปกนับเป็นทองออฟไลน์
 let started = false;
 const paidBack = new URLSearchParams(location.search).has('paid'); // กลับมาจากหน้าจ่ายเงิน (จ่ายแล้วหรือยกเลิก): เข้าเกมที่ร้านค้าเอง ไม่ต้องกดเริ่มใหม่
@@ -2319,7 +2322,7 @@ function loginShow(msg = '', email = '') {
   if (wait) Member.ready.then(() => { if (!started && dlg.open && dlg.querySelector('.logb') && !Member.back) loginShow(msg, email); });
 }
 function start() {
-  if (started) return; if (!srvOk) return srvShow(); if (manySrv) Member.setServer(Member.srv.id); started = true; $('cover').classList.add('off'); $('app').inert = false; bgm(); Stay.start(); uiSnd('open');
+  if (started) return; if (!srvOk) return srvShow(); if (manySrv) Member.setServer(Member.srv.id); started = true; $('cover').classList.add('off'); $('app').inert = false; bgm(); Stay.start(); Member.listen(recheck); uiSnd('open');
   t1 = performance.now();
   drawSkills(); openTab('battle'); last = performance.now(); requestAnimationFrame(frame); wakeUp();
   const back = new URLSearchParams(location.search).get('paid'); // กลับมาจากหน้าจ่ายเงิน

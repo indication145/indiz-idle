@@ -2,7 +2,7 @@
 // ไฟล์เกม 20% แรก (นับสคริปต์ที่โหลดเสร็จ) ภาพ 80% หลัง (view.js เรียก Boot.pics)  ครบแล้ว ui.js เรียก Boot.done แล้วปุ่มเริ่มขึ้นแทน
 // โหลดก่อนชุดแปล จึงเขียนข้อความสองภาษาไว้ที่นี่เอง
 (function () {
-var N = 20, SLOW = 8000, js = 0, pics = 0, now = 0, off = false, t = 0; // N = จำนวนสคริปต์ที่หน้าเข้าเกมรอ โดยประมาณ  SLOW = เลขไม่ขยับกี่มิลลิวินาทีจึงบอกว่าเน็ตช้า
+var N = 25, SLOW = 8000, js = 0, pics = 0, now = 0, off = false, t = 0; // N = จำนวนสคริปต์ที่หน้าเข้าเกมรอ โดยประมาณ  SLOW = เลขไม่ขยับกี่มิลลิวินาทีจึงบอกว่าเน็ตช้า
 var say = function (th, en) { return window.Lang && Lang.id === 'en' ? en : th; }, el = function (id) { return document.getElementById(id); };
 function draw(slow) {
   var b = el('load'); if (!b || off) return; el('loadT').textContent = say('กำลังโหลด', 'Loading'); el('loadN').textContent = now + '%'; el('loadB').style.width = now + '%'; b.setAttribute('aria-valuenow', now);
