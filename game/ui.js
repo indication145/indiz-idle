@@ -18,7 +18,7 @@ Member.floor = owed;
 let game = new Game(old);
 const view = new View($('cv'), game);
 const ELVES = Object.keys(DATA.elves).map(k => 'elf_' + k); // ภูตธาตุ: ไม่อยู่ใน Object.keys(H)
-const URS = Object.keys(DATA.ur); // ฮีโร่ UR ช่วงทดสอบ: แสดงเฉพาะคนที่มี
+const URS = [...Object.keys(DATA.ur), ...Object.keys(DATA.soon)]; // ฮีโร่ UR ช่วงทดสอบ และฮีโร่ที่ยังไม่เข้าตู้รวม: แสดงเฉพาะคนที่มี
 const ELEM = Object.fromEntries([...Object.keys(H), ...URS, ...ELVES].map(id => [id, H[id]]).map(([id, d]) => [id, d.kind === 'leaf' ? 'wood' : d.kind])); // สีพื้นการ์ดและไอคอนธาตุ
 
 // ---------- เสียงสั้นๆ
@@ -1254,7 +1254,7 @@ function starHelp(back) {
 }
 // สมุดฮีโร่: ทุกตัวในเกมแยกตามระดับ มีตัวไหนครั้งแรกกดรับเพชรได้ ตัวอื่นแตะดูสกิล
 function bookShow() {
-  const all = Object.keys(H), has = all.filter(id => game.s.heroes[id]), rd = game.bookReady(), y = dlg.open && dlg.querySelector('.book') ? dlg.querySelector('.paper').scrollTop : 0;
+  const all = [...Object.keys(H), ...Object.keys(DATA.soon).filter(id => game.s.heroes[id])], has = all.filter(id => game.s.heroes[id]), rd = game.bookReady(), y = dlg.open && dlg.querySelector('.book') ? dlg.querySelector('.paper').scrollTop : 0;
   const cell = id => { const on = !!game.s.heroes[id], r = rd.includes(id), g = DATA.book[H[id].rare]; return `<button class="${r ? 'ready' : on ? '' : 'none'}" ${r ? `data-book="${id}"` : `data-skills="${id}"`} aria-label="${H[id].name} ${r ? `รับเพชร ${g}` : on ? 'รับเพชรแล้ว ดูสกิล' : `ยังไม่มี ได้ครั้งแรกรับเพชร ${g} ดูสกิล`}"><span class="tile"><span class="clip">${portrait(id, '')}</span>${rim(id, 1)}${elem(id)}${on ? '' : ico('lock')}</span><b>${H[id].name}</b><small>${on && !r ? 'รับแล้ว' : `${r ? 'รับ ' : ''}<i class="gem"></i>${g}`}</small></button>`; };
   show('สมุดฮีโร่', `<div class="book"><div class="bkbar"><i style="width:${has.length / all.length * 100}%"></i><b>สะสมแล้ว ${has.length}/${all.length}</b></div><p class="note">ได้ฮีโร่ตัวใหม่ครั้งแรก รับเพชรได้ตัวละ 1 ครั้ง แตะตัวอื่นเพื่อดูสกิล</p>
     ${RARE.map(k => { const l = all.filter(id => H[id].rare === k); return `<h3 class="ghead"><span class="rar ${k}">${k}</span><b>${l.filter(id => game.s.heroes[id]).length}/${l.length}</b><small>ตัวละ <i class="gem"></i>${DATA.book[k]}</small></h3><div class="bk">${l.map(cell).join('')}</div>`; }).join('')}</div>
@@ -1561,7 +1561,7 @@ const mileNews = () => `<h3 class="shead">ภารกิจใหม่ขอ�
 const pityNews = () => `<h3 class="shead">ปรับการันตี SSR</h3><ul><li>การันตี SSR เปลี่ยนจาก 20 ครั้ง เป็น <b>${DATA.pull.ssr} ครั้ง</b> ทุกตู้</li><li>จำนวนที่สุ่มสะสมไว้ยังนับต่อ ตอนนี้เหลืออีก <b>${game.ssrLeft()} ครั้ง</b> จะได้ SSR แน่นอน</li><li>อัตรา SSR ${p4(DATA.pull.rates.SSR)} ราคาอัญเชิญ และการันตีฮีโร่ใหม่ภายใน ${DATA.pull.pity} ครั้ง เหมือนเดิม</li></ul>`;
 function newsShow() {
   const B = DATA.banners, ids = game.pullIds(), P = DATA.pull, own = DATA.starUp.purple.own.SSR, slot = DATA.starUp.purple.slot;
-  const ban = ['all', ...openUps()].map(k => { const o = game.odds(ids, k), up = B[k].up, other = ssrIn(k).find(id => id !== up); return `<li><b>${B[k].name}</b> ${up ? `เรทอัพ ${H[up].name} ${p4(o[up])} องค์อื่นองค์ละ ${p4(o[other])}` : `ตู้รวม SSR ${SSRS.length} องค์ องค์ละ ${p4(o[other])}`}</li>`; }).join('');
+  const ban = ['all', ...openUps()].map(k => { const o = game.odds(null, k), up = B[k].up, other = ssrIn(k).find(id => id !== up); return `<li><b>${B[k].name}</b> ${up ? `เรทอัพ ${H[up].name} ${p4(o[up])} องค์อื่นองค์ละ ${p4(o[other])}` : `ตู้รวม SSR ${SSRS.length} องค์ องค์ละ ${p4(o[other])}`}</li>`; }).join('');
   const T = DATA.tower, duel = Core.towerFloor(95), C = DATA.checkin, last = C[C.length - 1], from = 3, zones = DATA.biomes.slice(from).map((b, i) => { const el = DATA.monEl[b.boss], win = Object.keys(EL).find(k => EL[k].beats === el); // บท 4 เป็นต้นไป
     return `<div class="nz"><img src="assets/enemies/boss_faces/${b.boss}.png" alt=""><div><b>บทที่ ${from + i + 1} ${b.name}</b><span>${b.bossName}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div></div>`; }).join('');
   const team = [...new Set([...game.s.team, ...Object.keys(game.s.heroes)])].filter(id => !H[id].elf).slice(0, 4).map(id => { const u = H[id].skills.ult; return `<div class="nz"><img src="${skImg(id, 'ult', true)}" alt=""><div><small>${H[id].name}${game.awake(id) ? ' · อเวคแล้ว' : ''}</small><b>${u.awake.name}</b><span>เดิม ${u.name}</span></div></div>`; }).join('');
@@ -1625,7 +1625,7 @@ function newsShow() {
     ${heroNew('prometheus')}</details>
     <details ${game.s.news < 31 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ปรับตู้เรทอัพ</summary>
     <h3 class="shead">ปรับตู้เรทอัพ</h3><p>ตู้เรทอัพมี SSR ตู้ละ 5 องค์ ตัวที่ไม่ได้อยู่ในตู้จะไม่ออก SSR รวมยัง ${P.rates.SSR}% เท่าเดิม แต่ละองค์จึงออกบ่อยขึ้น</p>
-    ${openUps().map(k => { const o = game.odds(ids, k); return `<h3 class="shead">ตู้ ${B[k].name}</h3><table class="nlv"><tbody>${ssrIn(k).map(i => `<tr><td><b>${H[i].name}</b></td><td>${p4(o[i])}</td></tr>`).join('')}</tbody></table>`; }).join('')}
+    ${openUps().map(k => { const o = game.odds(null, k); return `<h3 class="shead">ตู้ ${B[k].name}</h3><table class="nlv"><tbody>${ssrIn(k).map(i => `<tr><td><b>${H[i].name}</b></td><td>${p4(o[i])}</td></tr>`).join('')}</tbody></table>`; }).join('')}
     <p class="warnt"><b>ปิดแล้ว:</b> ตู้นายพรานดารา และตู้ราชินีเจ็ดสมุทร ${H.orion.name}กับ${H.tharawadi.name}ยังออกได้จากตู้รวมและตู้ข้างบน จำนวนการันตีที่นับไว้ไม่หาย</p></details>
     <details ${game.s.news < 30 ? 'open' : ''}><summary>ประกาศก่อนหน้า: ฮีโร่ใหม่ ${H.achilles.name}</summary>
     ${heroNew('achilles')}</details>
@@ -1921,7 +1921,7 @@ async function serverRoll(req) {
 const SHOUTKEY = Member.slot('indiz-idle-shout'), SHOUT_MS = 10000; let shouts = [], shoutAt = 0, shoutNo = 0; try { shoutNo = +localStorage.getItem(SHOUTKEY) || 0; } catch (e) { /* เห็นซ้ำได้ */ }
 const ssrOnly = l => (Array.isArray(l) ? l : []).filter(id => typeof id === 'string' && Object.hasOwn(H, id) && H[id].rare === 'SSR').slice(0, 10);
 const addShout = (name, l, me) => { if (l.length >= DATA.pull.shout) shouts[me ? 'unshift' : 'push']({ name, l, me }); };
-const addRed = (name, o) => { const id = Array.isArray(o.heroes) && o.heroes[0], me = o.me === true; if (typeof id === 'string' && Object.hasOwn(H, id) && !URS.includes(id) && redMark(o.star)) shouts[me ? 'unshift' : 'push']({ name, l: [id], me, star: o.star }); };
+const addRed = (name, o) => { const id = Array.isArray(o.heroes) && o.heroes[0], me = o.me === true; if (typeof id === 'string' && Object.hasOwn(H, id) && H[id].rare !== 'UR' && redMark(o.star)) shouts[me ? 'unshift' : 'push']({ name, l: [id], me, star: o.star }); };
 Member.onShout = list => {
   for (const o of list) { const id = o && o.id; if (!Number.isSafeInteger(id) || id <= shoutNo) continue; shoutNo = id; if (o.star) addRed(Core.cleanName(o.name) || NONAME, o); else addShout(Core.cleanName(o.name) || NONAME, ssrOnly(o.heroes)); }
   shouts = [...shouts.filter(o => o.me), ...shouts.filter(o => !o.me).slice(-5)]; try { localStorage.setItem(SHOUTKEY, shoutNo); } catch (e) { /* เห็นซ้ำได้ */ }

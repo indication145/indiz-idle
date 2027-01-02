@@ -80,6 +80,7 @@ const TAB = {
     target = null; const r = await bansLoad(), on = bans.filter(b => banSt(b) === 'on').length;
     return `<h1>ตู้กาชา ${esc(srv.name)}</h1><p class="dim lead">ตั้งตู้เรทอัพของเซิร์ฟเวอร์ ${esc(srv.name)} ผู้เล่นเห็นเมื่อเปิดหน้าอัญเชิญ (ช้าสุดราว 2 นาที) ตู้รวมเปิดตลอด ไม่ต้องตั้ง</p>
       <div class="row"><button class="main" data-bannew>สร้างตู้ใหม่</button><span class="dim">เปิดอยู่ ${on} ตู้ (พร้อมกันได้ไม่เกิน 4)</span></div>
+      ${Object.keys(READY).filter(i => !bans.some(b => b.up === i)).map(i => `<div class="card"><h2>เตรียมไว้แล้ว รอตั้งวันเปิด</h2><div class="bans"><div class="ban"><div class="banf">${[i, ...READY[i].ssr].map(x => `<span class="${x === i ? 'up' : ''}">${hface(x)}<small>${hname(x)}</small></span>`).join('')}</div><div><h3>${esc(READY[i].name)} <span class="dim">${esc(READY[i].en)}</span></h3><p>เรทอัพ <b>${hname(i)}</b></p><p class="dim">ฮีโร่ใหม่ ผู้เล่นยังไม่เห็น ได้จากตู้นี้ที่เดียวเมื่อเปิด</p></div><div class="row"><button class="main" data-banready="${i}">ตั้งวันเปิด</button></div></div></div></div>`).join('')}
       ${[['on', 'เปิดอยู่'], ['wait', 'รอเปิด'], ['off', 'ปิดแล้ว']].map(([k, t]) => { const l = bans.filter(b => banSt(b) === k); return l.length || k === 'on' ? `<div class="card"><h2>${t} ${l.length} ตู้</h2>${l.length ? `<div class="bans">${l.map(banRow).join('')}</div>` : '<p class="dim">มีแต่ตู้รวม</p>'}</div>` : ''; }).join('')}`;
   },
   async slip() {
@@ -109,7 +110,9 @@ const TAB = {
   async log() { const l = (await api('log', { page: logPage })).list; return `<h1>บันทึกการทำงานของแอดมิน ${esc(srv.name)}</h1><div class="card">${audit(l, true)}${pager(logPage, logPage + (l.length === 50 ? 2 : 1), 'log')}</div>`; },
 };
 // ---------- ตู้กาชา: วันเวลาในฟอร์มเป็นเวลาไทยเสมอ ไม่ขึ้นกับเครื่องแอดมิน
-let bans = [], bansNow = 0, banId = null; const SSRS = Object.keys(DATA.heroes).filter(i => DATA.heroes[i].rare === 'SSR' && !Core.soulOnly(i));
+let bans = [], bansNow = 0, banId = null; const SSRS = [...Object.keys(DATA.heroes), ...Object.keys(DATA.soon)].filter(i => DATA.heroes[i].rare === 'SSR' && !Core.soulOnly(i));
+// ตู้ที่ทำเสร็จแล้วรอแอดมินตั้งวันเปิด: กดแล้วฟอร์มกรอกชื่อกับฮีโร่ให้  เคยสร้างตู้ของฮีโร่ตัวนั้นแล้ว = ไม่แสดง
+const READY = { theia: { name: 'มารดาแห่งแสง', en: 'Mother of Light', ssr: ['suriyan', 'selene', 'tharawadi', 'lycaon'] } };
 async function bansLoad() { const r = await api('banners'); bans = r.list; bansNow = r.now - performance.now(); Core.setBanners(bans); return r; }
 const banT = () => bansNow + performance.now(), banSt = b => banT() < b.start ? 'wait' : b.stop && banT() >= b.stop ? 'off' : 'on';
 const thIn = ms => ms ? new Date(ms + 7 * 36e5).toISOString().slice(0, 16) : '', thOut = v => v ? new Date(v + ':00+07:00').toISOString() : null, thDay = ms => new Date(ms).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
@@ -118,13 +121,13 @@ const banRow = b => { const s = banSt(b), left = b.stop ? Math.max(0, (s === 'wa
   <div><h3>${esc(b.name)}${b.en ? ` <span class="dim">${esc(b.en)}</span>` : ''}</h3><p>เรทอัพ <b>${hname(b.up)}</b></p><p class="dim">เปิด ${thDay(b.start)}<br>ปิด ${b.stop ? thDay(b.stop) : 'ยังไม่กำหนด'}${s === 'on' && b.stop ? ` (เหลือ ${left >= 1 ? Math.floor(left) + ' วัน' : 'ไม่ถึง 1 วัน'})` : ''}</p></div>
   <div class="row"><button data-banedit="${esc(b.id)}">${s === 'off' ? 'เปิดต่อ' : 'แก้ไข'}</button>${s === 'off' ? '' : `<button class="danger" data-banoff="${esc(b.id)}">${s === 'on' ? 'ปิดตู้' : 'ลบ'}</button>`}</div></div>`; };
 // ฟอร์มสร้างหรือแก้  ตู้ที่เคยเปิดแล้วแก้ได้แค่ชื่อกับวันปิด เพราะผู้เล่นสุ่มและนับภารกิจตู้ไปแล้ว
-function banForm(id) {
-  const b = bans.find(x => x.id === id), lock = !!b && banSt(b) !== 'wait', h = Math.ceil(banT() / 36e5) * 36e5; banId = b ? b.id : null;
-  ask(b ? `แก้ไขตู้ ${esc(b.name)}` : 'สร้างตู้เรทอัพใหม่', `<label>ชื่อตู้<input id="bName" maxlength="24" required autocomplete="off" value="${esc(b ? b.name : '')}" placeholder="เช่น ราชินีแห่งดวงจันทร์"></label><label>ชื่อภาษาอังกฤษ (ไม่ใส่ก็ได้)<input id="bEn" maxlength="24" autocomplete="off" value="${esc(b ? b.en : '')}"></label>
+function banForm(id, ready) {
+  const b = bans.find(x => x.id === id), q = b || (ready ? { ...READY[ready], up: ready } : null), lock = !!b && banSt(b) !== 'wait', h = Math.ceil(banT() / 36e5) * 36e5; banId = b ? b.id : null;
+  ask(b ? `แก้ไขตู้ ${esc(b.name)}` : 'สร้างตู้เรทอัพใหม่', `<label>ชื่อตู้<input id="bName" maxlength="24" required autocomplete="off" value="${esc(q ? q.name : '')}" placeholder="เช่น ราชินีแห่งดวงจันทร์"></label><label>ชื่อภาษาอังกฤษ (ไม่ใส่ก็ได้)<input id="bEn" maxlength="24" autocomplete="off" value="${esc(q ? q.en : '')}"></label>
     <div class="two"><label>วันที่เปิด (เวลาไทย)<input id="bStart" type="datetime-local" required value="${thIn(b ? b.start : h)}" ${lock ? 'disabled' : ''}></label><label>วันที่ปิด (ว่าง = ไม่มีกำหนด)<input id="bStop" type="datetime-local" value="${thIn(b ? banSt(b) === 'off' ? 0 : b.stop : h + 14 * 864e5)}"></label></div>
     ${lock ? `<p class="dim">ตู้นี้เคยเปิดแล้ว เปลี่ยนฮีโร่ไม่ได้ อยากเปลี่ยนให้ปิดแล้วสร้างตู้ใหม่</p>` : ''}
-    <label>ฮีโร่เรทอัพ (โอกาสออก 2 เท่า)<select id="bUp" ${lock ? 'disabled' : ''}>${SSRS.map(i => `<option value="${i}" ${b && b.up === i ? 'selected' : ''}>${hname(i)}</option>`).join('')}</select></label>
-    <fieldset id="bMore" ${lock ? 'disabled' : ''}><legend>SSR อื่นในตู้ <b id="bN"></b></legend><div class="bpick">${SSRS.map(i => `<label><input type="checkbox" value="${i}" ${b && i !== b.up && b.ssr.includes(i) ? 'checked' : ''}>${hface(i)}<span>${hname(i)}</span></label>`).join('')}</div></fieldset><p class="dim" id="bRate"></p>`, b ? 'บันทึก' : 'สร้างตู้', false, banSave); banDraw();
+    <label>ฮีโร่เรทอัพ (โอกาสออก 2 เท่า)<select id="bUp" ${lock ? 'disabled' : ''}>${SSRS.map(i => `<option value="${i}" ${q && q.up === i ? 'selected' : ''}>${hname(i)}</option>`).join('')}</select></label>
+    <fieldset id="bMore" ${lock ? 'disabled' : ''}><legend>SSR อื่นในตู้ <b id="bN"></b></legend><div class="bpick">${SSRS.map(i => `<label><input type="checkbox" value="${i}" ${q && i !== q.up && q.ssr.includes(i) ? 'checked' : ''}>${hface(i)}<span>${hname(i)}</span></label>`).join('')}</div></fieldset><p class="dim" id="bRate"></p>`, b ? 'บันทึก' : 'สร้างตู้', false, banSave); banDraw();
 }
 const banPick = () => [...document.querySelectorAll('#bMore input:checked')].map(x => x.value);
 // เลือกได้ครบ 4 แล้วช่องที่เหลือกดไม่ได้ ตัวเรทอัพไม่ต้องเลือกซ้ำ
@@ -371,6 +374,7 @@ document.addEventListener('click', e => {
   else if (d.devdel) ask('ถอนทีมงานคนนี้?', `<p><b>${esc(d.devdel)}</b></p><p>หลุดจากเซิร์ฟเวอร์ทดสอบทันที เซฟยังอยู่ เพิ่มกลับได้ ไม่กระทบเซิร์ฟเวอร์ CBT</p>`, 'ถอนออก', true, async () => { await slipApi('dev', { email: d.devdel, on_: false }); return done('ถอนแล้ว'); });
   else if ('bannew' in d) { target = null; banForm(null); }
   else if (d.banedit) { target = null; banForm(d.banedit); }
+  else if (d.banready) banForm(null, d.banready);
   else if (d.banoff) { const x = bans.find(x => x.id === d.banoff), on = banSt(x) === 'on'; ask(on ? `ปิดตู้ ${esc(x.name)} ตอนนี้?` : `ลบตู้ ${esc(x.name)}?`, on ? '<p>ผู้เล่นอัญเชิญตู้นี้ไม่ได้ทันที คนที่สุ่มครบขั้นแล้วยังกดรับรางวัลภารกิจที่ค้างได้ จำนวนการันตีไม่หาย</p>' : '<p>ตู้นี้ยังไม่เปิด ลบได้โดยไม่กระทบผู้เล่น</p>', on ? 'ปิดตู้' : 'ลบตู้', true, async () => { await api('banner_off', { id: x.id }); return done(on ? 'ปิดแล้ว' : 'ลบแล้ว'); }); }
   else if (d.slipst) { slipSt = d.slipst; slipPage = 0; tab('slip'); }
   else if (d.slippage) { slipPage = +d.slippage; tab('slip'); }

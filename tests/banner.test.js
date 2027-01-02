@@ -1,7 +1,7 @@
 // ตู้กาชาที่ตั้งจากหน้าแอดมิน: node --test tests/banner.test.js
 const test = require('node:test'), A = require('node:assert'), fs = require('fs'), path = require('path'), G = path.join(__dirname, '../game/'), src = f => fs.readFileSync(G + f, 'utf8');
 const fresh = () => { const m = { exports: {} }; new Function('module', 'require', src('core.js'))(m, require); return m.exports; }, T = 1.8e12, DAY = 864e5;
-const C0 = fresh(), SSR = Object.keys(C0.DATA.heroes).filter(i => C0.DATA.heroes[i].rare === 'SSR' && !C0.soulOnly(i));
+const C0 = fresh(), SSR = [...Object.keys(C0.DATA.heroes), ...Object.keys(C0.DATA.soon)].filter(i => C0.DATA.heroes[i].rare === 'SSR' && !C0.soulOnly(i));
 const mk = (id, up, o = {}) => ({ id, name: 'ชื่อ', en: 'Name', up, ssr: [up, ...SSR.filter(i => i !== up).slice(0, 4)], start: T - DAY, stop: T + DAY, ...o });
 const game = (C, o = {}) => { C.clock = () => T; return new C.Game({ ...C.newSave(), heroes: { suriyan: { lv: 1, star: 1, dup: 0 } }, gems: 1e7, freeDay: 'x', ...o }); };
 test('รายการจากเซิร์ฟเวอร์แทนของเดิม ตู้ผิดรูปถูกข้าม ชื่อไม่มีแท็ก', () => { const C = fresh(), B = C.DATA.banners;
@@ -16,3 +16,8 @@ test('ตู้ปิดแล้ว รางวัลภารกิจที�
 test('ภารกิจของตู้ที่ยังไม่รู้จักไม่หายจากเซฟ แต่ชื่อแปลกถูกทิ้ง', () => { const C = fresh(), g = game(C, { mile: { up_new_270201: { n: 120, got: 9 }, 'x<y': { n: 1, got: 0 }, all: { n: 1, got: 0 } } }); A.deepEqual(C.cleanSave(JSON.parse(JSON.stringify(g.s))).mile, { up_new_270201: { n: 120, got: 2 } }); A.equal(g.claimMile('up_new_270201'), null); });
 test('SSR ทุกองค์ที่ตั้งเป็นตู้ได้ มีฉากตู้ ภาพเต็มตัว และรูปหน้า', () => { for (const i of SSR) for (const f of ['gacha/', 'heroes/covers/', 'heroes/faces/']) A.ok(fs.existsSync(`${G}assets/${f}${i}.webp`), f + i); });
 test('หน้าแอดมินไม่ใช้ style="" ในแท็บตู้', () => { const s = src('admin/admin.js'); A.ok(s.includes('async banner()')); A.ok(!/style=\\?"/.test(s)); });
+test('ฮีโร่ที่ยังไม่เปิดตัว (DATA.soon): ออกเฉพาะตู้ที่แอดมินใส่ไว้ ก่อนเปิดไม่โผล่ที่ไหน', () => { const C = fresh(), D = C.DATA, ids = Object.keys(D.soon); A.ok(ids.length); const g = game(C);
+  for (const i of ids) { A.ok(D.heroes[i] && !Object.keys(D.heroes).includes(i)); for (const l of [g.pullIds(), g.boxIds(), ...Object.keys(D.banners).map(b => Object.keys(g.odds(null, b))), ...Array.from({ length: 200 }, (_, f) => JSON.stringify(C.towerFloor(f + 1)))]) A.ok(!l.includes(i), i); }
+  C.setBanners([mk('up_theia_270201', 'theia', { ssr: ['theia', 'suriyan', 'selene', 'tharawadi', 'lycaon'] }), mk('up_b', 'artemis', { ssr: ['artemis', 'suriyan', 'selene', 'orion', 'lycaon'] })]); const b = 'up_theia_270201'; A.ok(Math.abs(g.odds(null, b).theia - 2) < 1e-9); A.ok(!('theia' in g.odds(null, 'all')) && !('theia' in g.odds(null, 'up_b')) && !g.boxIds().includes('theia'));
+  g.setBanner(b); while (!g.s.heroes.theia) g.pull(10); A.ok(g.owned().includes('theia') && g.bookReady().includes('theia')); g.s.mile[b] = { n: 60, got: 0 }; A.equal(g.claimMile(b).id, 'theia'); const s = C.cleanSave(JSON.parse(JSON.stringify(g.s))); A.ok(s.heroes.theia.dup > 0); });
+test('ตู้ที่เตรียมไว้ในหน้าแอดมิน: ฮีโร่เป็น SSR จริง ครบ 5 องค์ ชื่อไม่เกิน 24 ตัวอักษร', () => { const m = src('admin/admin.js').match(/const READY = (\{.*\});/)[1], R = new Function('return ' + m)(); for (const [i, q] of Object.entries(R)) { A.equal(new Set([i, ...q.ssr]).size, 5); for (const x of [i, ...q.ssr]) A.ok(SSR.includes(x), x); A.ok(q.name.length <= 24 && q.en.length <= 24); } });

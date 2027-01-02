@@ -14,7 +14,7 @@ for (const h of Object.keys(DATA.heroes)) for (const f of ['', '_purple', '_red'
 for (const h of Object.keys(DATA.heroes)) for (const s of ['normal', 'passive', 'ult']) names.push(`sk_${h}_${s}`);
 for (const h of Object.keys(DATA.heroes)) names.push(`sk_${h}_passive_red`);
 for (const k in DATA.elves) names.push('h_elf_' + k);
-for (const h in DATA.ur) { late.push(...['', '_purple', '_red'].map(f => 'h_' + h + f), ...['normal', 'passive', 'ult', 'passive_red'].map(s => `sk_${h}_${s}`)); } // ฮีโร่ UR ไม่ให้หน้าเข้าเกมรอ
+for (const h in { ...DATA.ur, ...DATA.soon }) { late.push(...['', '_purple', '_red'].map(f => 'h_' + h + f), ...['normal', 'passive', 'ult', 'passive_red'].map(s => `sk_${h}_${s}`)); } // ฮีโร่ UR และฮีโร่ที่ยังไม่เปิดตัว ไม่ให้หน้าเข้าเกมรอ
 const img = {};
 let got = 0; // ภาพที่โหลดเสร็จแล้ว บอกหลอดโหลดหน้าเข้าเกม (load.js)
 const ready = Promise.all(names.map(n => new Promise(r => { const i = img[n] = new Image(); i.onload = i.onerror = () => { got++; if (window.Boot) Boot.pics(got / names.length); r(); }; i.src = src(n); })));

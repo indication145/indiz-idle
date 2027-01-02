@@ -18,7 +18,7 @@ const near = (a, b, tol = .09) => assert.ok(Math.abs(a / b - 1) <= tol, `${a} �
 const poke = (g, m) => { m.cd = 0; g.tick(.001); m.cd = 1e9; }; // ให้มอนสเตอร์ตี 1 ครั้ง
 
 test('ทุกสกิลใช้ชื่อผลที่มีจริง และมีข้อมูลครบ', () => {
-  for (const [id, d] of Object.entries(DATA.heroes)) {
+  for (const [id, d] of Object.entries({ ...DATA.heroes, ...DATA.soon })) {
     assert.ok(DATA.classes[d.cls] && d.kind, id);
     const u = d.skills.ult; for (const s of [u, { ...u, ...u.awake }]) for (const k of s.do) assert.ok(EFFECT[k], `${id}: ${k}`);
   }
@@ -129,7 +129,7 @@ test('ข่วนรัวและทุกตัวเจ็บเพิ่�
 
 test('สกิลอเวคทุกท่ามีชื่อใหม่ ไม่ซ้ำกัน และมีไอคอนครบ', () => {
   const fs = require('fs'), path = require('path'), seen = new Set();
-  for (const [id, h] of Object.entries(DATA.heroes)) for (const [k, s] of Object.entries(h.skills)) {
+  for (const [id, h] of Object.entries({ ...DATA.heroes, ...DATA.soon })) for (const [k, s] of Object.entries(h.skills)) {
     assert.ok(s.awake.name && s.awake.name !== s.name, id + ' ' + k); assert.ok(!seen.has(s.awake.name), s.awake.name); seen.add(s.awake.name);
     assert.ok(fs.existsSync(path.join(__dirname, `../game/assets/skills/${id}_${k}_red.png`)), `ไอคอน ${id} ${k}`);
   }
@@ -140,7 +140,7 @@ test('เซอร์ซี: อัลติโดนทุกตัวและ
 });
 test('สกิลแรงขึ้นตามดาว: ม่วงและแดงดวงที่ 2 4 6 ตรงสกิล ตรงดาว ครบทุกตัว', () => {
   const S = n => skillUps('suriyan')[n].star; assert.deepEqual(skillUps('suriyan').map(u => [starInfo(u.star).id, starInfo(u.star).n, u.kind]), [['purple', 2, 'normal'], ['purple', 4, 'passive'], ['purple', 6, 'ult'], ['red', 2, 'normal'], ['red', 4, 'passive'], ['red', 6, 'ult']]);
-  for (const [id, d] of Object.entries(DATA.heroes)) for (const u of skillUps(id)) {
+  for (const [id, d] of Object.entries({ ...DATA.heroes, ...DATA.soon })) for (const u of skillUps(id)) {
     assert.ok(u.text, id); const cut = q => JSON.stringify({ ...q }), a = skillAt(id, u.kind, u.star - 1), b = skillAt(id, u.kind, u.star); assert.notEqual(cut(a), cut(b), `${id} ${u.kind} ${u.star} ไม่เปลี่ยน`);
     for (const k of ['normal', 'passive', 'ult']) if (k !== u.kind) assert.equal(cut(skillAt(id, k, u.star - 1)), cut(skillAt(id, k, u.star)), id + k);
     for (const v of Object.values(b)) if (typeof v === 'number') assert.ok(Number.isFinite(v)); if (b.plus) for (const k of b.plus.do) assert.ok(EFFECT[k]);
@@ -157,5 +157,5 @@ test('คุณสมบัติพิเศษดาวแดงทำงา�
   g = arena(['nyx'], 15); g.cast('nyx'); near(unit(g, 'nyx').sk, g.stat('nyx').cd * .8, .001); assert.equal(skillAt('nyx', 'normal', 11).crit, .1);
 });
 test('ข้อความ "แรง X เท่า" ของโจมตีปกติและอัลติตรงกับค่าจริง', () => {
-  for (const [id, d] of Object.entries(DATA.heroes)) for (const k of ['normal', 'ult']) for (const q of [d.skills[k], { ...d.skills[k], ...d.skills[k].awake }]) { const x = q.text.match(/(?:แรง|แรงเป็น|ละ) ([\d.]+) เท่า/); if (x) assert.equal(q.mul || 1, +x[1], `${id} ${k}: ${q.text}`); }
+  for (const [id, d] of Object.entries({ ...DATA.heroes, ...DATA.soon })) for (const k of ['normal', 'ult']) for (const q of [d.skills[k], { ...d.skills[k], ...d.skills[k].awake }]) { const x = q.text.match(/(?:แรง|แรงเป็น|ละ) ([\d.]+) เท่า/); if (x) assert.equal(q.mul || 1, +x[1], `${id} ${k}: ${q.text}`); }
 });

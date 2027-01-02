@@ -3,7 +3,7 @@
 (function (root) {
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, Core = node ? require('../core.js') : root.Core, { Arena } = node ? require('../arena.js') : root.ArenaCore, { Raid } = node ? require('../raid.js') : root.RaidCore;
-const { DATA, Game } = Core, H = DATA.heroes, IDS = Object.keys(H), RANK = Object.keys(DATA.pull.rates), has = id => IDS.includes(id); // ฮีโร่ UR ช่วงทดสอบไม่นับ
+const { DATA, Game } = Core, H = DATA.heroes, IDS = [...Object.keys(H), ...Object.keys(DATA.soon)], RANK = Object.keys(DATA.pull.rates), has = id => IDS.includes(id); // ฮีโร่ UR ช่วงทดสอบไม่นับ
 const BOARD = { stage: 'ด่าน', tower: 'หอคอย', arena: 'อารีน่า', raid: 'บอสโลก' };
 // need = ต้องมีคนที่มีตัวนั้นกี่คนจึงเชื่อข้อมูลผู้เล่น, hot/cold = ใช้มากกว่าที่ควรกี่เท่า, win = ห่างจากชนะ 50% เท่าไร, dmg = ดาเมจบอสโลกห่างจากระดับเดียวกันเท่าไร
 const RULE = { need: 10, best: 20, own: 5, hot: 2, cold: .35, win: .06, dmg: .12 };
