@@ -99,7 +99,7 @@ const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha
   ['rprep','raidUI.act.raidPrep()'],
   ['rprize','raidUI.act.raidPrize()'],
   ['rhelp','raidUI.act.raidHelp()'],
-  ['pack','packShow()'],
+  ['pack','packShow()'],['packwait',`{const r=Pay.rows;Pay.rows=[{id:'1',item:'helios1',baht:35,state:'pending',at:new Date().toISOString()}];packShow();Pay.rows=r}`],
   // ร้านที่ขายด้วยเงินจริง: มีคำเตือนเรื่องล้างเซฟ
   ['shoplive',`{const o=[Pay.mode,Pay.slip,Pay.ways];Object.assign(Pay,{mode:'live',slip:true,ways:['slip']});openTab('shop');[Pay.mode,Pay.slip,Pay.ways]=o}`],['buylive',`{const o=[Pay.mode,Pay.slip,Pay.ways];Object.assign(Pay,{mode:'live',slip:true,ways:['slip']});confirmBuy(DATA.shop.find(p=>p.days));[Pay.mode,Pay.slip,Pay.ways]=o}`],['buyhero',`{const o=[Pay.mode,Pay.slip,Pay.ways];Object.assign(Pay,{mode:'live',slip:true,ways:['slip']});confirmBuy(DATA.shop.find(p=>p.star));[Pay.mode,Pay.slip,Pay.ways]=o}`],
   ['buy','confirmBuy(DATA.shop[0]||Object.values(DATA.shop)[0])'],

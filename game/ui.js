@@ -1985,17 +1985,18 @@ const slipRows = () => Pay.rows.length ? `<div class="slips"><b>สลิปท�
 // ถามสถานะใหม่เมื่อเปิดร้านค้า ไม่ถี่กว่าทุก 10 วินาที
 let slipAt = -1e4; function slipLook(now) { if (!Pay.account || !Pay.slip && !Pay.waiting || !now && performance.now() - slipAt < 1e4) return; slipAt = performance.now(); const had = Pay.rows; Pay.slips().then(r => { slipTell(had); if (r.orders.length) collect(); }, () => {}); }
 // วาดสถานะใหม่ และบอกเมื่อมีสลิปที่เพิ่งไม่ผ่าน
-function slipTell(had) { if ($('slips')) $('slips').innerHTML = slipRows(); const o = Pay.rows.find(x => x.state === 'dead' && had.some(y => y.id === x.id && y.state === 'pending')); if (o) toast(`สลิปไม่ผ่าน: ${o.why || 'ดูที่ร้านค้า'}`); }
+function slipTell(had) { if ($('slips')) $('slips').innerHTML = slipRows(); const sp = dlg.open && dlg.querySelector('.steps'); if (sp) sp.outerHTML = stepPacks(); const o = Pay.rows.find(x => x.state === 'dead' && had.some(y => y.id === x.id && y.state === 'pending')); if (o) toast(`สลิปไม่ผ่าน: ${o.why || 'ดูที่ร้านค้า'}`); }
 setInterval(() => { if (started && Pay.waiting && !document.hidden && !halted) { const had = Pay.rows; collect().then(() => slipTell(had)); } }, 6e4);
 // แพ็กปั้นฮีโร่เป็นขั้น (DATA.shop ที่มี star): ขั้นที่ยังไม่ผ่านด่านไม่แสดง ของและดาวอ่านจาก DATA ทั้งหมด
 const packBox = p => prizeBox({ hero: p.hero && { id: p.hero[0], pack: p.hero[1] }, ticket: p.ticket, gems: p.gems, mat: p.mat, card: p.card });
-const buyBtn = p => `<button class="btn ${p.star ? 'red' : 'gold'}" data-buy="${p.id}" ${Pay.mode === 'off' || !game.canBuy(p.id) ? 'disabled' : ''}>${p.once && game.s.shop[p.id] ? 'ซื้อแล้ว' : '฿' + p.baht}</button>`;
+const slipWait = p => !!p.once && !game.s.shop[p.id] && Pay.rows.some(o => o.item === p.id && (o.state === 'pending' || o.state === 'paid')); // แพ็กครั้งเดียวที่ส่งสลิปแล้ว ห้ามชวนให้โอนซ้ำ
+const buyBtn = p => `<button class="btn ${p.star ? 'red' : 'gold'}" data-buy="${p.id}" ${Pay.mode === 'off' || !game.canBuy(p.id) || slipWait(p) ? 'disabled' : ''}>${p.once && game.s.shop[p.id] ? 'ซื้อแล้ว' : slipWait(p) ? 'รอตรวจ' : '฿' + p.baht}</button>`;
 // หน้าขายเฉพาะเฮลิออส เปิดจากไอคอน #firstPack ไม่ปนกับร้านค้า (ผู้ใช้กำหนด 2026-12-29)
-const packShow = () => show('เติมครั้งแรก', stepPacks()); // ปิดด้วย X อย่างเดียว (ผู้ใช้กำหนด)
+const packShow = () => { show('เติมครั้งแรก', stepPacks()); slipLook(true); }; // ปิดด้วย X อย่างเดียว (ผู้ใช้กำหนด)
 function stepPacks() {
   const l = DATA.shop.filter(p => p.star && !p.off), hero = l[0].hero[0], see = l.filter(p => game.packOpen(p) || game.s.shop[p.id]);
   return `<div class="pack start steps"><h3><img src="assets/pack_first.webp" alt=""><span>แพ็กปั้น${H[hero].name}<small>${rar(hero)} ${H[hero].element} จนถึงดาวแดง</small></span></h3>${see.map(p => { const pre = p.after && !game.s.shop[p.after] && l.find(q => q.id === p.after);
-    return `<section class="${game.s.shop[p.id] ? 'old' : ''}"><div class="sthd">${portrait(hero, formOf(p.star))}<div><b>${p.name}</b>${stars(p.star)}</div></div>${packBox(p)}${buyBtn(p)}<small>${game.s.shop[p.id] ? 'อัพดาวได้ที่หน้าฮีโร่' : p.hero && game.noHero() ? 'อัญเชิญฮีโร่คนแรกก่อน จึงซื้อได้' : pre ? `ซื้อ${pre.name}ก่อน จึงซื้อขั้นนี้ได้` : 'ซื้อได้ครั้งเดียว'}</small></section>`; }).join('')}<small>ของพอให้${H[hero].name}ที่เพิ่งได้มาไปถึงดาวในรูปพอดี เมื่อซื้อตามลำดับและใช้กับ${H[hero].name}ทั้งหมด กดอัพดาวเองที่หน้าฮีโร่</small></div>`;
+    return `<section class="${game.s.shop[p.id] ? 'old' : ''}"><div class="sthd">${portrait(hero, formOf(p.star))}<div><b>${p.name}</b>${stars(p.star)}</div></div>${packBox(p)}${buyBtn(p)}<small>${game.s.shop[p.id] ? 'อัพดาวได้ที่หน้าฮีโร่' : slipWait(p) ? 'ส่งสลิปแล้ว ทีมงานกำลังตรวจ ไม่ต้องโอนซ้ำ' : p.hero && game.noHero() ? 'อัญเชิญฮีโร่คนแรกก่อน จึงซื้อได้' : pre ? `ซื้อ${pre.name}ก่อน จึงซื้อขั้นนี้ได้` : 'ซื้อได้ครั้งเดียว'}</small></section>`; }).join('')}<small>ของพอให้${H[hero].name}ที่เพิ่งได้มาไปถึงดาวในรูปพอดี เมื่อซื้อตามลำดับและใช้กับ${H[hero].name}ทั้งหมด กดอัพดาวเองที่หน้าฮีโร่</small></div>`;
 }
 function thanks(l) {
   l = l.filter(Boolean); if (!l.length) return; store(); SND.gift(); redraw();

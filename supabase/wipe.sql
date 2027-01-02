@@ -107,6 +107,8 @@ begin
   -- เซฟที่เล่นหลังล้างเก็บเป็นเซฟสำรอง  แล้วคืนเซฟเดิมที่ประทับเลขรอบและเลขสมุดล่าสุด
   execute format('insert into %1$I.backups (email, save) select m.email, m.save from %1$I.members m join %2$I.members c on c.email = m.email where m.save is not null', s, c);
   execute format($q$insert into %1$I.roll_state (email, seq, st) select c.email, c.seq, c.st from %2$I.roll_state c join %1$I.members m on m.email = c.email on conflict (email) do update set st = excluded.st$q$, s, c);
+  -- คนที่ก่อนล้างยังไม่มีแถวในสมุด แต่สุ่มหลังล้าง: ตัวนับต้องมาจากเซฟเดิม ไม่งั้นเซฟที่คืนมีจำนวนสุ่มเกินสมุดแล้วโดนเตะ
+  execute format($q$update %1$I.roll_state r set st = %1$I.roll_of(c.save) || jsonb_build_object('have', r.st->'have') from %2$I.members c where c.email = r.email and c.save is not null and not exists (select 1 from %2$I.roll_state x where x.email = r.email)$q$, s, c);
   execute format($q$update %1$I.members m set save = case when c.save is not null then c.save || jsonb_build_object('era', $1, 'roll', coalesce((select r.seq from %1$I.roll_state r where r.email = m.email), 0)) end, best = c.best, red = c.red, days = c.days, last_day = c.last_day, created = c.created, token = null
     from %2$I.members c where c.email = m.email$q$, s, c) using e; get diagnostics n = row_count;
   -- ข้อจำกัด: คนที่ตอนล้างมีผลสุ่มค้างยังไม่เข้าเซฟ ผลครั้งนั้นไม่ตามกลับมา (อยู่ในสมุด ส่งให้เองได้)

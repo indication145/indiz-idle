@@ -2199,6 +2199,7 @@
 "ส่งไม่สำเร็จ ลองอีกครั้ง": "Sending failed. Please try again.",
 "{0} ถ้าโอนแล้วไม่ต้องโอนซ้ำ": "{0} If you already transferred, don't transfer again",
 "รอตรวจ": "Checking",
+"ส่งสลิปแล้ว ทีมงานกำลังตรวจ ไม่ต้องโอนซ้ำ": "Slip sent and being checked. Do not pay again",
 "อนุมัติแล้ว": "Approved",
 "ได้ของแล้ว": "Delivered",
 "ไม่ผ่าน": "Rejected",
