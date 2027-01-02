@@ -380,12 +380,12 @@ const DATA = {
   maze: {
     name: 'เขาวงกตไดดาลัส', on: [1, 2], need: 30, squad: 8, min: 4, runs: 3, tiers: 3, rows: 6, cols: 3, step: [1, 1.15, 1.3], rest: { heal: .4, rise: .5 },
     floors: [{ name: 'ง่าย', lv: .7 }, { name: 'ปกติ', lv: .86 }, { name: 'ยาก', lv: .97 }, { name: 'ฝันร้าย', lv: 1.02 }], grow: .04,
-    // รางวัลรายสัปดาห์ (ผู้ใช้สั่งทำ 2027-01-02): แถว = ระดับ ช่อง = ล้มบอสชั้น 1 2 3  รับขั้นละครั้ง ผ่านระดับสูงกว่านับให้ระดับล่างด้วย  รวม 4,500 เพชร ตั๋ว 9 หินอเวค 300 (ผู้ใช้ให้คูณ 3 วันเดียวกัน)  ไม่มีทองและ SSR  แก้แล้วต้องรัน tests/red.js tests/gems.js
+    // รางวัลรายสัปดาห์ (ผู้ใช้สั่งทำ 2027-01-02): แถว = ระดับ ช่อง = ล้มบอสชั้น 1 2 3  รับขั้นละครั้ง ผ่านระดับสูงกว่านับให้ระดับล่างด้วย  รวมรายระดับ [เพชร ตั๋ว หินอเวค] = 900 0 50, 1,200 3 100, 1,300 5 150, 1,600 7 200 (ผู้ใช้กำหนด)  ไม่มีทองและ SSR  แก้แล้วต้องรัน tests/red.js tests/gems.js
     prize: [
-      [{ gems: 240 }, { gems: 300, mat: { soul: 15 } }, { gems: 360, mat: { soul: 30 } }],
-      [{ gems: 300 }, { gems: 360, mat: { soul: 30 } }, { gems: 450, ticket: 3, mat: { soul: 45 } }],
-      [{ gems: 330 }, { gems: 390, mat: { soul: 30 } }, { gems: 480, ticket: 3, mat: { soul: 45 } }],
-      [{ gems: 360 }, { gems: 420, mat: { soul: 45 } }, { gems: 510, ticket: 3, mat: { soul: 60 } }],
+      [{ gems: 240 }, { gems: 300, mat: { soul: 20 } }, { gems: 360, mat: { soul: 30 } }],
+      [{ gems: 320 }, { gems: 390, ticket: 1, mat: { soul: 40 } }, { gems: 490, ticket: 2, mat: { soul: 60 } }],
+      [{ gems: 350 }, { gems: 420, ticket: 2, mat: { soul: 60 } }, { gems: 530, ticket: 3, mat: { soul: 90 } }],
+      [{ gems: 420 }, { gems: 520, ticket: 3, mat: { soul: 80 } }, { gems: 660, ticket: 4, mat: { soul: 120 } }],
     ],
     foe: { fight: [2, 7], elite: [1.5, 7], boss: [2, 7] }, time: { fight: 75, boss: 60 }, mend: .35, // time = วินาทีต่อห้อง หมดเวลา = ทีมที่ลงล้มทั้งชุด  mend = คำสาปเขาวงกต ฟื้นเลือดตอนสู้ได้ผลเท่านี้ (ไม่งั้นมีหมอคนเดียวเลือดเต็มตลอด ไม่ต้องสลับตัว)
     coin: { fight: 20, elite: 35, chest: 45, pass: 10, statue: 30, curse: 60, boss: 40 }, // pass = ไม่รับพร
