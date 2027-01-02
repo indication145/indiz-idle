@@ -18,7 +18,7 @@ for i,k in enumerate(N):
     f=c[iy,ix].astype(np.float32);mm=(d<e+10).astype(np.float32);f=cv2.GaussianBlur(f*mm[...,None],(0,0),3)/np.maximum(cv2.GaussianBlur(mm,(0,0),3),1e-3)[...,None]
     if k=='hairB':q=np.clip((d-4)/26,0,.8)[...,None];f[:]=f*(1-q)+np.array([168,92,80])*q  # เงาผมหลังตัว
     if k=='train':q=(x>262)&(x<625);f[q]=(46,6,16);g&=(x>262)|(y>850)
-    g2=g|(mk&(edt(~front)<(5.5 if k in('hairB','train') else 3.5 if k in('halo','skL') else 1.5)));rgb[g2]=f[g2];A=np.where(g,np.maximum(A,np.clip((np.where(gs,20,e+4) if k=='hairB' else e+4)-d,0,8)/8),A)
+    g2=g|(mk&(edt(~front)<(5.5 if k in('hairB','train') else 3.5 if k in('halo','skL') else 1.5))&(d<e+6));rgb[g2]=f[g2];A=np.where(g,np.maximum(A,np.clip((np.where(gs,20,e+4) if k=='hairB' else e+4)-d,0,8)/8),A)
   if k=='hairB':A=A*(1-np.clip((8-edt(~gs))/3,0,1)*np.clip((y-672)/10,0,1))  # เศษเส้นข้างกระโปรงใต้ปลายผม
   if k in('shL','shR'):_,(iy,ix)=edt(~(mk&(al>.45)),return_indices=True);q=al<.45;rgb[q]=rgb[iy,ix][q];A=A*(al>.06)
   if k in('shL','shR'):A=A*np.clip((edt(~front)-2)/2,0,1)  # ผลึกโปร่ง: เว้นขอบจากชิ้นหน้า ไม่เติม

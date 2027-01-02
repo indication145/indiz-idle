@@ -40,6 +40,7 @@ def clean(mn):
   for i,k in enumerate(N):
     q=((L==i)&(al>.02)).astype(np.uint8);l,n=label(q,np.ones((3,3)));s=np.bincount(l.ravel());lost|=(q>0)&np.isin(l,[j for j in range(1,n+1)if s[j]<(mn if k not in('train','shL','shR')else 12)])
   lost|=(L<0)&(al>.02);src=(al>.02)&~lost;_,(iy,ix)=edt(~src,return_indices=True);L=np.where(lost,L[iy,ix],L)
+L[poly([(262,368),(300,322),(345,285),(378,254),(388,262),(352,306),(304,348),(268,374)])&(r-b>45)&((L==I('halo'))|(L==I('shL'))|(L==I('hairB')))&((d>112)|(y>268))&(x+y>628)&(x<372)]=I('ribbon')
 clean(150);clean(150)
 for k in('skL','skR','armL','hairF','ribbon','mirror','torso','face'): # เหลือก้อนใหญ่ก้อนเดียว เศษที่เหลือให้ชั้นข้างๆ
   q=(L==I(k))&(al>.02);l,n=label(q,np.ones((3,3)));s=np.bincount(l.ravel());s[0]=0;bad=q&(l!=s.argmax());src=(al>.02)&~q;_,(iy,ix)=edt(~src,return_indices=True);L=np.where(bad,L[iy,ix],L)
