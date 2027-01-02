@@ -213,3 +213,7 @@ asteria hitB: Wishing star bursts, bright glockenspiel glitter with a warm airy 
 say (แบบ 1 3 5 7): [commanding, powerful battle cry] สมุทร จงคำราม!
 cry (แบบ 2 4 6 8): [short battle shout] ย้า! [pause] [commanding, powerful] สมุทร จงคำราม!  (สร้าง 4 เทค seed 1-4 ใช้เทคที่สั้นสุด: aoi 1 zazee 4 khem 4 lily 3)
 นักพากย์: aoi xjNxaM8K3j5cMpd9di17, zazee cDwJWdbT69YDz7FxcN7I, khem En81wtoi0r2WEiUlDTwo, lily pFZP5JQG7iQjIQuC4Bku
+รอบ 2 แนวสดใส (แบบ 9-18 อย่างละ 3 เทค seed 11-13 ใช้เทคที่สั้นสุด ค่าเดิม):
+say: [bright, energetic, excited battle cry] สมุทร จงคำราม!
+cry: [bright energetic battle shout] ย้า! [pause] [excited, powerful] สมุทร จงคำราม!
+9-10 khem, 11-12 bamboo scgU6ZJiWEWXd0MseTzb, 13-14 chompoo 94SpWO3E5QCOpUNn5J05, 15-16 marwell fDkWFUaAfGHOA27ybIHw, 17-18 rung 9q4mbZC1oAEl3JVyElmO
