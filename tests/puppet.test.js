@@ -1,0 +1,36 @@
+// ภาพใหญ่แบบแยกชิ้นส่วน (puppet.js pup.js): node --test tests/puppet.test.js
+const { test } = require('node:test'), A = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm'), G = path.join(__dirname, '../game'), read = f => fs.readFileSync(path.join(G, f), 'utf8');
+function open({ gl = true, taint = false, level = 2 } = {}) {
+  const w = { raf: null, draws: 0, up: 0, now: 1000, ev: {}, imgs: [] }, g = new Proxy({}, { get: (t, k) => k === 'texImage2D' ? () => { if (taint) throw new Error('SecurityError'); w.up++; } : k === 'drawElements' ? () => { w.draws++; } : k === 'getProgramParameter' ? () => true : k === 'getImageData' ? () => ({ data: [] }) : typeof k === 'string' && /^[A-Z_0-9]+$/.test(k) ? 1 : () => 1 });
+  const cls = () => { const s = new Set(); return { add: c => s.add(c), contains: c => s.has(c), toggle: (c, on) => on ? s.add(c) : s.delete(c) }; };
+  const cv = () => ({ isConnected: false, clientWidth: 200, clientHeight: 300, classList: cls(), setAttribute() {}, addEventListener() {}, getContext: () => gl ? g : null, remove() { this.isConnected = false; }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 300, bottom: 300 }) });
+  w.img = n => ({ src: `assets/${n}.webp`, complete: true, naturalWidth: 560, naturalHeight: 818, style: {}, classList: cls(), onload: null, after(c) { c.isConnected = true; w.canvas = c; } }); w.box = e => ({ querySelector: () => e });
+  const window = { View: { level } }, ctx = { window, View: window.View, document: { createElement: cv, addEventListener: (k, f) => { w.ev[k] = f; } }, Image: function () { w.imgs.push(this); }, matchMedia: () => ({ matches: false }), performance: { now: () => w.now }, devicePixelRatio: 1, requestAnimationFrame: f => { w.raf = f; return 1; }, cancelAnimationFrame: () => { w.raf = null; }, Float32Array, Uint16Array };
+  vm.createContext(ctx); for (const f of ['rig.js', 'pup.js', 'puppet.js', 'live.js']) { vm.runInContext(read(f), ctx); for (const k of ['Live', 'Puppet', 'PUP', 'RIG']) if (window[k]) ctx[k] = window[k]; }
+  w.W = window; w.step = ms => { w.now += ms; const f = w.raf; w.raf = null; if (f) f(w.now); }; return w;
+}
+const webp = f => { const b = fs.readFileSync(f); if (b.toString('latin1', 12, 16) === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)]; const v = b.readUInt32LE(21); return [(v & 0x3fff) + 1, (v >> 14 & 0x3fff) + 1]; };
+const { PUP, Puppet } = open().W;
+test('แผ่นชิ้นส่วนมีจริง ขนาดตรง ทุกชิ้นอยู่ในแผ่นและไม่ทับกัน ลำดับวาดครบ', () => { for (const k in PUP) { const o = PUP[k], f = path.join(G, 'assets', `pup_${k}.webp`); A.ok(fs.existsSync(f) && fs.existsSync(path.join(G, 'assets', k + '.webp')), k); A.deepEqual(webp(f), [...o.sheet]); A.ok(fs.statSync(f).size < 450e3, 'แผ่นหนักเกินไป');
+  const L = Object.entries(o.atlas); for (const [n, [x, y, w, h]] of L) { A.ok(x >= 0 && y >= 0 && x + w <= o.sheet[0] && y + h <= o.sheet[1], n); for (const [m, [a, b, c, d]] of L) if (m > n) A.ok(x + w <= a || a + c <= x || y + h <= b || b + d <= y, n + ' ทับ ' + m); }
+  const used = [...o.order.filter(n => n[0] !== '@'), 'mouth', ...o.eyes.flatMap(e => ['sc', 'ir', 'la', 'ln', 'br'].map(q => q + e.s))]; A.deepEqual(used.sort(), L.map(l => l[0]).sort()); for (const n of used) A.ok(o.parts[n], n); } });
+test('ขยับทุกจังหวะแล้วไม่หลุด ไม่เป็น NaN และดาบกับแขนไม่งอ', () => { for (const k in PUP) { const o = PUP[k], p = new Puppet.Puppet(o), D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]); let far = 0, lid = 0, iris = 0;
+  for (let i = 0; i < 1800; i++) { const t = i / 30; if (t > 15 && t < 30) p.look(Math.sin(t * 3) * 3, Math.cos(t * 2) * 3); if (i % 200 === 199) p.poke(); p.step(i % 97 ? 1 / 30 : 5); lid = Math.max(lid, p.lid); iris = Math.max(iris, Math.abs(p.gx)); if (i % 9) continue;
+    p.build(); A.ok(p.n * 10 <= p.V.length && p.m <= p.X.length, 'ตาข่ายล้น'); for (let j = 0; j < p.n * 10; j++) if (!Number.isFinite(p.V[j])) A.fail('NaN ' + t);
+    for (const n of Object.keys(o.parts)) { const [, , , , x, y, w, h] = o.atlas[n]; for (const q of [[x, y], [x + w, y], [x, y + h], [x + w, y + h], [x + w / 2, y + h / 2]]) far = Math.max(far, D(p.at(n, ...q), q)); }
+    for (const n in o.parts) { const b = o.parts[n].bone; if (!b) continue; const [, , , , x, y, w, h] = o.atlas[n], Y = b.fore ? b.fore.at[1] - 50 : y + h, a = [x, y], c = [x + w, Y]; A.ok(Math.abs(D(p.at(n, ...a), p.at(n, ...c)) - D(a, c)) < .01, n + ' งอ'); } }
+  A.ok(far < 60, 'ขยับไกลไป ' + far); A.ok(far > 12); A.equal(lid, 1); A.ok(iris <= 1.6); } });
+test('ขอบล่างของลำตัวและผ้าคลุมนิ่ง ไม่เห็นรอยตัด', () => { const p = new Puppet.Puppet(PUP.art_suriyan_red); for (let i = 0; i < 400; i++) { p.step(.05); for (const n of ['torso', 'cape']) for (const x of [0, 300, 832]) { A.ok(Math.abs(p.at(n, x, 1216)[1] - 1216) < .5, n); } A.ok(Math.abs(p.at('cape', 0, 900)[0]) < 9); } });
+test('โหลดเสร็จแล้วแทนแบบเดิม วาดหน้าใหม่แล้วขยับต่อ ออกจากหน้าแล้วหยุด', () => {
+  const w = open(), L = w.W.Live, a = w.img('art_suriyan_red'); L.on(w.box(a), [.5, .2]); A.equal(w.imgs.length, 1); A.equal(w.W.Puppet.cur, null, 'กำลังโหลด ใช้ live.js ไปก่อน'); A.equal(a.style.visibility, 'hidden');
+  w.imgs[0].onload(); A.ok(w.W.Puppet.cur); A.equal(a.style.visibility, 'hidden'); const p = w.W.Puppet.cur; w.step(50); w.step(50); A.ok(p.T > .09 && w.draws >= 3);
+  const b = w.img('art_suriyan_red'); L.on(w.box(b), [.5, .2]); A.equal(w.W.Puppet.cur, p); A.equal(w.imgs.length, 1); A.equal(b.style.visibility, 'hidden'); A.equal(a.style.visibility, '');
+  const c = w.img('art_nyx_red'); L.on(w.box(c), [.5, .2]); A.equal(w.W.Puppet.cur, null); A.equal(c.style.visibility, 'hidden'); L.on(w.box(b), [.5, .2]); A.ok(w.W.Puppet.cur); w.canvas.isConnected = false; w.step(50); A.equal(w.raf, null); A.equal(b.style.visibility, ''); });
+test('เอฟเฟกต์ระดับต่ำเป็นภาพนิ่ง เปิดจากไฟล์หรือไม่มี WebGL ภาพเดิมยังอยู่', () => {
+  const w = open(), a = w.img('art_suriyan_red'); w.W.Live.on(w.box(a), [.5, .2]); w.imgs[0].onload(); w.W.View.level = 0; w.W.Live.on(w.box(a), [.5, .2]); A.equal(w.W.Puppet.cur, null); A.equal(a.style.visibility, ''); A.equal(w.raf, null);
+  for (const o of [{ gl: false }, { taint: true }]) { const v = open(o), b = v.img('art_suriyan_red'); v.W.Live.on(v.box(b), [.5, .2]); v.imgs[0].onload(); A.equal(b.style.visibility, ''); A.ok(b.classList.contains('breathe')); }
+  const v = open(), b = v.img('art_suriyan_red'); v.W.Live.on(v.box(b), [.5, .2]); v.imgs[0].onerror(); A.equal(b.style.visibility, 'hidden', 'โหลดไม่ได้ ใช้ live.js ต่อ'); });
+test('แตะที่ภาพแล้วยิ้ม แตะปุ่มไม่นับ และโหลดก่อน live.js ไม่โหลดแผ่นชิ้นส่วนตั้งแต่เข้าเกม', () => {
+  const w = open(), a = w.img('art_suriyan_red'), box = w.box(a), on = b => ({ target: { closest: s => s === '.stand' ? box : b }, clientX: 190, clientY: 60 }); w.W.Live.on(box, [.5, .2]); w.imgs[0].onload(); const p = w.W.Puppet.cur;
+  w.ev.click(on({})); A.ok(p.tap < 0); w.ev.click(on(null)); A.equal(p.tap, p.T); w.ev.pointermove(on(null)); A.ok(p.want[0] > .5); for (let i = 0; i < 12; i++) w.step(50); A.ok(p.grin > .8 && p.lid === 0);
+  const h = read('index.html'), i = n => h.indexOf(`"${n}.js"`); A.ok(i('pup') > 0 && i('pup') < i('puppet') && i('puppet') < i('live')); A.ok(!/pup_art/.test(h + read('ui.js') + read('view.js'))); });

@@ -93,8 +93,9 @@ void main(){
   const breathe = () => { img.classList.add('breathe'); img.style.animationDelay = `-${Math.round(performance.now() % 3300)}ms`; };
   // เรียกทุกครั้งที่หน้าฮีโร่ถูกวาดใหม่: box = .stand, at = [x, y, ซูม] ของหน้าตาม FACE
   function on(box, at) {
-    const el = box && box.querySelector(':scope>img'); if (img && img !== el) off(); if (!el) return void (img = null); img = el; face = [at[0], at[1], at[2] || 1];
-    if (still() || Live.only && !Live.only.test(el.src)) return off(); if (bad) return breathe();
+    const el = box && box.querySelector(':scope>img'); if (img && img !== el) off(); if (!el) { if (window.Puppet) Puppet.off(); return void (img = null); } img = el; face = [at[0], at[1], at[2] || 1];
+    const P = window.Puppet, quiet = still() || Live.only && !Live.only.test(el.src); if (P && quiet) P.off(); if (quiet) return off();
+    if (P) { off(); if (P.on(el, box, () => { if (el === img && !still()) on(box, at); })) return; } if (bad) return breathe(); // ภาพที่มีชิ้นส่วน (pup.js) ใช้ puppet.js ระหว่างโหลดใช้แบบนี้ไปก่อน
     el.onload = () => { if (el === img && !still()) bad ? breathe() : show(); }; if (el.complete && el.naturalWidth) show(); // onload ดักภาพสำรองด้วย
   }
   window.Live = { on, MOVE, RIG, blink, only: null }; // only = จำกัดให้ขยับเฉพาะภาพที่ชื่อตรง (RegExp) null = ทุกภาพ
