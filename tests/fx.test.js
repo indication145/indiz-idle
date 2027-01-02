@@ -22,16 +22,16 @@ test('ระดับเอฟเฟกต์ สูง กลาง ต่ำ: 
     v.spirit = noop; v.event({ type: 'skill', id, x: 100, y: 0, awake: true, n: q.awake.n || q.n, look: q.look, name: 'x' }); const c = v.fx.length; if (level === 1) { assert.ok(v.ult && !v.ult.big, id); w.View.pic = () => assert.fail(id + ' ระดับกลางต้องไม่มีภาพท่า'); } if (!level) assert.ok(!v.ult && !v.cam && !v.quakes, id); for (let i = 0; i < 40; i++) { v.ultBack(ctx, .05); v.effects(.05); } w.View.pic = pic; return c; });
     assert.ok(n[0] > 0 && n[0] <= 6 && n[0] < n[1] && n[1] < n[2], id + ' ' + n); }
 });
-test('คัตซีนอัลติ: ฉากดำเฉพาะตอนเปิดและเอฟเฟกต์ระดับสูง ฮีโร่ที่ใช้ท่าวาดหลังสุด ขนาดเท่าเดิม แล้วกลับเป็นปกติเอง', () => {
+test('คัตซีนอัลติ: ฉากดำทุกระดับเอฟเฟกต์เมื่อเปิดปุ่ม (แยกกัน ผู้ใช้กำหนด) ฮีโร่ที่ใช้ท่าวาดหลังสุด ขนาดเท่าเดิม แล้วกลับเป็นปกติเอง', () => {
   const vm = require('node:vm'), noop = () => {}, log = [], ctx = new Proxy({}, { get: (o, k) => k in o ? o[k] : /Gradient/.test(String(k)) ? () => ({ addColorStop: noop }) : k === 'scale' ? z => log.push('x' + z.toFixed(1)) : noop, set: (o, k, v) => { o[k] = v; return true; } });
   const w = { Core: require('../game/core.js'), Image: class { addEventListener() {} }, matchMedia: () => ({ matches: false }), document: { createElement: () => ({ getContext: () => ctx }) }, Scene: class { static names = []; resize() {} }, Promise, Math, console, setTimeout }; w.window = w; vm.createContext(w);
   for (const f of ['view.js', 'ult.js', 'awake.js']) vm.runInContext(read(f), w); const V = w.View;
-  for (const [cut, level, foe, on] of [[true, 2, false, true], [false, 2, false, false], [true, 1, false, false], [true, 0, false, false], [true, 2, true, false]]) {
+  for (const [cut, level, foe, on] of [[true, 2, false, true], [false, 2, false, false], [true, 1, false, true], [true, 0, false, true], [false, 1, false, false], [false, 0, false, false], [true, 2, true, false]]) {
     V.cut = cut; V.level = level; const units = ['suriyan', 'chloris', 'orion'].map((id, i) => ({ id, x: 100 + i * 30, y: 0 })), v = new V({ getContext: () => ctx }, { units, mons: [{ x: 350, y: 0, hp: 1, max: 1 }], awake: () => false, nearest: () => ({ x: 350, y: 0 }) }); v.foe = foe; v.spirit = noop;
     const list = units.map(u => ({ u, draw: () => log.push(u.id) })), go = dt => { log.length = 0; v.stage(ctx, dt, list, () => log.push('back')); return log.filter(s => !/^x/.test(s)).join(); };
     assert.equal(go(.1), 'back,suriyan,chloris,orion'); v.event({ type: 'skill', id: 'suriyan', x: 100, y: 0, look: 'slash', name: 'x' });
     assert.equal(go(.2), on ? 'chloris,orion,back,suriyan' : 'back,suriyan,chloris,orion'); assert.equal(v.cutA > .9, on); assert.ok(!log.some(s => /^x/.test(s)), 'ห้ามขยายตัว (ผู้ใช้กำหนด)');
     if (on) { v.event({ type: 'skill', id: 'orion', x: 160, y: 0, look: 'starbow', name: 'x' }); assert.equal(go(.15), 'chloris,back,suriyan,orion'); } for (let i = 0; i < 40; i++) go(.1); assert.equal(go(.1), 'back,suriyan,chloris,orion'); assert.ok(!v.cutA);
   }
-  const ui = read('ui.js'), cs = ui.slice(ui.indexOf('function cutScene'), ui.indexOf('function cutReady')); assert.doesNotMatch(cs, /pic\(|<img/); /* ไม่มีภาพใหญ่ (ผู้ใช้กำหนด) */ assert.ok(ui.includes('if (View.cut) return cutScene(e);'));
+  const ui = read('ui.js'), cs = ui.slice(ui.indexOf('function cutScene'), ui.indexOf('function cutReady')); assert.doesNotMatch(cs, /pic\(|<img/); /* ไม่มีภาพใหญ่ (ผู้ใช้กำหนด) */ assert.ok(ui.includes('if (View.cut) return cutScene(e);')); assert.doesNotMatch(ui.slice(ui.indexOf('function cutSet'), ui.indexOf('let cutT')), /fxSet|View\.level/); assert.doesNotMatch(ui.match(/^function fxSet[\s\S]*?^}/m)[0], /View\.cut|cutSet/);
 });

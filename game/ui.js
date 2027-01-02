@@ -632,7 +632,6 @@ const portrait = (id, f = game.form(id)) => { const [x, y, z = 1] = faceAt(id, f
 // แถบภาพตัวละครพุ่งเข้ามาตอนใช้อัลติ
 // คัตซีนอัลติ (ผู้ใช้ให้เพิ่ม 2027-01-02): ชื่อฮีโร่กับชื่อท่าบนฉากดำ (ฉากดำกับตัวที่เด่นวาดใน stage ของ ult.js) ไม่มีภาพใหญ่ (ผู้ใช้กำหนด) ปล่อยพร้อมกันหลายคน = เรียงชื่อลงมา  ปุ่มอยู่ในสนามรบ จำในเครื่องไม่อยู่ในเซฟ
 const CUTKEY = 'indiz-idle-cutscene'; View.cut = true; try { View.cut = localStorage.getItem(CUTKEY) !== '0'; } catch (e) { /* ใช้แบบเปิด */ }
-const cutOn = () => View.cut && View.level > 1;
 function cutScene(e) {
   const box = $('cutin'), d = document.createElement('div'), s = Math.max(.95, View.cutLife(e) / anim()); for (const o of [...box.children]) if (!o.matches('.cs') || o.dataset.id === e.id) o.remove();
   d.className = `cs ${ELEM[e.id]}${e.awake ? ' awake' : ''}`; d.dataset.id = e.id; d.style.cssText = `--s:${s}s`; d.innerHTML = `<span><small>${e.awake ? '<i>อเวค</i> ' : ''}${H[e.id].name}</small><b>${e.name}</b></span>`;
@@ -646,15 +645,14 @@ function cutPlace() {
   if (hit) box.style.bottom = parseFloat(getComputedStyle(box).bottom) + o.bottom - up + 'px'; const c = box.querySelector('.cs'); if (c && box.getBoundingClientRect().top + c.offsetTop < B.top + 2) box.classList.add('mini');
 }
 function cutReady() {
-  $('cut').setAttribute('aria-pressed', cutOn());
+  $('cut').setAttribute('aria-pressed', View.cut);
 }
-function cutSet() {
-  View.cut = !cutOn();
-  if (View.cut && View.level < 2) { fxSet(2); toast('เปิดคัตซีนแล้ว เอฟเฟกต์สกิลปรับเป็นระดับสูง'); } else toast(View.cut ? 'คัตซีน เปิด' : 'คัตซีน ปิด'); try { localStorage.setItem(CUTKEY, +View.cut); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } $('cutin').innerHTML = ''; view.cuts = []; cutReady();
+function cutSet() { // ไม่แตะระดับเอฟเฟกต์สกิล (ผู้ใช้ให้แยกกัน 2027-01-02)
+  View.cut = !View.cut; toast(View.cut ? 'คัตซีน เปิด' : 'คัตซีน ปิด'); try { localStorage.setItem(CUTKEY, +View.cut); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } $('cutin').innerHTML = ''; view.cuts = []; cutReady();
 }
 let cutT; const cutin = e => {
-  if (View.level < 2) return view.popup(e.x, 78 + (e.y || 0), e.name, '#ffe07a', 13); // เอฟเฟกต์กลางและต่ำ: บอกแค่ชื่อท่าเหนือหัว
   if (View.cut) return cutScene(e);
+  if (View.level < 2) return view.popup(e.x, 78 + (e.y || 0), e.name, '#ffe07a', 13); // เอฟเฟกต์กลางและต่ำ: บอกแค่ชื่อท่าเหนือหัว
   clearTimeout(cutT); $('cutin').innerHTML = `<div class="cut ${ELEM[e.id]}${e.awake ? ' awake' : ''}">${portrait(e.id)}<span><small>${e.awake ? '<i>อเวค</i> ' : ''}${H[e.id].name}</small><b>${e.name}</b></span></div>`; cutT = setTimeout(() => { $('cutin').innerHTML = ''; }, 1150);
 };
 // ไอคอนและคำอธิบายสกิลตามร่าง: อเวคแล้วใช้ไอคอนแดงทองและชื่อท่าใหม่ ยังไม่อเวคโชว์ของใหม่ให้เห็นก่อน

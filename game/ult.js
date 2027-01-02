@@ -375,10 +375,11 @@ const plain = (v, e, kind) => {
 };
 // ระดับเอฟเฟกต์สกิล (View.level ตั้งใน ui.js): 2 สูง = เต็ม, 1 กลาง = ไม่มีภาพท่าและภาพคู่กาย (ผู้ใช้กำหนด) เหลือฉากมืด วงเวท แสงระเบิด จอสั่นครึ่งเดียว, 0 ต่ำ = plain อย่างเดียว
 P.ultStart = function (e) {
+  const cut = View.cut && !this.foe; // คัตซีนแยกจากระดับเอฟเฟกต์ (ผู้ใช้กำหนด) มีได้ทุกระดับ
+  if (cut) this.cuts = (this.cuts || []).filter(s => s.id !== e.id).concat({ id: e.id, kind: DATA.heroes[e.id].kind, t: 0, at: View.hitAt(e), life: View.cutLife(e), care: CARE.includes(e.look) });
   if (!View.level) return plain(this, e, DATA.heroes[e.id].kind); if (View.level < 2) e = Object.assign({}, e, { awake: false });
   const kind = DATA.heroes[e.id].kind, c = KIND[kind], big = e.awake, y = GY + (e.y || 0);
-  const cut = View.cut && View.level > 1 && !this.foe, q = this.ult = { t: 0, life: LIFE, x: e.x, y, kind, big, id: e.id, look: e.look, tx: hitX(this), cut };
-  if (cut) this.cuts = (this.cuts || []).filter(s => s.id !== e.id).concat({ id: e.id, kind, t: 0, at: View.hitAt(e), life: View.cutLife(e), care: CARE.includes(e.look) });
+  const q = this.ult = { t: 0, life: LIFE, x: e.x, y, kind, big, id: e.id, look: e.look, tx: hitX(this), cut };
   for (let i = 0; i < (big ? 26 : 18); i++) this.add({ k: 'suck', x: e.x, y: y - 48, a: rnd(0, 6.28), d: rnd(50, 95), delay: rnd(0, .14), life: rnd(.2, .32), c: c[i % 3] });
   const clean = big && View.clean(e.id); if (!clean) this.add({ k: 'glow', x: e.x, y: y - 48, r: 78, c: c[0], delay: .32, life: .38 }); this.add({ k: 'shock', x: e.x, y, r: 74, kind, delay: .34, life: .45 }); if (big && !clean) this.add({ k: 'pillar', x: e.x, y, w: 26, delay: .06, life: .55, kind });
   if (View.level < 2) plain(this, e, kind); else if (ULT[e.look]) ULT[e.look](this, e, kind, big);
@@ -395,7 +396,7 @@ View.cut = false; View.cutLife = e => Math.max(e.awake ? 1.75 : 1.3, View.hitAt(
 P.stage = function (k, dt, list, back) {
   const l = this.cuts = (this.cuts || []).filter(s => (s.t += dt) < s.life); let A = 0;
   for (const s of l) { s.a = Math.min(1, s.t / .09, (s.life - s.t) / .25); A = Math.max(A, s.a * (s.t < s.at ? 1 : Math.max(s.care ? .5 : .74, 1 - (s.t - s.at) * 2))); }
-  this.cutA = View.cut && View.level > 1 ? A : 0; if (!this.cutA) { back(); for (const o of list) o.draw(); return; }
+  this.cutA = View.cut ? A : 0; if (!this.cutA) { back(); for (const o of list) o.draw(); return; }
   const on = o => o.u && !o.u.dead && l.find(s => s.id === o.u.id); for (const o of list) if (!on(o)) o.draw();
   k.fillStyle = `rgba(3,1,8,${(A * .97).toFixed(3)})`; k.fillRect(-20 - this.ox, -this.top - 20, this.w + 40, 310 + this.top);
   for (const o of list) { const s = on(o); if (!s) continue; const c = KIND[s.kind], x = o.u.x, y = GY + o.u.y; // ลำแสงส่องจากบนลงที่ตัว
