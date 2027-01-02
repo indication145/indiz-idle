@@ -380,12 +380,12 @@ const DATA = {
   maze: {
     name: 'เขาวงกตไดดาลัส', on: [1, 2], need: 30, squad: 8, min: 4, runs: 3, tiers: 3, rows: 6, cols: 3, step: [1, 1.15, 1.3], rest: { heal: .4, rise: .5 },
     floors: [{ name: 'ง่าย', lv: .7 }, { name: 'ปกติ', lv: .86 }, { name: 'ยาก', lv: .97 }, { name: 'ฝันร้าย', lv: 1.02 }], grow: .04,
-    // รางวัลรายสัปดาห์ (ผู้ใช้สั่งทำ 2027-01-02): แถว = ระดับ ช่อง = ล้มบอสชั้น 1 2 3  รับขั้นละครั้ง ผ่านระดับสูงกว่านับให้ระดับล่างด้วย  รวม 1,500 เพชร ตั๋ว 3 หินอเวค 100  ไม่มีทองและ SSR  แก้แล้วต้องรัน tests/red.js tests/gems.js
+    // รางวัลรายสัปดาห์ (ผู้ใช้สั่งทำ 2027-01-02): แถว = ระดับ ช่อง = ล้มบอสชั้น 1 2 3  รับขั้นละครั้ง ผ่านระดับสูงกว่านับให้ระดับล่างด้วย  รวม 4,500 เพชร ตั๋ว 9 หินอเวค 300 (ผู้ใช้ให้คูณ 3 วันเดียวกัน)  ไม่มีทองและ SSR  แก้แล้วต้องรัน tests/red.js tests/gems.js
     prize: [
-      [{ gems: 80 }, { gems: 100, mat: { soul: 5 } }, { gems: 120, mat: { soul: 10 } }],
-      [{ gems: 100 }, { gems: 120, mat: { soul: 10 } }, { gems: 150, ticket: 1, mat: { soul: 15 } }],
-      [{ gems: 110 }, { gems: 130, mat: { soul: 10 } }, { gems: 160, ticket: 1, mat: { soul: 15 } }],
-      [{ gems: 120 }, { gems: 140, mat: { soul: 15 } }, { gems: 170, ticket: 1, mat: { soul: 20 } }],
+      [{ gems: 240 }, { gems: 300, mat: { soul: 15 } }, { gems: 360, mat: { soul: 30 } }],
+      [{ gems: 300 }, { gems: 360, mat: { soul: 30 } }, { gems: 450, ticket: 3, mat: { soul: 45 } }],
+      [{ gems: 330 }, { gems: 390, mat: { soul: 30 } }, { gems: 480, ticket: 3, mat: { soul: 45 } }],
+      [{ gems: 360 }, { gems: 420, mat: { soul: 45 } }, { gems: 510, ticket: 3, mat: { soul: 60 } }],
     ],
     foe: { fight: [2, 7], elite: [1.5, 7], boss: [2, 7] }, time: { fight: 75, boss: 60 }, mend: .35, // time = วินาทีต่อห้อง หมดเวลา = ทีมที่ลงล้มทั้งชุด  mend = คำสาปเขาวงกต ฟื้นเลือดตอนสู้ได้ผลเท่านี้ (ไม่งั้นมีหมอคนเดียวเลือดเต็มตลอด ไม่ต้องสลับตัว)
     coin: { fight: 20, elite: 35, chest: 45, pass: 10, statue: 30, curse: 60, boss: 40 }, // pass = ไม่รับพร
