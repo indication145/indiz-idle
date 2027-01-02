@@ -1979,7 +1979,7 @@ class Game {
     r.team = l.slice(); this.startStage(this.s.stage, true, { id: 'maze', ...this.mazeHere(), squad: l }); return true;
   }
   mazeBoons() { const o = {}, b = this.s.maze.run.boons; for (const k in b) o[k] = DATA.maze.boons[k].v[b[k] - 1]; return o; } // ค่าพรที่มีผลตอนนี้ { ชนิด: ค่า }
-  mazeStat(hid, o) { if (this.mz && this.s.maze.run && this.s.maze.run.squad.includes(hid)) for (const k in this.mz) { const s = DATA.maze.boons[k].stat; if (s) o[s] += this.mz[k]; } return o; }
+  mazeStat(hid, o) { if (this.mz && this.s.maze.run && this.s.maze.run.squad.includes(hid)) for (const k in this.mz) { const s = DATA.maze.boons[k]?.stat; if (s) o[s] += this.mz[k]; } return o; }  // mz.used (พรฮาเดสใช้ไปแล้ว) ไม่ใช่พร
   mazeEnter(dg) {
     const r = this.s.maze.run, solo = !this.place().calm; this.mazeWon = this.mazeDone = false; this.mazeT = 0; this.wave = solo ? DATA.wavesPerStage - 1 : 1; this.boltT = 0;
     for (const u of this.units) { u.max = this.stat(u.id).hp; u.hp = u.max * r.hp[u.id]; u.sk = this.stat(u.id).cd * r.sk[u.id]; if (this.mz.wall) this.shield(u, this.mz.wall); }

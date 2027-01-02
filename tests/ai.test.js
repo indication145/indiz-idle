@@ -32,3 +32,11 @@ test('AI เล่นด้วยความเร็วสูงสุดต�
   r.free = go([]); r.plus = go([{ id: 5, ops: { add: { plus: 30 } }, kind: 'sorry', title: 'x', note: '' }]);
   A.equal(r.free.speed, Core.DATA.speed.free); A.equal(r.plus.speed, Core.DATA.speed.plus); A.ok(r.plus.shop.plus > now); A.ok(r.plus.kills > r.free.kills * 1.2, `${r.plus.kills} ${r.free.kills}`);
 });
+test('AI ลงเขาวงกตเองตามสิทธิ์ 3 รอบต่อสัปดาห์ รับรางวัลขั้นละครั้ง เล่นต่อข้ามรอบได้ และสัปดาห์ใหม่ได้สิทธิ์ใหม่', async t => {
+  const was = Core.clock; t.after(() => { Core.clock = was; }); const { play, STYLES, BASE } = await import('../supabase/functions/ai-play/play.mjs'), M = Core.DATA.maze; let x = 7, now = Date.parse('2027-01-04T05:00:00Z'), held = 0;
+  for (const S of Object.values(STYLES)) A.ok((S.todo || BASE.todo).includes('maze'), 'ทุกสไตล์ลงเขาวงกต');
+  const ids = ['hephaestus', 'suriyan', 'circe', 'chloris', 'pan', 'triton', 'chandra', 'thetis'], heroes = Object.fromEntries(ids.map(id => [id, { lv: 300, star: 9, dup: 0 }])); let save = Core.cleanSave({ ...Core.newSave(), eco: 2, best: 120, stage: 120, name: 'AI ทดสอบ', heroes, team: ids.slice(0, 4), teams: [ids.slice(0, 4), [], []] });
+  const go = () => { save = play(Core, { save, name: 'AI ทดสอบ', min: 1, now, rnd: () => (x = x * 16807 % 2147483647) / 2147483647 }); A.deepEqual(Core.cleanSave(JSON.parse(JSON.stringify(save))), save); A.ok(save.maze.n <= M.runs); A.equal(new Set(save.maze.got).size, save.maze.got.length); held += +!!save.maze.run; now += 3e5; };
+  for (let i = 0; i < 150 && !(save.maze.n === M.runs && !save.maze.run); i++) go(); A.equal(save.maze.n, M.runs); A.equal(save.maze.run, null); A.ok(save.maze.got.length, 'รับรางวัลแล้ว'); A.ok(held, 'มีรอบที่ค้างแล้วเล่นต่อ');
+  const g = new Core.Game(JSON.parse(JSON.stringify(save))), w = save.maze.week; A.equal(g.mazeDue(), 0, 'ไม่มีรางวัลค้าง'); now += 7 * 864e5; for (let i = 0; i < 20 && (save.maze.week === w || !save.maze.n); i++) go(); A.notEqual(save.maze.week, w); A.ok(save.maze.n >= 1);
+});

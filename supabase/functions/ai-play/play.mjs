@@ -4,10 +4,10 @@
 // todo = ทำอะไรก่อนตอนว่าง, dg = ดันที่ลง, push = ทุกกี่วินาทีจึงลุยด่านใหม่, retry = ทุกกี่วินาทีจึงลองดันที่แพ้อีก, team star = วิธีจัดทีมและเลือกตัวอัพดาว, rune = [ตีบวกถึง, ใช้ทองไม่เกินกี่ส่วนต่อครั้ง]
 // fav = ฮีโร่ตัวโปรด เลือกลงทีมก่อนถ้าพลังไม่ห่างกันมาก ตัวแรกใช้เป็นรูปโปรไฟล์
 // gold = ตัวคูณราคาตอนเลือกอัป (น้อย = อัปก่อน), hold = เก็บเพชรถึงเท่านี้ก่อนค่อยสุ่ม, banner = ตู้, spend = ทุกกี่วินาทีจึงใช้ทอง, arena raid = ตีรอบละกี่ครั้ง, buy = ของในร้านอารีน่าที่ซื้อก่อน
-export const BASE = { todo: ['dungeon', 'tower'], dg: ['mat', 'rune', 'gold'], push: 120, retry: 0, team: 'power', star: 'main', rune: [9, .05], gold: {}, fav: [], hold: 0, banner: '', spend: 5, arena: 1, raid: 1, buy: ['soul', 'rune', 'keys'] };
+export const BASE = { todo: ['dungeon', 'tower', 'maze'], dg: ['mat', 'rune', 'gold'], push: 120, retry: 0, team: 'power', star: 'main', rune: [9, .05], gold: {}, fav: [], hold: 0, banner: '', spend: 5, arena: 1, raid: 1, buy: ['soul', 'rune', 'keys'] };
 export const STYLES = {
-  stage: { fav: ['suriyan', 'eos', 'pan'], todo: ['dungeon'], push: 40, team: 'squad', star: 'squad', gold: { hero: .7 }, buy: ['gold', 'soul'] },                                  // ลุยด่านถี่ที่สุด ไม่ขึ้นหอคอย
-  tower: { fav: ['orion', 'selene', 'hephaestus'], todo: ['tower', 'dungeon'], push: 200, retry: 200, team: 'class', star: 'team' },                                                        // หอคอยก่อนเสมอ แพ้แล้วลองใหม่
+  stage: { fav: ['suriyan', 'eos', 'pan'], todo: ['dungeon', 'maze'], push: 40, team: 'squad', star: 'squad', gold: { hero: .7 }, buy: ['gold', 'soul'] },                                  // ลุยด่านถี่ที่สุด ไม่ขึ้นหอคอย
+  tower: { fav: ['orion', 'selene', 'hephaestus'], todo: ['tower', 'dungeon', 'maze'], push: 200, retry: 200, team: 'class', star: 'team' },                                                        // หอคอยก่อนเสมอ แพ้แล้วลองใหม่
   arena: { fav: ['lycaon', 'thetis', 'triton'], team: 'class', star: 'team', push: 150, rune: [12, .1], arena: 3, buy: ['soul', 'rune', 'keys', 'stone'] },              // ทีมครบ 4 สาย อัพดาวเท่ากันทั้งทีม
   raid: { fav: ['circe', 'nyx', 'chloris'], team: 'squad', star: 'squad', push: 150, raid: 3, rune: [12, .08] },                                                                      // ปั้นทีมบุก (ทีม 3) ไว้ตีบอสโลก
   rune: { fav: ['hephaestus', 'chandra', 'asteria'], team: 'class', star: 'team', dg: ['rune', 'gold', 'mat'], push: 180, rune: [15, .3], gold: { hero: 1.5, relic: 1.5 }, buy: ['rune', 'keys', 'stone'] }, // ทุ่มทองกับการตีบวก
@@ -15,7 +15,7 @@ export const STYLES = {
   collect: { fav: ['proteus'], team: 'fresh', star: 'spread', push: 180, gold: { relic: .7 }, spend: 10 },                                            // อัพทุกตัว สลับตัวที่เลเวลน้อยลงสนาม
   save: { fav: ['orion', 'atalanta'], team: 'class', hold: 20000, banner: 'up_artemis', push: 120, gold: { relic: .5 } },                                                         // เก็บเพชรครบแล้วเทตู้เรทอัพทีเดียว เน้นสมบัติ
   water: { fav: ['tharawadi'], team: 'water', star: 'water', banner: 'up_achilles', push: 120 },                                                        // ทีมน้ำล้วน
-  chill: { fav: ['hypnos', 'chloris', 'hestia'], todo: ['dungeon'], dg: ['gold'], push: 400, rune: [3, .02], spend: 120, arena: 1, raid: 0, buy: ['gold'] },               // เปิดทิ้งไว้ นานๆ กดที
+  chill: { fav: ['hypnos', 'chloris', 'hestia'], todo: ['dungeon', 'maze'], dg: ['gold'], push: 400, rune: [3, .02], spend: 120, arena: 1, raid: 0, buy: ['gold'] },               // เปิดทิ้งไว้ นานๆ กดที
 };
 export function play(Core, { save, mail = [], name, min, now, rnd, style }) {
   const S = { ...BASE, ...STYLES[style] };
@@ -77,6 +77,24 @@ export function play(Core, { save, mail = [], name, min, now, rnd, style }) {
     const must = l.filter(fit).slice(0, r.ssr ? 3 : 2), t = g.lineUp([...must, ...l.filter(id => !must.includes(id))].slice(0, 4)); if (!g.towerOk(f, t)) return false;
     const ts = s().teams.slice(); ts[1] = t; g.setTeams(ts, s().teamNo); return g.enterDungeon('tower', f, 1);
   };
+  // เขาวงกต: สัปดาห์ละ 3 รอบเหมือนผู้เล่น ค้างกลางรอบแล้วเล่นต่อรอบหน้า  รอบแรกลองระดับยาก แพ้ลดลง ชนะขึ้น (เกมรุ่นเก่าไม่มีระบบนี้)
+  const inMaze = () => g.dg?.id === 'maze', tier = () => { const m = g.mazeBox(), top = DATA.maze.tiers * DATA.maze.rows, won = [4, 3, 2, 1].find(f => m.best[f] >= top); return won ? Math.min(4, won + 1) : Math.max(1, 3 - m.n); };
+  const maze = () => {
+    if (!g.mazeReady?.() || g.dg) return false; g.mazeBox();
+    for (let q = 0; q < 60; q++) {
+      const r = s().maze.run; if (!r) { if (g.mazeDue()) g.mazeClaim(); if (!g.mazeLeft() || !g.mazeStart(tier(), [...new Set([...four(S.team), ...strong()])].slice(0, DATA.maze.squad))) return false; continue; }
+      if (r.end) { g.mazeClaim(); g.mazeQuit(); continue; }
+      const up = g.mazeUp(), avg = up.reduce((a, id) => a + r.hp[id], 0) / r.squad.length, dead = r.squad.find(id => !r.hp[id]);
+      if (!r.open) { const W = { spring: avg < .7 ? 9 : 2, chest: 5, quiz: 4, shop: r.coin >= 25 ? 6 : 1, fight: 3, elite: avg > .7 ? 3.5 : 0, boss: 1 }, row = g.mazeMap()[r.path.length]; if (!g.mazeGo(g.mazeNext().sort((a, b) => W[row[b].t] - W[row[a].t])[0])) return false; }
+      else if (r.open === 'fight') return g.mazeFight(g.mazeTeam());
+      else if (r.open === 'boon' || r.open === 'rare') { const l = g.mazeOffer(); g.mazePick(l.length ? l.indexOf(l.slice().sort((a, b) => b.lv - a.lv)[0]) : -1); g.mazeClaim(); }
+      else if (r.open === 'spring') dead && g.mazeDo('rise', dead) || g.mazeDo('heal');
+      else if (r.open === 'chest') g.mazeDo('boon');
+      else if (r.open === 'shop') { if (dead) g.mazeDo('rise', dead); if (avg < .7) g.mazeDo('potion'); while (g.mazeDo('b0') || g.mazeDo('b1') || g.mazeDo('b2')); g.mazeDo('leave'); }
+      else g.mazeDo('yes') || g.mazeDo('leave');
+    }
+    return false;
+  };
   pulls(); if (g.noHero()) throw new Error('ไม่มีฮีโร่'); team();
   g.putMail(mail); g.claimAll(now); if (g.openBox) { while (g.openBox('ssr')); const l = g.boxIds(); while (g.openBox('pick', l.find(i => !s().heroes[i]) || l.find(i => S.fav.includes(i)) || l[0])); } g.claimCheck(day); g.quest(day);
   pulls(); team(); stars(); runes(); if (g.owned().includes(S.fav[0])) s().icon = S.fav[0];
@@ -84,12 +102,12 @@ export function play(Core, { save, mail = [], name, min, now, rnd, style }) {
   const fest = () => { if (!g.festBox?.()) return; g.festGift(); g.festLogin(); for (const k of ['soul', 'ticket', 'keys', 'card', 'hero', 'frame']) while (g.festCan(k)) { const o = g.festBuy(k); if (!o || o.full) break; } };
   let pushed = -1e9; const end = Math.round(min * 60 / .05); s().auto = true; s().speed = g.topSpeed(); g.setPush(false); // ความเร็วสูงสุดตามสิทธิ์เหมือนผู้เล่น (x2 พรีเมียม+ x3) เวลาในลูปนับเป็นเวลาจริง
   for (let i = 0; i < end || g.dg && i < end + 3600; i++) { // หมดเวลาแล้วยังสู้ดันค้างอยู่ รอให้จบก่อน (ไม่เกิน 3 นาที)
-    for (let k = g.pace(); k > 0; k--) g.tick(.05); for (const e of g.ev) if (e.type === 'fail' && e.dg) lost.add('tower'); g.ev.length = 0;
+    for (let k = g.pace(); k > 0; k--) g.tick(.05); for (const e of g.ev) if (e.type === 'fail' && e.dg && e.dg.id !== 'maze') lost.add('tower'); g.ev.length = 0;
     if (i % 100 || i >= end) continue;
     if (S.retry && i % (S.retry * 20) === 0) lost.clear();
-    if (!g.dg && !s().push && !S.todo.some(k => (k === 'tower' ? tower : dungeon)()) && i - pushed >= S.push * 20) { pushed = i; g.setPush(true); }
-    if (i % 600 === 0) { pulls(); g.claimDeeds(day); g.claimGuide(); fest(); team(); stars(); runes(); }
-    if (i % (S.spend * 20) === 0) spend();
+    if (!g.dg && !s().push && !S.todo.some(k => ({ tower, dungeon, maze })[k]()) && i - pushed >= S.push * 20) { pushed = i; g.setPush(true); }
+    if (i % 600 === 0) { pulls(); g.claimDeeds(day); g.claimGuide(); fest(); team(); stars(); if (!inMaze()) runes(); }
+    if (i % (S.spend * 20) === 0 && !inMaze()) spend(); // ในเขาวงกตคนในสนามไม่ใช่ทีมหลัก ไม่ใช้ทองกับรูนตอนนั้น
   }
   if (g.dg) g.leaveDungeon();
   g.setPush(false); s().last = now; return Core.cleanSave(JSON.parse(JSON.stringify(s())));
