@@ -448,7 +448,8 @@ const cleanPeer = o => { o = o || {}; const int = (v, d) => Number.isFinite(+v) 
   const team = (Array.isArray(o.team) ? o.team : []).filter((u, i, l) => u && Object.hasOwn(H, u.id) && l.findIndex(q => q && q.id === u.id) === i).slice(0, DATA.slots.length).map(u => ({ id: u.id, star: Math.min(DATA.maxStar, int(u.star, 1)), lv: Math.min(1e5, int(u.lv, 1)), runes: cleanLook(u.runes) }));
   return { team, name: Core.cleanName(o.name) || NONAME, icon, form: t.tier ? t.id : '', frame: ['vip', 'plus'].includes(o.frame) || Object.hasOwn(DATA.frames, String(o.frame)) ? o.frame : '', lv: game.playerExp(int(o.kills, 0)).lv, best: int(o.best, 1), n: int(o.n, 1), me: o.me === true }; };
 // อันดับที่ไม่ใช่ด่าน (indiz_rank ใน supabase/arena.sql)  row = ล้างข้อมูลแถวจากเซิร์ฟเวอร์
-const RANK = { tower: { row: o => Object.assign(cleanPeer(o), { tower: Math.min(DATA.tower.max, Math.max(0, Math.floor(+(o || {}).f) || 0)) }) }, arena: { row: o => arenaUI.peerOf(o || {}) } };
+const RANK = { tower: { row: o => Object.assign(cleanPeer(o), { tower: Math.min(DATA.tower.max, Math.max(0, Math.floor(+(o || {}).f) || 0)) }) }, arena: { row: o => arenaUI.peerOf(o || {}) },
+  raid: { row: o => Object.assign(cleanPeer(o), { dmg: Math.max(0, Math.floor(+(o || {}).dmg) || 0) }) } };
 async function getPeers(c) { // c = บท, null = อันดับด่านทั้งหมด, 'tower' 'arena' = อันดับอื่น
   const k = Member.email + ':' + c, p = peers[k]; if (p && Date.now() - p.at < PEER_MS) return p.list;
   const kind = RANK[c], l = await (kind ? Member.rank(c) : Member.map(c)); if (!l) return p ? p.list : null; peers[k] = { at: Date.now(), list: l.slice(0, 100).map(kind ? kind.row : cleanPeer) }; return peers[k].list;
@@ -534,6 +535,14 @@ async function rankShow(k = 'stage') {
   if (!RTAB[k]) k = 'stage'; rankTab = k; const [, by, none] = RTAB[k], page = html => { show('อันดับผู้เล่น', `<div class="ranks">${friendBtn()}${Member.google ? `<div class="seg wide" role="group" aria-label="ประเภทอันดับ">${Object.keys(RTAB).map(t => `<button data-rtab="${t}" aria-pressed="${t === k}">${RTAB[t][0]}</button>`).join('')}</div>` : ''}${html}</div>`); };
   page('<p class="note" id="rankMsg">กำลังโหลด...</p>'); const l = await getPeers(k === 'stage' ? null : k); if (!dlg.open || !$('rankMsg') || rankTab !== k) return;
   const draw = () => { peerList(draw); page(l ? l.length ? `<p class="note">${by} 50 คนแรก แตะชื่อเพื่อดูทีม</p>${l.map((p, i) => peerRow(p, i + 1)).join('')}` : `<p class="note">${none}</p>` : `<p class="note">ดึงรายชื่อไม่ได้ ลองใหม่อีกครั้ง</p>${OK('ปิด')}`); }; draw();
+}
+// อันดับประจำสัปดาห์จากหน้าอารีน่าและบอสโลก: โหลดเมื่อเปิดดูเท่านั้น (ผู้ใช้ให้ลดข้อมูลที่โหลด 2027-01-02)
+// since = เวลาที่หน้านั้นโหลดล่าสุด ของที่จำไว้ต้องไม่เก่ากว่านี้ เพิ่งสู้จบต้องเห็นคะแนนใหม่  o.row(p) = [บรรทัดเล็กใต้ชื่อ, ตัวเลขขวา]
+async function weekRank(kind, since, title, o) {
+  const page = html => show(title, html + (o.foot || '') + OK('ปิด')); if (!Member.judged) return page(`<p class="note">${o.guest}</p>`);
+  page('<p class="note" id="wRankMsg">กำลังโหลด...</p>'); const msg = $('wRankMsg'), k = Member.email + ':' + kind; if (peers[k] && peers[k].at < since) delete peers[k];
+  const l = await getPeers(kind); if (!dlg.open || $('wRankMsg') !== msg) return; // ปิดหรือเปิดหน้าอื่นไประหว่างรอ
+  const draw = () => { peerList(draw); page(!l ? '<p class="note">ดึงรายชื่อไม่ได้ ลองใหม่อีกครั้ง</p>' : !l.length ? `<p class="note">${o.none}</p>` : (o.head || '') + l.slice(0, 50).map((p, i) => { const [sub, right] = o.row(p); return `<button class="prow ${p.me ? 'me1' : ''}" data-peer="${peerAt(p)}"><em>${i + 1}</em>${facePic(p)}<div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>${sub}</small></div><span class="pst">${right}</span>${ico('next')}</button>`; }).join('')); }; draw();
 }
 // ---------- สถิติการต่อสู้: ปุ่ม DPS ใต้สนามรบ  ตัวเลขทั้งหมดมาจาก game.meterSum()  วาดโครงครั้งเดียวแล้วอัปเดตเฉพาะตัวเลข รูปจะได้ไม่กะพริบ
 let dpsOld = false, dpsIds = '', dpsK = 'o'; // dpsK = แท็บที่ดูอยู่: o ทำ i รับ h ฟื้น
@@ -1972,9 +1981,9 @@ addEventListener('pageshow', e => { if (e.persisted) { paying = false; if (dlg.o
 Pay.ready.then(() => { if (tab === 'shop') redraw(); });
 const swap = s => { game = new Game(s); due = null; owed = 0; view.g = game; store(); drawSkills(); openTab(tab); };
 // อารีน่า: หน้าจอทั้งหมดอยู่ใน arena_ui.js
-const arenaUI = ArenaUI({ $, ico, show, open, sheet, toast, portrait, facePic, rim, elem, stars, esc, SND, dlg, OK, formOf, runeGot, cleanPeer, peerList, peerAt, ranks: t => { const k = Member.email + ':arena'; if (peers[k] && peers[k].at < t) delete peers[k]; return getPeers('arena'); }, mapSeg, prizeRow, store, redraw, sync, land, wide, game: () => game, tab: () => tab, get NONAME() { return NONAME; } });
+const arenaUI = ArenaUI({ $, ico, show, open, sheet, toast, portrait, facePic, rim, elem, stars, esc, SND, dlg, OK, formOf, runeGot, cleanPeer, peerList, peerAt, weekRank, mapSeg, prizeRow, store, redraw, sync, land, wide, game: () => game, tab: () => tab, get NONAME() { return NONAME; } });
 // บอสโลก: หน้าจอทั้งหมดอยู่ใน raid_ui.js
-const raidUI = RaidUI({ $, ico, show, open, sheet, toast, portrait, facePic, rim, elem, stars, esc, SND, dlg, OK, formOf, cleanPeer, peerList, peerAt, mapSeg, store, redraw, refresh, sync, after, land, wide, prizes, prizeBox, elk, game: () => game, tab: () => tab });
+const raidUI = RaidUI({ $, ico, show, open, sheet, toast, portrait, facePic, rim, elem, stars, esc, SND, dlg, OK, formOf, cleanPeer, weekRank, mapSeg, store, redraw, refresh, sync, after, land, wide, prizes, prizeBox, elk, game: () => game, tab: () => tab });
 // เขาวงกต: หน้าจอทั้งหมดอยู่ใน maze_ui.js
 const mazeUI = MazeUI({ $, ico, show, sheet, toast, portrait, rim, elem, stars, elk, dlg, store, redraw, openTab, mapSeg, stg, byPower, twice, game: () => game, tab: () => tab });
 let armed = 0, speedTip = false; // speedTip = บอกเรื่อง x3 ไปแล้ว (ครั้งเดียวต่อการเปิดเกม)

@@ -1,4 +1,4 @@
-// หน้าอารีน่าแบบข้อมูลน้อย (lite): เลขพลังของคู่ต้องเท่ากับแบบเต็มทุกคน  PGLITE=<โฟลเดอร์>/node_modules/@electric-sql/pglite node --test supabase/arena-lite.test.js
+// หน้าอารีน่าแบบข้อมูลน้อย (lite): เลขพลังของคู่ต้องเท่ากับแบบเต็มทุกคน และหน้าบอสโลกแบบเดียวกัน  PGLITE=<โฟลเดอร์>/node_modules/@electric-sql/pglite node --test supabase/arena-lite.test.js
 const test = require('node:test'), A = require('node:assert'), fs = require('fs'), path = require('path'), { createHash } = require('crypto'), { pathToFileURL } = require('url'), Arena = require('../game/arena.js'), { PGLITE } = process.env;
 test('อารีน่า lite: รูนย่อคิดพลังได้เท่าเดิม ไม่ส่งอันดับ และแบบเดิมยังใช้ได้', { skip: !PGLITE && 'ไม่ได้ตั้ง PGLITE' }, async () => {
   const { PGlite } = await import(pathToFileURL(path.join(path.resolve(PGLITE), 'dist/index.js'))), db = new PGlite(), read = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
@@ -19,6 +19,11 @@ test('อารีน่า lite: รูนย่อคิดพลังได�
     for (const f of lite.foes) { const p = Arena.cleanSnap(JSON.parse(JSON.stringify(f))), q = Arena.cleanSnap(by[f.id]); A.equal(p.id, q.id); A.equal(p.pts, q.pts); A.deepEqual(p.team, q.team); A.equal(p.runes.length, q.runes.length); A.ok(q.runes.length > 0);
       const a = Arena.power(p), b = Arena.power(q); A.ok(Math.abs(a - b) <= Math.max(1, b * 1e-4), `${a} ${b}`); }
     const n = o => JSON.stringify(o).length; A.ok(n(lite) < n(full) * .45, `${n(lite)} / ${n(full)}`); if (s === 'indiz') console.log(`# เต็ม ${n(full)} > lite ${n(lite)}`);
-    for (const f of ['arena_thin', 'arena_list', 'arena_team']) A.equal((await db.query(`select has_function_privilege('anon', p.oid, 'execute') r from pg_proc p where p.pronamespace = '${s}'::regnamespace and proname = '${f}'`)).rows[0].r, false);
+    // บอสโลก: สถานะเท่ากัน ต่างแค่ไม่มีอันดับ และอันดับจาก indiz_rank ต้องตรงกับของเดิม
+    const rpc = async q => { await db.exec('set role anon'); try { return (await db.query(`select public.${s}_${q} r`)).rows[0].r; } finally { await db.exec('reset role'); } };
+    await rpc("raid(token => 'f1')"); await db.exec(`update ${s}.raid_hits set dmg = 500 where email = 'f1@x'`); await rpc("raid(token => 't')"); await db.exec(`update ${s}.raid_hits set dmg = 900 where email = 'a@x'; delete from ${s}.boards`);
+    const { top, ...rest } = await rpc("raid(token => 't')"); A.deepEqual(await rpc("raid(token => 't', lite => true)"), rest); A.equal(top.length, 2); A.deepEqual([top[0].dmg, top[0].me], [900, true]);
+    for (let i = 0; i < 2; i++) { A.deepEqual((await rpc("rank('t', 'raid')")).list, top); await db.exec(`delete from ${s}.boards`); } A.equal((await rpc("rank('f5', 'raid')")).list.length, 2); // คนที่ยังไม่เคยตีก็ดูได้
+    for (const f of ['arena_thin', 'raid_list', 'arena_list', 'arena_team']) A.equal((await db.query(`select has_function_privilege('anon', p.oid, 'execute') r from pg_proc p where p.pronamespace = '${s}'::regnamespace and proname = '${f}'`)).rows[0].r, false);
   }
 });

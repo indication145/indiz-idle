@@ -88,11 +88,11 @@ window.RaidUI = function (ui) {
   function take(r) { // คำตอบจากเซิร์ฟเวอร์: เลือดบอส สิทธิ์ และดาเมจของเรายึดตามเซิร์ฟเวอร์
     const a = me().raidBox(), int = v => Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0; if (r.week !== a.week) return; // ข้ามสัปดาห์พอดี รอโหลดใหม่
     const max = Math.max(1, int(r.max)); a.n = Math.min(R.daily, int(r.n)); a.dmg = Math.max(a.dmg, int(r.dmg)); a.best = Math.max(a.best, int(r.best)); a.part = Math.max(0, 1 - int(r.total) / max);
-    info = { max, total: int(r.total), people: int(r.people), rank: r.rank ? int(r.rank) : null, top: (Array.isArray(r.top) ? r.top : info && info.top || []).slice(0, 50).map(p => Object.assign(ui.cleanPeer(p), { dmg: int(p.dmg) })) };
+    info = { max, total: int(r.total), people: int(r.people), rank: r.rank ? int(r.rank) : null };
   }
   async function load(fresh) {
     art(); if (!me().raidOpen() || loading) return; const g = me(); if (who !== g) { who = g; info = null; at = 0; }
-    if (!fresh && Date.now() - at < 6e4) return; loading = true; let r = null; try { await settle(g); r = await Member.raid('', {}); } finally { loading = false; } if (me() !== g) return load(true); at = Date.now(); g.raidBox();
+    if (!fresh && Date.now() - at < 6e4) return; loading = true; let r = null; try { await settle(g); r = await Member.raid('', { lite: true }); } finally { loading = false; } if (me() !== g) return load(true); at = Date.now(); g.raidBox();
     if (r && !r.error) { take(r); const o = r.prev && g.raidPrev(String(r.prev.week), Math.max(0, 1 - r.prev.total / Math.max(1, r.prev.max))); if (o) g.raidWon = o; ui.store(); } else { if (r) toast(r.error); if (!Member.email) solo(); }
     if (ui.tab() === 'raid') ui.redraw(); ui.refresh();
   }
@@ -163,10 +163,7 @@ window.RaidUI = function (ui) {
       <h3 class="shead">เลือดบอสเหลือ ${pc(a.part)}</h3><p class="note">รางวัลรวมของทุกคน ต้องร่วมตีอย่างน้อย 1 ครั้งในสัปดาห์นี้</p>${R.team.map((q, i) => row(q, q.at ? `ไม่เกิน ${pc(q.at)}` : 'บอสล้ม', i < a.team, i < t)).join('')}
       <p class="note">เริ่มใหม่ทุกคืนวันอาทิตย์ ${DATA.resetHour}:00 น. รางวัลที่ยังไม่กดรับจะได้ให้เอง</p><div class="go"><button class="btn gold" data-act="raidClaim" ${ready ? '' : 'disabled'}>${ready ? `รับทั้งหมด ${ready} ขั้น` : 'ยังไม่มีรางวัลให้รับ'}</button></div>`);
   }
-  function rankShow() {
-    ui.peerList(rankShow); const l = info && info.top;
-    show('อันดับดาเมจสัปดาห์นี้', `${l ? l.length ? l.map((p, i) => `<button class="prow ${p.me ? 'me1' : ''}" data-peer="${ui.peerAt(p)}"><em>${i + 1}</em>${ui.facePic(p)}<div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>แตะเพื่อดูทีม</small></div><span class="pst">${big(p.dmg)}</span>${ico('next')}</button>`).join('') : '<p class="note">สัปดาห์นี้ยังไม่มีใครตี มาเป็นคนแรกกัน</p>' : '<p class="note">เข้าบัญชีก่อน จึงจะเห็นอันดับผู้เล่น</p>'}<p class="note">อันดับไว้โชว์ฝีมือ ไม่มีรางวัลเพิ่ม</p>${ui.OK('ปิด')}`);
-  }
+  const rankShow = () => ui.weekRank('raid', at, 'อันดับดาเมจสัปดาห์นี้', { guest: 'เข้าบัญชีก่อน จึงจะเห็นอันดับผู้เล่น', none: 'สัปดาห์นี้ยังไม่มีใครตี มาเป็นคนแรกกัน', row: p => ['แตะเพื่อดูทีม', big(p.dmg)], foot: '<p class="note">อันดับไว้โชว์ฝีมือ ไม่มีรางวัลเพิ่ม</p>' });
   const help = () => show('กติกาบอสโลก', `<ul class="ahelp"><li>ผู้เล่นทุกคนช่วยกันลดเลือดบอสตัวเดียวกัน ตีได้วันละ ${R.daily} ครั้ง</li><li>ทุกคนเลเวลเท่ากัน ไม่นับสมบัติ นับดาว รูน และโบนัสทีม</li><li>สู้ ${R.time} วินาที หรือจนล้มทั้งทีม คะแนนคือดาเมจรวม</li><li>บอสร่ายสกิลใส่ทีมทุกราว ${R.gap} วินาที วงแดงใต้เท้าคือคนที่กำลังจะโดน</li><li>หลัง ${R.rage} วินาที บอสพิโรธ ตีแรงขึ้นวินาทีละ ${pc(R.rageUp)}</li><li>แต่ละสัปดาห์มีธาตุที่ตีบอสแรงขึ้น ${pc(R.favor)} วนครบทุกธาตุ</li><li>เริ่มบอสตัวใหม่ทุกคืนวันอาทิตย์ ${DATA.resetHour}:00 น.</li></ul><h3 class="shead">สกิลของบอส</h3>${foes()}${ui.OK('ปิด')}`);
   return {
     panel, load, frame, get on() { return !!live; },

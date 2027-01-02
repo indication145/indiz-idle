@@ -36,12 +36,15 @@ create or replace function indiz.raid_list(w date) returns jsonb language sql st
     select x.email, x.dmg, m.save, m.best as stage, left(coalesce(nullif(m.save->>'icon', ''), m.save->'team'->>0, ''), 20) as icon from indiz.raid_hits x join indiz.members m on m.email = x.email
       where x.week = $1 and x.dmg > 0 and m.save is not null and m.banned is null and not m.hidden order by x.dmg desc, x.email limit 50) q $$;
 -- หน้าบอสโลก: สถานะและอันดับ 50 คนแรก  ส่งเฉพาะชื่อ รูป ดาว ทีมลงด่าน ห้ามส่งอีเมล
-create or replace function public.indiz_raid(token text) returns jsonb language plpgsql security definer set search_path = '' as $$
+-- lite = เกมรุ่นใหม่: ไม่ส่งอันดับ (โหลดด้วย indiz_rank ใน arena.sql เมื่อเปิดดู)  ไม่ส่ง lite = แบบเต็ม ผู้เล่น AI ใช้อยู่ ห้ามเอาออก
+drop function if exists public.indiz_raid(text);
+create or replace function public.indiz_raid(token text, lite boolean default false) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare u indiz.members := indiz.auth($1); a indiz.raid_hits;
 begin
   perform indiz.limit_hits('raid:' || u.email, 120);
   if u.best <= 20 then perform indiz.bad(400, 'ผ่านด่าน 2-10 ก่อน'); end if;
   a := indiz.raid_row(u.email);
+  if $2 then return indiz.raid_state(a); end if;
   return indiz.raid_state(a) || jsonb_build_object('top', indiz.board('raid:' || a.week, format('select indiz.raid_list(%L)', a.week), u.email, jsonb_build_object('dmg', a.dmg), 'dmg', 'none'));
 end $$;
 
@@ -84,8 +87,8 @@ begin
 end $$;
 
 revoke all on all functions in schema indiz from public;
-revoke all on function public.indiz_raid(text) from public;
-grant execute on function public.indiz_raid(text) to anon;
+revoke all on function public.indiz_raid(text, boolean) from public;
+grant execute on function public.indiz_raid(text, boolean) to anon;
 -- เริ่มสู้และส่งดาเมจได้เฉพาะเซิร์ฟเวอร์ (Supabase ให้สิทธิ์ anon กับฟังก์ชันใหม่เอง จึงต้องถอนตรงๆ)
 revoke all on function public.indiz_raid_open(text, uuid, jsonb), public.indiz_raid_fight(text), public.indiz_raid_end(text, uuid, bigint) from public, anon, authenticated;
 grant execute on function public.indiz_raid_open(text, uuid, jsonb), public.indiz_raid_fight(text), public.indiz_raid_end(text, uuid, bigint) to service_role;

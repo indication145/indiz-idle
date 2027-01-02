@@ -153,10 +153,14 @@ create or replace function indiz.tower_list() returns jsonb language sql stable 
       where m.save is not null and m.banned is null and not m.hidden and indiz.num(m.save->'tower') > 0 order by f desc, m.best desc, m.seen desc limit 50) q $$;
 -- หน้าอันดับผู้เล่น แท็บหอคอยและอารีน่า (แท็บด่านใช้ indiz_map) ดูได้แม้ยังไม่ปลดล็อกอารีน่า  f = ชั้นที่ผ่านแล้ว ทีมหอคอย = ทีมที่ผ่านชั้นล่าสุด (save.used.tower)
 create or replace function public.indiz_rank(token text, kind text) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare u indiz.members := indiz.auth($1);
+declare u indiz.members := indiz.auth($1); w date;
 begin
   perform indiz.limit_hits('rank:' || u.email, 120);
   if $2 = 'arena' then return jsonb_build_object('list', indiz.arena_top(u.email, (select n.w from indiz.arena_now() n))); end if;
+  if $2 = 'raid' then -- ดาเมจบอสโลกสัปดาห์นี้ (raid_list ใน raid.sql) ใช้ตารางที่จำไว้ร่วมกับ indiz_raid
+    select n.w into w from indiz.arena_now() n;
+    return jsonb_build_object('list', indiz.board('raid:' || w, format('select indiz.raid_list(%L)', w), u.email, (select jsonb_build_object('dmg', x.dmg) from indiz.raid_hits x where x.email = u.email and x.week = w), 'dmg', 'none'));
+  end if;
   if $2 is distinct from 'tower' then perform indiz.bad(400, 'ไม่มีอันดับนี้'); end if;
   return jsonb_build_object('list', indiz.board('tower', 'select indiz.tower_list()', u.email, jsonb_build_object('f', least(indiz.num(u.save->'tower'), 200), 'best', u.best), 'f', 'best'));
 end $$;

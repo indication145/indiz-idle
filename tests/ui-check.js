@@ -107,7 +107,7 @@ const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha
   ['gift','giftShow()'],
   ['bulk', 'runeBulk()'], ['slotPick', `hid='${hid}';slotList(0,'red')`], ['boxPick', `boxPick('artemis')`], ['thanks', `thanks([{ id: 'x', gems: 3000, gold: 0, days: 30 }])`], ['greet', 'greet(30000, { gold: 5e9, sec: 28800, cap: 28800, mul: 2 })'],
   ['slip', `slipShow(DATA.shop.find(p => !p.off), { pp: '0812345678', name: 'Test', baht: 149, test: true })`], ['fail', `fail('ต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง')`], ['loot', `lootShow({ id: Object.keys(DATA.dungeons)[0], f: 2, runes: game.s.runes.list.slice(0, 5), first: true })`],
-  ['arank', 'arenaUI.act.arenaRank()'], ['arankm', `{const old=Member.rank;Object.defineProperty(Member,'judged',{get:()=>true,configurable:true});Member.rank=async()=>MP.map((o,i)=>({...o,pts:2400-i*90,win:30-i,lose:i}));for(const k in peers)if(k.endsWith(':arena'))delete peers[k];arenaUI.act.arenaRank().finally(()=>{Member.rank=old;Object.defineProperty(Member,'judged',{get:()=>false,configurable:true})})}`], ['rrank', 'raidUI.act.raidRank()'],
+  ['arank', 'arenaUI.act.arenaRank()'], ...['arena','raid'].map(t=>[t[0]+'rankm', `{const old=Member.rank;Object.defineProperty(Member,'judged',{get:()=>true,configurable:true});Member.rank=async()=>MP.map((o,i)=>({...o,dmg:9e5-i*7e4,pts:2400-i*90,win:30-i,lose:i}));for(const k in peers)if(k.endsWith(':${t}'))delete peers[k];${t}UI.act.${t}Rank().finally(()=>{Member.rank=old;Object.defineProperty(Member,'judged',{get:()=>false,configurable:true})})}`]), ['rrank', 'raidUI.act.raidRank()'],
   ['starShow',`hid=game.owned().find(id=>{const c=game.starCost(id);return c&&!c.mat&&game.starReady(id)})||hid;starUp()`],
   ['tale','tale(1)'],
   ['pull','doPull(10)'],
@@ -192,6 +192,6 @@ async function main() {
 }
 // ฟังก์ชันที่เปิดหน้าต่างแต่ไม่ได้เรียกตรงใน PAGES: เข้าผ่านหน้าไหน หรือทำไมไม่ต้องตรวจ
 const SKIP = { mileTap: 'กล่องแบบเดียวกับ swapShow ต้องสุ่มครบก่อน', kicked: 'ข้อความสั้น', joined: 'เลือกเซฟ ต้องมีบัญชีจริง', wakeUp: 'หน้าเดียวกับ greet', mailAll: 'ข้อความจากทีมงาน', pay: 'มีหน้าจ่ายค้าง ข้อความสั้น', slipSend: 'ข้อความสั้น', beat: 'เปิดซ้ำแท็บอื่น ข้อความสั้น', loginShow: 'ตรวจแล้วเป็นหน้า login', swapShow: 'ของชดเชยครั้งเดียว',
-  prep: 'aprep rprep', palDuel: 'aprep apal', result: 'awin alose apal rdone', shop: 'ashop', defend: 'adef', help: 'ahelp rhelp', prize: 'rprize', prizeShow: 'aprize', rankShow: 'arank rrank', go: 'afight', weekly: 'aweek rweek' };
+  prep: 'aprep rprep', palDuel: 'aprep apal', result: 'awin alose apal rdone', shop: 'ashop', defend: 'adef', help: 'ahelp rhelp', prize: 'rprize', prizeShow: 'aprize', rankShow: 'arank rrank', weekRank: 'arankm rrankm', go: 'afight', weekly: 'aweek rweek' };
 Object.assign(SKIP, { mzHelp: 'maze_help', mzBoons: 'maze_boons', mzTeam: 'maze_team' });
 module.exports = { PAGES, SKIP }; if (require.main === module) main();
