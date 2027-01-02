@@ -321,12 +321,12 @@ class View {
     this.scene.back(k, dt, g.sceneStage(), g.scroll);
     if (this.shake > 0 && !calm.matches) k.translate((Math.random() * this.shake - this.shake / 2) | 0, (Math.random() * this.shake - this.shake / 2) | 0);
     if (this.shake > 0 && !this.scene.fade) k.drawImage(this.scene.now.canvas, 0, -this.top);
-    k.translate(this.ox, 0); this.ultBack(k, dt); flip(() => b.ultBack(k, dt));
+    k.translate(this.ox, 0);
     for (const m of g.mons) if (m.kick > 0) m.kick -= dt * 5.5; // สะดุ้งตอนโดนตี ภาพล้วน
-    const all = [...g.units.map(u => [u.y, () => this.hero(u)]), ...(b ? b.g.units.map(u => [u.y, () => flip(() => b.hero(u))]) : g.mons.map(m => [m.y, () => this.mon(m)]))].sort((a, b) => a[0] - b[0]);
-    for (const a of all) a[1]();
+    const all = [...g.units.map(u => [u.y, () => this.hero(u), u]), ...(b ? b.g.units.map(u => [u.y, () => flip(() => b.hero(u))]) : g.mons.map(m => [m.y, () => this.mon(m)]))].sort((a, b) => a[0] - b[0]);
+    this.stage(k, dt, all.map(a => ({ draw: a[1], u: a[2] })), () => { this.ultBack(k, dt); flip(() => b.ultBack(k, dt)); });
     this.shots(); this.effects(dt); flip(() => { b.shots(); b.effects(dt); });
-    k.translate(-this.ox, 0); this.scene.front(k, g.scroll); k.translate(this.ox, 0); this.lens(k, dt, b); this.popups(dt);
+    k.translate(-this.ox, 0); if (!(this.cutA > .3)) this.scene.front(k, g.scroll); k.translate(this.ox, 0); this.lens(k, dt, b); this.popups(dt);
     k.setTransform(1, 0, 0, 1, this.ox, this.top);
     const hy = this.hud; // เลื่อนแถบบอสลงเมื่อปุ่มด้านบนบัง
     if (g.boss && g.boss.hp > 0) { const [bx, bw] = MON[g.boss.kind].c ? this.land ? [140, 156] : [96, 180] : [120, 240]; /* บอสใหญ่: แถบสั้นลง ไม่พาดหน้าบอส */ this.bar(bx, 26 + hy, bw, g.boss.hp / g.boss.max, '#ff5f4c', 8); this.gem(bx - 10, 29 + hy, g.boss.el, 7); this.text(g.biome().bossName, bx, 20 + hy, 12, '#fff', 3, 'left'); this.text(Math.ceil(g.bossT) + ' วิ', bx + bw, 20 + hy, 12, g.bossT < 10 ? '#ff8d7a' : '#ffe07a', 3, 'right'); }

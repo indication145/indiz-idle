@@ -125,7 +125,7 @@ const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha
   ['rfight','raidUI.act.raidPrep();raidUI.act.raidGo()','raid'],
   ['rdone','raidUI.act.raidPrep();raidUI.act.raidGo();raidUI.act.raidSkip()','raid'],
   ['rweek',`game.raidBox();game.raidWon={gems:2500,ticket:3,mat:{soul:120},gold:8.4e14};raidUI.weekly()`],
-  ...[3,15,24,33,46,55,63].map(n=>['map_'+n,MAP(n)])];
+  ...[3,15,24,33,46,55,63].map(n=>['map_'+n,MAP(n)]), ['battle_shut',`if(dlg.open)dlg.close();if(game.dg)game.leaveDungeon();openTab('battle');ribShut('l',true);ribShut('r',true)`]];
 // ขนาดจอ: ตั้งปกติ เล็ก เล็กสุด, นอน 2 ขนาด, อังกฤษจอเล็กทั้งตั้งและนอน
 const V = { P: [390, 844, 'th'], s: [360, 640, 'th'], x: [320, 568, 'th'], L: [844, 340, 'th'], N: [667, 375, 'th'], i: [402, 714, 'th'], se: [360, 640, 'en'], Ne: [667, 375, 'en'] };
 const measure=()=>{ // ในหน้าเกม

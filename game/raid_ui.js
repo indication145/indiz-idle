@@ -72,8 +72,8 @@ class RaidView {
     k.imageSmoothingEnabled = false; k.setTransform(1, 0, 0, 1, 0, v.top); v.scene.back(k, dt, STAGE, 0);
     if (fight.raged) { k.fillStyle = `rgba(30,60,220,${.16 + Math.sin(v.t * 3) * .04})`; k.fillRect(0, -v.top, v.w, v.top + 270); }
     this.blink -= dt; if (v.shake > 0 && !calm) k.translate((Math.random() * v.shake - v.shake / 2) | 0, (Math.random() * v.shake - v.shake / 2) | 0);
-    k.translate(v.ox, 0); v.ultBack(k, dt); this.boss(dt); for (const u of v.g.units.slice().sort((p, q) => p.y - q.y)) v.hero(u); v.shots(); this.skills(dt); v.effects(dt);
-    k.translate(-v.ox, 0); v.scene.front(k, 0); if (this.red > 0 && !calm && View.level) { k.fillStyle = `rgba(190,230,255,${this.red * .7})`; k.fillRect(0, -v.top, v.w, v.top + 270); }
+    k.translate(v.ox, 0); v.stage(k, dt, [{ draw: () => this.boss(dt) }, ...v.g.units.slice().sort((p, q) => p.y - q.y).map(u => ({ u, draw: () => v.hero(u) }))], () => v.ultBack(k, dt)); v.shots(); this.skills(dt); v.effects(dt);
+    k.translate(-v.ox, 0); if (!(v.cutA > .3)) v.scene.front(k, 0); if (this.red > 0 && !calm && View.level) { k.fillStyle = `rgba(190,230,255,${this.red * .7})`; k.fillRect(0, -v.top, v.w, v.top + 270); }
     k.translate(v.ox, 0); v.lens(k, dt); v.popups(dt); k.setTransform(1, 0, 0, 1, 0, v.top);
     const q = this.say; if (q && (q.t += dt) < q.life) { const y = v.land ? 82 - v.top : 34 - Math.min(150, Math.max(0, v.top - 20)); k.globalAlpha = Math.min(1, q.t * 6, (q.life - q.t) * 4); const cx = v.w / 2; k.fillStyle = 'rgba(16,10,40,.86)'; k.fillRect(cx - 130, y - 24, 260, 46); k.fillStyle = q.big ? '#ff5f4c' : '#ffd24a'; k.fillRect(cx - 130, y - 24, 260, 2); k.fillRect(cx - 130, y + 20, 260, 2); v.text(q.text, cx, y - 1, 20, q.big ? '#ff8d7a' : '#ffe07a', 4); v.text(q.sub, cx, y + 14, 11, '#fff', 3); k.globalAlpha = 1; }
   }

@@ -319,7 +319,7 @@ const spirit = (v, k, q, S, g, a, c) => {
 View.awakeBack = function (v, k, q, dt) {
   const f = q.t / q.life, a = env(f, .12, .22), c = KIND[q.kind], [top, mid, low] = REALM[q.kind] || REALM.moon, L = -10 - v.ox, W = v.w + 20, T = -v.top - 10, spin = calm.matches ? 0 : q.t, g = 1 - (1 - Math.min(1, q.t / .4)) ** 3;
   // ฟ้าเปลี่ยนเป็นแดนของธาตุ
-  const sky = k.createLinearGradient(0, T, 0, GY); sky.addColorStop(0, top); sky.addColorStop(.65, mid); sky.addColorStop(1, low); k.globalAlpha = a * .82; k.fillStyle = sky; k.fillRect(L, T, W, GY - T); k.globalAlpha = a * .45; k.fillStyle = top; k.fillRect(L, GY, W, 52);
+  const sky = k.createLinearGradient(0, T, 0, GY); sky.addColorStop(0, top); sky.addColorStop(.65, mid); sky.addColorStop(1, low); k.globalAlpha = a * (q.cut ? .07 : .82); k.fillStyle = sky; k.fillRect(L, T, W, GY - T); k.globalAlpha = a * (q.cut ? .05 : .45); k.fillStyle = top; k.fillRect(L, GY, W, 52);
   // ดาว สะเก็ดไฟ ฟอง หรือใบไม้ ลอยเต็มฟ้า
   const wind = { fire: [14, -70], water: [0, -45], moon: [-10, 8], leaf: [80, 30] }[q.kind] || [0, 0], H = GY - T; for (const [i, j, s] of q.stars) { const x = L + (((i * W + wind[0] * spin * (1 + s)) % W) + W) % W, y = T + (((j * H + wind[1] * spin * (1 + s)) % H) + H) % H, r = 1 + (s * 3 | 0); k.globalAlpha = a * (.45 + .55 * Math.abs(sin(q.t * 5 + s * 9))); k.fillStyle = c[s > .6 ? 2 : 0]; k.fillRect(x | 0, y | 0, r, r); if (s > .82) { k.fillRect((x - 3) | 0, y + 1 | 0, 9, 1); k.fillRect(x + 1 | 0, (y - 3) | 0, 1, 9); } }
   // วงเวทยักษ์กลางฟ้า

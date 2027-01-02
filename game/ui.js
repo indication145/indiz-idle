@@ -608,10 +608,10 @@ function fit() {
   view.hud = rib ? Math.max(0, (160 - h) / (cw / 480) + 262) : 0; // แถบบอสอยู่ใต้ปุ่มลุยด่านเสมอ
   view.resize(top); $('cv').style.width = cw + 'px'; $('cv').style.height = cw / 480 * (270 + top) + 'px'; f.style.setProperty('--px', cw / 480 + 'px');
   // ปุ่มออโต้กับความเร็ว: สูงพอ = ซ้อนกันใต้ป้ายขวา, ไม่พอ = วางข้างกันเหนือฉาก, จอเล็กที่จะทับป้าย (tight) = ซ่อนร้านค้า (กดที่เพชรด้านบนได้) แล้ววางแทนที่
-  const B = $('battle'), sky = h - cw / 480 * 262; B.classList.remove('tight'); const ribH = rib ? document.querySelector('.rib.r').offsetHeight : 100, tight = rib && sky < ribH + 70; B.classList.toggle('tight', tight); B.classList.toggle('stack', !tight && sky >= ribH + 130);
+  const B = $('battle'), sky = h - cw / 480 * 262; B.classList.remove('tight'); const ribH = rib ? document.querySelector('.rib.r').offsetHeight : 100, tight = rib && sky < ribH + 70; B.classList.toggle('tight', tight); const shut = rib && ribIsShut('r') && !tight; B.classList.toggle('stack', shut || !tight && sky >= ribH + 130); B.classList.toggle('stack3', shut || !tight && sky >= ribH + 180); // หุบเมนูขวา = สามปุ่มเรียงแถวเดียวใต้ป้ายเมนู
   const lift = tight ? h - document.querySelector('.rib.r').offsetHeight - 118 : Math.min(cw / 480 * 262, h - 165); B.style.setProperty('--lift', lift + 'px');
   // หุบเมนูขวาแล้ว: ปุ่มออโต้กับความเร็วเลื่อนขึ้นไปต่อท้ายป้ายเมนู (ผู้ใช้กำหนด 2026-12-30)
-  const up = rib && ribIsShut('r') && B.classList.contains('stack'), gap = up ? B.querySelector('.actions button').getBoundingClientRect().top - document.querySelector('.rib.r').getBoundingClientRect().bottom - 4 : 0; if (gap > 0) B.style.setProperty('--lift', lift + gap + 'px');
+  const gap = shut ? B.querySelector('.actions button').getBoundingClientRect().top - document.querySelector('.rib.r').getBoundingClientRect().bottom - 4 : 0; if (gap) B.style.setProperty('--lift', lift + gap + 'px');
 }
 new ResizeObserver(fit).observe($('field')); land.addEventListener('change', () => { if (tab !== 'battle') redraw(); });
 
@@ -630,8 +630,24 @@ const FACE = { hades: [.46, .16, 1.5], hades_purple: [.46, .17, 1.5], hades_red:
 const faceAt = (id, f) => f && (FACE[id + '_' + f] || FACE[id + '_form']) || FACE[id] || [.5, .28];
 const portrait = (id, f = game.form(id)) => { const [x, y, z = 1] = faceAt(id, f); return `<span class="pf ${ELEM[id]}" style="--fx:${x};--fy:${y};--fz:${z}">${pic(id, f)}</span>`; };
 // แถบภาพตัวละครพุ่งเข้ามาตอนใช้อัลติ
+// คัตซีนอัลติ (ผู้ใช้ให้เพิ่ม 2027-01-02): ชื่อฮีโร่กับชื่อท่าบนฉากดำ (ฉากดำกับตัวที่เด่นวาดใน stage ของ ult.js) ไม่มีภาพใหญ่ (ผู้ใช้กำหนด) ปล่อยพร้อมกันหลายคน = เรียงชื่อลงมา  ปุ่มอยู่ในสนามรบ จำในเครื่องไม่อยู่ในเซฟ
+const CUTKEY = 'indiz-idle-cutscene'; View.cut = true; try { View.cut = localStorage.getItem(CUTKEY) !== '0'; } catch (e) { /* ใช้แบบเปิด */ }
+const cutOn = () => View.cut && View.level > 1;
+function cutScene(e) {
+  const box = $('cutin'), d = document.createElement('div'), s = Math.max(.95, View.cutLife(e) / anim()); for (const o of [...box.children]) if (!o.matches('.cs') || o.dataset.id === e.id) o.remove();
+  d.className = `cs ${ELEM[e.id]}${e.awake ? ' awake' : ''}`; d.dataset.id = e.id; d.style.cssText = `--s:${s}s`; d.innerHTML = `<span><small>${e.awake ? '<i>อเวค</i> ' : ''}${H[e.id].name}</small><b>${e.name}</b></span>`;
+  box.append(d); setTimeout(() => d.remove(), s * 1000);
+}
+function cutReady() {
+  $('cut').setAttribute('aria-pressed', cutOn()); set('cutText', cutOn() ? 'คัตซีน เปิด' : 'คัตซีน ปิด');
+}
+function cutSet() {
+  View.cut = !cutOn();
+  if (View.cut && View.level < 2) { fxSet(2); toast('เปิดคัตซีนแล้ว เอฟเฟกต์สกิลปรับเป็นระดับสูง'); } try { localStorage.setItem(CUTKEY, +View.cut); } catch (e) { /* จำได้เฉพาะรอบนี้ */ } $('cutin').innerHTML = ''; view.cuts = []; cutReady();
+}
 let cutT; const cutin = e => {
   if (View.level < 2) return view.popup(e.x, 78 + (e.y || 0), e.name, '#ffe07a', 13); // เอฟเฟกต์กลางและต่ำ: บอกแค่ชื่อท่าเหนือหัว
+  if (View.cut) return cutScene(e);
   clearTimeout(cutT); $('cutin').innerHTML = `<div class="cut ${ELEM[e.id]}${e.awake ? ' awake' : ''}">${portrait(e.id)}<span><small>${e.awake ? '<i>อเวค</i> ' : ''}${H[e.id].name}</small><b>${e.name}</b></span></div>`; cutT = setTimeout(() => { $('cutin').innerHTML = ''; }, 1150);
 };
 // ไอคอนและคำอธิบายสกิลตามร่าง: อเวคแล้วใช้ไอคอนแดงทองและชื่อท่าใหม่ ยังไม่อเวคโชว์ของใหม่ให้เห็นก่อน
@@ -660,7 +676,7 @@ function refresh() {
   set('stageName', dg ? dg.id === 'tower' ? 'ชั้น ' + dg.f : dg.id === 'maze' ? `ชั้น ${(dg.fl || 0) + 1} ห้อง ${dg.row + 1}` : game.place().name : 'ด่าน ' + stg(s.stage)); set('biome', dg ? dg.id === 'tower' || dg.id === 'maze' ? game.place().bossName : `${DNAME[game.dgType(dg.id)]} ${dgLv(dg.id, dg.f)}` : Core.sceneOf(s.stage).name);
   drawWaves();
   $('prev').disabled = !!dg || s.stage <= 1; $('next').disabled = !!dg || s.stage >= s.best;
-  $('auto').setAttribute('aria-pressed', s.auto); set('autoText', s.auto ? 'ออโต้ เปิด' : 'ออโต้ ปิด'); $('speed').setAttribute('aria-pressed', game.pace() > 1); $('speed').classList.toggle('x3', game.pace() > 2); set('speedText', 'เร็ว x' + game.pace());
+  cutReady(); $('auto').setAttribute('aria-pressed', s.auto); set('autoText', s.auto ? 'ออโต้ เปิด' : 'ออโต้ ปิด'); $('speed').setAttribute('aria-pressed', game.pace() > 1); $('speed').classList.toggle('x3', game.pace() > 2); set('speedText', 'เร็ว x' + game.pace());
   // ข้อความบนปุ่มบอกสถานะตอนนี้ บรรทัดล่างบอกว่าแตะแล้วเกิดอะไร
   set('pushText', dg ? dg.id === 'tower' ? 'ออกจากหอคอย' : dg.id === 'maze' ? 'ออกจากห้อง' : 'ออกจากดัน' : s.push ? 'กำลังลุยด่าน' : 'วนด่านเดิม'); set('pushSub', dg ? '' : s.push ? 'แตะเพื่อหยุด' : 'แตะเพื่อลุยต่อ'); const pc = dg ? 'leave' : s.push ? 'on' : 'off'; if (!$('push').classList.contains(pc)) $('push').className = pc;
   set('rate', fmt(s.rate || game.killGold() / 3)); set('dpsN', fmt(game.meterSum(game.meter.t < 3 && game.meterOld || game.meter).dps)); dpsDraw();
@@ -2254,6 +2270,7 @@ document.addEventListener('click', e => {
   else if (b.id === 'prev') { game.s.push = false; game.goStage(game.s.stage - 1); refresh(); }
   else if (b.id === 'next') { game.goStage(game.s.stage + 1); refresh(); }
   else if (b.id === 'auto') { game.s.auto = !game.s.auto; refresh(); }
+  else if (b.id === 'cut') cutSet();
   else if (b.id === 'speed') { if (!speedTip && !game.plus() && game.pace() === DATA.speed.free && Pay.mode !== 'off') { speedTip = true; toast(`เร็ว x${DATA.speed.plus} ใช้ได้เมื่อมีพรีเมียม+ ดูที่ร้านค้า`); } game.nextSpeed(); refresh(); }
   else if (b.id === 'push') { if (game.dg) game.leaveDungeon(); else { game.setPush(!game.s.push); const r = b.getBoundingClientRect(); toast(game.s.push ? 'ชนะแล้วไปด่านถัดไปเอง' : 'วนสู้เก็บทองที่ด่านนี้', r.bottom + 70 < innerHeight ? r.bottom + 10 : r.top - 60); } refresh(); }
 });

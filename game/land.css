@@ -49,10 +49,10 @@ main{grid-area:2/2}
 .lineup .foot .stars{left:50%;top:-12px;translate:-50% 0;font-size:9px}.lineup .hc .ultic{right:-5px!important;top:-51px;width:27px;height:27px}.lineup .hname{top:-25px;padding:0 3px;font-size:10px;line-height:13px;max-width:100%}
 .lineup .hc .lv{font-size:12px}.hc.empty{font-size:11px;gap:0}.hc.empty .ico{width:26px;height:26px}
 .lineup .hi{inset:-4px}
-.actions,.stack .actions,.tight .actions{position:absolute;z-index:2;right:calc(8px + var(--sr) + 4*64px + 3*9px + 12px);bottom:calc(6px + var(--sb));height:auto;margin:0;translate:none;grid-template-columns:46px 46px;gap:8px}
-.actions .orb.big{width:44px;height:44px;margin:0 0 15px}.actions .orb.big small{top:44px;font-size:11px}
+.actions,.stack .actions,.tight .actions{position:absolute;z-index:2;right:calc(8px + var(--sr) + 4*64px + 3*9px + 12px);bottom:calc(6px + var(--sb));height:auto;margin:0;translate:none;grid-template-columns:repeat(3,46px);gap:8px}.actions.actions>*{grid-area:auto}
+.actions .orb.big{width:38px;height:38px;margin:0 0 15px}.actions .orb.big small{top:38px;font-size:11px}
 #push,.norib #push,.tight #push{left:8px;top:auto;bottom:calc(5px + var(--sb));translate:none;width:190px;height:52px;font-size:17px}
-#cutin{bottom:auto;top:var(--top)}.cut small{display:none}.cut span:last-child{top:68%}.cut b{font-size:20px}
+#cutin{bottom:auto;top:var(--top)}#cutin:has(.cs){inset:0 auto 0 0;width:36%;justify-content:center}.cs b{font-size:26px}.cs:not(:only-child) b{font-size:17px}#cutin:has(.cs+.cs){width:28%}#app:has(.cs) :is(#guide,.strip){opacity:.12}.cut small{display:none}.cut span:last-child{top:68%}.cut b{font-size:20px}
 
 /* ---------- หน้าเมนู: ซ้าย = ชื่อหน้าและเครื่องมือ ขวา = รายการเต็มความสูง ---------- */
 .sheet{inset:4px calc(4px + var(--sr)) calc(4px + var(--sb)) 4px}

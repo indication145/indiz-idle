@@ -2631,5 +2631,9 @@
 "<b class=\"bad\">ลบแล้วเอาคืนไม่ได้</b> สิ่งที่จะหายไปทั้งหมด": "<b class=\"bad\">This cannot be undone.</b> You will lose all of this",
 "{0}{1} · รูน {2} เม็ด": "{0}{1} \u00b7 {2} runes",
 "พิมพ์ชื่อผู้เล่น <b>{0}</b> เพื่อยืนยัน": "Type your player name <b>{0}</b> to confirm",
-"ลบทั้งหมด": "Erase all"
+"ลบทั้งหมด": "Erase all",
+"คัตซีน เปิด": "Scene on",
+"คัตซีน ปิด": "Scene off",
+"คัตซีนอัลติ": "Ultimate cutscene",
+"เปิดคัตซีนแล้ว เอฟเฟกต์สกิลปรับเป็นระดับสูง": "Cutscenes on. Skill effects set to High"
 }

@@ -111,7 +111,7 @@ const sndSel = r => { const k = sndPick[r.id]; const now = r.now || null; return
 // [เริ่มวินาทีที่, ความเร็ว, เริ่มจากวินาทีไหนของไฟล์, เล่นนานเท่าไร, ความดัง, ไฟล์อื่น] ท่าที่โดนหลายครั้ง: ครั้งก่อนๆ ดังสั้นและเบา ครั้งสุดท้ายดังเต็ม
 const sndParts = (r, f) => {
   if (r.twice) { const [rate, loud, gap] = r.twice[f]; return r.base.flatMap((k, i) => [[i * .9, 1, 0, 99, 1, k], [i * .9 + .4, 1, 0, 99, 1, k], [i * .9 + .4 + gap, rate, 0, 99, loud, k]]); }
-  if (!r.cut) return [...(r.under || []).map(([f, at]) => [at, 1, 0, 99, 1, f]), ...(r.seq || [[0, 1]]).map(([at, rate]) => [at, rate, 0, 99, 1])]; const [k, gap] = r.hits;
+  if (!r.cut) return [...(r.under || []).map(([f, at, loud = 1]) => [at, 1, 0, 99, loud, f]), ...(r.seq || [[0, 1]]).map(([at, rate]) => [at, rate, 0, 99, 1])]; const [k, gap] = r.hits;
   return [[0, 1, 0, r.cut, 1], ...Array.from({ length: k }, (_, i) => [r.cut + i * gap, 1, r.cut, i < k - 1 ? Math.max(.2, gap) : 99, i < k - 1 ? .6 : 1])];
 };
 let sndSeq = 0; const sndStop = () => { sndSeq++; for (const n of sndNow) { n.onended = null; n.stop(); } sndNow = []; for (const x of document.querySelectorAll('.play.on')) { x.classList.remove('on'); x.textContent = '▶'; } };

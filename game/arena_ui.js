@@ -20,8 +20,9 @@ class ArenaView {
     const both = f => { f(a); k.save(); k.translate(W, 0); k.scale(-1, 1); f(b); k.restore(); };
     k.imageSmoothingEnabled = false; k.setTransform(1, 0, 0, 1, 0, a.top); a.scene.back(k, dt, STAGE, 0);
     if (a.shake > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) k.translate((Math.random() * a.shake - a.shake / 2) | 0, (Math.random() * a.shake - a.shake / 2) | 0);
-    k.translate(a.ox, 0); both(v => v.ultBack(k, dt)); both(v => { for (const u of v.g.units.slice().sort((p, q) => p.y - q.y)) v.hero(u); }); both(v => { v.shots(); v.effects(dt); });
-    k.translate(-a.ox, 0); a.scene.front(k, 0); k.translate(a.ox, 0); a.lens(k, dt, b); a.popups(dt); k.setTransform(1, 0, 0, 1, 0, a.top);
+    k.translate(a.ox, 0); const row = v => v.g.units.slice().sort((p, q) => p.y - q.y), foe = { draw: () => { k.save(); k.translate(W, 0); k.scale(-1, 1); for (const u of row(b)) b.hero(u); k.restore(); } };
+    a.stage(k, dt, [...row(a).map(u => ({ u, draw: () => a.hero(u) })), foe], () => both(v => v.ultBack(k, dt))); both(v => { v.shots(); v.effects(dt); });
+    k.translate(-a.ox, 0); if (!(a.cutA > .3)) a.scene.front(k, 0); k.translate(a.ox, 0); a.lens(k, dt, b); a.popups(dt); k.setTransform(1, 0, 0, 1, 0, a.top);
   }
 }
 

@@ -377,7 +377,8 @@ const plain = (v, e, kind) => {
 P.ultStart = function (e) {
   if (!View.level) return plain(this, e, DATA.heroes[e.id].kind); if (View.level < 2) e = Object.assign({}, e, { awake: false });
   const kind = DATA.heroes[e.id].kind, c = KIND[kind], big = e.awake, y = GY + (e.y || 0);
-  const q = this.ult = { t: 0, life: LIFE, x: e.x, y, kind, big, id: e.id, look: e.look, tx: hitX(this) };
+  const cut = View.cut && View.level > 1 && !this.foe, q = this.ult = { t: 0, life: LIFE, x: e.x, y, kind, big, id: e.id, look: e.look, tx: hitX(this), cut };
+  if (cut) this.cuts = (this.cuts || []).filter(s => s.id !== e.id).concat({ id: e.id, kind, t: 0, at: View.hitAt(e), life: View.cutLife(e), care: CARE.includes(e.look) });
   for (let i = 0; i < (big ? 26 : 18); i++) this.add({ k: 'suck', x: e.x, y: y - 48, a: rnd(0, 6.28), d: rnd(50, 95), delay: rnd(0, .14), life: rnd(.2, .32), c: c[i % 3] });
   const clean = big && View.clean(e.id); if (!clean) this.add({ k: 'glow', x: e.x, y: y - 48, r: 78, c: c[0], delay: .32, life: .38 }); this.add({ k: 'shock', x: e.x, y, r: 74, kind, delay: .34, life: .45 }); if (big && !clean) this.add({ k: 'pillar', x: e.x, y, w: 26, delay: .06, life: .55, kind });
   if (View.level < 2) plain(this, e, kind); else if (ULT[e.look]) ULT[e.look](this, e, kind, big);
@@ -388,11 +389,25 @@ P.ultStart = function (e) {
   this.quakes = (this.quakes || []).concat({ t: .5, v: (e.look === 'quake' ? 6 : care ? 0 : 4) * (View.level < 2 ? .5 : 1) });
 };
 
+// คัตซีนอัลติ (ผู้ใช้ให้เพิ่ม 2027-01-02): ฉากดำสนิท เหลือฮีโร่ที่ใช้ท่าตัวใหญ่ใต้ไฟส่อง พอท่าโดนจึงค่อยเห็นคนอื่นลางๆ  ภาพล้วน เกมไม่หยุดและดาเมจไม่เปลี่ยน
+// list = [{ draw, u: ฮีโร่ฝั่งเรา }] เรียงหลังไปหน้า  back = วาด ultBack  ชื่อท่าอยู่ใน cutScene() ของ ui.js  ปล่อยพร้อมกันหลายคน = เด่นทุกคน
+View.cut = false; View.cutLife = e => Math.max(e.awake ? 1.75 : 1.3, View.hitAt(e) + .8);
+P.stage = function (k, dt, list, back) {
+  const l = this.cuts = (this.cuts || []).filter(s => (s.t += dt) < s.life); let A = 0;
+  for (const s of l) { s.a = Math.min(1, s.t / .09, (s.life - s.t) / .25); A = Math.max(A, s.a * (s.t < s.at ? 1 : Math.max(s.care ? .5 : .74, 1 - (s.t - s.at) * 2))); }
+  this.cutA = View.cut && View.level > 1 ? A : 0; if (!this.cutA) { back(); for (const o of list) o.draw(); return; }
+  const on = o => o.u && !o.u.dead && l.find(s => s.id === o.u.id); for (const o of list) if (!on(o)) o.draw();
+  k.fillStyle = `rgba(3,1,8,${(A * .97).toFixed(3)})`; k.fillRect(-20 - this.ox, -this.top - 20, this.w + 40, 310 + this.top);
+  for (const o of list) { const s = on(o); if (!s) continue; const c = KIND[s.kind], x = o.u.x, y = GY + o.u.y; // ลำแสงส่องจากบนลงที่ตัว
+    k.save(); k.globalCompositeOperation = 'lighter'; const g = k.createLinearGradient(0, -this.top, 0, y); g.addColorStop(0, c[0] + '00'); g.addColorStop(1, c[0] + '66'); k.globalAlpha = s.a; k.fillStyle = g; k.beginPath(); k.moveTo(x - 16, -this.top); k.lineTo(x + 16, -this.top); k.lineTo(x + 82, y); k.lineTo(x - 82, y); k.fill(); k.restore(); glow(k, c[0], x, y, 100, s.a * .7, 24); }
+  back();
+  for (const o of list) { const s = on(o); if (!s) continue; const z = 1 + (this.land ? .6 : .8) * (1 - (1 - s.a) ** 3), x = o.u.x, y = GY + o.u.y; k.save(); k.translate(x, y); k.scale(z, z); k.translate(-x, -y); o.draw(); k.restore(); }
+};
 // ชั้นหลังตัวละคร: ฉากมืด ดวงดาวใหญ่ แฉกแสง วงเวท
 P.ultBack = function (k, dt) {
   const q = this.ult, on = q && q.t < q.life - .3 ? 1 : 0; this.dim = (this.dim || 0) + (on - (this.dim || 0)) * Math.min(1, dt * (on ? 11 : 6));
   if (this.quakes) this.quakes = this.quakes.filter(s => { if ((s.t -= dt) > 0) return true; this.shake = Math.max(this.shake, s.v); });
-  if (this.dim > .02) { k.fillStyle = `rgba(14,6,32,${(this.dim * .58).toFixed(3)})`; k.fillRect(-10 - this.ox, -this.top - 10, this.w + 20, 290 + this.top); }
+  if (this.dim > .02 && !this.cutA) { k.fillStyle = `rgba(14,6,32,${(this.dim * .58).toFixed(3)})`; k.fillRect(-10 - this.ox, -this.top - 10, this.w + 20, 290 + this.top); }
   if (!q) return; q.t += dt; const f = q.t / q.life; if (f >= 1) { this.ult = null; return; }
   const c = KIND[q.kind], a = env(f, .16, .3), spin = calm.matches ? 0 : q.t, orb = View.level > 1 && ORB[q.look];
   if (q.big) View.awakeBack(this, k, q, dt);
