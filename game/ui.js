@@ -481,7 +481,9 @@ function peersHtml(c) {
 let rows = [], rowsBack = null;
 const peerList = draw => { rows = []; rowsBack = draw; }, peerAt = p => rows.push(p) - 1; // เริ่มวาดรายชื่อใหม่ / เลขแถวสำหรับ data-peer
 const peerSub = p => p.arena ? p.arena.sub : 'เลเวล ' + p.lv, peerPst = p => p.arena ? p.arena.right : p.tower ? 'ชั้น ' + p.tower : 'ด่าน ' + stg(p.best);
-const peerRow = (p, i) => `<button class="prow ${p.me ? 'me1' : ''}" data-peer="${peerAt(p)}">${i ? `<em>${i}</em>` : ''}${facePic(p)}<div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>${peerSub(p)}</small></div><span class="pst">${peerPst(p)}</span>${ico('next')}</button>`;
+const peerRow = (p, i, sub = peerSub(p), right = peerPst(p)) => `<button class="prow ${p.me ? 'me1' : ''}" data-peer="${peerAt(p)}">${i ? `<em>${i}</em>` : ''}${facePic(p)}<div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>${sub}</small></div><span class="pst">${right}</span>${ico('next')}</button>`;
+// รายชื่ออันดับ ใช้ทุกหน้าอันดับ (ผู้ใช้ให้เหมือนกันหมด 2027-01-02): เห็นพอดี 10 คน ที่เหลือเลื่อนในกรอบ ความสูงแถวคิดจากกรอบใน style.css  row(p) = [บรรทัดเล็กใต้ชื่อ, ตัวเลขขวา]
+const rankList = (l, by, row = () => []) => { l = l.slice(0, 50); return `<p class="note">${by} 50 คนแรก แตะชื่อเพื่อดูทีม</p><div class="rkl" style="--n:${Math.min(10, l.length)}">${l.map((p, i) => peerRow(p, i + 1, ...row(p))).join('')}</div>${l.length > 10 ? `<p class="note rkm">เลื่อนดูอันดับ 11-${l.length}</p>` : ''}`; };
 // ส่องรูนของฮีโร่ในทีมคนอื่น: เห็นชุด สี ดาว เลขบวก และโบนัสชุด ไม่บอกออปชัน (ผู้ใช้กำหนด 2026-12-31)
 const lookHtml = u => { const l = u.runes, w = l && l.filter(Boolean), head = `<h4>รูนของ${H[u.id].name}</h4>`; if (!l) return `${head}<p class="note">ยังไม่มีข้อมูลรูน</p>`; if (!w.length) return `${head}<p class="note">ไม่ได้ใส่รูน</p>`;
   return `${head}<div class="rslots">${l.map((r, i) => r ? `<span class="rune ${r.c} s${r.star}${maxed(r)}" role="img" aria-label="${runeName(r)} ${r.star} ดาว +${r.lv}"><img class="gemr" src="assets/rune_${r.set}_${r.c}.png" alt=""><i>${rstar(r.star)}</i>${r.lv ? `<b>+${r.lv}</b>` : ''}</span>` : `<span class="rune ${RU.slots[i]} none" role="img" aria-label="ช่อง${RU.colors[RU.slots[i]].name} ว่าง"></span>`).join('')}</div>${game.runeSets('', w).sort((a, b) => b.on - a.on || b.n - a.n).map(setChip).join('')}`; };
@@ -534,15 +536,15 @@ async function rankShow(k = 'stage') {
   if (!Member.email) return signup('เข้าบัญชีก่อน จึงจะเห็นผู้เล่นคนอื่น');
   if (!RTAB[k]) k = 'stage'; rankTab = k; const [, by, none] = RTAB[k], page = html => { show('อันดับผู้เล่น', `<div class="ranks">${Member.google ? `<div class="seg wide" role="group" aria-label="ประเภทอันดับ">${Object.keys(RTAB).map(t => `<button data-rtab="${t}" aria-pressed="${t === k}">${RTAB[t][0]}</button>`).join('')}</div>` : ''}${html}</div>`); };
   page('<p class="note" id="rankMsg">กำลังโหลด...</p>'); const l = await getPeers(k === 'stage' ? null : k); if (!dlg.open || !$('rankMsg') || rankTab !== k) return;
-  const draw = () => { peerList(draw); page(l ? l.length ? `<p class="note">${by} 50 คนแรก แตะชื่อเพื่อดูทีม</p>${l.map((p, i) => peerRow(p, i + 1)).join('')}` : `<p class="note">${none}</p>` : `<p class="note">ดึงรายชื่อไม่ได้ ลองใหม่อีกครั้ง</p>${OK('ปิด')}`); }; draw();
+  const draw = () => { peerList(draw); page(l ? l.length ? rankList(l, by) : `<p class="note">${none}</p>` : `<p class="note">ดึงรายชื่อไม่ได้ ลองใหม่อีกครั้ง</p>${OK('ปิด')}`); }; draw();
 }
 // อันดับประจำสัปดาห์จากหน้าอารีน่าและบอสโลก: โหลดเมื่อเปิดดูเท่านั้น (ผู้ใช้ให้ลดข้อมูลที่โหลด 2027-01-02)
 // since = เวลาที่หน้านั้นโหลดล่าสุด ของที่จำไว้ต้องไม่เก่ากว่านี้ เพิ่งสู้จบต้องเห็นคะแนนใหม่  o.row(p) = [บรรทัดเล็กใต้ชื่อ, ตัวเลขขวา]
 async function weekRank(kind, since, title, o) {
-  const page = html => show(title, html + (o.foot || '') + OK('ปิด')); if (!Member.judged) return page(`<p class="note">${o.guest}</p>`);
+  const page = html => show(title, `<div class="ranks">${html}${o.foot || ''}</div>`); if (!Member.judged) return page(`<p class="note">${o.guest}</p>`);
   page('<p class="note" id="wRankMsg">กำลังโหลด...</p>'); const msg = $('wRankMsg'), k = Member.email + ':' + kind; if (peers[k] && peers[k].at < since) delete peers[k];
   const l = await getPeers(kind); if (!dlg.open || $('wRankMsg') !== msg) return; // ปิดหรือเปิดหน้าอื่นไประหว่างรอ
-  const draw = () => { peerList(draw); page(!l ? '<p class="note">ดึงรายชื่อไม่ได้ ลองใหม่อีกครั้ง</p>' : !l.length ? `<p class="note">${o.none}</p>` : (o.head || '') + l.slice(0, 50).map((p, i) => { const [sub, right] = o.row(p); return `<button class="prow ${p.me ? 'me1' : ''}" data-peer="${peerAt(p)}"><em>${i + 1}</em>${facePic(p)}<div><b>${esc(p.name)}${p.me ? ' (คุณ)' : ''}</b><small>${sub}</small></div><span class="pst">${right}</span>${ico('next')}</button>`; }).join('')); }; draw();
+  const draw = () => { peerList(draw); page(!l ? '<p class="note">ดึงรายชื่อไม่ได้ ลองใหม่อีกครั้ง</p>' : !l.length ? `<p class="note">${o.none}</p>` : rankList(l, o.by, o.row)); }; draw();
 }
 // ---------- สถิติการต่อสู้: ปุ่ม DPS ใต้สนามรบ  ตัวเลขทั้งหมดมาจาก game.meterSum()  วาดโครงครั้งเดียวแล้วอัปเดตเฉพาะตัวเลข รูปจะได้ไม่กะพริบ
 let dpsOld = false, dpsIds = '', dpsK = 'o'; // dpsK = แท็บที่ดูอยู่: o ทำ i รับ h ฟื้น

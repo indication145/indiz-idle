@@ -88,6 +88,7 @@ const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha
   ['look','peerList(()=>{});peerShow(MP[0]);dlg.querySelector("[data-look]").click()'],
   ['friend','friendShow()'],
   ['help',`helpShow('s_circe')`],
+  ...['stage','tower','arena'].map(t=>['rank_'+t,`{const old=[Member.rank,Member.map];Member.map=Member.rank=async()=>MPL().map((o,i)=>({...o,f:140-i*3,best:600-i*9,pts:2400-i*90,win:30-i,lose:i}));for(const k in peers)delete peers[k];rankShow('${t}').finally(()=>{[Member.rank,Member.map]=old;for(const k in peers)delete peers[k]})}`]),
   ['rank','rankShow()'],
   ['aprep','arenaUI.act.arenaGo&&0;document.querySelector("#panel [data-foe]")?.click()','arena'],
   ['ashop','arenaUI.act.arenaShop()'],
@@ -107,7 +108,7 @@ const PAGES = [['battle',`openTab('battle')`],...['heroes','relics','map','gacha
   ['gift','giftShow()'],
   ['bulk', 'runeBulk()'], ['slotPick', `hid='${hid}';slotList(0,'red')`], ['boxPick', `boxPick('artemis')`], ['thanks', `thanks([{ id: 'x', gems: 3000, gold: 0, days: 30 }])`], ['greet', 'greet(30000, { gold: 5e9, sec: 28800, cap: 28800, mul: 2 })'],
   ['slip', `slipShow(DATA.shop.find(p => !p.off), { pp: '0812345678', name: 'Test', baht: 149, test: true })`], ['fail', `fail('ต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง')`], ['loot', `lootShow({ id: Object.keys(DATA.dungeons)[0], f: 2, runes: game.s.runes.list.slice(0, 5), first: true })`],
-  ['arank', 'arenaUI.act.arenaRank()'], ...['arena','raid'].map(t=>[t[0]+'rankm', `{const old=Member.rank;Object.defineProperty(Member,'judged',{get:()=>true,configurable:true});Member.rank=async()=>MP.map((o,i)=>({...o,dmg:9e5-i*7e4,pts:2400-i*90,win:30-i,lose:i}));for(const k in peers)if(k.endsWith(':${t}'))delete peers[k];${t}UI.act.${t}Rank().finally(()=>{Member.rank=old;Object.defineProperty(Member,'judged',{get:()=>false,configurable:true})})}`]), ['rrank', 'raidUI.act.raidRank()'],
+  ['arank', 'arenaUI.act.arenaRank()'], ...['arena','raid'].map(t=>[t[0]+'rankm', `{const old=Member.rank;Object.defineProperty(Member,'judged',{get:()=>true,configurable:true});Member.rank=async()=>MPL().map((o,i)=>({...o,dmg:9e5-i*7e4,pts:2400-i*90,win:30-i,lose:i}));for(const k in peers)if(k.endsWith(':${t}'))delete peers[k];${t}UI.act.${t}Rank().finally(()=>{Member.rank=old;Object.defineProperty(Member,'judged',{get:()=>false,configurable:true})})}`]), ['rrank', 'raidUI.act.raidRank()'],
   ['starShow',`hid=game.owned().find(id=>{const c=game.starCost(id);return c&&!c.mat&&game.starReady(id)})||hid;starUp()`],
   ['tale','tale(1)'],
   ['pull','doPull(10)'],
@@ -182,10 +183,10 @@ async function main() {
       const more = await p.evaluate(() => { const top = document.querySelector('dialog[open]') || document.querySelector('#panel') || document.body; let mv = false; for (const e of [top, ...top.querySelectorAll('*')]) if (e.scrollHeight > e.clientHeight + 12 && e.clientHeight > 60 && /auto|scroll/.test(getComputedStyle(e).overflowY)) { const a = e.scrollTop; e.scrollTop += e.clientHeight * .8; if (e.scrollTop > a + 8) mv = true; } return mv; }); if (!more) break; await p.waitForTimeout(100); } };
     for (const [k, s] of [['cover', ''], ['srv0', 'srvShow()'], ['login', 'loginShow()'], ['login2', "Object.defineProperties(Member,{device:{get:()=>'name.surname.long@example.com'},open:{value:true}});loginShow('บัญชีนี้กำลังเล่นที่เครื่องอื่น เครื่องนี้หยุดบันทึกแล้ว')"]]) { if (no || pick && !pick.includes(k)) continue; now = k; if (s) await p.evaluate(s => EV(s), s).catch(e => put({ k, err: e.message })); await p.waitForTimeout(300); await run(k); }
     await p.evaluate(() => EV('guest=true;started||start()')); await p.waitForTimeout(1300);
-    await p.evaluate(s => EV(`window.MP=${s}.map(o=>({...cleanPeer(o),code:o.code}));Member.friend=async()=>({code:'ABCD2345',friends:MP.slice(0,3),asks:MP.slice(3,5),sent:MP.slice(5,6),more:MP.slice(6)});Member.map=async()=>MP`), peers);
+    await p.evaluate(s => EV(`window.MP=${s}.map(o=>({...cleanPeer(o),code:o.code}));window.MPL=()=>[...MP,...MP,...MP].slice(0,23).map((o,i)=>({...o,me:i===4,frame:['','vip','plus','ny2027'][i%4]}));Member.friend=async()=>({code:'ABCD2345',friends:MP.slice(0,3),asks:MP.slice(3,5),sent:MP.slice(5,6),more:MP.slice(6)});Member.map=async()=>MP`), peers);
     const who = on => p.evaluate(on => EV(`Object.defineProperties(Member,{email:{get:()=>'${on ? 't@t.t' : ''}',configurable:true},google:{get:()=>true,configurable:true}})`), on);
     for (const [k, s, tab] of PAGES.filter((_, i) => i % part === no)) { if (pick && !pick.includes(k)) continue; now = k; let bad = 0;
-      try { await p.evaluate(() => { for (let i = 0; i < 9 && EV('dlg.open'); i++) EV('dlg.close()'); if (window.ST) { EV('game.s.stage=ST'); window.ST = 0; } }); if (tab) { await p.evaluate(t => EV(`openTab('${t}')`), tab); await p.waitForTimeout(300); } await who(/^(friend|help|rank|map_\d+)$/.test(k)); await p.evaluate(s => { const r = EV(s); if (r && r.then) r.catch(() => {}); }, s); }
+      try { await p.evaluate(() => { for (let i = 0; i < 9 && EV('dlg.open'); i++) EV('dlg.close()'); if (window.ST) { EV('game.s.stage=ST'); window.ST = 0; } }); if (tab) { await p.evaluate(t => EV(`openTab('${t}')`), tab); await p.waitForTimeout(300); } await who(/^(friend|help|rank|rank_[a-z]+|map_\d+)$/.test(k)); await p.evaluate(s => { const r = EV(s); if (r && r.then) r.catch(() => {}); }, s); }
       catch (e) { bad = 1; put({ k, err: e.message.split('\n')[0] }); }
       await p.waitForTimeout(/fight|pull|starShow|apal/.test(k) ? 1800 : 300); if (!bad) await run(k); await who(false); }
     await c.close(); };

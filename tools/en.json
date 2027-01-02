@@ -2601,5 +2601,7 @@
   "ไว้ทีหลัง": "Later",
   "บัญชีนี้กำลังเล่นที่เครื่องอื่น เครื่องนี้หยุดบันทึกแล้ว": "This account is being played on another device. Saving has stopped here",
   "ต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง": "Cannot reach the server. Please try again",
-  "เครื่องอื่นต้องเข้าด้วย Google ใหม่แล้ว": "Other devices must now sign in with Google again"
+  "เครื่องอื่นต้องเข้าด้วย Google ใหม่แล้ว": "Other devices must now sign in with Google again",
+  "เลื่อนดูอันดับ 11-{0}": "Scroll to see ranks 11-{0}",
+  "เรียงตามดาเมจรวม": "Ranked by total damage"
 }
