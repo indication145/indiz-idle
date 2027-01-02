@@ -13,7 +13,7 @@
   const VS = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
   const FS = `precision highp float;varying vec2 v;uniform sampler2D s;uniform vec3 f;uniform float t,k,a,b,m,J;uniform vec2 L;uniform vec3 W;uniform vec3 S[2],T[2],K[2];uniform vec4 E[2],P[2],Q[2],R[2],O[2];
 vec2 move(vec2 p){
-  vec2 v=vec2(p.x,p.y/a),c=vec2(f.x,f.y*a);float r=f.z,up=max(0.,1.-v.y);vec2 d=vec2(0.);
+  vec2 v=vec2(p.x,p.y/a),c=vec2(f.x,f.y*a);float r=f.z,up=1.-v.y;vec2 d=vec2(0.);
   d.x+=${MOVE.sway}*sin(t*1.25)*up*sqrt(up);
   d.y-=${MOVE.breath}*(.5+.5*sin(t*1.9))*(1.-smoothstep(c.y+r*1.3,c.y+r*3.6,p.y));
   vec2 n=p-c-vec2(0.,r);float w=(${MOVE.tilt}*sin(t*1.25-.7)+${MOVE.lean}*L.x)*(1.-smoothstep(r*1.1,r*3.2,length(p-c)));
