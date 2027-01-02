@@ -35,6 +35,7 @@ ONLY = {('theia', 'red'): [(593, 108), (293, 133), (153, 148), (433, 148), (183,
         ('artemis', 'red'): [(536, 49), (319, 54), (553, 159), (305, 163), (296, 140), (492, 168), (354, 251), (213, 609), (361, 461), (479, 453)],
         ('achilles', 'base'): [(441, 449), (389, 572), (164, 653)], ('achilles', 'purple'): [(213, 514), (307, 622)], ('achilles', 'red'): [(375, 230), (490, 429), (228, 662), (178, 687), (203, 670), (610, 703)],
         ('proteus', 'red'): [(222, 108), (447, 208), (535, 265), (598, 346)]}
+HAND = {('theia', 'red'): [[(630, 359), (638, 348), (642, 346), (647, 352), (650, 361), (649, 371), (646, 376), (636, 363)], [(646, 378), (653, 375), (657, 363), (664, 355), (661, 373), (658, 380), (646, 387)]]}  # นิ้วซีดในแสงฟุ้ง: ทึบเสมอ และเติมสีผิว
 def cut(i, form):
     a = np.clip(np.array(Image.open(R / f'art/novelai/{i}_{form}.png').convert('RGB')).astype(float) * 255 / WHITE.get((i, form), 250), 0, 255); H, W = a.shape[:2]; mn = a.min(-1); y, x = np.mgrid[0:H, 0:W]
     box = lambda l: np.any([(x >= q[0]) & (x < q[2]) & (y >= q[1]) & (y < q[3]) for q in l], 0) if l else np.zeros((H, W), bool)
@@ -53,6 +54,8 @@ def cut(i, form):
         lo = (mn > 215) & ~vi & (edt(~(vi & (al < .6))) < 4) & (d < 60) & (a.max(-1) - mn < 14); al[lo] = np.clip((255 - mn[lo]) / VIOLET[i, form], 0, 1)  # เศษขาวในแสง
     if (i, form) in GREEN: f = Image.new('L', (W, H)); [ImageDraw.Draw(f).polygon(q, 255) for q in FACET[i, form]]; hue = box(GREEN[i, form]) & (((a[..., 1] >= a[..., 0]) & (a[..., 1] >= a[..., 2]) & (mn > 172)) | (mn > 222)) & ~(np.array(f) > 0); Q, _ = label(hue | bg, np.ones((3, 3))); gr = hue & np.isin(Q, np.setdiff1d(np.append(np.unique(Q[bg]), [Q[111, 272], Q[156, 254]]), 0)); al[gr] = np.clip((255 - mn[gr]) / 125, 0, 1)
     if (i, form) in SOFT: m = box(SOFT[i, form]) & (mn > 150) & ((a[..., 0] - a[..., 2] < 30) | box([q for q in SOFT[i, form] if len(q) > 4])); Q, _ = label(m | bg, np.ones((3, 3))); m &= np.isin(Q, np.setdiff1d(np.unique(Q[bg]), 0)); al[m] = np.clip((255 - mn[m]) / 105, 0, 1)
+    if i == 'theia' and form != 'base': Q, _ = label((mn > 225) & ((x < 14) | (x > W - 15))); al[np.isin(Q, np.setdiff1d(np.unique(np.r_[Q[:, 0], Q[:, -1]]), 0))] = 0  # เศษขาวระหว่างเปลวไฟที่ชิดขอบภาพ
+    if (i, form) in HAND: f = Image.new('L', (W, H)); [ImageDraw.Draw(f).polygon(q, 255) for q in HAND[i, form]]; m = np.array(f) > 0; a[m] = a[m] * (1, .93, .87); al[m] = 1
     k = np.maximum(al, .04)[..., None]; c = np.clip((a - 255 * (1 - k)) / k, 0, 255); return np.where(al[..., None] > .995, a, c), al
 if __name__ == '__main__':
     for i in ids:

@@ -33,22 +33,24 @@ void main(){
     turn(x, y, px, py, a) { const c = cos(a), s = sin(a), dx = x - px, dy = y - py; return [px + dx * c - dy * s, py + dx * s + dy * c]; }
     // หัว: z = นูนแค่ไหน จุดที่นูนกว่าเลื่อนมากกว่าเวลาหันหน้า
     head(x, y, z) {
-      const h = this.o.head, [px, py] = h.pivot, o = this.body(px, py), dx = x - h.at[0], dy = y - h.at[1], R = h.r * h.r, d = z * sqrt(cl(1 - dx * dx / R - dy * dy / R / 1.5));
-      const p = this.turn(x + this.gx * (3.2 + d * 6.5 - dx * abs(dx) / R * 2.2), y + this.gy * (1.6 + d * 4.6), px, py, this.ang); return [p[0] + o[0] - px, p[1] + o[1] - py];
+      const h = this.o.head, s = h.k || 1, [px, py] = h.pivot, o = this.body(px, py); if (z === undefined) { const p = this.turn(x + this.gx * 3.2 * s, y + this.gy * 1.6 * s, px, py, this.ang); return [p[0] + o[0] - px, p[1] + o[1] - py]; } // ไม่บอก z = แผ่นแบน (รัศมี ผมยาว)
+      const dx = x - h.at[0], dy = y - h.at[1], R = h.r * h.r, d = z * sqrt(cl(1 - dx * dx / R - dy * dy / R / 1.5));
+      const p = this.turn(x + this.gx * (3.2 + d * 6.5 - dx * abs(dx) / R * 2.2) * s, y + this.gy * (1.6 + d * 4.6) * s, px, py, this.ang); return [p[0] + o[0] - px, p[1] + o[1] - py];
     }
     // ผม ผ้า: โคนนิ่ง ยิ่งไกลโคน (at) ยิ่งแกว่งมาก lag = ตามหัวช้าแค่ไหน
     cloth(x, y, c) { const dx = x - c.at[0], dy = y - c.at[1], L = hypot(dx, dy), d = cl(L / c.len, 0, 1.4), w = d ** 1.45, q = this.T * c.sp - d * (c.k || 2.6) + (c.ph || 0), a = c.amp * w * (sin(q) + .3 * sin(q * 1.73 + 1)), g = (c.lag || 0) * w; return [(c.dir ? c.dir[0] : -dy / (L || 1)) * a - g * this.hx, (c.dir ? c.dir[1] : dx / (L || 1)) * a - g * this.hy]; }
     at(k, x, y) {
       const g = this.o.parts[k] || {}, [W, H] = this.o.size, t = this.T; let dx = 0, dy = 0;
       if (g.cloth) for (const c of g.cloth) if (!c.box || x >= c.box[0] && x <= c.box[1]) { const e = this.cloth(x, y, c); dx += e[0]; dy += e[1]; }
-      if (g.fire) dx += sin(y * .045 + t * 5.2) * 4.5 * ss(g.fire[0], g.fire[1], y); if (g.cloth && g.on !== 'head') { dx *= ss(0, 50, x) * ss(W, W - 50, x); dy *= ss(H, H - 76, y); } // ชิดขอบภาพไม่ขยับ จะได้ไม่เห็นรอยตัด
+      if (g.fire) dx += sin(y * .045 + t * 5.2) * 4.5 * ss(g.fire[0], g.fire[1], y) * (g.fire[2] ? ss(g.fire[3], g.fire[4], abs(x - g.fire[2])) : 1); // ตัวที่ 3-5 = ไฟเฉพาะสองข้างที่ห่างจากแกนกลาง
+      if (g.cloth && g.on !== 'head') { dx *= ss(0, 50, x) * ss(W, W - 50, x); dy *= ss(H, H - 76, y); } // ชิดขอบภาพไม่ขยับ จะได้ไม่เห็นรอยตัด
       if (g.on === 'head') { const p = this.head(x, y, g.z); return [p[0] + dx, p[1] + dy]; }
-      if (g.neck) { const a = this.head(x, y, 0), b = this.body(x, y), w = ss(g.neck[0], g.neck[1], y); return [b[0] + (a[0] - b[0]) * w, b[1] + (a[1] - b[1]) * w]; }
+      if (g.neck) { const a = this.head(x, y, 0), b = this.body(x, y), w = ss(g.neck[0], g.neck[1], y); return [b[0] + (a[0] - b[0]) * w + dx, b[1] + (a[1] - b[1]) * w + dy]; }
       const b = g.bone; if (!b) { const p = this.body(x, y); return [p[0] + dx, p[1] + dy]; }
       // กระดูก: หมุนทั้งชิ้นรอบข้อ ไม่งอ fore = ข้อศอก
       const o = this.body(b.at[0], b.at[1]), a = b.amp * sin(t * b.sp + b.ph) + (b.br || 0) * this.br + (b.hop || 0) * this.hop + (b.gx || 0) * this.gx; let p = this.turn(x + dx, y + dy, b.at[0], b.at[1], a);
       if (b.fore) { const f = b.fore, e = this.turn(f.at[0], f.at[1], b.at[0], b.at[1], a); p = this.turn(p[0], p[1], e[0], e[1], ss(f.at[1] - 46, f.at[1] + 46, y) * f.amp * sin(t * b.sp + b.ph - .8)); }
-      return [p[0] + o[0] - b.at[0], p[1] + o[1] - b.at[1]];
+      return [p[0] + o[0] - b.at[0], p[1] + o[1] - b.at[1] + (b.up || 0) * sin(t * b.sp * 1.3 + b.ph)]; // up = ลอยขึ้นลง
     }
     put(x, y, u, v, a, b, c, al, gl) { const V = this.V, n = this.n++ * F; V[n] = x; V[n + 1] = y; V[n + 2] = u; V[n + 3] = v; V[n + 4] = a; V[n + 5] = b; V[n + 6] = c; V[n + 7] = al; V[n + 8] = gl; V[n + 9] = 0; }
     grid(s, nx, ny) { for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = s + j * (nx + 1) + i, b = a + nx + 1; for (const q of [a, a + 1, b, b, a + 1, b + 1]) this.X[this.m++] = q; } }
@@ -61,7 +63,7 @@ void main(){
     }
     eyes() {
       const b = this.lid, on = 1 - ss(.72, .95, b); for (const e of this.o.eyes) { const shut = (x, y) => [x, e.y + (y - e.y) * (1 - .93 * b)], x = this.gx * e.ix, y = this.gy * e.iy;
-        this.mesh('sc' + e.s, on, null, null, shut); this.mesh('ir' + e.s, on, (a, c) => [a + x, c + y], 'sc' + e.s, shut); this.mesh('la' + e.s, on, shut); this.mesh('ln' + e.s, ss(.6, .9, b)); this.mesh('br' + e.s, 1, (a, c) => [a, c + this.brow + b * 1.6]); }
+        this.mesh('sc' + e.s, on, null, null, shut); this.mesh('ir' + e.s, on, (a, c) => [a + x, c + y], 'sc' + e.s, shut); this.mesh('la' + e.s, on, shut); this.mesh('ln' + e.s, ss(.6, .9, b)); if (this.o.atlas['br' + e.s]) this.mesh('br' + e.s, 1, (a, c) => [a, c + this.brow + b * 1.6]); }
     }
     mouth() { const m = this.grin, P = this.o.atlas.mouth, c = P[5] + P[7] * .42; this.mesh('mouth', cl(m * 5), (x, y) => [x, c + (y - c) * (.55 + .45 * m)]); }
     // ละอองไฟลอยขึ้นสองข้าง บางเม็ดอยู่หน้าตัวละคร
@@ -70,7 +72,9 @@ void main(){
         const q = i * 2 + k; if (q % 3 === 0 !== front) continue; const r = n => rnd(q * 127.1 + n * 311.7), z = t / (3.4 + r(1) * 3) + r(2), c = z - floor(z), x = a + (b - a) * rnd(floor(z) * 12.9 + q * 78.2) + sin(t * 1.3 + q) * 16 * c + (k ? 26 : -26) * c, y = H - 26 - c * (520 + r(3) * 420), al = ss(0, .12, c) * ss(1, .55, c) * (.6 + .4 * sin(t * 9 + q * 3)), l = (5 + r(4) * 8) * (front ? 1.25 : 1), s = this.n;
         for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) this.put(x + u * l, y + v * l, u, v, 0, 0, 2, al, 0); this.grid(s, 1, 1); } });
     }
-    build() { this.n = this.m = 0; this.embers(false); for (const k of this.o.order) k === '@eyes' ? this.eyes() : k === '@mouth' ? this.mouth() : this.mesh(k); this.embers(true); }
+    // แสงวาบบนของวิเศษ [ชิ้น, x, y, รัศมี]
+    flare() { const [k, x, y, r] = this.o.flare, p = this.at(k, x, y), t = this.T, al = .42 + .2 * sin(t * 1.9) + .08 * sin(t * 5.3), s = this.n; for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) this.put(p[0] + u * r, p[1] + v * r, u, v, 0, 0, 2, al, 0); this.grid(s, 1, 1); }
+    build() { this.n = this.m = 0; this.embers(false); for (const k of this.o.order) k === '@eyes' ? this.eyes() : k === '@mouth' ? this.mouth() : k === '@flare' ? this.flare() : this.mesh(k); this.embers(true); }
   }
   // ---------- วาดลงหน้าฮีโร่ ใช้ผืนเดียว หน้าถูกวาดใหม่แล้วขยับต่อ ไม่เริ่มใหม่
   const LIST = window.PUP || {}, pics = {}; let cv = null, gl = null, ug = null, us = null, sheet = '', cur = null, name = '', img = null, box = null, raf = 0, last = 0, bad = false;
