@@ -110,3 +110,10 @@ test('ภารกิจของตู้เรทอัพ: ครบ 50 100 2
   const bad = m => cleanSave(JSON.parse(JSON.stringify({ ...g.s, mile: m }))).mile; assert.deepEqual(bad({ up_achilles: { n: 60, got: 3 }, all: { n: 9, got: 0 }, x: 1 }), { up_achilles: { n: 60, got: 1 } }); assert.deepEqual(bad({ up_artemis: { n: 60, got: -5 } }), { up_artemis: { n: 60, got: 0 } }); assert.deepEqual(bad(null), {});
   const h = new Game(null, rng(6)); h.s.gems = 1e6; h.s.mile = { up_artemis: { n: 200, got: 0 } }; h.pull(1, 'x'); delete h.s.heroes.artemis; assert.deepEqual(h.claimMile('up_artemis'), { id: 'artemis', n: 4, isNew: true }); assert.equal(h.s.heroes.artemis.dup, 3);
 });
+
+test('จุดแดงเมนูอัญเชิญขึ้นเมื่อมีสุ่มฟรี ตั๋ว หรือรางวัลภารกิจตู้ ไม่นับเพชร', () => {
+  const ui = require('node:fs').readFileSync(require('node:path').join(__dirname, '../game/ui.js'), 'utf8'), m = ui.match(/\$\('t-gacha'\)\.classList\.toggle\('dot', (.+)\);/);
+  const dot = new Function('game', 'today', `return ${m[1]}`), g = new Game(), on = () => dot(g, () => 'd1');
+  g.s.gems = 99999; g.s.ticket = 0; assert.equal(on(), true, 'สุ่มฟรี'); g.s.freeDay = 'd1'; assert.equal(on(), false, 'มีแต่เพชร');
+  g.s.ticket = 1; assert.equal(on(), true, 'ตั๋ว'); g.s.ticket = 0; g.mileReady = () => true; assert.equal(on(), true, 'ภารกิจตู้');
+});
