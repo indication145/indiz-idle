@@ -237,3 +237,12 @@ selene luna qnMcmMhtPAuyxmKOREwd, aoi xjNxaM8K3j5cMpd9di17, noon 32zqQlhck0djKKc
 artemis rung 9q4mbZC1oAEl3JVyElmO, khem En81wtoi0r2WEiUlDTwo, beam UjBxWv1V7fV0cO58n675, thrisha X7TtRynXWwJOYbYkfL7B
   say: [fierce, bright, confident huntress battle cry] การล่า เริ่มแล้ว!
   cry: [bright energetic battle shout] ย้า! [pause] [fierce, confident] การล่า เริ่มแล้ว!
+
+== ธีอา 2027-01-02 อัลติ (gen_eleven.py อย่างละ 2 แบบ เตรียมด้วย prep_ult.py) รอผู้ใช้เลือก
+hero_theia_upA .8 วิ: Warm sunlight gathering in a golden mirror, soft shimmering glass hum rising in pitch, soothing
+hero_theia_upB .8 วิ: Crystal prism rising, gentle glassy chimes and a soft choir breath going up, soothing
+hero_theia_hitA 1.5 วิ: Healing light beam bouncing between mirrors, bright quick glass pings then a warm radiant chord, no impact, starts immediately
+hero_theia_hitB 1.5 วิ: Giant crystal prism splits light into a rainbow, sparkling glass harp sweep with warm angelic glow, no impact, starts immediately
+เสียงพูด (eleven_v3 th stability .5 seed 1-3 ใช้เทคที่สั้นสุด): luna qnMcmMhtPAuyxmKOREwd, aoi xjNxaM8K3j5cMpd9di17, khem En81wtoi0r2WEiUlDTwo, ploy 0sPnRRCWw7m7D9d32tp5
+  say: [warm, radiant, majestic goddess, powerful] แสงแห่งข้า จงเจิดจ้า!
+  cry: [soft warm gasp] ฮ้า! [pause] [radiant, majestic, powerful] แสงแห่งข้า จงเจิดจ้า!
