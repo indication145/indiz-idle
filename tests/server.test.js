@@ -42,3 +42,9 @@ test('server2.sql ตรงกับไฟล์ต้นทาง และไ�
   for (const f of ['setup', 'arena', 'raid', 'admin', 'friend', 'code']) for (const [, n] of read(f + '.sql').matchAll(/function public\.indiz_(\w+)/g)) A.ok(code.includes('function public.indiz2_' + n + '('), n);
   A.equal(new Set(Core.DATA.servers.map(s => s.id)).size, Core.DATA.servers.length); A.equal(new Set(Core.DATA.servers.map(s => s.db)).size, Core.DATA.servers.length); A.equal(Core.DATA.servers[0].db, 'indiz');
 });
+
+test('หน้าทีมงานในหน้าแอดมิน: เปิดเกมเซิร์ฟเวอร์ทดสอบด้วยลิงก์เดียวกับที่เกมรู้จัก และเรียกฟังก์ชันที่มีใน dev.sql', () => {
+  const fs = require('fs'), path = require('path'), read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), js = read('game/admin/admin.js'), q = read('supabase/dev.sql'), A = require('node:assert');
+  A.match(read('game/admin/index.html'), /data-tab="devs"/); A.match(js, /href="\.\.\/\?dev=1"/); A.match(read('game/member.js'), /searchParams\.get\('dev'\)/);
+  for (const f of ['devs', 'dev']) { A.ok(js.includes(`slipApi('${f}'`), f); const b = q.split(`function public.indiz_admin_${f}(`)[1]; A.match(b.slice(0, 400), /a text := indiz\.admin\(\)/, f); }
+});
