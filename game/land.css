@@ -260,4 +260,3 @@ html[lang=en] .prep .squad .picks>*,html[lang=en] .prep .squad .picks b{font-siz
 .bcard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:6px 9px;font-size:13px;line-height:1.4}.bcb{flex-direction:column;justify-content:center;gap:4px;margin:0}.bcb .mini{flex:none;min-height:32px;font-size:12.5px}.bct>small{font-size:12px}.bct{align-content:start}.bct>small:nth-of-type(2){display:none}
 /* ชื่อออปชันอังกฤษยาวกว่าช่องในตารางเทียบรูน */
 html[lang=en] #rcp tbody th{font-size:12px;letter-spacing:-.2px}
-@media (max-height:400px) and (max-width:700px){.altar{justify-content:safe center;padding-top:50px}html[lang=en] .altar p{font-size:11.5px;line-height:1.25}html[lang=en] .altar:has(.mile) .mile p{font-size:10.5px}html[lang=en] .altar:has(.mile) .mile p b{font-size:12px}html[lang=en] .altar p .rar{font-size:10.5px;padding:0 5px}html[lang=en] .altar p b{font-size:14px}}

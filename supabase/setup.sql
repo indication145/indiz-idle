@@ -98,15 +98,9 @@ begin
   return u;
 end $$;
 
--- เวลาเปิดปิดตู้เรทอัพ ตั้งจากหน้าแอดมิน (gacha.sql)  start_at ว่าง = ปิด  stop_at ว่าง = ไม่มีกำหนด  ไม่มีแถว = ตามค่าตั้งต้นใน DATA.banners
-create table if not exists indiz.bans (banner text primary key, start_at timestamptz, stop_at timestamptz, at timestamptz not null default now(), who text);
-alter table indiz.bans enable row level security;
-create or replace function indiz.bans_now() returns jsonb language sql stable set search_path = '' as $$
-  select coalesce(jsonb_object_agg(b.banner, jsonb_build_array(coalesce(floor(extract(epoch from b.start_at) * 1000), 0), coalesce(floor(extract(epoch from b.stop_at) * 1000), 0))), '{}'::jsonb) from indiz.bans b $$;
-
 -- ---------- ฟังก์ชันที่เว็บเรียกได้
 -- now = เวลาเซิร์ฟเวอร์ (มิลลิวินาที) เกมใช้แทนนาฬิกาเครื่อง
-create or replace function public.indiz_config() returns jsonb language sql stable security definer set search_path = '' as $$ select jsonb_build_object('open', true, 'roll', coalesce((select c.v from indiz.conf c where c.k = 'roll'), 0), 'era', indiz.era(), 'bans', indiz.bans_now(), 'now', floor(extract(epoch from now()) * 1000)) $$;
+create or replace function public.indiz_config() returns jsonb language sql stable security definer set search_path = '' as $$ select jsonb_build_object('open', true, 'roll', coalesce((select c.v from indiz.conf c where c.k = 'roll'), 0), 'era', indiz.era(), 'now', floor(extract(epoch from now()) * 1000)) $$;
 
 -- เลิกใช้การเข้าด้วยอีเมลเปล่า: ลบฟังก์ชันเก่าและให้ทุกคนเข้าใหม่ (ทำครั้งเดียว รันซ้ำไม่หลุดอีก)
 do $$ begin if to_regprocedure('public.indiz_join(text)') is not null then update indiz.members set token = null; drop function public.indiz_join(text); end if; end $$;

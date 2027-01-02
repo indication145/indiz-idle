@@ -26,8 +26,8 @@ test('เซฟเก่าที่เคยเลือกตู้ไว้�
 });
 test('ตู้เรทอัพ: ออกเฉพาะ SSR ที่ตั้งไว้ ตัวเรทอัพได้ 2 เท่าขององค์อื่นในตู้ SSR รวมยัง 6% ระดับอื่นไม่เปลี่ยน และผลสุ่มจริงตรง', () => {
   const { cleanSave } = require('../game/core.js'), base = new Game().odds();
-  const ALL = [...IDS, ...Object.keys(DATA.soon)]; for (const [b, q] of Object.entries(DATA.banners)) { if (!q.up) continue; const S = q.ssr, IN = ALL.filter(i => rare(i) !== 'SSR' || S.includes(i)); assert.equal(new Set(S).size, 5); assert.equal(S[0], q.up); assert.ok(S.every(i => (IDS.includes(i) || i === q.up && q.off) && rare(i) === 'SSR')); assert.ok(!DATA.heroes[b] && rare(q.up) === 'SSR'); assert.ok(require('fs').existsSync(`${__dirname}/../game/assets/gacha/${q.up}.webp`));
-    const g = new Game({ heroes: full(), gems: 1e9 }, rng(91)); g.bans = { [b]: [1, 0] }; g.setBanner(b); g.setBanner('pan'); g.setBanner('toString'); assert.equal(g.s.banner, b); assert.equal(cleanSave(JSON.parse(JSON.stringify(g.s))).banner, b);
+  for (const [b, q] of Object.entries(DATA.banners)) { if (!q.up) continue; const S = q.ssr, IN = IDS.filter(i => rare(i) !== 'SSR' || S.includes(i)); assert.equal(new Set(S).size, 5); assert.equal(S[0], q.up); assert.ok(S.every(i => IDS.includes(i) && rare(i) === 'SSR')); assert.ok(!DATA.heroes[b] && rare(q.up) === 'SSR'); assert.ok(require('fs').existsSync(`${__dirname}/../game/assets/gacha/${q.up}.webp`));
+    const g = new Game({ heroes: full(), gems: 1e9 }, rng(91)); g.setBanner(b); g.setBanner('pan'); g.setBanner('toString'); assert.equal(g.s.banner, b); assert.equal(cleanSave(JSON.parse(JSON.stringify(g.s))).banner, b);
     const o = g.odds(), n = {}, N = 80000; assert.ok(Math.abs(o[q.up] - 6 * q.mul / (S.length - 1 + q.mul)) < 1e-9); assert.ok(Math.abs(S.reduce((a, i) => a + o[i], 0) - 6) < 1e-9); assert.deepEqual(Object.keys(o), IN); for (const id of IN) { if (rare(id) !== 'SSR') assert.ok(Math.abs(o[id] - base[id]) < 1e-9); else if (id !== q.up) assert.ok(Math.abs(o[id] - (6 - o[q.up]) / (S.length - 1)) < 1e-9); }
     for (let i = 0; i < N; i++) { g.s.ssr = 0; const r = g.grantHero(); assert.ok(IN.includes(r.id)); n[r.id] = (n[r.id] || 0) + 1; } for (const id of IN) assert.ok(Math.abs(n[id] / N * 100 - o[id]) < .5, id);
     let up = 0; for (let i = 0; i < 20000; i++) { g.s.ssr = DATA.pull.ssr - 1; const r = g.grantHero(); assert.ok(S.includes(r.id)); up += r.id === q.up; } assert.ok(Math.abs(up / 20000 - o[q.up] / 6) < .015);
@@ -116,18 +116,4 @@ test('จุดแดงเมนูอัญเชิญขึ้นเมื�
   const dot = new Function('game', 'today', `return ${m[1]}`), g = new Game(), on = () => dot(g, () => 'd1');
   g.s.gems = 99999; g.s.ticket = 0; assert.equal(on(), true, 'สุ่มฟรี'); g.s.freeDay = 'd1'; assert.equal(on(), false, 'มีแต่เพชร');
   g.s.ticket = 1; assert.equal(on(), true, 'ตั๋ว'); g.s.ticket = 0; g.mileReady = () => true; assert.equal(on(), true, 'ภารกิจตู้');
-});
-test('ตู้ที่แอดมินเปิดปิดหรือตั้งเวลา: สุ่มได้เฉพาะช่วงที่เปิด ฮีโร่ที่ยังไม่เปิดตัวออกจากตู้ของตัวเองที่เดียว', () => {
-  const Core = require('../game/core.js'), b = 'up_theia', T = Date.parse('2027-02-01T00:00:00Z'), g = new Game({ heroes: full(), gems: 1e6 }, rng(5)); assert.ok(DATA.banners[b].off && DATA.soon.theia && !IDS.includes('theia'));
-  // ค่าตั้งต้น: ตู้ใหม่ปิด ตู้เดิมเปิด  ก่อนเปิดไม่โผล่ที่ไหนเลย
-  assert.ok(!g.banOn(b) && g.banOn('up_artemis') && g.banOn('all') && !g.banOn('x') && !g.banOn('toString')); g.setBanner(b); assert.equal(g.s.banner, 'all'); assert.ok(!g.banList().includes(b));
-  for (const l of [g.pullIds(), g.boxIds(), Object.keys(g.odds()), ...Array.from({ length: 200 }, (_, i) => Core.towerFloor(i + 1)).map(f => JSON.stringify(f))]) assert.ok(!l.includes('theia')); for (const k of ['all', 'up_artemis', 'up_achilles']) assert.ok(!('theia' in g.odds(null, k)));
-  g.s.banner = b; assert.equal(g.canPull(10), ''); assert.equal(g.pull(10), null); assert.equal(g.canPull(1, 'x'), ''); assert.equal(g.s.gems, 1e6);
-  // ตั้งเวลา [เปิด, ปิด]  0 = ปิดตู้ / ไม่มีกำหนด
-  g.bans = { [b]: [T, T + 1000], up_artemis: [0, 0], all: [0, 0] }; assert.deepEqual([T - 1, T, T + 999, T + 1000].map(t => g.banOn(b, t)), [false, true, true, false]); assert.ok(!g.banOn('up_artemis') && g.banOn('all')); g.bans = { [b]: 'x' }; assert.ok(!g.banOn(b));
-  // ปิดแล้วแต่มีรางวัลภารกิจค้าง: ยังเห็นตู้และรับได้ สุ่มไม่ได้
-  g.bans = { [b]: [1, 0] }; g.setBanner(b); assert.equal(g.pull(10).length, 10); assert.equal(g.mileOf(b).n, 10); g.s.mile[b] = { n: 60, got: 0 }; g.bans = { [b]: [0, 0] }; assert.ok(g.banList().includes(b)); assert.equal(g.pull(10), null); const m = g.claimMile(b); assert.deepEqual([m.id, m.n], ['theia', 1]); assert.ok(!g.banList().includes(b));
-  // ได้ตัวแล้ว: อยู่ในรายชื่อ รับเพชรจากสมุดได้ เซฟโหลดกลับมาครบ
-  assert.ok(g.owned().includes('theia') && g.bookReady().includes('theia')); assert.equal(g.claimBook('theia'), DATA.book.SSR); const s = Core.cleanSave(JSON.parse(JSON.stringify(g.s))); assert.ok(s.heroes.theia && s.book.includes('theia')); assert.ok(g.setTeam(['theia', 'suriyan']) !== false);
-  assert.deepEqual(Object.keys(DATA.soon).filter(id => !Object.values(DATA.banners).some(q => q.up === id)), [], 'ฮีโร่ที่ยังไม่เปิดตัวต้องมีตู้ของตัวเอง');
 });

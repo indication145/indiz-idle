@@ -2,7 +2,7 @@
 {
 const { DATA, Game, fmt } = Core, $ = id => document.getElementById(id), KEY = Member.slot('indiz-idle-save'); // เซฟแยกตามเซิร์ฟเวอร์ที่เลือก
 const H = DATA.heroes, R = DATA.relics;
-Core.clock = Member.clock; Core.bans = () => Member.bans; Core.server = Member.srv.id; const now = Member.clock; // เวลาเซิร์ฟเวอร์ ของที่ได้ตามเวลาห้ามใช้ Date.now()
+Core.clock = Member.clock; Core.server = Member.srv.id; const now = Member.clock; // เวลาเซิร์ฟเวอร์ ของที่ได้ตามเวลาห้ามใช้ Date.now()
 const today = () => Core.arenaDay(now()).day; // วันของภารกิจ เช็คอิน และสุ่มฟรี ขึ้นวันใหม่ตอน DATA.resetHour
 const calDay = () => { const d = new Date(now() + 252e5); return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`; }; // เที่ยงคืนเวลาไทย ไม่ตามโซนเวลาเครื่อง
 const pct = v => Math.round(v * 100) + '%';
@@ -18,7 +18,7 @@ Member.floor = owed;
 let game = new Game(old);
 const view = new View($('cv'), game);
 const ELVES = Object.keys(DATA.elves).map(k => 'elf_' + k); // ภูตธาตุ: ไม่อยู่ใน Object.keys(H)
-const URS = [...Object.keys(DATA.ur), ...Object.keys(DATA.soon)]; // ฮีโร่ UR ช่วงทดสอบ และฮีโร่ที่ยังไม่เข้าตู้รวม: แสดงเฉพาะคนที่มี
+const URS = Object.keys(DATA.ur); // ฮีโร่ UR ช่วงทดสอบ: แสดงเฉพาะคนที่มี
 const ELEM = Object.fromEntries([...Object.keys(H), ...URS, ...ELVES].map(id => [id, H[id]]).map(([id, d]) => [id, d.kind === 'leaf' ? 'wood' : d.kind])); // สีพื้นการ์ดและไอคอนธาตุ
 
 // ---------- เสียงสั้นๆ
@@ -322,9 +322,6 @@ const godRows = l => { const n = Math.ceil(l.length / 3), out = []; let i = 0; f
 const godWall = l => `<div class="gwall" role="group" aria-label="ฮีโร่ SSR ในตู้ แตะดูสกิล">${godRows(l).map(r => `<div>${r.map(id => `<button class="${ELEM[id]}" style="background-image:url(assets/heroes/backdrops/${id}.webp)" data-sk="${id}" aria-label="ดูสกิล ${H[id].name}${game.s.heroes[id] ? ' มีแล้ว' : ''}">${portrait(id, '')}<b>${H[id].name}</b>${game.s.heroes[id] ? '<em>มีแล้ว</em>' : ''}</button>`).join('')}</div>`).join('')}</div>`;
 const gachaBg = b => `assets/gacha/${b.up}.webp`; let bgReady = 0; // โหลดฉากของตู้อื่นรอไว้ครั้งเดียว
 const SSRS = Object.keys(H).filter(id => H[id].rare === 'SSR' && !Core.soulOnly(id)); // ไม่รวมฮีโร่ประจำดันเจี้ยนพิเศษ ซึ่งไม่ออกจากตู้
-const banDay = t => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' }); // เวลาปิดตู้ (เวลาไทย)
-// แอดมินเปิดปิดตู้ระหว่างที่เกมเปิดค้าง: เข้าหน้าอัญเชิญแล้วถามใหม่ ไม่ถี่กว่านาทีละครั้ง
-let banAt = -1e9; function banSync() { if (!Member.strict || performance.now() - banAt < 6e4) return; banAt = performance.now(); const was = JSON.stringify(Member.bans); Member.time().then(() => { if (JSON.stringify(Member.bans) !== was && tab === 'gacha' && !dlg.open && !rolling) redraw(); }); }
 const ssrIn = k => { const b = DATA.banners[k]; return b.ssr || SSRS; }; // SSR ที่ออกในตู้นี้ (ตู้เรทอัพเรียงตามที่ตั้งไว้ ตัวเรทอัพมาก่อน)
 // หน้าฮีโร่: การ์ดเล็กแถวละ 4 แยกหมวด ทีมลงสนาม > สำรอง (หายากก่อน > ดาว > เลเวล) > ยังไม่มี
 const heroCard = id => { const d = H[id], h = game.s.heroes[id]; return h
@@ -372,9 +369,9 @@ const PANEL = {
   // แผนที่ทั้งบท: หมุดวาดด้วย nodesHtml แตะหมุดดูข้อมูลด่าน
   map: () => { const s = game.s, top = chapOf(s.best); page = Math.max(0, Math.min(page, top)); const from = page * CH + 1, b = game.biome(from), done = Math.max(0, Math.min(CH, s.best - from));
     return sheet('แผนที่', `<div class="cland" style="background-image:url(assets/world/maps/${b.id}.webp)">${foes(b)}<div class="chud"><div class="cttl"><b>บทที่ ${page + 1} ${b.name}</b><small>ผ่านแล้ว ${done}/${CH} ด่าน</small></div><div class="carr"><button class="arrow" data-page="${page - 1}" aria-label="บทก่อนหน้า" ${page ? '' : 'disabled'}>${ico('prev')}</button><button class="arrow" data-page="${page + 1}" aria-label="บทถัดไป" ${page < top ? '' : 'disabled'}>${ico('next')}</button></div></div>${nodesHtml(page)}${peersHtml(page)}${page === chapOf(s.stage) ? `<div class="mk ${teamMark(ROAD[b.id], (s.stage - 1) % CH)[0]}${s.stage % 5 ? '' : ' mb'}" style="${nodeAt(ROAD[b.id][(s.stage - 1) % CH])}" aria-hidden="true"><span class="mkPic">${portrait(s.team[0] || iconId())}</span><b>${stg(s.stage)}</b></div>` : ''}</div>`, ribFit ? '' : mapSeg()); },
-  gacha: () => { const on = game.banList(); if (!on.includes(game.s.banner)) game.s.banner = 'all'; const o = game.odds(), B = DATA.banners, end = game.banEnd(game.s.banner), cur = B[game.s.banner], up = cur.up, l = ssrIn(game.s.banner), other = l.find(id => id !== up); if (!bgReady++) setTimeout(() => { for (const id of on) if (B[id].up) new Image().src = gachaBg(B[id]); }, 600);
-    return `<div class="summon"${up ? ` style="background-image:url(${gachaBg(cur)})"` : ''}><div class="sky"></div><div class="head"><div class="plaque"><h2>${cur.name}</h2></div>${end ? `<small class="bend">เปิดถึง ${banDay(end)}</small>` : ''}</div>${homeX}<button class="orb rate" data-act="rates" aria-label="ดูอัตราสุ่ม">${ico('info')}</button>
-    <div class="gtabs" role="group" aria-label="เลือกตู้">${on.map(id => `<button data-banner="${id}" aria-pressed="${id === game.s.banner}" aria-label="ตู้${B[id].name}${B[id].up ? ` ${H[B[id].up].name} เรท ${B[id].mul} เท่า` : ' รวมทุกองค์'}">${B[id].up ? portrait(B[id].up, '') : ico('summon')}<em>${B[id].up ? 'เรท x' + B[id].mul : 'ตู้รวม'}</em></button>`).join('')}</div>
+  gacha: () => { const o = game.odds(), B = DATA.banners, cur = B[game.s.banner], up = cur.up, l = ssrIn(game.s.banner), other = l.find(id => id !== up); if (!bgReady++) setTimeout(() => { for (const id in B) if (B[id].up) new Image().src = gachaBg(B[id]); }, 600);
+    return `<div class="summon"${up ? ` style="background-image:url(${gachaBg(cur)})"` : ''}><div class="sky"></div><div class="head"><div class="plaque"><h2>${cur.name}</h2></div></div>${homeX}<button class="orb rate" data-act="rates" aria-label="ดูอัตราสุ่ม">${ico('info')}</button>
+    <div class="gtabs" role="group" aria-label="เลือกตู้">${Object.keys(B).map(id => `<button data-banner="${id}" aria-pressed="${id === game.s.banner}" aria-label="ตู้${B[id].name}${B[id].up ? ` ${H[B[id].up].name} เรท ${B[id].mul} เท่า` : ' รวมทุกองค์'}">${B[id].up ? portrait(B[id].up, '') : ico('summon')}<em>${B[id].up ? 'เรท x' + B[id].mul : 'ตู้รวม'}</em></button>`).join('')}</div>
     <div class="stagebox">${up ? `<div class="gods solo" role="img" aria-label="ฮีโร่เรทอัพ ${H[up].name}"><img src="assets/heroes/covers/${up}.webp" alt=""></div>` : godWall(SSRS)}<div class="godp"><p><span class="rar SSR">SSR</span> ${up ? `${H[up].name} <b>${p4(o[up])}</b> องค์อื่น ${p4(o[other])}` : `${SSRS.length} องค์ องค์ละ <b>${p4(o[other])}</b> แตะดูสกิล`}</p>${!up ? '' : `<div role="group" aria-label="ดูสกิลฮีโร่ SSR">${l.map(id => `<button data-sk="${id}" class="${id === up ? 'up' : ''}" aria-label="ดูสกิล ${H[id].name}${game.s.heroes[id] ? ' มีแล้ว' : ''}">${portrait(id, '')}${id === up ? `<i>x${cur.mul}</i>` : ''}${game.s.heroes[id] ? '<em>มีแล้ว</em>' : ''}</button>`).join('')}</div>`}</div></div>
     <div class="altar"><button class="odds" data-act="rates" aria-label="ดูอัตราออกทั้งหมด">${RARE.map(k => `<span class="rar ${k}">${k}</span>${DATA.pull.rates[k]}%`).join(' ')}</button><p id="ssrT"></p><p id="pityT"></p><div class="pity" id="pity"><i id="pityB"></i></div>${up ? mileRow(game.s.banner) : ''}<p id="tkT" class="tk" hidden></p><div class="pulls"><button class="btn blue" data-pull="1" id="p1"></button><button class="btn red" data-pull="10" id="p10"></button></div></div></div>`; },
 };
@@ -392,7 +389,7 @@ async function mileTap(i) {
 }
 function openTab(t) {
   if (game.noHero() && t !== 'gacha' && t !== 'shop') { if (tab === 'gacha' && !dlg.open) toast('อัญเชิญฮีโร่คนแรกก่อน'); t = 'gacha'; } // ยังไม่มีฮีโร่: อยู่ที่ตู้กาชาจนกว่าจะอัญเชิญ
-  tab = t; peek = null; if (t !== 'runes') { bagM = bagL = false; bagT.clear(); bagSel = null; } const nav = { hero: 'heroes', dgall: 'battle', dungeon: 'battle', mats: 'battle', golds: 'battle', runes: 'battle', arena: 'battle', tower: 'battle', raid: 'battle', maze: 'battle' }[t] || t; if (t === 'arena') arenaUI.load(); if (t === 'raid') raidUI.load(); if (t === 'gacha') banSync();
+  tab = t; peek = null; if (t !== 'runes') { bagM = bagL = false; bagT.clear(); bagSel = null; } const nav = { hero: 'heroes', dgall: 'battle', dungeon: 'battle', mats: 'battle', golds: 'battle', runes: 'battle', arena: 'battle', tower: 'battle', raid: 'battle', maze: 'battle' }[t] || t; if (t === 'arena') arenaUI.load(); if (t === 'raid') raidUI.load();
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === nav));
   $('nav').hidden = t === 'hero'; $('subnav').hidden = t !== 'hero'; $('battle').hidden = t !== 'battle'; $('panel').hidden = t === 'battle';
   $('panel').setAttribute('aria-labelledby', 't-' + nav); $('panel').innerHTML = ''; if (t === 'map') toPage(chapOf(game.s.stage)); else redraw(); if (t === 'battle') fit();
@@ -728,7 +725,7 @@ function refresh() {
   if (tab === 'gacha') {
     const free = game.canPull(1, today()) === 'free', first = game.noHero();
     html('p1', first && free ? 'อัญเชิญครั้งแรก<small>ฟรี ได้ SSR แน่นอน</small>' : free ? 'อัญเชิญ 1 ครั้ง<small>ฟรีวันนี้</small>' : `อัญเชิญ 1 ครั้ง${pullPay(1)}`);
-    html('p10', `อัญเชิญ 10 ครั้ง${pullPay(10)}`); if (!game.banOn(game.s.banner)) { html('p1', 'ตู้ปิดแล้ว<small>รับรางวัลภารกิจได้</small>'); html('p10', 'ตู้ปิดแล้ว<small>รับรางวัลภารกิจได้</small>'); } html('tkT', `${ico('ticket')} ตั๋วสุ่ม <b>${fmt(game.s.ticket)}</b> ใบ`); $('tkT').hidden = !game.s.ticket;
+    html('p10', `อัญเชิญ 10 ครั้ง${pullPay(10)}`); html('tkT', `${ico('ticket')} ตั๋วสุ่ม <b>${fmt(game.s.ticket)}</b> ใบ`); $('tkT').hidden = !game.s.ticket;
     $('p1').disabled = !game.canPull(1, today()); $('p10').disabled = !game.canPull(10);
     const left = game.pityLeft(); html('pityT', first ? 'อัญเชิญฮีโร่คนแรกของคุณ' : left ? `ได้ฮีโร่ใหม่ <u>ทุกระดับ</u> แน่นอนใน <b>${left}</b> ครั้ง${freshNote()}` : `มีครบทุกตัว${DATA.banners[game.s.banner].up ? 'ในตู้นี้' : ''}แล้ว ตัวซ้ำใช้อัพดาว`); $('pity').hidden = !left || first;
     html('ssrT', `${first ? 'ครั้งแรก' : ''}ได้ <span class="rar SSR">SSR</span> แน่นอน${first ? '' : `ภายใน <b>${game.ssrLeft()}</b> ครั้ง`}`);
@@ -1254,7 +1251,7 @@ function starHelp(back) {
 }
 // สมุดฮีโร่: ทุกตัวในเกมแยกตามระดับ มีตัวไหนครั้งแรกกดรับเพชรได้ ตัวอื่นแตะดูสกิล
 function bookShow() {
-  const all = [...Object.keys(H), ...Object.keys(DATA.soon).filter(id => game.s.heroes[id])], has = all.filter(id => game.s.heroes[id]), rd = game.bookReady(), y = dlg.open && dlg.querySelector('.book') ? dlg.querySelector('.paper').scrollTop : 0;
+  const all = Object.keys(H), has = all.filter(id => game.s.heroes[id]), rd = game.bookReady(), y = dlg.open && dlg.querySelector('.book') ? dlg.querySelector('.paper').scrollTop : 0;
   const cell = id => { const on = !!game.s.heroes[id], r = rd.includes(id), g = DATA.book[H[id].rare]; return `<button class="${r ? 'ready' : on ? '' : 'none'}" ${r ? `data-book="${id}"` : `data-skills="${id}"`} aria-label="${H[id].name} ${r ? `รับเพชร ${g}` : on ? 'รับเพชรแล้ว ดูสกิล' : `ยังไม่มี ได้ครั้งแรกรับเพชร ${g} ดูสกิล`}"><span class="tile"><span class="clip">${portrait(id, '')}</span>${rim(id, 1)}${elem(id)}${on ? '' : ico('lock')}</span><b>${H[id].name}</b><small>${on && !r ? 'รับแล้ว' : `${r ? 'รับ ' : ''}<i class="gem"></i>${g}`}</small></button>`; };
   show('สมุดฮีโร่', `<div class="book"><div class="bkbar"><i style="width:${has.length / all.length * 100}%"></i><b>สะสมแล้ว ${has.length}/${all.length}</b></div><p class="note">ได้ฮีโร่ตัวใหม่ครั้งแรก รับเพชรได้ตัวละ 1 ครั้ง แตะตัวอื่นเพื่อดูสกิล</p>
     ${RARE.map(k => { const l = all.filter(id => H[id].rare === k); return `<h3 class="ghead"><span class="rar ${k}">${k}</span><b>${l.filter(id => game.s.heroes[id]).length}/${l.length}</b><small>ตัวละ <i class="gem"></i>${DATA.book[k]}</small></h3><div class="bk">${l.map(cell).join('')}</div>`; }).join('')}</div>
@@ -1374,7 +1371,7 @@ const heroCardShow = (o, skip = '') => { const k = H[o.id].rare, big = k === 'SS
     const e = document.querySelector('.reveal'), go = () => { if (tapFx !== go) return; tapFx = null; e.classList.remove('lure'); GA.card('SSR'); }; tapFx = go; setTimeout(go, 1700); };
 const cardHtml = (o, k, big, skip) => open(`<button class="reveal ${ELEM[o.id]} ${k} ${big ? 'lure' : ''}" data-next>${o.isNew ? '<span class="new">ใหม่!</span>' : ''}<span class="stand"><span class="rays"></span>${big ? `<img class="shade" src="assets/heroes/covers/${o.id}.webp" alt=""><b class="stamp">SSR</b>` : ''}${standPic(o.id, formOf(o.star))}<canvas id="spark"></canvas></span><span class="plate who1" style="display:block"><h2>${H[o.id].name}${rar(o.id)}</h2><span class="elt">${elem(o.id)}${H[o.id].element}</span><span class="tap">แตะเพื่อไปต่อ</span></span></button>${skip}`, true);
 async function doPull(n) {
-  const day = today(), first = game.noHero(); if (!game.banOn(game.s.banner)) { redraw(); return toast('ตู้นี้ปิดแล้ว'); } if (!game.canPull(n, day)) return toast('ตั๋วหรือเพชรไม่พอ'); const r = await roll(g => g.pull(n, day), { kind: 'pull', n, banner: game.s.banner }); if (!r) return; const up = Member.rolls ? sync() : Promise.resolve(); const hit = n === 10 ? ssrOnly(r.map(o => o.id)) : []; if (hit.length >= DATA.pull.shout) { addShout(game.s.name || NONAME, hit, true); up.then(() => Member.shout(hit)); } drawSkills(); redraw();
+  const day = today(), first = game.noHero(); if (!game.canPull(n, day)) return toast('ตั๋วหรือเพชรไม่พอ'); const r = await roll(g => g.pull(n, day), { kind: 'pull', n, banner: game.s.banner }); if (!r) return; const up = Member.rolls ? sync() : Promise.resolve(); const hit = n === 10 ? ssrOnly(r.map(o => o.id)) : []; if (hit.length >= DATA.pull.shout) { addShout(game.s.name || NONAME, hit, true); up.then(() => Member.shout(hit)); } drawSkills(); redraw();
   const item = (o, i) => { const d = `style="animation-delay:${i * 60}ms"`;
     return `<div class="it hero ${ELEM[o.id]} ${H[o.id].rare}" ${d}><div class="tile"><span class="clip"><img src="${face(o.id)}" alt=""></span>${rim(o.id, 1)}${rar(o.id)}</div>${H[o.id].name}<br><b>${o.isNew ? 'ใหม่!' : 'ตัวซ้ำ +1'}</b></div>`; };
   const sum = () => open(`<div class="congrats"><h2>ยินดีด้วย!</h2><div class="res ${n === 1 ? 'one' : ''}">${r.map(item).join('')}</div><div class="btns">${game.canPull(n) ? `<button class="btn red" data-pull="${n}">อัญเชิญอีก ${n} ครั้ง${pullPay(n)}</button>` : ''}<button class="btn gold" data-close>ตกลง</button></div></div>`, true);
@@ -1556,11 +1553,11 @@ const dgLvNews = () => `<h3 class="shead">ดันวัตถุดิบ ด�
 // ประกาศเลข 46: กวาดล้างเฉพาะพรีเมียม+ (ผู้ใช้กำหนด 2027-01-02)
 const sweepNews = () => `<h3 class="shead">ปรับระบบกวาดล้างดันเจี้ยน</h3><p>ปุ่ม "เก็บทันที" เปลี่ยนชื่อเป็น <b>กวาดล้าง</b> และเป็นสิทธิ์ของ <b>พรีเมียม+</b></p><ul><li>มีพรีเมียม+: กดกวาดล้างระดับที่ผ่านแล้ว ได้ของทันทีเหมือนเดิม</li><li>ไม่มีพรีเมียม+: กด <b>เข้าสู้</b> ได้ตามปกติ ใช้กุญแจและได้ของเท่ากันทุกอย่าง</li><li>ชนะแล้วกด <b>สู้อีกครั้ง</b> เพื่อลงรอบต่อไปได้เลย</li><li>ใช้กับดันเจี้ยนรูน วัตถุดิบ และทอง</li></ul>`;
 const mileNews = () => `<h3 class="shead">ภารกิจใหม่ของตู้เรทอัพ</h3><p>สุ่มในตู้เรทอัพให้ครบ รับฮีโร่ตัวเด่นของตู้นั้นแน่นอน</p><table class="nlv"><thead><tr><th>สุ่มตู้นั้นครบ</th><th>ได้ตัวเด่น</th></tr></thead><tbody>${DATA.mile.map(([n, v]) => `<tr><td>${n} ครั้ง</td><td><b>${v} ตัว</b></td></tr>`).join('')}</tbody></table>
-  <ul>${Object.keys(DATA.banners).filter(k => DATA.banners[k].up && game.banOn(k)).map(k => DATA.banners[k]).map(b => `<li>ตู้ <b>${b.name}</b> แจก${H[b.up].name}</li>`).join('')}<li>นับแยกแต่ละตู้ รับได้ขั้นละครั้ง ใช้เพชร ตั๋ว หรือสุ่มฟรีก็นับ</li><li>ทุกคนเริ่มนับจาก 0 หลังอัปเดตนี้ ตู้รวมไม่มีภารกิจนี้</li></ul>`;
+  <ul>${Object.values(DATA.banners).filter(b => b.up).map(b => `<li>ตู้ <b>${b.name}</b> แจก${H[b.up].name}</li>`).join('')}<li>นับแยกแต่ละตู้ รับได้ขั้นละครั้ง ใช้เพชร ตั๋ว หรือสุ่มฟรีก็นับ</li><li>ทุกคนเริ่มนับจาก 0 หลังอัปเดตนี้ ตู้รวมไม่มีภารกิจนี้</li></ul>`;
 const pityNews = () => `<h3 class="shead">ปรับการันตี SSR</h3><ul><li>การันตี SSR เปลี่ยนจาก 20 ครั้ง เป็น <b>${DATA.pull.ssr} ครั้ง</b> ทุกตู้</li><li>จำนวนที่สุ่มสะสมไว้ยังนับต่อ ตอนนี้เหลืออีก <b>${game.ssrLeft()} ครั้ง</b> จะได้ SSR แน่นอน</li><li>อัตรา SSR ${p4(DATA.pull.rates.SSR)} ราคาอัญเชิญ และการันตีฮีโร่ใหม่ภายใน ${DATA.pull.pity} ครั้ง เหมือนเดิม</li></ul>`;
 function newsShow() {
   const B = DATA.banners, ids = game.pullIds(), P = DATA.pull, own = DATA.starUp.purple.own.SSR, slot = DATA.starUp.purple.slot;
-  const ban = Object.keys(B).filter(k => game.banOn(k)).map(k => { const o = game.odds(null, k), up = B[k].up, other = ssrIn(k).find(id => id !== up); return `<li><b>${B[k].name}</b> ${up ? `เรทอัพ ${H[up].name} ${p4(o[up])} องค์อื่นองค์ละ ${p4(o[other])}` : `ตู้รวม SSR ${SSRS.length} องค์ องค์ละ ${p4(o[other])}`}</li>`; }).join('');
+  const ban = Object.keys(B).map(k => { const o = game.odds(ids, k), up = B[k].up, other = ssrIn(k).find(id => id !== up); return `<li><b>${B[k].name}</b> ${up ? `เรทอัพ ${H[up].name} ${p4(o[up])} องค์อื่นองค์ละ ${p4(o[other])}` : `ตู้รวม SSR ${SSRS.length} องค์ องค์ละ ${p4(o[other])}`}</li>`; }).join('');
   const T = DATA.tower, duel = Core.towerFloor(95), C = DATA.checkin, last = C[C.length - 1], from = 3, zones = DATA.biomes.slice(from).map((b, i) => { const el = DATA.monEl[b.boss], win = Object.keys(EL).find(k => EL[k].beats === el); // บท 4 เป็นต้นไป
     return `<div class="nz"><img src="assets/enemies/boss_faces/${b.boss}.png" alt=""><div><b>บทที่ ${from + i + 1} ${b.name}</b><span>${b.bossName}</span><small>${elk(el)} ธาตุ${EL[el].name}${win ? ` แพ้ทางธาตุ${EL[win].name}` : ''}</small></div></div>`; }).join('');
   const team = [...new Set([...game.s.team, ...Object.keys(game.s.heroes)])].filter(id => !H[id].elf).slice(0, 4).map(id => { const u = H[id].skills.ult; return `<div class="nz"><img src="${skImg(id, 'ult', true)}" alt=""><div><small>${H[id].name}${game.awake(id) ? ' · อเวคแล้ว' : ''}</small><b>${u.awake.name}</b><span>เดิม ${u.name}</span></div></div>`; }).join('');
@@ -1920,7 +1917,7 @@ async function serverRoll(req) {
 const SHOUTKEY = Member.slot('indiz-idle-shout'), SHOUT_MS = 10000; let shouts = [], shoutAt = 0, shoutNo = 0; try { shoutNo = +localStorage.getItem(SHOUTKEY) || 0; } catch (e) { /* เห็นซ้ำได้ */ }
 const ssrOnly = l => (Array.isArray(l) ? l : []).filter(id => typeof id === 'string' && Object.hasOwn(H, id) && H[id].rare === 'SSR').slice(0, 10);
 const addShout = (name, l, me) => { if (l.length >= DATA.pull.shout) shouts[me ? 'unshift' : 'push']({ name, l, me }); };
-const addRed = (name, o) => { const id = Array.isArray(o.heroes) && o.heroes[0], me = o.me === true; if (typeof id === 'string' && Object.hasOwn(H, id) && H[id].rare !== 'UR' && redMark(o.star)) shouts[me ? 'unshift' : 'push']({ name, l: [id], me, star: o.star }); };
+const addRed = (name, o) => { const id = Array.isArray(o.heroes) && o.heroes[0], me = o.me === true; if (typeof id === 'string' && Object.hasOwn(H, id) && !URS.includes(id) && redMark(o.star)) shouts[me ? 'unshift' : 'push']({ name, l: [id], me, star: o.star }); };
 Member.onShout = list => {
   for (const o of list) { const id = o && o.id; if (!Number.isSafeInteger(id) || id <= shoutNo) continue; shoutNo = id; if (o.star) addRed(Core.cleanName(o.name) || NONAME, o); else addShout(Core.cleanName(o.name) || NONAME, ssrOnly(o.heroes)); }
   shouts = [...shouts.filter(o => o.me), ...shouts.filter(o => !o.me).slice(-5)]; try { localStorage.setItem(SHOUTKEY, shoutNo); } catch (e) { /* เห็นซ้ำได้ */ }

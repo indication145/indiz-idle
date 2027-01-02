@@ -1,6 +1,6 @@
 // เมต้าฮีโร่ในหน้าแอดมิน: node --test tests/meta.test.js
 const { test } = require('node:test'), A = require('node:assert'), fs = require('fs'), path = require('path'), { DATA, Game, cleanSave } = require('../game/core.js'), M = require('../game/admin/meta.js');
-const IDS = [...Object.keys(DATA.heroes), ...Object.keys(DATA.soon)], own = Object.fromEntries(IDS.map(id => [id, 3])), row = (team, more = {}) => ({ best: 100, tower: 5, pts: 1000, win: 3, lose: 1, raid: 9000, own, teams: { stage: team, tower: team, arena: team, raid: team }, ...more });
+const IDS = Object.keys(DATA.heroes), own = Object.fromEntries(IDS.map(id => [id, 3])), row = (team, more = {}) => ({ best: 100, tower: 5, pts: 1000, win: 3, lose: 1, raid: 9000, own, teams: { stage: team, tower: team, arena: team, raid: team }, ...more });
 const T = ['tharawadi', 'suriyan', 'circe', 'orion'], flat = () => ({ arena: Object.fromEntries(IDS.map(id => [id, .5])), raid: Object.fromEntries(IDS.map(id => [id, 0])) });
 test('นับการใช้งานเทียบกับคนที่มีตัวนั้น ตัดคนเพิ่งเริ่มและข้อมูลเสีย', () => {
   const u = M.usage([row(T), row(T), row(['pan', 'nyx', 'eos', 'pan'], { win: 0, lose: 0, raid: null }), row(T, { best: 5 }), row(T, { own: { suriyan: 1 } }), {}, row(['__proto__', 'zzz'], { own: { ...own, elf_fire: 1 } })]);

@@ -17,7 +17,7 @@ label[hidden]{display:none!important}label{display:grid;gap:4px;align-content:en
 main{max-width:1160px;margin:auto;padding:16px 16px 96px;display:grid;gap:14px;align-content:start;transition:opacity .15s}main[aria-busy]{opacity:.55}
 #top{display:flex;align-items:center;gap:12px;padding:8px 16px;background:var(--deep);border-bottom:1px solid var(--line)}
 .brand{flex:none;font-size:17px;color:var(--gold)}.me{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex:1}#who{color:var(--dim);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#top nav{position:fixed;inset:auto 0 0;z-index:3;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));background:var(--deep);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#top nav{position:fixed;inset:auto 0 0;z-index:3;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));background:var(--deep);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 #top nav button{display:grid;justify-items:center;gap:2px;padding:7px 0;border:0;border-radius:0;background:none;color:var(--dim);font-size:11px}#top nav img{width:26px;height:26px;image-rendering:pixelated;opacity:.7}
 #top nav [aria-current]{color:var(--gold);font-weight:700;box-shadow:inset 0 2px var(--gold)}#top nav [aria-current] img{opacity:1}
 /* จอมือถือ: ให้ที่กับตัวเลือกเซิร์ฟเวอร์ก่อน */
@@ -95,7 +95,6 @@ dialog{width:min(460px,calc(100vw - 24px));padding:20px;border:1px solid var(--l
 /* ตรวจเซฟ */
 .guard{padding:12px 0;border-top:1px solid var(--line);display:grid;gap:8px}.guard ul{margin:0;padding-left:20px;display:grid;gap:4px}.guard li.hard{color:#ffb3b3}
 @media(max-width:899px){#top nav button{position:relative}#top nav i{position:absolute;top:2px;left:calc(50% + 6px)}}
-.ban{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px}.ban img{flex:none;width:64px;height:64px;border-radius:10px;object-fit:cover}.ban>div{min-width:0}.ban h2,.ban p{margin:0 0 4px}
 .golink{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:8px;background:var(--gold);color:#241a05;font-weight:700;text-decoration:none}#devAdd input{flex:1 1 220px;width:auto}
 .devs>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.devs>div>div{min-width:0;overflow-wrap:anywhere}.devs button{flex:none}.me [aria-current]{color:var(--gold)}
 @media(max-width:599px){#top .me{gap:6px}#top .me button{flex:none;padding:0 9px;font-size:13px}#srv{min-width:0;padding-inline:8px;font-size:14px}}

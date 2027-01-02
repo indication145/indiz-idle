@@ -7,7 +7,7 @@ const fake = () => {
   return { log, sampleRate: 800, currentTime: 0, destination: node(), createGain: node, createOscillator: node, createBiquadFilter: node, createBufferSource: node, createConvolver: node, createDynamicsCompressor: node, createBuffer: (c, n) => ({ getChannelData: () => new Float32Array(n) }) };
 };
 test('ทุกฮีโร่มีเสียงท่าและดนตรีของธาตุ ทั้งก่อนและหลังอเวค', () => {
-  for (const [id, h] of Object.entries({ ...DATA.heroes, ...DATA.soon })) { const u = h.skills.ult; A.ok(Sound.HIT[u.look], id); A.ok(Sound.MUSIC[h.kind], id);
+  for (const [id, h] of Object.entries(DATA.heroes)) { const u = h.skills.ult; A.ok(Sound.HIT[u.look], id); A.ok(Sound.MUSIC[h.kind], id);
     for (const awake of [false, true]) for (const rate of [1, 1.5, 2]) { const c = fake(), n = awake && u.awake.n || u.n, k = Sound.score(c, { look: u.look, awake, n }, h.kind, .5, { rate, at: 0 }); A.ok(c.log.length > 8, id); A.ok(c.log.length < 260, `${id} ${c.log.length}`); A.ok(k.end < 4.5, `${id} ${k.end}`); A.ok(c.log.some(l => Math.abs(l[0] - .5 / rate) < 1e-6), `${id} ต้องมีเสียงเริ่มตรงจังหวะดาเมจ`); } }
 });
 test('มีเสียงจริงจาก sfx.js: ทุกชื่อที่เรียกมีไฟล์ ใช้ได้ทุกท่า และไฟล์ไม่ใหญ่เกิน', () => {

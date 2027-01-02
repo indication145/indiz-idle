@@ -7,7 +7,7 @@ test('ประกาศ: ผู้เล่นเดิมเห็นครั
   assert.equal(copy({ ...g.s, news: 1e9 }).news, DATA.news); assert.equal(copy({ ...g.s, news: '<b>' }).news, 0);
   const n = new Game(); n.pull(1, 'x'); assert.ok(!n.hasNews()); assert.ok(!new Game(copy(n.s)).hasNews());
 });
-test('อัตราที่แสดงในประกาศอ่านได้ทุกตู้โดยไม่เปลี่ยนตู้ที่เลือก', () => { const g = new Game(); for (const b of Object.keys(DATA.banners)) { const o = g.odds(null, b); assert.equal(g.s.banner, 'all'); const k = new Game(); k.bans = { [b]: [1, 0] }; k.setBanner(b); assert.deepEqual(o, k.odds()); } });
+test('อัตราที่แสดงในประกาศอ่านได้ทุกตู้โดยไม่เปลี่ยนตู้ที่เลือก', () => { const g = new Game(); for (const b of Object.keys(DATA.banners)) { const o = g.odds(g.pullIds(), b); assert.equal(g.s.banner, 'all'); const k = new Game(); k.setBanner(b); assert.deepEqual(o, k.odds()); } });
 test('คำเตือนล้างเซฟหลังจบ CBT แสดงในประกาศ หน้าสมัคร ขั้นเข้าสู่ระบบ และตอนรับของขวัญ', () => { const ui = require('fs').readFileSync(require('path').join(__dirname, '../game/ui.js'), 'utf8'); assert.ok(!DATA.cbt || DATA.cbt.wipe >= 14); assert.equal(ui.split('${wipeNote()}').length - 1, 3); assert.ok(ui.includes('จบ CBT แล้วล้างเซฟทุกคน')); });
 test('ตัวแปรชื่อตัวใหญ่ที่ประกาศใช้ มีอยู่จริงใน ui.js (เคยลบ CAP แล้วหน้าประกาศไม่ขึ้น)', () => {
   const ui = require('fs').readFileSync(require('path').join(__dirname, '../game/ui.js'), 'utf8'), a = ui.indexOf('function newsShow'), body = ui.slice(a, ui.indexOf('\nfunction ', a + 9) + 1 || undefined);

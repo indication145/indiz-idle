@@ -117,15 +117,5 @@ test('ปิดสวิตช์แล้วเริ่มเกมใหม�
   const L = await lab('indiz2', 2), a = await L.member('a@x', rich()); await a.pull(); await a.S.sync(); await L.level(0); await a.S.sync(); const at = await a.S.Member.fresh(); A.equal(at, 2);
   const g = rich({ name: 'ใหม่' }); g.roll = at; const b = L.device('a@x', 'a@x', g); await b.S.Member.ready; await b.S.sync(); await L.one('select indiz2.roll_sync() n'); await L.level(2); const was = [b.s.gems, heroes(b.s)]; await b.S.sync(); A.deepEqual([b.s.gems, heroes(b.s)], was); A.ok(!b.log.includes('kicked')); A.equal((await b.pull()).length, 10);
   await L.level(0); const n = await L.member('n@x', rich()); A.equal(await n.S.Member.fresh(), 0); A.ok(await L.cloud('n@x')); // ไม่เคยสุ่มบนเซิร์ฟเวอร์: แบบเดิม
-  A.match(require('./lab.js').ui, /const canWipe = \(\) => !Member\.email && !linked\(game\.s\)/); // ผูกบัญชีแล้วไม่มีปุ่มเริ่มใหม่ จึงไม่มีทางเริ่มใหม่โดยเซิร์ฟเวอร์ไม่รู้
-});
-for (const s of ['indiz', 'indiz2']) test(`${s}: แอดมินเปิด ตั้งเวลา ปิดตู้เรทอัพ มีผลกับเกมและการสุ่มจริง แยกเซิร์ฟเวอร์ คนอื่นตั้งไม่ได้`, skip, async () => {
-  const L = await lab(s, 2), b = 'up_theia', a = await L.member('a@x', rich({ gems: 1e5 })), gm = '00000000-0000-0000-0000-000000000001', set = (from_, to_ = null, banner = b) => L.call('authenticated', `${s}_admin_ban`, { banner, from_, to_ }), pull = () => L.edge({ token: 'a@x', kind: 'pull', n: 10, banner: b }), iso = d => new Date(Date.now() + d).toISOString();
-  await L.db.exec(`insert into auth.users values ('${gm}', 'gm@x')`); await A.rejects(set(iso(-1000)), 'ยังไม่ใช่แอดมิน'); for (const f of ['bans', 'ban']) await A.rejects(L.call('anon', `${s}_admin_${f}`, f === 'ban' ? { banner: b, from_: null, to_: null } : {}), /permission denied/); await L.db.exec(`select indiz.admin_add('gm@x'); set t.uid = '${gm}'`);
-  A.deepEqual(a.S.Member.bans, {}); A.ok(!a.S.game.banOn(b)); await A.rejects(pull(), /ตู้นี้ปิดแล้ว/);
-  const r = await set(iso(-1000)); A.ok(r.bans[b][0] > 1e12 && r.bans[b][1] === 0); a.S.game.bans = (await L.call('anon', `${s}_config`, {})).bans; A.ok(a.S.game.banOn(b)); A.equal((await pull()).row.arg.banner, b);
-  A.deepEqual((await L.call('anon', `${s === 'indiz' ? 'indiz2' : 'indiz'}_config`, {})).bans, {}, 'อีกเซิร์ฟเวอร์ไม่เปลี่ยน');
-  await a.S.sync(); await set(iso(6e4), iso(12e4)); await A.rejects(pull(), /ตู้นี้ปิดแล้ว/); await set(null); await A.rejects(pull(), /ตู้นี้ปิดแล้ว/); A.deepEqual((await L.call('authenticated', `${s}_admin_bans`, {})).bans[b], [0, 0]);
-  for (const v of [[iso(0), iso(-5000)], [null, iso(5000)], [iso(9000), iso(5000)]]) await A.rejects(set(...v), /เวลาปิดต้อง/); for (const k of ['all', '', 'up_A', null]) await A.rejects(set(iso(0), null, k), /ไม่มีตู้นี้/);
-  A.equal((await L.one(`select count(*)::int n from ${s}.audit where act = 'banner'`)).n, 3); for (const role of ['anon', 'authenticated']) { await L.db.exec('set role ' + role); await A.rejects(L.db.query(`select * from ${s}.bans`)); await L.db.exec('reset role'); }
+  A.match(require('./lab.js').ui, /if \(Member\.email && \(Member\.rolls \|\| Member\.google\)\) \{ resetting/); // ปุ่มเริ่มใหม่ต้องบอกเซิร์ฟเวอร์แม้สวิตช์ปิด
 });

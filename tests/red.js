@@ -17,7 +17,7 @@ const SHARE = new Game(null).dropHeroes('m_fire', TOP), C = D.heroN(TOP), VAL = 
 const sum = (n, j) => steps.slice(0, n).reduce((a, q) => a + q[j], 0);
 function run(seed, perDay, k) {
   let x = seed; const g = new Game(null, () => (x = x * 16807 % 2147483647) / 2147483647), out = {}, dup = {}; g.s.gems = 1e9;
-  let gift = 0, stone = 0, power = 0, bank = perDay ? D.keyCap : 0; if (process.env.BANNER) { g.bans = { [process.env.BANNER]: [1, 0] }; g.setBanner(process.env.BANNER); } // รอบฟาร์มสะสม หน่วย = รอบของระดับสูงสุด, bank = กุญแจเต็มถังที่ได้ตั้งแต่เปิดดันเจี้ยน
+  let gift = 0, stone = 0, power = 0, bank = perDay ? D.keyCap : 0; if (process.env.BANNER) g.setBanner(process.env.BANNER); // รอบฟาร์มสะสม หน่วย = รอบของระดับสูงสุด, bank = กุญแจเต็มถังที่ได้ตั้งแต่เปิดดันเจี้ยน
   const more = process.env.PLUS ? DATA.plus.ticket + DATA.premium.daily / DATA.pull.cost1 : 0; if (more && perDay) perDay += DATA.plus.keys; // PLUS=1 คนที่มีพรีเมียม+ ตลอด
   for (let d = 1; d <= DAYS; d++) {
     while (g.s.pulls < Math.floor(at(PULLS, d) * k + more * d)) for (const r of g.pull(1, 'x')) if (!r.isNew) dup[r.id] = (dup[r.id] || 0) + 1;
