@@ -1,4 +1,4 @@
-ชิ้นส่วนภาพใหญ่เฮราคลีส 3 ร่าง (แนว Live2D): base purple red ทำ 2027-01-02
+ชิ้นส่วนภาพใหญ่เฮราคลีส 3 ร่าง (แนว Live2D): base purple red ทำ 2027-01-02 ผู้ใช้อนุมัติแล้ว อยู่ในเกม
 ใส่ในเกม: python3 entry.py base / purple / red แล้ว node --test tests/puppet.test.js
 (ได้ game/assets/heroes/puppets/heracles[_purple|_red].webp และแถวใน game/pup.js)
 ทำใหม่ตามลำดับ ใส่ชื่อร่างต่อท้ายทุกคำสั่ง ทำทีละร่าง (รันพร้อมกันหน่วยความจำไม่พอ): p2 (มาสก์ SAM ตั้งที่เก็บโมเดลด้วย SAM=<โฟลเดอร์>/ ดู ../suriyan_red/README.txt) > p4 (จัดทุกพิกเซลเข้าชั้น) > p5 (เติมส่วนที่ถูกบัง ตา ปาก รวมแผ่น) > entry
